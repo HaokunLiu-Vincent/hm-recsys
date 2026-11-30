@@ -1958,3 +1958,33 @@ The evaluation recorded in the entry above was run once. Code, rehearsal, formal
 - **Not verified by a tool, and not in any record of this project**: that the billing budget and its alerts exist, and their amounts. The operator account cannot read budgets. `docs/mlops.md` §12 (guardrail 1) requires a budget of 50 USD with alerts at 20%, 50%, 80% and 100% before the first billable resource, and names it as the user's part of M11; the entry of M14 phase 2 and the table `results/m14_serving/alert_drills.csv` say that it exists, on the user's word. The documents of the close now say "the budget the user set up" and do not present it as measured.
 - **Design choices made without asking**: the report had no table of contents, so one line of contents was added above its summary; the architecture diagram of the report is also in the README; `infra/operate.sh` got a read-only command that lists the images that are not deployed, instead of digests written into a document, because the deployed digests change with the next deployment tag.
 - **State of stage 3**: closed. S1–S7 are met as recorded in `docs/mlops.md` §2, and S8 as the user decided. Branch `m15-close` is ready to be fast-forwarded into main by the user, who creates the tag `v0.3`; that tag starts the deploy workflow, which rebuilds both images from the same code and updates the job and the service.
+
+## 2026-12-01 v1 closed: the documents consolidated and archived under `docs/v1/`; the Chinese archive deleted; this log is closed
+
+- **Context**: v1 is finished (tag `v0.3`). v2 starts on 2026-12-01 as a project of its own on the same repository. Its first milestone, v2-s0-m0, reorganises the documents and nothing else: no code computes anything differently, and no lock file, platform record, result table or earlier entry of this log was changed. **This is the last entry of this log.**
+- **How paths are written in this entry**: as they are after v2-s0-m0. The v1 documents are under `docs/v1/` and the documents of v2 under `docs/`. Inside every earlier entry of this log, and inside every frozen file of v1, a path `docs/X.md` means `docs/v1/X.md` (the rule is in `AGENTS.md`).
+- **Consolidated**: two documents of stage 3 were appended to the stage-3 design as new top-level sections at its end. Their text is unchanged; only heading levels, the numbering of their subsections and cross-references inside them were adapted, and a line under each new heading says where the text came from. No existing section of the stage-3 design was renumbered or rewritten.
+- **Moved and merged** (old path -> new place):
+
+  | Old path | New place |
+  |---|---|
+  | `docs/proposal.md` | `docs/v1/proposal.md` |
+  | `docs/mlops.md` | `docs/v1/mlops.md` |
+  | `docs/final_report.md` | `docs/v1/final_report.md` |
+  | `docs/decisions.md` (this log) | `docs/v1/decisions.md` |
+  | `docs/stage3_designs.md` | `docs/v1/mlops.md` §17; its §N is §17.N, its §N.M is §17.N.M |
+  | `docs/m10_calibration_plan.md` | `docs/v1/mlops.md` §18; its §N is §18.N |
+
+- **Deleted**: `docs/decisions.zh-CN.md`, the frozen Chinese archive of this log (50 entries: the 49 of tag `v0.1` and one of 2026-11-21). It remains in the git history at tag `v0.3`. It was kept only because the `decision_record` fields of three lock files quote entry titles in Chinese, and lock files are never modified.
+- **How a Chinese title quoted by a lock file is resolved from now on**: through the table below. Before the archive was deleted, every distinct title was resolved as `tests/unit/test_locks.py` did until now: the title was looked up among the headings of the archive (a heading that starts with it), each title matched exactly one heading (archive entries 17, 24, 26 and 46, counted from 1), and the entry at the same position of this log is its English version. The first 49 entries of the archive and of this log have the same dates position by position. `tests/unit/test_locks.py` now checks the `decision_record` of every lock against this table and the English entry it names.
+
+  | Chinese title as quoted by a lock file | Quoted by | Entry of this log (date and English title) |
+  |---|---|---|
+  | `2026-11-17 D 阶段 R1–R5 最终选择（尚未锁定）` | `configs/locks/channels.lock.yaml`: R1, R2, R4 and R5 | 2026-11-17 Final D-phase selection for R1–R5 (not yet locked) |
+  | `2026-11-17 R6 训练链：采用 (E_update = 2, replay = 50%)，偏离规则选中的 (2, 0)（人工决定）` | `configs/locks/twotower.lock.yaml` | 2026-11-17 R6 training chain: (E_update = 2, replay = 50%) adopted, deviating from the (2, 0) selected by the rule (a manual decision) |
+  | `2026-11-17 M4 union 检查结果；R3 按预先登记的规则改为只输出 A(a) 内的商品` | `configs/locks/channels.lock.yaml`: R3 | 2026-11-17 Results of the M4 union check; R3 changed to output only articles inside A(a) under the pre-registered rule |
+  | `2026-11-18 M7 第 2 步、去掉 R6 和 feature importance 的结果；Ranker 配置锁定` | `configs/locks/ranker.lock.yaml` | 2026-11-18 Results of M7 step 2, of the run without R6 and of feature importance; ranker configuration locked (`configs/locks/ranker.lock.yaml`) |
+
+  The ranker's quoted title is the start of its archive heading, which goes on with the name of the lock file; the other three equal their archive headings. `configs/locks/features.lock.yaml` quotes no entry. The two platform records under `configs/platforms/` quote English titles of this log. Two comments of `configs/m4_union_check.yaml` quote the start of two Chinese titles: `R3 活跃池外候选` is the entry "2026-11-16 R3 candidates outside the active pool: to be decided at M4 by a pre-registered criterion", and `R6 训练链：采用 (E_update = 2, replay = 50%)` is the R6 entry of the table.
+- **Files that keep an old path, and why**: the lock files, the platform records, `configs/fold_manifest.yaml`, `configs/selection_rule.yaml`, `configs/m8_final.yaml`, the result tables and the earlier entries of this log are frozen. So are the eight configs that existed at the commit of the M8 formal run and that name a document (`configs/base.yaml`, `catalog.yaml`, `features.yaml`, `hpo/d_phase.yaml`, `hpo/v_phase.yaml`, `m4_union_check.yaml`, `ranker.yaml`, `recall/r6_twotower.yaml`): the label access of the descriptive diagnostics after M8 requires every config that existed at the formal run to be unchanged (`AGENTS.md` §3.2). In all of these, `docs/X.md` means `docs/v1/X.md`. Every other tracked file names the new paths.
+- **This log is closed.** No entry is appended to `docs/v1/decisions.md` after this one, and `docs/v1/` is a closed archive. The decisions of v2 go to the new `docs/decisions.md`, which is append-only. The design of v2 is `docs/proposal.md`, where v2 stands is `docs/status.md`, and its report is `docs/final_report.md`.

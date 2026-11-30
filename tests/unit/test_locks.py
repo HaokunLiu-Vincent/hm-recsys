@@ -210,36 +210,82 @@ def test_ranker_lock_holds_the_final_configuration() -> None:
     assert tuple(lock.selection.v_phase_record.folds) == ("V1", "V2", "V3", "V4")
 
 
+# The decision log of v1 and the entry that closed it (2026-12-01). The lock files were
+# written when the log was in Chinese, so their `decision_record` quotes the Chinese title
+# of an entry, and a lock file is never modified (AGENTS.md §3.3). The Chinese archive of
+# the log was deleted when the log was closed; the closing entry holds a table that
+# resolves every quoted title to the date and English title of the same entry.
+DECISION_LOG = LOCKS.parents[1] / "docs" / "decisions.md"
+CLOSING_ENTRY = (
+    "## 2026-12-01 v1 closed: the documents consolidated and archived under `docs/v1/`; "
+    "the Chinese archive deleted; this log is closed"
+)
+TITLE_TABLE_HEADER = (
+    "  | Chinese title as quoted by a lock file | Quoted by "
+    "| Entry of this log (date and English title) |"
+)
+# What every `decision_record` starts with: the path of the log as it was when the locks
+# were written.
+QUOTE_PREFIX = "docs/decisions.md "
+
+
 def _entry_headings(decision_log: Path) -> list[str]:
     """The `## ` lines of a decision log, in file order (one per entry)."""
     lines = decision_log.read_text(encoding="utf-8").splitlines()
     return [line for line in lines if line.startswith("## ")]
 
 
-def test_the_ranker_lock_points_to_an_entry_of_the_decision_log() -> None:
-    lock = load_ranker_lock(RANKER_FILE)
-    prefix = "docs/decisions.md "
-    assert lock.selection.decision_record.startswith(prefix)
-    quoted_title = lock.selection.decision_record.removeprefix(prefix)
+def _quoted_title_table(decision_log: Path) -> dict[str, str]:
+    """Chinese title as quoted -> date and English title, from the table of the closing entry."""
+    lines = decision_log.read_text(encoding="utf-8").splitlines()
+    start = lines.index(CLOSING_ENTRY)
+    header = lines.index(TITLE_TABLE_HEADER, start)
+    table: dict[str, str] = {}
+    # The header, then the separator row, then one row per title until the table ends.
+    for line in lines[header + 2 :]:
+        if not line.startswith("  | "):
+            break
+        cells = [cell.strip() for cell in line.strip().strip("|").split(" | ")]
+        assert len(cells) == 3, line
+        quoted = cells[0].removeprefix("`").removesuffix("`")
+        assert quoted not in table, quoted
+        table[quoted] = cells[2]
+    return table
 
-    # The lock file was written when the decision log was in Chinese, so it quotes the
-    # Chinese title of the entry, and a lock file is never modified (AGENTS.md §3.3).
-    # The Chinese log is now the frozen archive docs/decisions.zh-CN.md; the English
-    # docs/decisions.md has the same entries in the same order (docs/decisions.md
-    # 2026-11-19, "Documentation language"). So: the quoted title is looked up in the
-    # archive, and the entry at the same position of the English log must have its date.
-    docs = LOCKS.parents[1] / "docs"
-    archive_headings = _entry_headings(docs / "decisions.zh-CN.md")
-    matches = [
-        position
-        for position, heading in enumerate(archive_headings)
-        if heading.startswith("## " + quoted_title)
+
+def _quoted_titles() -> list[tuple[str, str]]:
+    """(which lock, the title its `decision_record` quotes) for every lock that quotes one."""
+    records = [
+        (f"channels {name}", channel.decision_record)
+        for name, channel in load_channels_lock(CHANNELS_FILE).channels.items()
     ]
-    assert len(matches) == 1
-    english_heading = _entry_headings(docs / "decisions.md")[matches[0]]
-    assert english_heading.startswith("## 2026-11-18 ")
-    assert quoted_title.startswith("2026-11-18 ")
-    assert "ranker configuration locked" in english_heading
+    records.append(("twotower", load_twotower_lock(TWOTOWER_FILE).channel.decision_record))
+    records.append(("ranker", load_ranker_lock(RANKER_FILE).selection.decision_record))
+    titles = []
+    for lock, record in records:
+        assert record.startswith(QUOTE_PREFIX), lock
+        titles.append((lock, record.removeprefix(QUOTE_PREFIX)))
+    return titles
+
+
+def test_every_lock_points_to_an_entry_of_the_decision_log() -> None:
+    table = _quoted_title_table(DECISION_LOG)
+    headings = _entry_headings(DECISION_LOG)
+    quoted = set()
+    for lock, title in _quoted_titles():
+        # A changed `decision_record` is not in the table: the test fails here.
+        assert title in table, lock
+        english = table[title]
+        # The English entry the table names exists, exactly once, with the same date.
+        assert headings.count("## " + english) == 1, lock
+        assert english.split(" ")[0] == title.split(" ")[0], lock
+        quoted.add(title)
+    # The table holds no title that no lock quotes.
+    assert quoted == set(table)
+    # The ranker's pointer names the entry that locked the ranker.
+    ranker_title = dict(_quoted_titles())["ranker"]
+    assert ranker_title.startswith("2026-11-18 ")
+    assert "ranker configuration locked" in table[ranker_title]
 
 
 def test_ranker_lock_refuses_missing_and_unknown_keys_in_every_section() -> None:
