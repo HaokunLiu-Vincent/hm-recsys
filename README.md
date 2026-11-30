@@ -1,7 +1,9 @@
 # hmrec — H&M personalized fashion recommendation
 
 **Full report:** [`docs/v1/final_report.md`](docs/v1/final_report.md). This page is the project at a
-glance, then the summary of the report (§1), then how to install, get the data and run it.
+glance, then the summary of the report (§1), then how to install, get the data and run it. It
+describes v1 (tag `v0.3`). **v2 started on 2026-12-01**: its design is
+[`docs/proposal.md`](docs/proposal.md) and where it stands is [`docs/status.md`](docs/status.md).
 
 ## At a glance
 
@@ -230,19 +232,26 @@ code that Claude wrote.
 
 ## Documents
 
-The only design reference is [`docs/v1/proposal.md`](docs/v1/proposal.md). Design changes are logged in
-[`docs/v1/decisions.md`](docs/v1/decisions.md). Results and their limitations are in the final report,
-[`docs/v1/final_report.md`](docs/v1/final_report.md). The design and the record of stage 3 (MLOps on
-GCP, closed on 2026-11-23) is [`docs/v1/mlops.md`](docs/v1/mlops.md); the designs of stage 3 that were
-written and not implemented are [`docs/v1/mlops.md` §17](docs/v1/mlops.md#17-stage-3-designs-that-were-written-and-not-implemented); the cloud
-set-up and the demo state are [`infra/README.md`](infra/README.md). Rules for coding agents are
-in [`AGENTS.md`](AGENTS.md).
+[`docs/README.md`](docs/README.md) lists every document and says which ones are maintained.
+
+**v2** (maintained, in `docs/`): the design [`docs/proposal.md`](docs/proposal.md), the decision
+log [`docs/decisions.md`](docs/decisions.md), where v2 stands [`docs/status.md`](docs/status.md),
+and the report [`docs/final_report.md`](docs/final_report.md), which holds no result yet.
+
+**v1** (a closed archive, in `docs/v1/`): the design of stages 1 and 2
+[`docs/v1/proposal.md`](docs/v1/proposal.md); the design and record of stage 3 (MLOps on GCP)
+[`docs/v1/mlops.md`](docs/v1/mlops.md), whose §17 holds the stage-3 designs that were written and
+not implemented and §18 the M10 calibration plan; the report
+[`docs/v1/final_report.md`](docs/v1/final_report.md); and the decision log
+[`docs/v1/decisions.md`](docs/v1/decisions.md), closed on 2026-12-01. The cloud set-up and the
+demo state are [`infra/README.md`](infra/README.md). Rules for coding agents are in
+[`AGENTS.md`](AGENTS.md).
 
 The documents are in English only; no translation is maintained (AGENTS.md §11). The proposal, the
-decision log and `AGENTS.md` were written in Chinese up to tag `v0.1` and were then translated.
-One Chinese file is kept, `docs/decisions.zh-CN.md`: a frozen archive of the decision log as it
-was at `v0.1`, because the lock files under `configs/locks/` quote its entry titles and lock files
-are never modified (`docs/v1/decisions.md`, 2026-11-21, gives the English entry for each title).
+decision log and `AGENTS.md` of v1 were written in Chinese up to tag `v0.1` and were then
+translated. The Chinese archive of the v1 decision log was deleted on 2026-12-01 (it remains at tag
+`v0.3`); the lock files under `configs/locks/` still quote its Chinese entry titles, and the closing
+entry of [`docs/v1/decisions.md`](docs/v1/decisions.md) gives the English entry for each.
 
 ## Install
 

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file binds every coding agent working in this repository (Claude Code and others). **The rules here take precedence over your default habits.** Where it conflicts with `docs/v1/proposal.md`, `docs/v1/proposal.md` prevails, and you must point out the conflict in your reply.
+This file binds every coding agent working in this repository (Claude Code and others). **The rules here take precedence over your default habits.** Where it conflicts with the design reference of the work at hand (§1), the design reference prevails, and you must point out the conflict in your reply.
 
 ---
 
@@ -18,11 +18,26 @@ System structure:
   → Top-12
 ```
 
-**The only design reference is `docs/v1/proposal.md`.** Read the relevant sections before writing code. Do not change the design from memory or because of "common practice".
+**Two projects, one repository.** v1 is finished (tag `v0.3`): the system drawn above, its weekly pipeline and its cloud set-up. v2 started on 2026-12-01 as a project of its own: a cascade of recall, pre-ranking and ranking with DCNv2 as the main ranker (§13).
+
+**Which document governs what:**
+
+| Work | Design reference | Decision log | Also maintained |
+|---|---|---|---|
+| v2 work | `docs/proposal.md` | `docs/decisions.md` (append-only) | `docs/status.md`, `docs/final_report.md` |
+| The code and the rules of v1 (everything that existed at tag `v0.3`) | `docs/v1/proposal.md` (stages 1 and 2) and `docs/v1/mlops.md` (stage 3), unchanged | `docs/v1/decisions.md` (closed on 2026-12-01) | nothing: `docs/v1/` is a closed archive |
+
+Read the relevant sections of the design reference before writing code. Do not change the design from memory or because of "common practice". `docs/README.md` says what every document is.
+
+**How an old reference is read** (stated once, here):
+
+- Inside a frozen v1 file (the files of §3.3, everything under `docs/v1/` and `results/`, and the configs that existed at the commit of the M8 formal run) and inside an entry of the v1 decision log, a path `docs/X.md` means `docs/v1/X.md`. (The closing entry of the v1 log, 2026-12-01, writes its paths as they are after the move.)
+- In code that existed at tag `v0.3`, a reference without a path ("proposal §N", "mlops §N") means the v1 document: `docs/v1/proposal.md` §N, `docs/v1/mlops.md` §N.
+- Code and comments written for v2 always give the full path (`docs/proposal.md` §N).
 
 ## 2. Before starting any task
 
-1. Read the sections of `docs/v1/proposal.md` that are relevant to the task.
+1. Read the sections of the design reference (§1) that are relevant to the task: `docs/proposal.md` for v2 work, `docs/v1/proposal.md` and `docs/v1/mlops.md` for the code of v1.
 2. Read the modules you are going to modify, and their tests.
 3. If more than 1 file will change, **give a short plan first** (which files, why, how it will be tested), then start.
 4. Where the proposal is not clear, **ask first; do not guess**.
@@ -87,7 +102,8 @@ System structure:
 - `configs/selection_rule.yaml` (the selection rule was committed before any score was seen).
 - `configs/m8_final.yaml` (the target weeks of M8, the rehearsal week and the criteria of G1–G3, committed before any label of a T week was read).
 - After the M8 formal run has started: the existing rows of `results/t_phase*.csv` and `results/m8_*.csv`, and the logic of the M8 code (`src/hmrec/final/`, `eval/final_eval.py`, `ranker/final_window.py`, `scripts/m8_final_eval.py`, `scripts/m8_step.py`; `scripts/m8_diagnostics.py` is the descriptive diagnostics after M8 and is not part of the M8 code). The formal run is done once; a bug that is found is only recorded, not fixed; stop and let the user decide.
-- The history of `docs/v1/decisions.md`. Entries may only be appended.
+- **`docs/v1/` is a closed archive** (from 2026-12-01): its files are not edited, and its decision log, `docs/v1/decisions.md`, takes no new entry.
+- `docs/decisions.md`, the decision log of v2, is append-only: entries may only be appended, and earlier entries are not edited.
 
 When any of the above needs to change, stop, explain why, and wait for the user's confirmation.
 
@@ -251,7 +267,7 @@ history = transactions.filter(pl.col("t_dat") < anchor_date)
 ```
 
 - A comment is **mandatory** in these cases: time-window boundaries, dtype choices, the reason for chunking, the grain of a deduplication, any code that "looks redundant but has to be this way".
-- Formulas are written out in mathematical form in a comment, with the section of `docs/v1/proposal.md` they correspond to, for example `# See proposal §5 R4: s(i->j) = C_w / (n_w(i)^alpha * n_w(j)^(1-alpha))`.
+- Formulas are written out in mathematical form in a comment, with the section of the design reference they correspond to (`docs/proposal.md` §N in v2 code, with the full path; v1 code cites `docs/v1/proposal.md`), for example `# See proposal §5 R4: s(i->j) = C_w / (n_w(i)^alpha * n_w(j)^(1-alpha))`.
 
 ### 6.4 Configuration, logging, randomness
 
@@ -308,7 +324,8 @@ A task is done only when all of the following hold:
 - [ ] The code follows the conventions of section 6, and `make lint` passes.
 - [ ] New code has corresponding tests, and `make test-fast` passes.
 - [ ] No hard rule of section 3 is broken.
-- [ ] If the design changed (not just an implementation detail), an entry has been appended at the end of `docs/v1/decisions.md`: date, decision, reason.
+- [ ] If the design changed (not just an implementation detail), an entry has been appended at the end of `docs/decisions.md`: date, decision, reason. (The v1 log is closed.)
+- [ ] For v2 work, at the end of every milestone: `docs/status.md` is rewritten, `docs/proposal.md` is brought up to date, and `docs/final_report.md` gets the results that exist, from result tables only.
 - [ ] The reply states: which files changed, why, how it was verified, and what is still not done or uncertain.
 
 ---
@@ -320,8 +337,8 @@ A task is done only when all of the following hold:
   2. the commit message of each commit (format in the next rule).
 
   The user commits. The agent may commit only when the user explicitly asks it to in the conversation.
-- **Branches**: one branch per milestone, named `m<number>-<content>`, for example `m1-recall-r1-r3`. The agent may create and switch branches, but **does not commit and does not merge**. When a milestone is finished, the user fast-forward merges it into main (`git merge --ff-only <branch>`).
-- Each commit does one thing; commit messages are in English, in the format `<scope>: <what changed>`, for example `recall/r2: add decayed-frequency scoring`.
+- **Branches**: one branch per milestone. v2: the milestone id `v2-s<stage>-m<milestone>` plus a short slug, for example `v2-s0-m0-docs`. v1 used `m<number>-<content>`, for example `m1-recall-r1-r3`. The agent may create and switch branches, but **does not commit and does not merge**. When a milestone is finished, the user fast-forward merges it into main (`git merge --ff-only <branch>`).
+- Each commit does one thing; commit messages are in English. v2: they start with the milestone id, `v2-s<stage>-m<milestone>: <what changed>`, for example `v2-s0-m0: move the four v1 documents into docs/v1/`. v1 used `<scope>: <what changed>`, for example `recall/r2: add decayed-frequency scoring`.
 - A tag is created when a configuration is locked (at points such as M5 and M7), for example `lock-channels-v1` (created by the user; the agent only suggests the tag name).
 - Do not commit files under `data/` or `artifacts/`.
 - Do not push unless the user asks.
@@ -332,10 +349,10 @@ A task is done only when all of the following hold:
 
 **The repository keeps English documents only (from 2026-11-21; English had been the primary language since 2026-11-19).**
 
-- **Write in English.** All documents, entries in `docs/v1/decisions.md`, commit messages and code comments (including docstrings) are written in English.
+- **Write in English.** All documents, entries in `docs/decisions.md`, commit messages and code comments (including docstrings) are written in English.
 - **No translations.** No Chinese version, or version in any other language, of a document is written or maintained. The translations and Chinese archives that existed before 2026-11-21 were deleted; they remain in the git history up to tag `v0.2`.
-- **`docs/decisions.zh-CN.md` is a frozen archive, kept only for the lock-file references.** The `decision_record` fields of the lock files under `configs/locks/` quote entry titles of the decision log in Chinese, as it was at tag `v0.1`, and lock files may not be modified (§3.3). A quoted title is found in this archive, and the entry at the same position of `docs/v1/decisions.md` is its English version; the table of every quoted title is in `docs/v1/decisions.md` (2026-11-21, "English-only documents"), and `tests/unit/test_locks.py` checks the ranker lock's pointer in this way. **Do not edit this archive and do not delete it.**
-- `docs/v1/decisions.md` stays append-only: new entries are in English, and earlier entries are not edited.
+- **No Chinese file is kept.** The Chinese archive of the v1 decision log, `docs/decisions.zh-CN.md`, was deleted on 2026-12-01; it remains in the git history at tag `v0.3`. The `decision_record` fields of the lock files under `configs/locks/` still quote entry titles in Chinese, and lock files may not be modified (§3.3): the table in the closing entry of `docs/v1/decisions.md` (2026-12-01) resolves each quoted title to the date and English title of its entry, and `tests/unit/test_locks.py` checks the pointer of every lock against that table.
+- `docs/decisions.md` (v2) is append-only, in English; `docs/v1/decisions.md` is closed.
 - This rule is about files in the repository. It does not decide the language of replies in a conversation: reply in the language the user writes in, unless the user asks for another.
 
 ---
@@ -439,3 +456,17 @@ A task is done only when all of the following hold:
 - **A run manifest is written once and never replaced** (`hmrec.run_manifest.write_run_manifest`). A change of its fields raises `SCHEMA_VERSION`; the reader refuses an unknown version or key.
 - **MLflow is a view.** The result tables and the run manifests are the record; nothing reads MLflow to decide anything, and the store (`artifacts/mlflow/`, not in git) can be deleted and rebuilt. Records that were made before the weekly pipeline existed are logged as `imported_record` in experiments named "(imported)"; do not log them as pipeline runs. After a sync, `make mlflow-check` must report 0 differences.
 - **Neither tool reports usage from this repository**: DVC's analytics are off in `.dvc/config`, MLflow's telemetry is off in the Makefile and in `hmrec.tracking.store`. Keep both off.
+
+---
+
+## 13. v2
+
+**The design of v2 is `docs/proposal.md`** (a plan, started on 2026-12-01). Read its relevant sections before any v2 task. Where v2 stands is `docs/status.md`; its decisions are `docs/decisions.md`; its report is `docs/final_report.md`; `docs/README.md` is the index.
+
+- **v2 is a project of its own.** It has its own lock files, runtime settings and bucket. **v1's code paths, lock files, platform records and result tables are not modified**, and a v1 result is never recomputed to replace its record. Everything in §1–§12 still binds the code of v1.
+- **Naming** (§10): milestones `v2-s<stage>-m<milestone>: <content>`; a branch is the id plus a short slug; every commit message starts with the id.
+- **Selections** use only a stage's own four weeks (`docs/proposal.md` §3), with the rule committed before a result is seen. **The labels of T1–T4 are read once in v2, by the final test**; every other read of a T label needs the user's consent first and is recorded.
+- **Documents** (§9): a design change is an entry of `docs/decisions.md`; at the end of every milestone `docs/status.md` is rewritten, `docs/proposal.md` is brought up to date and `docs/final_report.md` gets the results that exist. **Every number in a document comes from a result table or a decisions entry, with the same value**; a derived number says how it was derived.
+- **References**: v2 code and comments give the full path (`docs/proposal.md` §N); old references are read by the rule of §1.
+- **Where an older rule of this file says to record something in the v1 decision log**, it is recorded in `docs/decisions.md`: the v1 log takes no new entry.
+- **The cloud rules of v2 come with v2-s1-m0.** Until then no cloud resource of v2 exists, and the v1 cloud stays the demo of §12: read, list and call the service only.
