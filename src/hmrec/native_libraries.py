@@ -1,6 +1,6 @@
 """Which native numeric libraries (OpenMP runtimes, BLAS) a process has really loaded.
 
-Why this exists (docs/mlops.md §8): results depend on libraries that are NOT in
+Why this exists (docs/v1/mlops.md §8): results depend on libraries that are NOT in
 uv.lock or that differ between platforms.
 
     laptop (macOS, the reference)   LightGBM loads Homebrew's libomp, a system
@@ -12,7 +12,7 @@ uv.lock or that differ between platforms.
 
 Another OpenMP runtime or BLAS can change the order of floating-point sums, so a
 Linux result is never bit-identical to the laptop by construction. It is accepted
-by the tolerance of docs/mlops.md §8.3, and every run records what it ran on.
+by the tolerance of docs/v1/mlops.md §8.3, and every run records what it ran on.
 
 How the loaded libraries are found: the operating system is asked for the files
 this process has loaded (macOS: the dyld image list; Linux: /proc/self/maps), so

@@ -1,4 +1,4 @@
-"""Measure the recommendation service with synthetic requests (docs/mlops.md §9; M14).
+"""Measure the recommendation service with synthetic requests (docs/v1/mlops.md §9; M14).
 
     probe          send GET /v1/recommendations/{id} for a list of customer ids over
                    ONE kept-alive connection and time every request on this machine.

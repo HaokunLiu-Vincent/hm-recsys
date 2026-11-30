@@ -1,4 +1,4 @@
-"""Compare the weeks the replay closed with their stage-1 records (docs/mlops.md §6.3, §8.3).
+"""Compare the weeks the replay closed with their stage-1 records (docs/v1/mlops.md §6.3, §8.3).
 
 For every `eval` week the pipeline has closed, one batch of rows goes to
 results/m12_replay/comparison.csv:
@@ -320,7 +320,7 @@ def metric_comparisons(
 
 
 def structural_comparisons(metrics: Mapping[str, float]) -> list[Comparison]:
-    """The two structural checks of docs/mlops.md §8.3, from the feature step's own record.
+    """The two structural checks of docs/v1/mlops.md §8.3, from the feature step's own record.
 
     Args:
         metrics: The metrics of step O2 of the week's tick: "structure/feature_rows",

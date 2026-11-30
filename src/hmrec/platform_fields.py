@@ -1,4 +1,4 @@
-"""The platform fields every tolerance-accepted result carries (docs/mlops.md §8.3).
+"""The platform fields every tolerance-accepted result carries (docs/v1/mlops.md §8.3).
 
 A result computed in a container is not bit-identical to the laptop: Linux uses
 another OpenMP runtime and another BLAS. Such a result is accepted by a

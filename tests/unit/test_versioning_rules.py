@@ -1,4 +1,4 @@
-"""Static rules of M11 (versioning; AGENTS.md §12, docs/mlops.md §7).
+"""Static rules of M11 (versioning; AGENTS.md §12, docs/v1/mlops.md §7).
 
     1. DVC and MLflow are in dependency groups of their own, not among the
        runtime or development dependencies (the pipeline image installs neither).

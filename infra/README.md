@@ -1,7 +1,7 @@
 # infra/: the cloud project of stage 3
 
 Scripts of plain `gcloud` commands that set up, operate and remove what the weekly pipeline
-needs on Google Cloud (`docs/mlops.md` §5, §11, §12; decision D7). There is no Terraform and
+needs on Google Cloud (`docs/v1/mlops.md` §5, §11, §12; decision D7). There is no Terraform and
 no state file: every script can be read from top to bottom and run again.
 
 | File | Who runs it | What it does |
@@ -20,7 +20,7 @@ file, no commit message, no workflow file and no published log
 ## The demo state (from 2026-11-23)
 
 Stage 3 was closed on 2026-11-23 **without tearing the cloud down** (the user's decision,
-`docs/decisions.md`): what was built is kept as a small live demo and is torn down later with
+`docs/v1/decisions.md`): what was built is kept as a small live demo and is torn down later with
 `teardown.sh` (section 7). Nothing bills by the hour: no execution runs, the service scales
 to zero, the scheduler job is paused, and the billing budget with its alerts stays.
 
@@ -61,7 +61,7 @@ make mlflow-ui                                            # the local MLflow vie
 The alert policies and the notification channel are under Monitoring → Alerting in the
 console of the project; the workflow runs (CI, image, deploy) are on the repository's
 Actions page. The layout of the bucket is in section 5; what each tick wrote is in
-`docs/mlops.md` §7.2.
+`docs/v1/mlops.md` §7.2.
 
 **Images that are not deployed.** The job and the service run one image each; the other
 five are kept only as history. `bash infra/operate.sh images-not-deployed` lists them
@@ -85,7 +85,7 @@ or the project by hand when nothing of it is needed any more.
 ## Before anything: the budget
 
 A billing budget with alerts must exist on the project before the first job runs
-(`docs/mlops.md` §12, guardrail 1). No script here creates or changes a budget.
+(`docs/v1/mlops.md` §12, guardrail 1). No script here creates or changes a budget.
 
 ## 1. `infra/.env`
 
@@ -177,7 +177,7 @@ bash infra/operate.sh status
 `run-scheduler` resumes the scheduler job, runs it and pauses it again: Cloud Scheduler
 refuses to run a paused job by hand. The job is enabled for a few seconds.
 
-**The bucket** (`docs/mlops.md` §7.2):
+**The bucket** (`docs/v1/mlops.md` §7.2):
 
 ```
 gs://<bucket>/
@@ -210,7 +210,7 @@ bash infra/operate.sh pointer                       # state/current.json as it i
 bash infra/operate.sh service-logs hmrec_alert      # the service's alert lines
 ```
 
-- **The service** (`docs/mlops.md` §9) is a Cloud Run service with authenticated calls
+- **The service** (`docs/v1/mlops.md` §9) is a Cloud Run service with authenticated calls
   only, minimum instances 0 and a small maximum, 1 vCPU, and ONE volume: the state
   prefix, read-only. It runs as an account that can only read objects and write logs. It
   loads the prediction set `state/current.json` names and follows the pointer without a
@@ -230,16 +230,16 @@ bash infra/operate.sh service-logs hmrec_alert      # the service's alert lines
 - **Health**: call `/v1/health` through Cloud Run. Google's front end answers `/healthz`
   on a `run.app` address itself (a 404 page); the service's `/healthz` is reachable only
   where the server is reached directly.
-- **Measured in M14** (`docs/mlops.md` §9.1): cold start 6.0 and 6.3 s, warm p95 0.77 ms
+- **Measured in M14** (`docs/v1/mlops.md` §9.1): cold start 6.0 and 6.3 s, warm p95 0.77 ms
   inside the service and 236 ms from a laptop on another continent, 0.19 GiB of the 1 GiB;
   a pointer move reached the service in 41 s and in under 60 s.
-- **Alerting** (`docs/mlops.md` §10): `setup.sh` creates one email channel
+- **Alerting** (`docs/v1/mlops.md` §10): `setup.sh` creates one email channel
   (`ALERT_EMAIL`) and five policies: four match the alert lines of the pipeline and the
   service (`jsonPayload.hmrec_alert` = `step_failed`, `input_check_failed`,
   `quality_alert`, `prediction_set_load_failed`), one a failed execution of a job. The
   operator creates no channel and no policy.
 
-**Alert drills** (`docs/mlops.md` §10.1). A drill never runs in the replay's state: it
+**Alert drills** (`docs/v1/mlops.md` §10.1). A drill never runs in the replay's state: it
 has a job, a service and a prefix of the bucket of their own (`<job>-drill`,
 `<service>-drill`, `<state prefix>-drill/`), and every alert line of a drill carries a
 note. The commands that prepare a drill state can write only below the drill prefix.
@@ -282,14 +282,14 @@ region: 0.020 USD per GiB-month; Artifact Registry: the first 0.5 GiB of a billi
 free, then about 0.10 USD per GiB-month; Cloud Scheduler: three jobs of a billing account
 free, and a paused job counts as a job).
 
-**After M13** (`docs/mlops.md` §12): the bucket holds 40.5 GiB (state 27.2, DVC remote 5.6,
+**After M13** (`docs/v1/mlops.md` §12): the bucket holds 40.5 GiB (state 27.2, DVC remote 5.6,
 calibration state 5.4, inputs 2.3), about 0.81 USD a month; the two images of 635 MB cost at
 most 0.07 USD a month; the job, the paused scheduler job and the accounts cost nothing.
 
 **After M15**: see "The demo state" at the top (35.17 GiB, about 0.70 USD a month, after the
 calibration state and the drill states were deleted).
 
-**After M14** (`docs/mlops.md` §12): the bucket held 43.8 GiB (state 27.3, DVC remote 5.6,
+**After M14** (`docs/v1/mlops.md` §12): the bucket held 43.8 GiB (state 27.3, DVC remote 5.6,
 calibration state 5.4, drill states 3.2, inputs 2.3), about 0.88 USD a month; five pipeline
 images and two service images cost at most 0.3 USD a month; the job, the service without
 an instance, the paused scheduler job, the channel, the policies and the accounts cost

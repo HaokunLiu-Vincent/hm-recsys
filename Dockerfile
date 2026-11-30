@@ -1,4 +1,4 @@
-# The container image of stage 3 (docs/mlops.md §8.1).
+# The container image of stage 3 (docs/v1/mlops.md §8.1).
 #
 # Build it with `make image-build`, never with a bare `docker build`: the Makefile refuses a
 # dirty working tree and passes the commit hash, so that the image carries the commit it was
@@ -9,7 +9,7 @@
 #
 # A result computed in this image is NOT bit-identical to the laptop: Linux uses another
 # OpenMP runtime (GNU libgomp instead of Homebrew's libomp) and another BLAS (OpenBLAS
-# instead of Accelerate). It is accepted by the tolerance of docs/mlops.md §8.3.
+# instead of Accelerate). It is accepted by the tolerance of docs/v1/mlops.md §8.3.
 
 # Pinned by digest: the tags are only there for the reader. The digests are those of the
 # multi-platform indexes, so the same line builds linux/arm64 (laptop) and linux/amd64 (CI).
@@ -21,9 +21,9 @@ FROM python:3.12.16-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194
 #           one. Its version is pinned here because another version can change the order of
 #           floating-point sums; if Debian replaces this version the build FAILS, which is
 #           wanted: the change must be made here, on purpose, and calibrated again.
-#           What to do then (docs/decisions.md 2026-11-22): change LIBGOMP_VERSION in a
+#           What to do then (docs/v1/decisions.md 2026-11-22): change LIBGOMP_VERSION in a
 #           commit of its own, run calibration item D again with the new image, and record
-#           both in docs/decisions.md. Never remove the pin to make a build pass.
+#           both in docs/v1/decisions.md. Never remove the pin to make a build pass.
 # git:      the tests of hmrec.git_state build throw-away repositories. The image itself
 #           has no .git; its commit comes from the build argument below.
 # make:     `make lint` and `make test` run inside the image.
@@ -88,7 +88,7 @@ RUN mkdir -p /opt/hmrec \
     && grep --quiet --extended-regexp '^[0-9a-f]{64}$' /opt/hmrec/code-tree.sha256 \
     && chmod 0444 /opt/hmrec/code-tree.sha256
 
-# The commit this image was built from (docs/mlops.md §8.1). Required: without it the build
+# The commit this image was built from (docs/v1/mlops.md §8.1). Required: without it the build
 # stops here. hmrec.git_state reads the variable instead of asking git.
 ARG GIT_COMMIT
 RUN echo "${GIT_COMMIT}" | grep --quiet --extended-regexp '^[0-9a-f]{40}$' \

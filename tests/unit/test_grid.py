@@ -31,7 +31,7 @@ def _step(channel: str, name: str):
 def test_configuration_counts_match_proposal() -> None:
     # proposal §5: R1 8, R2 5, R3 7, R4 9, R5 11 configurations (default included).
     # R5: 2 + 4 (alpha_conf 10/40/60/80) + 2 + 1 + 2 = 11, after alpha_conf was widened
-    # (docs/decisions.md 2026-11-17). Counted with every step starting from the repo
+    # (docs/v1/decisions.md 2026-11-17). Counted with every step starting from the repo
     # default (no winner changes).
     expected = {
         "r1_popularity": 8,
@@ -136,7 +136,7 @@ def test_stop_at_boundary_flags_and_edges() -> None:
         if step.stop_at_boundary
     }
     # R5 alpha_conf (already widened once) and factors (256 is never tried) are
-    # deliberately NOT flagged (docs/decisions.md 2026-11-17).
+    # deliberately NOT flagged (docs/v1/decisions.md 2026-11-17).
     assert flagged == {
         ("r4_itemcf", "alpha"),
         ("r5_wals", "regularization"),

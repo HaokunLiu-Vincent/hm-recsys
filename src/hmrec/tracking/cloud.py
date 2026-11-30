@@ -1,4 +1,4 @@
-"""The replay on Cloud Run in the local MLflow view (docs/mlops.md §7.3; M13).
+"""The replay on Cloud Run in the local MLflow view (docs/v1/mlops.md §7.3; M13).
 
 The pipeline's state in the cloud lies in a bucket. Its SMALL records (run
 manifests, markers, tables) are copied to the laptop by

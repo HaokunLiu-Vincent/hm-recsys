@@ -1,4 +1,4 @@
-"""The driver of one tick: every step in its own process, in order (docs/mlops.md §6).
+"""The driver of one tick: every step in its own process, in order (docs/v1/mlops.md §6).
 
     run_tick(paths, anchor, mode, runner, stamp)
 
@@ -35,15 +35,15 @@ a resumed tick gets a new run id.
 
 Labels: before a step reads the answers of a week (the `eval` query list, C2, C3),
 the driver appends a row to results/m12_replay/label_access.csv. The replay reads
-T labels for monitoring and verification only (docs/mlops.md invariant 3).
+T labels for monitoring and verification only (docs/v1/mlops.md invariant 3).
 
 `serve` weeks cannot be closed in this milestone: closing needs the features of
 the customers who bought, and a `serve` tick removes a shard's features after
-scoring (docs/mlops.md §8.4). The replay ends with its `serve` tick.
+scoring (docs/v1/mlops.md §8.4). The replay ends with its `serve` tick.
 
 Roots (M13): the inputs and the state may lie outside the repository, on a
 mounted bucket (hmrec.paths.tick_root_paths); the state then goes through
-MountedStateStore. A calibration tick (docs/mlops.md §8.3) writes everything
+MountedStateStore. A calibration tick (docs/v1/mlops.md §8.3) writes everything
 under a separate state and its Ranker steps use the tolerance-accepted entry in
 calibration mode.
 
@@ -182,7 +182,7 @@ STEP_COLUMNS: tuple[str, ...] = (
 )
 METRIC_COLUMNS: tuple[str, ...] = ("run_id", "tick_anchor", "mode", "week", "name", "value")
 LABEL_PURPOSES = {
-    O1_QUERIES: "eval-mode query list: WHO buys in the week the tick opens (docs/mlops.md 6.2)",
+    O1_QUERIES: "eval-mode query list: WHO buys in the week the tick opens (docs/v1/mlops.md 6.2)",
     C2_EVALUATE: "closing: label sets of the closed week, evaluation of its predictions",
     C3_SAMPLE: "closing: Ranker training sample of the closed week (labels as training labels)",
 }
@@ -199,7 +199,7 @@ class StepFailed(RuntimeError):
 
 
 class InputCheckFailed(StepFailed):
-    """The input-data check after C1 stopped the tick (docs/mlops.md §10)."""
+    """The input-data check after C1 stopped the tick (docs/v1/mlops.md §10)."""
 
 
 # An alert line holds at most this many characters of a failure's reason: a traceback
@@ -426,7 +426,7 @@ def set_staging_aside(run: TickRun, step: Step) -> None:
 
 
 def ingest_gate(run: TickRun, step: Step) -> None:
-    """The gate after C1: the input-data rules. An alert stops the tick (docs/mlops.md §6.1).
+    """The gate after C1: the input-data rules. An alert stops the tick (docs/v1/mlops.md §6.1).
 
     Raises:
         InputCheckFailed: If the new week's row count is outside its band or its
@@ -458,7 +458,7 @@ def after_commit(run: TickRun, step: Step) -> None:
     """What the driver does once a step's folder is in place.
 
     O5: switch the `current` pointer, then mark the week as published.
-    A shard's score: remove the shard's features (docs/mlops.md §8.4).
+    A shard's score: remove the shard's features (docs/v1/mlops.md §8.4).
     C4: mark the closed week as closed (C2 and C3 are before it in the order).
     """
     context, store, layout = run.context, run.store, run.context.layout
@@ -801,7 +801,7 @@ def require_closable(context: TickContext) -> None:
         raise RuntimeError(
             f"week {context.closing.name} was opened in serve mode: it cannot be closed. "
             "Closing needs the features of the customers who bought, and a serve tick removes "
-            "a shard's features after scoring (docs/mlops.md 8.4)."
+            "a shard's features after scoring (docs/v1/mlops.md 8.4)."
         )
 
 

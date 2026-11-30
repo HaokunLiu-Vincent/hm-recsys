@@ -1,4 +1,4 @@
-"""Roll back: point `current` at another published prediction set (docs/mlops.md §9, §11; M14).
+"""Roll back: point `current` at another published prediction set (docs/v1/mlops.md §9, §11; M14).
 
 The service serves the prediction set state/current.json names and follows the
 pointer without a restart. If the newest set is bad, the pointer is moved:

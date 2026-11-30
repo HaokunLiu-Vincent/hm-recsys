@@ -67,7 +67,7 @@ def test_a_container_never_claims_bit_identity_with_the_laptop() -> None:
     lines = machine_lines(CONTAINER)
     assert lines[0] == "platform: Linux aarch64 (kernel 6.12.0)"
     assert lines[1].startswith("reference platform: NO: results here are NOT bit-identical")
-    assert "tolerance of docs/mlops.md 8.3" in lines[1]
+    assert "tolerance of docs/v1/mlops.md 8.3" in lines[1]
     assert lines[3] == "cpus: 6 logical, 4 usable by this process, container quota 4"
     assert lines[4] == "memory: 16.00 GiB total, container limit 12.00 GiB"
 

@@ -1,4 +1,4 @@
-# What may enter the build of the service image (Dockerfile.serving; docs/mlops.md §9).
+# What may enter the build of the service image (Dockerfile.serving; docs/v1/mlops.md §9).
 #
 # An allow-list of its own, much shorter than .dockerignore: the service needs five
 # source files and the two files that pin its dependencies. Everything else is excluded,

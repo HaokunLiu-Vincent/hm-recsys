@@ -1,4 +1,4 @@
-"""What an execution of the Cloud Run job cost, from its run time (docs/mlops.md §12, M13).
+"""What an execution of the Cloud Run job cost, from its run time (docs/v1/mlops.md §12, M13).
 
 A Cloud Run job is billed for the time its instance runs: the vCPUs and the
 memory of the job's shape, each per second. This module turns the start and end

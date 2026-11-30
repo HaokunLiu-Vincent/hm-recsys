@@ -225,7 +225,7 @@ def label_week_purchase_values(
 ) -> pl.DataFrame:
     """What every customer paid for every catalog article bought in a fold's label week.
 
-    For the hit value of the weekly pipeline (docs/mlops.md §10). Like the label
+    For the hit value of the weekly pipeline (docs/v1/mlops.md §10). Like the label
     sets, this reads the answers of the week [anchor, label_end], through
     asof.label_week_transactions.
 

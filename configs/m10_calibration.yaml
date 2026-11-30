@@ -1,5 +1,5 @@
 # M10 calibration: week V4 in a Linux container, compared with the stage-1 records
-# (docs/mlops.md §8.3, docs/m10_calibration_plan.md). Read by
+# (docs/v1/mlops.md §8.3 and §18). Read by
 # hmrec.config.load_calibration_config; used only by hmrec.calibration and
 # scripts/m10_calibrate.py.
 #
@@ -37,7 +37,7 @@ metrics: [map@12, recall@12, ndcg@12]
 # mismatch stops the item. Paths are relative to data/processed/ and to artifacts/.
 # The sample hashes are the ones the passed M8 rehearsal trained on
 # (results/m8_rehearsal_check.csv); the others were computed on the laptop on
-# 2026-11-21 (docs/m10_calibration_plan.md §3) and 2026-11-22 (queries/V3).
+# 2026-11-21 (docs/v1/mlops.md §18.3) and 2026-11-22 (queries/V3).
 # R6 model files are not listed: the chain code checks them against
 # results/m6_twotower_chain.csv and the twotower lock before loading.
 inputs:
@@ -74,13 +74,13 @@ references:
   candidates/V4/r5_wals.parquet: cc047f0cac98d70d69a726aa257c4dc1a093bb5a1981b4252d66bbd1f625f1f9
   candidates/V4/r6_twotower.parquet: f243ee8a329d4d45b5a4447af4b32e203016e905dd3b8db3ddd751f0d4f18c1d
 
-# The PROVISIONAL tolerance of docs/mlops.md §8.3, copied here so that every
+# The PROVISIONAL tolerance of docs/v1/mlops.md §8.3, copied here so that every
 # comparison row can say "inside" or "outside" of it. These numbers are NOT a
 # decision: the user confirms or changes each of them after the calibration, and
-# the decision is recorded in docs/decisions.md. A row outside of them stops
+# the decision is recorded in docs/v1/decisions.md. A row outside of them stops
 # nothing and tunes nothing; it is reported.
 #
-# 2026-11-22: the user decided the acceptance (docs/mlops.md §8.3). The thresholds IN
+# 2026-11-22: the user decided the acceptance (docs/v1/mlops.md §8.3). The thresholds IN
 # FORCE are in the platform record, configs/platforms/linux-arm64.yaml: at most 1.0%
 # relative difference on the recall of a channel, the union recall, MAP@12 of a week and
 # the pooled MAP@12, plus two structural checks. The numbers below stay as they are,

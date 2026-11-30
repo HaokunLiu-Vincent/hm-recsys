@@ -1,11 +1,11 @@
 """Describe what this process runs on: machine, image, libraries, OpenMP, BLAS, threads.
 
-Used by scripts/image_info.py (`make image-info`, docs/mlops.md §8). The report
+Used by scripts/image_info.py (`make image-info`, docs/v1/mlops.md §8). The report
 is plain text, one "name: value" line per fact, so that the output of the
 laptop, of the arm64 container and of the x86-64 image can be compared line by
 line.
 
-Three environments run this project (docs/mlops.md §8.2):
+Three environments run this project (docs/v1/mlops.md §8.2):
 
     laptop, native         macOS on Apple silicon. THE REFERENCE: every
                            bit-identical check of stages 1 and 2 was made here.
@@ -14,7 +14,7 @@ Three environments run this project (docs/mlops.md §8.2):
 
 The two Linux environments use another OpenMP runtime and another BLAS than the
 laptop (hmrec.native_libraries), so their results are accepted by the tolerance
-of docs/mlops.md §8.3 and are never called bit-identical to the laptop. The
+of docs/v1/mlops.md §8.3 and are never called bit-identical to the laptop. The
 report says which of the two cases this process is in.
 
 torch and LightGBM never share a process (AGENTS.md §5), so there are two
@@ -162,7 +162,7 @@ def machine_lines(info: MachineInfo) -> list[str]:
     else:
         reference = (
             "NO: results here are NOT bit-identical to the laptop; they are accepted by "
-            "the tolerance of docs/mlops.md 8.3"
+            "the tolerance of docs/v1/mlops.md 8.3"
         )
     quota = "none" if info.cpu_quota is None else f"{info.cpu_quota:g}"
     limit = "none"

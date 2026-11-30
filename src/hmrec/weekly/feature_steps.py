@@ -5,7 +5,7 @@ code, hmrec.features.build, as scripts/m6_build_features.py calls it; it gets th
 tick's paths (hmrec.paths.PipelinePaths), so it reads the tick's ingested
 transactions and the candidates of the SAME tick.
 
-The two structural checks of docs/mlops.md §8.3 are made here for every tick:
+The two structural checks of docs/v1/mlops.md §8.3 are made here for every tick:
 
     5  the feature rows equal the deduplicated candidates of the same run. The
        expected number is counted here from the candidate files, independently of
@@ -88,7 +88,7 @@ def written_keys(paths: PipelinePaths, week: str) -> tuple[int, int]:
 
 
 def require_structure(week: str, written: int, distinct: int, expected: int) -> None:
-    """The two structural checks of docs/mlops.md §8.3 (5 and 6).
+    """The two structural checks of docs/v1/mlops.md §8.3 (5 and 6).
 
     Raises:
         ValueError: If the feature rows are not the deduplicated candidates of
@@ -250,6 +250,6 @@ def run_shard_features(context: TickContext, step: Step) -> StepOutcome:
     )
     LOGGER.info("O2: %s", detail)
     # No file is recorded in the run manifest: a shard's features are removed after
-    # the shard was scored (docs/mlops.md §8.4). The scoring step keeps the two small
+    # the shard was scored (docs/v1/mlops.md §8.4). The scoring step keeps the two small
     # statistics files (QUERY_STATS_FILE, FEATURE_STATS_FILE).
     return detail, [], []

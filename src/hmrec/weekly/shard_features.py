@@ -25,7 +25,7 @@ A shard also writes, next to its features:
                            customer has any purchase before the anchor
     feature_stats.csv      per feature, rows, missing rows, min, max and mean
 
-A shard's features are removed after the shard was scored (docs/mlops.md §8.4);
+A shard's features are removed after the shard was scored (docs/v1/mlops.md §8.4);
 the scoring step copies these two small files first.
 
 Brought into main from branch kaggle-late-submission (hmrec.kaggle.features)

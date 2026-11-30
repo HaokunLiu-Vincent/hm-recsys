@@ -1,4 +1,4 @@
-"""The speed test that runs once before the Ranker grid (docs/decisions.md 2026-11-18).
+"""The speed test that runs once before the Ranker grid (docs/v1/decisions.md 2026-11-18).
 
 What it does, each part in its own process (hmrec.hpo.v_phase starts them):
     1. samples the training folds of the target fold (V1 <- F1 ... F4) and builds the

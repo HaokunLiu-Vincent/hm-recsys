@@ -129,7 +129,7 @@ def lock_content(lock: RankerLock) -> dict[str, dict[str, Any]]:
     """The values of a parsed Ranker lock, in the shape of expected_lock_content.
 
     Left out: the `lock` stamp, selection.decision_record (a pointer to
-    docs/decisions.md) and `references` (checked against the files themselves by
+    docs/v1/decisions.md) and `references` (checked against the files themselves by
     hmrec.ranker.locked.check_referenced_locks).
     """
     selection, record = lock.selection, lock.selection.v_phase_record

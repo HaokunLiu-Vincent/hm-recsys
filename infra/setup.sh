@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # infra/setup.sh: everything the weekly pipeline needs in the cloud project, except the
-# job itself (docs/mlops.md §11, §12; M13).
+# job itself (docs/v1/mlops.md §11, §12; M13).
 #
 # WHO RUNS IT: the owner of the project, signed in with `gcloud auth login`. Nobody else:
 # this script changes IAM and enables APIs, which the operator account may never do.
@@ -36,7 +36,7 @@
 # notification channel and alert policies are free).
 #
 # BEFORE THE FIRST BILLABLE RESOURCE a budget alert must exist on the project
-# (docs/mlops.md §12, guardrail 1). This script cannot see budgets; it reminds you.
+# (docs/v1/mlops.md §12, guardrail 1). This script cannot see budgets; it reminds you.
 
 set -euo pipefail
 
@@ -115,7 +115,7 @@ run gcloud storage buckets describe "gs://${BUCKET}" --project "$PROJECT_ID" \
 run gcloud iam service-accounts describe "$OPERATOR_SERVICE_ACCOUNT" --project "$PROJECT_ID" \
   --format='value(email)'
 echo "REMINDER: a billing budget with alerts must exist on this project before the first"
-echo "          job runs (docs/mlops.md 12, guardrail 1). This script cannot check it."
+echo "          job runs (docs/v1/mlops.md 12, guardrail 1). This script cannot check it."
 
 section "1. APIs"
 # run: Cloud Run jobs.   artifactregistry: the image registry.   cloudscheduler: the weekly
@@ -239,7 +239,7 @@ run gcloud iam service-accounts add-iam-policy-binding "$SCHEDULER_SA" --project
 # GRANT: read log entries. WHY: the operator reads the job's logs to see why a tick stopped.
 project_role "$OPERATOR" roles/logging.viewer
 # GRANT: read metrics. WHY: the highest memory use of the job's instance is recorded for
-# every tick (docs/mlops.md 8.4).
+# every tick (docs/v1/mlops.md 8.4).
 project_role "$OPERATOR" roles/monitoring.viewer
 # GRANT: use the project's enabled APIs for quota. WHY: some APIs (Cloud Scheduler,
 # Monitoring) refuse a caller that may not "use" the project they are called for. It

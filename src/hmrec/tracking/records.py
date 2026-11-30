@@ -461,7 +461,7 @@ def _week_prefix(manifest: RunManifest, week: date) -> str:
 
     Raises:
         ValueError: For any other week. A tick opens the week of its anchor and
-            closes the week before it (docs/mlops.md §6.1); it describes no other.
+            closes the week before it (docs/v1/mlops.md §6.1); it describes no other.
     """
     if week == manifest.anchor:
         return "opened_week"

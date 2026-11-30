@@ -189,7 +189,7 @@ def test_ranker_lock_holds_the_final_configuration() -> None:
     assert lock.stamp.locked_on == date(2026, 11, 18)
     assert lock.stamp.git_commit == "1de35313f2df8149d74d54ee19b05791f4aa3993"
     # The V phase kept the defaults: 31 leaves, min_data_in_leaf 500, 40 negatives per
-    # positive, and chose 500 trees (docs/decisions.md 2026-11-18).
+    # positive, and chose 500 trees (docs/v1/decisions.md 2026-11-18).
     assert (lock.model.num_leaves, lock.model.min_data_in_leaf) == (31, 500)
     assert lock.sampling.negatives_per_positive == 40
     assert lock.model.num_trees == 500
@@ -215,7 +215,7 @@ def test_ranker_lock_holds_the_final_configuration() -> None:
 # of an entry, and a lock file is never modified (AGENTS.md §3.3). The Chinese archive of
 # the log was deleted when the log was closed; the closing entry holds a table that
 # resolves every quoted title to the date and English title of the same entry.
-DECISION_LOG = LOCKS.parents[1] / "docs" / "decisions.md"
+DECISION_LOG = LOCKS.parents[1] / "docs" / "v1" / "decisions.md"
 CLOSING_ENTRY = (
     "## 2026-12-01 v1 closed: the documents consolidated and archived under `docs/v1/`; "
     "the Chinese archive deleted; this log is closed"

@@ -1,4 +1,4 @@
-"""The monitoring rules of the weekly pipeline (docs/mlops.md §10).
+"""The monitoring rules of the weekly pipeline (docs/v1/mlops.md §10).
 
 The thresholds are configs/m12_monitoring.yaml: the user's decision, fixed before
 the first replay tick and not changed afterwards. NOTHING here changes a

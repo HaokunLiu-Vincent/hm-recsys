@@ -1,4 +1,4 @@
-"""The HTTP API of the recommendation service (docs/mlops.md §9; M14).
+"""The HTTP API of the recommendation service (docs/v1/mlops.md §9; M14).
 
     GET /v1/recommendations/{customer_id}
         200  {"articles": [12 article ids, best first],
@@ -12,7 +12,7 @@
 Why two health routes: on a Cloud Run `run.app` address Google's front end keeps
 some paths that end with "z" for itself and answers `/healthz` with its own 404
 page; the request never reaches the container (found in M14, when the service was
-first called in the cloud). `/healthz` is the route of docs/mlops.md §9 and works
+first called in the cloud). `/healthz` is the route of docs/v1/mlops.md §9 and works
 wherever the server is reached directly (the laptop, a container); `/v1/health`
 is the one to call through Cloud Run.
 

@@ -1,10 +1,10 @@
-"""The run manifest: the record one tick of the weekly pipeline writes (docs/mlops.md §6.1 O6).
+"""The run manifest: the record one tick of the weekly pipeline writes (docs/v1/mlops.md §6.1 O6).
 
 A tick is one call of the weekly pipeline for an anchor date. Its last step
-writes ONE JSON file, runs/{run_id}/manifest.json (docs/mlops.md §7.2), that says
+writes ONE JSON file, runs/{run_id}/manifest.json (docs/v1/mlops.md §7.2), that says
 what ran and what it produced:
 
-    run_id, anchor, mode      which tick: "eval" or "serve" (docs/mlops.md §6.2)
+    run_id, anchor, mode      which tick: "eval" or "serve" (docs/v1/mlops.md §6.2)
     status, failure           "succeeded", or "failed" with the reason
     git_commit, git_dirty     the code (inside an image: the image's commit, False)
     code_tree_sha256          the verified code-tree hash of the image
@@ -23,11 +23,11 @@ what ran and what it produced:
     max_process_rss_gb        the largest true peak of any process of the tick
 
 The manifest files are the source of truth for runs; MLflow is a view built from
-them (docs/mlops.md §7.3, hmrec.tracking).
+them (docs/v1/mlops.md §7.3, hmrec.tracking).
 
 Why platform fields per step: every step runs in its own process, and the
 OpenMP runtime differs between them (torch's copy for recall, the system libgomp
-for LightGBM, none for the feature build; docs/mlops.md §8.1).
+for LightGBM, none for the feature build; docs/v1/mlops.md §8.1).
 
 A manifest is written once and never replaced. It is written under a temporary
 name and renamed, so a file named manifest.json is always complete.
@@ -129,7 +129,7 @@ class MetricRecord:
     Attributes:
         name: E.g. "recall/r1_popularity", "union_recall", "map@12".
         week: The anchor of the week the value DESCRIBES. For a labelled metric
-            this is the week before the tick's anchor (docs/mlops.md §6.1).
+            this is the week before the tick's anchor (docs/v1/mlops.md §6.1).
         value: The value as float64 (metric values are float64, AGENTS.md §4).
     """
 

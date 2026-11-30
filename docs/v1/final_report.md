@@ -1,9 +1,9 @@
 # H&M Personalized Fashion Recommendation — Final Report
 
-> **Language.** This report exists in English only. Its Chinese translation was removed on 2026-11-21 (`docs/decisions.md`); it remains in the git history up to tag `v0.2`.
+> **Language.** This report exists in English only. Its Chinese translation was removed on 2026-11-21 (`docs/v1/decisions.md`); it remains in the git history up to tag `v0.2`.
 > Dates and tags: sections 1–9, 2026-11-19, tag `v0.1`; section 10 and the pointers to it were added on 2026-11-20, tag `v0.2`; section 11 (stage 3) and the pointers to it were added on 2026-11-23, tag `v0.3`.
-> The design reference is `docs/proposal.md`; every decision made along the way is logged in `docs/decisions.md`. This report is written for readers who did not take part in the project and can be read on its own; for details, follow the sections and files it points to.
-> **Where the numbers come from.** Every result comes from a file under `results/` or from `docs/decisions.md`, cited below the table or at the end of the sentence. Numbers derived from result tables (relative changes, query-weighted pooled values) say how they were computed. Configuration values (quotas, windows, τ and so on) come from the four lock files under `configs/locks/` and from `configs/fold_manifest.yaml`.
+> The design reference is `docs/v1/proposal.md`; every decision made along the way is logged in `docs/v1/decisions.md`. This report is written for readers who did not take part in the project and can be read on its own; for details, follow the sections and files it points to.
+> **Where the numbers come from.** Every result comes from a file under `results/` or from `docs/v1/decisions.md`, cited below the table or at the end of the sentence. Numbers derived from result tables (relative changes, query-weighted pooled values) say how they were computed. Configuration values (quotas, windows, τ and so on) come from the four lock files under `configs/locks/` and from `configs/fold_manifest.yaml`.
 > **Stage 3 in one line.** The same system now runs as a weekly pipeline in a container and on Google Cloud, with a serving endpoint, alerts and deployment by tag; replaying eight weeks reproduced the stage-1 records within 1% on two platforms (§11). No model or result of stages 1 and 2 changed.
 > **What this report does not do.** It gives no official Kaggle rank (§7.3 says why the T1–T4 result is not compared with the leaderboard; §4.6 and §10.6 report two late submissions and label where their scores would stand), and it does not present correlation as causation (§5).
 
@@ -81,7 +81,7 @@ flowchart TD
     F -.-> B["RRF baseline (control)<br/>same candidates, ordered by rrf_score"]
 ```
 
-Definitions used throughout (`docs/proposal.md` §2):
+Definitions used throughout (`docs/v1/proposal.md` §2):
 
 - **Anchor** `a` is the first day of the predicted week. Inputs use only data with `t_dat < a`; labels are the purchases in `[a, a + 7 days)`.
 - **Query** = `(customer, anchor)`, provided the customer bought at least one catalog article in the label week. So the queries of a week are "the customers who bought something that week": 69,000–86,000 per week (F1–T4, `results/m6_candidates.csv`).
@@ -107,7 +107,7 @@ Every channel is recomputed or refitted each week from data before the anchor, a
 
 **R6 — Two-Tower** (quota 100). Two neural towers map customers and articles to 128-dimensional unit vectors; the dot product is the score.
 
-- Item tower: image embedding (CLIP, 512 dimensions), text embedding (MiniLM, 384 dimensions), article ID, style and 6 category fields are each projected and concatenated to 442 dimensions, then passed through `Linear → ReLU → Linear` and L2 normalization (`docs/decisions.md` 2026-11-17, "Two-Tower model structure").
+- Item tower: image embedding (CLIP, 512 dimensions), text embedding (MiniLM, 384 dimensions), article ID, style and 6 category fields are each projected and concatenated to 442 dimensions, then passed through `Linear → ReLU → Linear` and L2 normalization (`docs/v1/decisions.md` 2026-11-17, "Two-Tower model structure").
 - User tower: the customer's 20 most recent purchases before the anchor go through the same item tower and are averaged with position weights, then concatenated with three attributes such as the age bucket.
 - Training: in-batch softmax with a LogQ correction (which reduces the bias of popular articles serving as negatives), temperature 0.05.
 - The **training chain** is the biggest difference between R6 and the other five channels: a base model is first trained on the purchases from 2019-12-03 to 2020-06-02 (epoch 4 is used); after that, every week the model "first predicts the week, then is fine-tuned for 2 epochs on that week's purchases", with half of the fine-tuning data from the new week and half sampled from the previous 4 weeks (replay 50%). The project has exactly one such chain, running from D1 all the way to T4. Every weekly score is obtained before the model has seen that week.
@@ -118,7 +118,7 @@ The outputs of the six channels are merged and deduplicated on `(query_id, artic
 
 ### 2.4 The 71 features
 
-Each row is one `(query, candidate article)`. All features use only data with `t_dat < anchor`; raw IDs are not used; missing values stay NaN. The list, order and dtypes are locked in `configs/locks/features.lock.yaml`; the definitions are in `docs/proposal.md` §8.
+Each row is one `(query, candidate article)`. All features use only data with `t_dat < anchor`; raw IDs are not used; missing values stay NaN. The list, order and dtypes are locked in `configs/locks/features.lock.yaml`; the definitions are in `docs/v1/proposal.md` §8.
 
 | Group | Count | Content | Examples |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Each row is one `(query, candidate article)`. All features use only data with `t
 | D Customer | 12 | Attributes such as age and membership status; purchase counts, days since last purchase, mean price, online share | `user_days_since_last_purchase`, `user_cnt_4w` |
 | E Customer–article cross | 21 | Whether and how long ago the customer bought this article / this style; the customer's purchase share and decayed sum in this category; gaps in price, age and sales channel | `ui_days_since_pcode`, `ui_decay_ptype`, `ui_price_ratio` |
 
-There were originally 56 features; before the lock, and before any ranker result existed, the list was extended to 71 (mostly in group E). This was a design change, not a selection based on scores (`docs/decisions.md` 2026-11-17).
+There were originally 56 features; before the lock, and before any ranker result existed, the list was extended to 71 (mostly in group E). This was a design change, not a selection based on scores (`docs/v1/decisions.md` 2026-11-17).
 
 ### 2.5 Ranker
 
@@ -163,7 +163,7 @@ Each week has 7 days; weeks are adjacent and do not overlap (`configs/fold_manif
 
 ### 3.3 Selection rule
 
-Written in `configs/selection_rule.yaml` and committed before any score was seen (`docs/proposal.md` §4.2):
+Written in `configs/selection_rule.yaml` and committed before any score was seen (`docs/v1/proposal.md` §4.2):
 
 - The 4 weeks are combined into one score by averaging over the queries of all 4 weeks together.
 - A candidate replaces the default only if both conditions hold: the 4-week pooled score **improves by ≥ 1% relative**, and it is **strictly better in at least 3 of the 4 weeks**. Otherwise the default is kept.
@@ -220,7 +220,7 @@ There are two kinds of "leakage" here: **temporal leakage** (predicting a week w
 | The selection rules themselves | Setting the rule after seeing the scores | All three rule files were committed first: `selection_rule.yaml` (before any score), `hpo/v_phase.yaml` (before any ranker result), `m8_final.yaml` (before any T label) | git history |
 | Final evaluation | Looking at T results repeatedly and then changing things | Rehearsal + gate + a single run (§3.5) | `final/gate.py`; the first-read record |
 | Traceability of results | Not knowing which code produced a result | New or modified code must be committed first; full-data runs happen only on a clean working tree | Every result row records `git_commit` and `git_dirty`; all result rows of the phases cited in this report have `git_dirty = False` |
-| Independent verification | The checked code and the check share the same bug | The scripts under `scripts/checks/` do not use the modules they check, and recompute features and metrics with the plainest loops | For the features of the 12 weeks, 1,000 sampled rows × 25 features per week all match; for the 8 trials of the final configuration on V and T, the three metrics match the records (`docs/decisions.md` 2026-11-18) |
+| Independent verification | The checked code and the check share the same bug | The scripts under `scripts/checks/` do not use the modules they check, and recompute features and metrics with the plainest loops | For the features of the 12 weeks, 1,000 sampled rows × 25 features per week all match; for the 8 trials of the final configuration on V and T, the three metrics match the records (`docs/v1/decisions.md` 2026-11-18) |
 
 Biases that remain and that the protocol itself cannot remove: **the scores on the D weeks and the V weeks are optimistically biased** (the configurations were selected on those weeks), so system performance is judged on T; and a few decisions along the way were made after seeing results, listed candidly in §7.1.
 
@@ -241,7 +241,7 @@ Selection metric of each channel on D1–D4 (Recall@quota, %), locked configurat
 | R5 WALS | Recall@100 | 12.295 | 11.760 | 9.576 | 10.444 | **10.807** | +8.05% |
 | R6 Two-Tower | Recall@100 | 14.478 | 15.912 | 13.970 | 14.575 | **14.634** | +23.57% (relative to the base without updates) |
 
-Sources: `results/d_phase.csv` (R3: `results/m4_trials.csv`); "relative to the default configuration" is taken from `docs/decisions.md` 2026-11-17, "Final D-phase selection for R1–R5", and for R6 from `results/d_phase_steps/r6_twotower.csv`. The D phase has 54 trials in total (8, 5, 7, 9, 11 and 14 for R1–R6 respectively).
+Sources: `results/d_phase.csv` (R3: `results/m4_trials.csv`); "relative to the default configuration" is taken from `docs/v1/decisions.md` 2026-11-17, "Final D-phase selection for R1–R5", and for R6 from `results/d_phase_steps/r6_twotower.csv`. The D phase has 54 trials in total (8, 5, 7, 9, 11 and 14 for R1–R6 respectively).
 
 - R3: the configuration selected by the D-phase rule scored 3.257% (+2.34% relative to the default); it was then switched, under a pre-registered rule, to output only articles in the active pool, which changed the score to 3.240% (§7.1).
 - R6: the base without updates (epoch 4) scores 11.843% pooled; with weekly fine-tuning, 14.634%. The rule selected the configuration without replay (14.576%); the one finally adopted uses 50% replay, which was a manual decision (§7.1).
@@ -279,7 +279,7 @@ Source: `results/v_phase_steps.csv`.
 - No candidate passed the rule in either step; **the default configuration is kept**, with 500 trees.
 - **These ranker parameters are on a plateau**: at their own number of trees, the 8 configurations all have a pooled MAP@12 between 0.0325 and 0.0330, at most 0.56% apart. The headroom is in candidates and features, not in these parameters.
 - The curve of the default configuration is almost flat towards the end: pooled MAP@12 at 100, 300, 500 and 1000 trees is 0.031210, 0.032363, 0.032713 and 0.032865 (query-weighted, computed from `results/v_phase_metrics.csv`).
-- A larger negative sampling ratio gives a slightly higher best score, and the rule assigns it a smaller number of trees, which is why the differences in the table are negative. At the same 500 trees, ratio 80 scores 0.032821, 0.33% above the default and far below the 1% threshold (`docs/decisions.md` 2026-11-18).
+- A larger negative sampling ratio gives a slightly higher best score, and the rule assigns it a smaller number of trees, which is why the differences in the table are negative. At the same 500 trees, ratio 80 scores 0.032821, 0.33% above the default and far below the 1% threshold (`docs/v1/decisions.md` 2026-11-18).
 
 **Results on V** (final configuration; `results/v_phase_metrics.csv`):
 
@@ -328,7 +328,7 @@ The formal run started at 2026-11-18 22:14:34 and ended at 22:49:38, commit `18d
 | RRF baseline NDCG@12 | 0.031942 | 0.035476 | 0.036235 | 0.037149 | 0.035094 | 0.035200 |
 | LambdaMART relative to baseline (MAP@12) | +82.6% | +87.6% | +81.6% | +89.4% | +85.3% | — |
 
-Source: `results/t_phase_metrics.csv`; the pooled values and the equal-weight means are computed from the rows of that table and agree with the record in `docs/decisions.md` 2026-11-18.
+Source: `results/t_phase_metrics.csv`; the pooled values and the equal-weight means are computed from the rows of that table and agree with the record in `docs/v1/decisions.md` 2026-11-18.
 
 **Without R6** (a pre-registered secondary analysis; reported only, with no effect on any verdict). Method: drop the candidates returned only by R6 and the 4 R6 features, recompute the aggregate features from the other five channels, resample and retrain:
 
@@ -421,7 +421,7 @@ After the T1–T4 evaluation, **one late submission** was made to the Kaggle com
 | Produced by | branch `kaggle-late-submission`, commit `507cff5d50b81eb388414ca45454c52ca7335986` (the scores are recorded in commit `84b25be` of that branch) |
 | Where the Private score would stand | position 4 of the 2,954 teams of the final leaderboard: **late submission, not an official rank** |
 
-Source: `docs/decisions.md` 2026-11-19, "Kaggle late submission". The result tables (`results/kaggle_*.csv`) are on branch `kaggle-late-submission`, which is not merged into main.
+Source: `docs/v1/decisions.md` 2026-11-19, "Kaggle late submission". The result tables (`results/kaggle_*.csv`) are on branch `kaggle-late-submission`, which is not merged into main.
 
 How the submission week differs from T1–T4:
 
@@ -589,7 +589,7 @@ In the same week the share of purchases on new articles was 31.87% (§5.2). Why 
 | # | Item | What happened | Impact |
 |---|---|---|---|
 | 1 | **The R6 update scheme was a manual decision** | Among the 4 candidates of the training chain, the rule selected (fine-tune for 2 epochs, no replay), with pooled Recall@100 14.576%; (2 epochs, replay 50%), at 14.634%, was adopted by hand. This was done after seeing all results (including the extra seeds). Reasons: the chain has to run for 16 consecutive weeks while the rule looks at only 4; without replay D4 is below D3, a sign of forgetting; the variation across 3 seeds is smaller. The rule and its outcome were not changed and remain as they were in the result tables | Selection bias is confined to D1–D4. The number of base epochs (4) and of fine-tuning epochs (2) are outcomes of the rule; replay is the only item that deviates from it |
-| 2 | **R3 switched to output only articles in the active pool** | This followed a pre-registered rule: "if removing R3's candidates outside the active pool lowers the 4-week pooled union recall by less than 0.1 percentage points, switch". The measured drop was 0.045 percentage points, so the switch was made; after the switch union recall actually fell by only 0.025 percentage points (25.27% → 25.24%). γ and τ were not re-tuned | The criterion itself was set after seeing R3's results on D1 (`docs/decisions.md` 2026-11-16) |
+| 2 | **R3 switched to output only articles in the active pool** | This followed a pre-registered rule: "if removing R3's candidates outside the active pool lowers the 4-week pooled union recall by less than 0.1 percentage points, switch". The measured drop was 0.045 percentage points, so the switch was made; after the switch union recall actually fell by only 0.025 percentage points (25.27% → 25.24%). γ and τ were not re-tuned | The criterion itself was set after seeing R3's results on D1 (`docs/v1/decisions.md` 2026-11-16) |
 | 3 | **Grids extended in the D phase after seeing results** | R2 gained a 365-day history window (later selected); the γ of R3 gained 1.5 and 2.0; the `α_conf` of R5 gained 60 and 80 (60 was selected); the seed window of R4 landed on the grid maximum of 365 days and it was decided not to extend further | The added values were evaluated only on D1–D4, which had already been seen, so they carry selection bias; the configurations do not change after the lock, so F, V and T are not affected |
 | 4 | **Cap on the number of trees lowered from 2000 to 1000** | This was a compute-budget decision made after seeing the speed test on V1 (MAP@12 of the default configuration at 100, 200 and 300 trees); it was not pre-registered. The basis was that each increment shrinks to about six tenths of the previous one, which extrapolates to a gain of only about 0.03% from 900 → 1000 trees; the measured gain was also 0.03% | The selected number of trees is 500, not at the cap; the rule "stop if the winner's number of trees equals the cap" was kept and was not triggered |
 | 5 | **Only @12 is reported** | The original plan called for both @12 and @20 metrics. The locked ranker keeps only the top 12 of each query, so @20 cannot be computed. This was settled before any T label was read | No Recall@20 or NDCG@20 |
@@ -608,14 +608,14 @@ In the same week the share of purchases on new articles was 31.87% (§5.2). Why 
 3. **Only "customers who bought something that week" are evaluated.** A query is defined as a customer who bought at least one article in the label week. The system was not asked to judge who will come and buy, and was not evaluated on customers who did not purchase.
 4. **The results carry a seasonal component.** T1–T4 run from late August to late September, when purchase concentration and the share of new articles are both at their highest level of the 16 weeks (§5.2), and the scores rise in step with them. 0.039 is the result for these 4 weeks, not the level of the system over a full year; V1 and V2 score only about 0.030–0.031 (§4.4).
 5. **T1–T4 is used data: its labels have been read on 5 occasions.** Each one is recorded: (1) the final evaluation of M8, 2026-11-18, with its independent check at the same commit (`results/t_phase_label_access.csv`); (2) the descriptive diagnostics of §5, 2026-11-19 (`results/t_diag_label_access.csv`); (3) the Kaggle late submission of §4.6, 2026-11-19, as training labels of the ranker (3 rows in `results/kaggle_label_access.csv` on branch `kaggle-late-submission`); (4) the stage-2 evaluation of §10.5, 2026-11-20, of one configuration with 3 seeds (`results/m9_t_label_access.csv`); (5) the DeepFM Kaggle submission of §10.6, 2026-11-20, as training labels (2 rows in `results/kaggle_deepfm_label_access.csv` on branch `kaggle-deepfm-submission`). Occasions 1 and 4 evaluated a model on T; in both, the labels of T1–T3 were also training labels of the models of the later T weeks. None of them was used to select or change anything. Any later change may only be compared and selected on V1–V4; T results may no longer be used to pick anything.
-6. **The T phase is not completely unseen data.** The earlier project, before this one was restarted, had looked at weeks around T3 and T4 (`docs/proposal.md` §12). The new project reused none of the old code, configurations or conclusions, but the designer of the plan had seen data from that period. T results should be read as a retrospective test.
-7. **The scores on the D weeks and the V weeks are optimistically biased.** They took part in selecting configurations and can only be used to compare configurations. D3 and D4 look like promotion weeks (not verified): their query counts are 46.9% and 41.8% above the 16-week mean (`docs/decisions.md` 2026-11-16) and they carry 60.3% of the weight in the D-phase pooled score, so the selected recall configurations may lean towards the purchase patterns of these two weeks.
+6. **The T phase is not completely unseen data.** The earlier project, before this one was restarted, had looked at weeks around T3 and T4 (`docs/v1/proposal.md` §12). The new project reused none of the old code, configurations or conclusions, but the designer of the plan had seen data from that period. T results should be read as a retrospective test.
+7. **The scores on the D weeks and the V weeks are optimistically biased.** They took part in selecting configurations and can only be used to compare configurations. D3 and D4 look like promotion weeks (not verified): their query counts are 46.9% and 41.8% above the 16-week mean (`docs/v1/decisions.md` 2026-11-16) and they carry 60.3% of the weight in the D-phase pooled score, so the selected recall configurations may lean towards the purchase patterns of these two weeks.
 
 **Data**
 
-8. **`customers.csv` is a snapshot; customer attributes cannot be reconstructed as of an anchor.** Age, membership status (`club_member_status`), newsletter frequency (`fashion_news_frequency`), `FN` and `Active` each have a single value in the data, with no timestamp, presumably the state at the time of export; `articles.csv` (style, categories, colour, description) is likewise a snapshot without timestamps. The system uses these values directly at every anchor: the age bucket of R1, the three attributes of the R6 user tower, the 5 attribute features of group D, and the age-derived `ui_age_gap` and `item_buyer_age_mean_4w`. If an attribute changed after the anchor (for example, a customer became a member only in September), later information is carried into an earlier prediction. The effect of age is small (off by a year or two at most); membership status and the newsletter fields may contain future information. The transaction table has dates and is not affected. Judging by feature importance, the most directly affected features contribute very little (`club_member_status` 0.0045%, `fashion_news_frequency` 0.0017%, `active` 0.0013%, `fn` 0.0008%), but the effect on R1's bucketing and on R6's customer attributes was not measured separately. This item was first written down in this report and was then recorded in `docs/decisions.md` (2026-11-19).
+8. **`customers.csv` is a snapshot; customer attributes cannot be reconstructed as of an anchor.** Age, membership status (`club_member_status`), newsletter frequency (`fashion_news_frequency`), `FN` and `Active` each have a single value in the data, with no timestamp, presumably the state at the time of export; `articles.csv` (style, categories, colour, description) is likewise a snapshot without timestamps. The system uses these values directly at every anchor: the age bucket of R1, the three attributes of the R6 user tower, the 5 attribute features of group D, and the age-derived `ui_age_gap` and `item_buyer_age_mean_4w`. If an attribute changed after the anchor (for example, a customer became a member only in September), later information is carried into an earlier prediction. The effect of age is small (off by a year or two at most); membership status and the newsletter fields may contain future information. The transaction table has dates and is not affected. Judging by feature importance, the most directly affected features contribute very little (`club_member_status` 0.0045%, `fashion_news_frequency` 0.0017%, `active` 0.0013%, `fn` 0.0008%), but the effect on R1's bucketing and on R6's customer attributes was not measured separately. This item was first written down in this report and was then recorded in `docs/v1/decisions.md` (2026-11-19).
 9. **The active pool is not real inventory.** It is only the approximation "sold at least 3 times in the last 28 days". Articles already withdrawn may be recommended, and a newly listed article enters the candidates of five channels only after it has sold 3 times.
-10. **Image embeddings are incomplete.** 442 of the 105,542 articles have no image embedding (`docs/decisions.md` 2026-11-15); for them R6 uses only text, ID and categories.
+10. **Image embeddings are incomplete.** 442 of the 105,542 articles have no image embedding (`docs/v1/decisions.md` 2026-11-15); for them R6 uses only text, ID and categories.
 
 **System**
 
@@ -623,7 +623,7 @@ In the same week the share of purchases on new articles was 31.87% (§5.2). Why 
 12. **Customers without history get almost no benefit from the ranker** (§6.1).
 13. **New articles were not evaluated separately.** In the T phase roughly three in ten purchases fall on articles listed for less than 28 days (§5.2), but recall and MAP@12 were never computed separately for new and old articles. R3, R4 and R5 rely on historical co-occurrence and were flagged together in T1 (§6.3); whether this is related to new articles was not investigated. In addition, articles with no sale before the anchor (2.48%–5.41% of the purchases of the T weeks, §5.2) cannot, by design, enter the candidates of any channel: five channels output only articles in the active pool, and R2 outputs only articles the customer has already bought.
 14. **The ranker's training window is only 4 weeks**, limited by the length of the F phase and by the memory budget at the time.
-15. **Feature distributions drift over time**, and this is not handled. The means of several score-type features move in one direction from F to T (for example `tt_dot` falls from 0.441 to 0.379, `docs/decisions.md` 2026-11-18); the ranker is trained on earlier weeks and applied to later ones.
+15. **Feature distributions drift over time**, and this is not handled. The means of several score-type features move in one direction from F to T (for example `tt_dot` falls from 0.441 to 0.379, `docs/v1/decisions.md` 2026-11-18); the ranker is trained on earlier weeks and applied to later ones.
 16. **No system-level experiment removing channels one at a time.** Only the removal of R6 was done; the contribution of each of R1–R5 to MAP@12 was not measured, only their D-phase union recall. Hard negatives were not used either.
 17. **Bit-level reproducibility depends on the runtime environment.** The OpenMP runtime used by LightGBM (libomp 22.1.4) is a system dependency outside `uv.lock`; the number of threads is fixed at 6. If either changes, a regenerated model is not guaranteed to be bit-identical to the record, and the locked entry point raises an error.
 
@@ -643,7 +643,7 @@ This report therefore **states no rank for the T1–T4 result**, and does not co
 
 | Item | Value |
 |---|---|
-| Machine | MacBook Pro, Apple M1 Max, 32 GB of physical memory (`docs/decisions.md` 2026-11-18); the project uses 6 threads; everything runs on CPU (R6 included: in the 200-step speed test of the real model, CPU took 30.4 ms per step and MPS 45.2 ms, `docs/decisions.md` 2026-11-17) |
+| Machine | MacBook Pro, Apple M1 Max, 32 GB of physical memory (`docs/v1/decisions.md` 2026-11-18); the project uses 6 threads; everything runs on CPU (R6 included: in the 200-step speed test of the real model, CPU took 30.4 ms per step and MPS 45.2 ms, `docs/v1/decisions.md` 2026-11-17) |
 | Python | 3.12, managed by uv; exact dependency versions are in `uv.lock` |
 | LightGBM / libomp | 4.7.0 / 22.1.4 (recorded in every ranker result row; `results/v_phase.csv`, `results/t_phase.csv`). libomp is installed with `brew install libomp` and is not pinned by `uv.lock` |
 | Memory | Project budget 12 GB (an alert threshold on the true peak of a single process); the highest measured value of M0–M8 is 7.25 GB (§8.4); for stage 2 see §10.9 item 6 |
@@ -722,18 +722,18 @@ The "true peak" is the maximum resident set size of a process as recorded by the
 | D total | 54 trials | About 2.3 hours (sum of trial run times: 8,265 s; excludes training the R6 base model) | — | same as above |
 | M5 | Candidates regenerated once per channel on D1 | Generation step: R1 0.5 s, R2 0.3 s, R3 0.4 s, R4 25.8 s, R5 169.6 s, R6 13.6 s | True peak 0.99–4.20 GB (highest: R4) | `results/m5_lock_check.csv` |
 | M6 candidates | The 12 weeks F1–T4, one process per (week, channel) | Per week and channel: R1, R2, R3 under 2 s, R4 23–27 s, R5 170–180 s, R6 18–95 s (including the weekly fine-tuning of 52–71 s); all processes together 3,371 s, about 56 minutes | Highest true peak 4.70 GB (R6 in F2) | `results/m6_runs.csv`, `results/m6_twotower_chain.csv` |
-| M6 features | Wide tables of the 12 weeks, 281,750,956 rows in total, 17.8 GB on disk | 48–61 s per week, 659 s in total, about 11 minutes | True peak 6.10–7.25 GB (highest: V2, **the highest of M0–M8**; for stage 2 see §10.9 item 6) | `results/m6_runs.csv`, `docs/decisions.md` 2026-11-18 |
+| M6 features | Wide tables of the 12 weeks, 281,750,956 rows in total, 17.8 GB on disk | 48–61 s per week, 659 s in total, about 11 minutes | True peak 6.10–7.25 GB (highest: V2, **the highest of M0–M8**; for stage 2 see §10.9 item 6) | `results/m6_runs.csv`, `docs/v1/decisions.md` 2026-11-18 |
 | M7 | Sampling; building the training sets | Sampling 20–24 s per week (6–8 s for the set without R6); 5–12 s per training set | True peak: sampling 3.42–4.13 GB, training sets 1.55–2.92 GB | `results/m7_runs.csv` |
 | M7 | 32 trials of 1000 trees (8 configurations × 4 weeks) | 433–706 s each (training 0.27–0.53 s per tree, scoring plus evaluation 148–286 s) | True peak 2.63–3.67 GB | `results/v_phase.csv` |
 | M7 | 4 trials of 500 trees without R6 | 210–221 s each | True peak 3.45–3.84 GB | `results/v_phase.csv` |
 | M7 total | 36 trials | 18,265 s, about 5.1 hours | Highest 3.84 GB | `results/v_phase.csv` |
-| M8 rehearsal | One trial each for the full system and without R6 on V4, plus monitoring, baseline and training sets | About 8.5 minutes | Highest true peak 3.75 GB | `results/m8_rehearsal.csv`, `docs/decisions.md` 2026-11-18 |
+| M8 rehearsal | One trial each for the full system and without R6 on V4, plus monitoring, baseline and training sets | About 8.5 minutes | Highest true peak 3.75 GB | `results/m8_rehearsal.csv`, `docs/v1/decisions.md` 2026-11-18 |
 | M8 formal run | 4 trials of the full system | 267–279 s each (training 154–161 s, 0.305–0.319 s per tree) | True peak 2.94–3.14 GB | `results/t_phase.csv` |
 | M8 formal run | 4 trials without R6 | 199–230 s each | True peak 3.33–3.57 GB | `results/t_phase.csv` |
 | M8 formal run | Sampling, training sets, monitoring, baseline | 1.5–8.2 s per process | True peak 0.47–3.74 GB | `results/m8_runs.csv` |
 | M8 formal run total | — | 22:14:34 to 22:49:38, about 35 minutes | Highest 3.74 GB | `results/t_phase.csv`, `results/m8_runs.csv` |
 
-Two items are not recorded in `results/` or `docs/decisions.md`: the actual training time of the R6 base model (6 epochs) (there is only the prior estimate: about 36–37 minutes, `docs/decisions.md` 2026-11-17); and the run time and peak of the descriptive diagnostics (in the run log `artifacts/runs/m8_diagnostics/run.log`).
+Two items are not recorded in `results/` or `docs/v1/decisions.md`: the actual training time of the R6 base model (6 epochs) (there is only the prior estimate: about 36–37 minutes, `docs/v1/decisions.md` 2026-11-17); and the run time and peak of the descriptive diagnostics (in the run log `artifacts/runs/m8_diagnostics/run.log`).
 
 Adding up the rows of the table (with the R6 base training counted at its estimate), the computation from the D phase to the final evaluation totals about 10 hours and fits on one laptop; among the processes of M0–M8 with a recorded true peak, the highest is 7.25 GB. Stage 2 went higher; its peaks are in §10.9 item 6.
 
@@ -766,7 +766,7 @@ Rules for the submission:
 
 **DeepFM comparison.** With the same candidates, the same 71 features and the same 4-week training window, replace LambdaMART with DeepFM and compare MAP@12 on V1–V4. The purpose is to understand the difference between a pointwise deep model and a listwise GBDT; **replacing LambdaMART is not the goal**. The question it answers: with candidates and features held fixed, does a different ranking model make a difference of 1% or more. Two further ablations: remove the FM part, and remove the deep part, to see how much each contributes. The plateau conclusion of §4.2 covers only a few LightGBM parameters, not the type of model. To be fixed in advance: how DeepFM's hyperparameters are selected (the same selection rule), how categorical features and missing values are handled, and how randomness is controlled (several seeds at least, since neural networks vary more than tree models).
 
-### 9.3 Alternatives already listed in `docs/decisions.md`
+### 9.3 Alternatives already listed in `docs/v1/decisions.md`
 
 These were noted along the way and deliberately not done at the time:
 
@@ -789,7 +789,7 @@ Directions that look worth prioritizing given these results (all need to be vali
 
 ### 9.4 MLOps
 
-**Done: stage 3 (2026-11-21 to 2026-11-23) built the weekly pipeline, and its results are in §11.** Of the items below, orchestration, monitoring, versioning and the environment were built; the cadence of re-selection and the online experiment were written as designs and not implemented (`docs/stage3_designs.md`). The rest of this subsection is the plan as it was written before that work.
+**Done: stage 3 (2026-11-21 to 2026-11-23) built the weekly pipeline, and its results are in §11.** Of the items below, orchestration, monitoring, versioning and the environment were built; the cadence of re-selection and the online experiment were written as designs and not implemented (`docs/v1/mlops.md` §17). The rest of this subsection is the plan as it was written before that work.
 
 The system today is a set of scripts started by hand in order, and the traceability of results rests on conventions and tests. To run it automatically every week, the following are still missing:
 
@@ -804,13 +804,13 @@ The system today is a set of scripts started by hand in order, and the traceabil
 
 ## 10. Stage 2: DeepFM as an alternative ranker
 
-This section was added on 2026-11-20, after the report above was written. It covers the work recorded in `docs/proposal.md` §16 and in the entries of 2026-11-19 and 2026-11-20 in `docs/decisions.md`. **The system of §2 is unchanged: no lock file, no existing result and no code of M0–M8 was modified, and the ranker of the system is still LightGBM LambdaMART.**
+This section was added on 2026-11-20, after the report above was written. It covers the work recorded in `docs/v1/proposal.md` §16 and in the entries of 2026-11-19 and 2026-11-20 in `docs/v1/decisions.md`. **The system of §2 is unchanged: no lock file, no existing result and no code of M0–M8 was modified, and the ranker of the system is still LightGBM LambdaMART.**
 
 ### 10.1 Purpose and the controlled design
 
 **Purpose.** To see what changes when only the ranking model is replaced: a deep model (DeepFM) instead of the gradient-boosted trees, on exactly the same inputs. Replacing LambdaMART was not the goal (§9.2 as it was planned).
 
-**What is held fixed** (`docs/proposal.md` §16.1):
+**What is held fixed** (`docs/v1/proposal.md` §16.1):
 
 | Item | Value |
 |---|---|
@@ -835,21 +835,21 @@ This section was added on 2026-11-20, after the report above was written. It cov
 - **Model.** Embedding dimension 16. FM part: first-order weights plus the second-order interactions of all pairs of fields. Deep part: the 71 embeddings concatenated → 256 → 128 → 64 (ReLU) → 1. The output is the sum of the two parts.
 - **Loss, two forms.** *Pointwise*: binary cross-entropy on "bought in the label week". *Listwise*: softmax cross-entropy over the candidates of one query.
 - **Training.** Adam, learning rate 1e-3, batches of 4,096 rows (listwise: whole queries packed into batches of at most 4,096 rows), no weight decay. The learning rate follows a cosine schedule down to 1% of its start over the whole run; the length of the run in epochs, T ∈ {1, 2, 3}, is a hyperparameter, and a run is evaluated once, at its end. Seeds 42, 43, 44.
-- **Device.** CPU, 6 threads. This deviates from the rule recorded in advance, which gave MPS (1.92 times faster per training step, `results/deepfm_benchmark.csv`): on MPS a training does not repeat from the same seed, on CPU it does. The user made this decision after the benchmark and one 1-epoch number on V1 were seen (`docs/decisions.md` 2026-11-19). **Note added on 2026-11-22.** On 2026-11-22 a synthetic-data reproducer that runs the real R6 fine-tuning code showed that fine-tuning was not repeatable from run to run with the stage-1 settings: on the laptop, in the arm64 container and on x86-64. This was not verified with real data on the laptop. The chain models are recorded files with their sha256, and every reported result was produced from those files, so no result changes. See `docs/decisions.md`, 2026-11-22, "M10 part 3: what was measured — R6 fine-tuning repeatability on three platforms, item C2 with the Linux-only runtime, and the end-to-end item E (no decision about the tolerance)".
+- **Device.** CPU, 6 threads. This deviates from the rule recorded in advance, which gave MPS (1.92 times faster per training step, `results/deepfm_benchmark.csv`): on MPS a training does not repeat from the same seed, on CPU it does. The user made this decision after the benchmark and one 1-epoch number on V1 were seen (`docs/v1/decisions.md` 2026-11-19). **Note added on 2026-11-22.** On 2026-11-22 a synthetic-data reproducer that runs the real R6 fine-tuning code showed that fine-tuning was not repeatable from run to run with the stage-1 settings: on the laptop, in the arm64 container and on x86-64. This was not verified with real data on the laptop. The chain models are recorded files with their sha256, and every reported result was produced from those files, so no result changes. See `docs/v1/decisions.md`, 2026-11-22, "M10 part 3: what was measured — R6 fine-tuning repeatability on three platforms, item C2 with the Linux-only runtime, and the end-to-end item E (no decision about the tolerance)".
 - **LightGBM arms.** The locked configuration with the `lambdarank` objective (500 trees), and the same configuration with only the objective changed to `binary` (pointwise; 500 trees by the 1% number-of-trees rule on seed 42). A seed is set through LightGBM's `seed` only.
 - **What the seeds do not vary.** All arms train on the same sampled rows (negative sampling used seed 42 once), and LightGBM uses the bin boundaries of the Datasets built with seed 42. So the seed-to-seed variation below excludes sampling and bin boundaries.
 
 ### 10.3 What happened, in order
 
-Items marked **(changed after results were seen)** are changes of the plan that were made with results on V1–V4 in view. None of them used any T data. Each was recorded in `docs/decisions.md` before the runs it governs.
+Items marked **(changed after results were seen)** are changes of the plan that were made with results on V1–V4 in view. None of them used any T data. Each was recorded in `docs/v1/decisions.md` before the runs it governs.
 
 1. **The first plan (2026-11-19, recorded before any DeepFM result).** Pointwise DeepFM with 32 bins against the locked LambdaMART; a constant learning rate for 5 epochs with an evaluation after every epoch; an epoch rule (the smallest epoch within 1% of the best); a stop rule: if the pooled MAP@12 of 3 seeds differs by more than 1%, stop before any tuning.
-2. **Step 0 stopped the study.** With seeds 42, 43, 44, pooled MAP@12 was highest after epoch 1 for every seed and fell in every later epoch (epoch 1: 0.030704, 0.030222, 0.030147; epoch 5: 0.028596, 0.028717, 0.028533). The seed range at epoch 1 was (0.030704 − 0.030147) / 0.030147 = **1.85%**, above the limit of 1%, so by the recorded rule the study stopped: no tuning, no ablation, no comparison (`docs/decisions.md` 2026-11-19, "step 0"; `results/deepfm_metrics.csv`).
-3. **Revision of the training and of the design (changed after results were seen).** Made by the user after the step-0 results: (a) the constant learning rate, the 5 epochs, the epoch rule over checkpoints and the stop rule were withdrawn; (b) the cosine schedule of §10.2, with the schedule length T as the hyperparameter; (c) a new noise rule: if the seed range at the selected T is below 1%, tuning uses seed 42, otherwise every candidate is run with 3 seeds; (d) **the 2×2 design**, {LightGBM, DeepFM} × {listwise, pointwise}, so that the model family and the loss are not mixed up (`docs/decisions.md` 2026-11-20, "M9 revised after step 0").
+2. **Step 0 stopped the study.** With seeds 42, 43, 44, pooled MAP@12 was highest after epoch 1 for every seed and fell in every later epoch (epoch 1: 0.030704, 0.030222, 0.030147; epoch 5: 0.028596, 0.028717, 0.028533). The seed range at epoch 1 was (0.030704 − 0.030147) / 0.030147 = **1.85%**, above the limit of 1%, so by the recorded rule the study stopped: no tuning, no ablation, no comparison (`docs/v1/decisions.md` 2026-11-19, "step 0"; `results/deepfm_metrics.csv`).
+3. **Revision of the training and of the design (changed after results were seen).** Made by the user after the step-0 results: (a) the constant learning rate, the 5 epochs, the epoch rule over checkpoints and the stop rule were withdrawn; (b) the cosine schedule of §10.2, with the schedule length T as the hyperparameter; (c) a new noise rule: if the seed range at the selected T is below 1%, tuning uses seed 42, otherwise every candidate is run with 3 seeds; (d) **the 2×2 design**, {LightGBM, DeepFM} × {listwise, pointwise}, so that the model family and the loss are not mixed up (`docs/v1/decisions.md` 2026-11-20, "M9 revised after step 0").
 4. **The 2×2 study ran as recorded.** New step 0: seed-mean pooled MAP@12 0.031141 (T = 1), 0.030921 (T = 2), 0.030556 (T = 3); T = 1 was selected, with a seed range of 0.55%, so tuning used seed 42. No tuning candidate of either DeepFM arm passed the selection rule (§10.4).
 5. **The input-representation extension (changed after results were seen).** Added by the user after the 2×2 results, because of one ablation number: the standardised input scored +3.59% with seed 42. Four more DeepFM arms were run with 3 seeds each: 255 bins and the standardised input, each with both losses. It was recorded before the runs as "trained and reported only", with one hypothesis under test: that 32 bins give DeepFM a coarser view of the numeric features than LightGBM has (the locked LightGBM uses `max_bin: 255`).
 6. **The configuration for T was chosen on V.** After the extension, the user chose the DeepFM arm with the highest seed-mean pooled MAP@12 among the six DeepFM arms: standardised input with the listwise loss (0.032765; configuration id `f8811fb59b79`). **This is a choice made on V, not an outcome of the one-factor selection rule recorded at the start.**
-7. **The T evaluation was narrowed from seven arms to one before any T label was read for it.** The plans recorded earlier, the last one in commit `c2abcb7`, would have evaluated LightGBM binary and all six DeepFM arms on T1–T4. The user narrowed it to the one chosen configuration. The reason as recorded: T1–T4 is the final test set, not a second validation set; the other arms would add looks at T that no conclusion needs. When it was narrowed, `results/m9_t_label_access.csv` did not exist, and no rehearsal and no training of that step had run (`docs/decisions.md` 2026-11-20, "narrowed before any T label was read").
+7. **The T evaluation was narrowed from seven arms to one before any T label was read for it.** The plans recorded earlier, the last one in commit `c2abcb7`, would have evaluated LightGBM binary and all six DeepFM arms on T1–T4. The user narrowed it to the one chosen configuration. The reason as recorded: T1–T4 is the final test set, not a second validation set; the other arms would add looks at T that no conclusion needs. When it was narrowed, `results/m9_t_label_access.csv` did not exist, and no rehearsal and no training of that step had run (`docs/v1/decisions.md` 2026-11-20, "narrowed before any T label was read").
 8. **The T evaluation ran once** (§10.5), then **one Kaggle submission** was made (§10.6). For both, the procedure was recorded before the run, and for Kaggle also how the score would be read.
 
 ### 10.4 Results on V1–V4
@@ -947,7 +947,7 @@ Source: `results/m9_t_arms.csv`; pooled over the 297,078 queries. DeepFM pooled 
 
 One late submission of the same configuration was made, the same way as the LightGBM submission of §4.6: the same candidates and the same 71 features for the week 2020-09-23 to 2020-09-29, the ranker trained on T1–T4 with the same sample files. **One submission, one model, seed 42; a late submission, not an official rank.**
 
-Fixed before the run (`docs/decisions.md` of branch `kaggle-deepfm-submission`, commit `6f447b9`): **the Private score is the one that counts**; a relative difference of the Private scores below 1% is reported as "cannot be told apart on this week", a larger one as a difference on a single week; whatever the score is, nothing is changed and nothing else is submitted.
+Fixed before the run (`docs/v1/decisions.md` of branch `kaggle-deepfm-submission`, commit `6f447b9`): **the Private score is the one that counts**; a relative difference of the Private scores below 1% is reported as "cannot be told apart on this week", a larger one as a difference on a single week; whatever the score is, nothing is changed and nothing else is submitted.
 
 | | Public | Private |
 |---|---|---|
@@ -961,7 +961,7 @@ Fixed before the run (`docs/decisions.md` of branch `kaggle-deepfm-submission`, 
 - **No interval.** One week and one seed.
 - **Rehearsal on T4 before the real run.** The training loss equalled the one of the T evaluation of §10.5 for T4 and seed 42, and for 68,984 of the 68,984 T4 queries the Top-12 list was identical to the one that evaluation saved.
 
-Submission ref 58603890, received by Kaggle at 2026-11-20 08:22:24 UTC. Sources: `docs/decisions.md` 2026-11-20, "Kaggle late submission of the DeepFM configuration"; the full record and the result table `results/kaggle_deepfm_submission.csv` are on branch `kaggle-deepfm-submission` (the file was produced at commit `e23eb7c`, the scores are recorded in commit `8d86cf4`), which is not merged.
+Submission ref 58603890, received by Kaggle at 2026-11-20 08:22:24 UTC. Sources: `docs/v1/decisions.md` 2026-11-20, "Kaggle late submission of the DeepFM configuration"; the full record and the result table `results/kaggle_deepfm_submission.csv` are on branch `kaggle-deepfm-submission` (the file was produced at commit `e23eb7c`, the scores are recorded in commit `8d86cf4`), which is not merged.
 
 ### 10.7 The three comparisons side by side
 
@@ -1028,7 +1028,7 @@ So DeepFM needs less time, for training and for scoring, and LambdaMART needs le
 
 **Seed-to-seed variation** (§10.4, V1–V4, 3 seeds each): the pooled MAP@12 of LambdaMART has a standard deviation of 0.000011 and a range of 0.07%; that of the chosen DeepFM configuration 0.000046 and 0.24%. On T, LambdaMART has one seed, so the two cannot be compared there.
 
-**Reproducibility does not separate the two.** Each reproduced its earlier records bit for bit when it was trained again: LambdaMART in the rehearsals of §3.5 and §4.6, DeepFM in the rehearsals of §10.5 and §10.6. For DeepFM this holds on CPU; on MPS a training does not repeat from the same seed (§10.2). **Note added on 2026-11-22.** On 2026-11-22 a synthetic-data reproducer that runs the real R6 fine-tuning code showed that fine-tuning was not repeatable from run to run with the stage-1 settings: on the laptop, in the arm64 container and on x86-64. This was not verified with real data on the laptop. The chain models are recorded files with their sha256, and every reported result was produced from those files, so no result changes. See `docs/decisions.md`, 2026-11-22, "M10 part 3: what was measured — R6 fine-tuning repeatability on three platforms, item C2 with the Linux-only runtime, and the end-to-end item E (no decision about the tolerance)".
+**Reproducibility does not separate the two.** Each reproduced its earlier records bit for bit when it was trained again: LambdaMART in the rehearsals of §3.5 and §4.6, DeepFM in the rehearsals of §10.5 and §10.6. For DeepFM this holds on CPU; on MPS a training does not repeat from the same seed (§10.2). **Note added on 2026-11-22.** On 2026-11-22 a synthetic-data reproducer that runs the real R6 fine-tuning code showed that fine-tuning was not repeatable from run to run with the stage-1 settings: on the laptop, in the arm64 container and on x86-64. This was not verified with real data on the laptop. The chain models are recorded files with their sha256, and every reported result was produced from those files, so no result changes. See `docs/v1/decisions.md`, 2026-11-22, "M10 part 3: what was measured — R6 fine-tuning repeatability on three platforms, item C2 with the Linux-only runtime, and the end-to-end item E (no decision about the tolerance)".
 
 **A judgement, not a result.** With two rankers that cannot be told apart (§10.7), the system keeps LambdaMART because it needs less memory (2.94–3.14 GB against 8.98–10.29 GB per process, under a budget of 12 GB) and because its seed-to-seed variation on V is smaller (a range of 0.07% against 0.24%).
 
@@ -1036,7 +1036,7 @@ So DeepFM needs less time, for training and for scoring, and LambdaMART needs le
 
 ## 11. Stage 3: the system run every week, in a container and in the cloud
 
-This section was added on 2026-11-23. It covers milestones M10–M15, whose design and full record are `docs/mlops.md` and the entries of 2026-11-21 to 2026-11-23 in `docs/decisions.md`. **The system of §2 is unchanged: no model, feature, locked configuration, lock file or earlier result was modified.** Stage 3 changes how the system runs, not what it computes. The tables behind every number are named below it; they are `results/m10_calibration/`, `results/m12_replay/`, `results/m13_cloud/` and `results/m14_serving/`.
+This section was added on 2026-11-23. It covers milestones M10–M15, whose design and full record are `docs/v1/mlops.md` and the entries of 2026-11-21 to 2026-11-23 in `docs/v1/decisions.md`. **The system of §2 is unchanged: no model, feature, locked configuration, lock file or earlier result was modified.** Stage 3 changes how the system runs, not what it computes. The tables behind every number are named below it; they are `results/m10_calibration/`, `results/m12_replay/`, `results/m13_cloud/` and `results/m14_serving/`.
 
 ### 11.1 What stage 3 is, and what it is not
 
@@ -1229,7 +1229,7 @@ A tag `deploy-*` or a version tag builds the pipeline image and the service imag
 
 ### 11.10 Run times and cost, next to the estimates
 
-Estimates are those of `docs/mlops.md` §12, written on 2026-11-21 before anything ran. Cost is run time × list prices (0.000018 USD per vCPU-second, 0.000002 USD per GiB-second for jobs), without the free tier; **the bill itself was not read**.
+Estimates are those of `docs/v1/mlops.md` §12, written on 2026-11-21 before anything ran. Cost is run time × list prices (0.000018 USD per vCPU-second, 0.000002 USD per GiB-second for jobs), without the free tier; **the bill itself was not read**.
 
 | Item | Estimate | Measured |
 |---|---|---|
@@ -1265,7 +1265,7 @@ The names of the cloud project are only in `infra/.env`, which git ignores. `inf
 
 ### 11.12 Limitations
 
-1. **No live traffic, and no evidence of business impact.** The clock is simulated and there are no users. The purchases in the data were made on H&M's own site under H&M's own recommendations; these were never shown to anyone. MAP@12 and the hit value measure how well purchases were predicted, not revenue caused by the system. Only an online experiment could measure that; its design is written and not implemented (`docs/stage3_designs.md`).
+1. **No live traffic, and no evidence of business impact.** The clock is simulated and there are no users. The purchases in the data were made on H&M's own site under H&M's own recommendations; these were never shown to anyone. MAP@12 and the hit value measure how well purchases were predicted, not revenue caused by the system. Only an online experiment could measure that; its design is written and not implemented (`docs/v1/mlops.md` §17).
 2. **The replay is a verification, not a new evaluation.** V1–V4 took part in selecting the Ranker and T1–T4 were already used for the final evaluation (§7.2 item 5). **T labels were read again for the replay, under the user's approval of 2026-11-21**: by the closing steps, by the `eval` query lists, and for the comparison with the records; each replay has 12 recorded reads of T weeks (`label_access.csv` in `results/m12_replay/` and `results/m13_cloud/`). Nothing was selected or tuned with them.
 3. **MAP@12 of T4 was lower than the record on both platforms**: 0.042123 in the arm64 container and 0.042095 on Cloud Run against 0.042435 (−0.74% and −0.80%). Both are inside the 1.0% tolerance, and the cause was not investigated. T4's Ranker is trained on four weeks of the replay's own samples and its candidates come from eight chained Two-Tower updates; which of the two carries the difference is not known.
 4. **A week opened in `serve` mode cannot be closed.** Closing a week needs the features of the customers who bought, and a `serve` tick removes each shard's features after scoring to bound its files. The replay ends with its one `serve` tick, so it does not meet this; a pipeline that serves every week needs another way to build that week's training sample.
@@ -1282,4 +1282,4 @@ The names of the cloud project are only in `infra/.env`, which git ignores. `inf
 
 By the user's decision of 2026-11-23 the cloud is **not torn down at the close**: it is kept as a small live demo and torn down later with `infra/teardown.sh`. This replaces the original goal that no billable resource remains. What holds instead: nothing bills by the hour (no instance is running, the service scales to zero, the scheduler job is paused), the budget alert stays, and the cost at rest is recorded: 35.2 GiB of objects, about 0.70 USD a month, and the images, at most 0.28 USD a month (`infra/README.md`). The calibration state and the drill states (8.7 GiB) were deleted at the close; their records are in `results/`.
 
-The designs that stage 3 wrote and did not implement (an online experiment, online metrics, a rule for re-selecting hyperparameters, and what a production version would change) are in `docs/stage3_designs.md`.
+The designs that stage 3 wrote and did not implement (an online experiment, online metrics, a rule for re-selecting hyperparameters, and what a production version would change) are in `docs/v1/mlops.md` §17.

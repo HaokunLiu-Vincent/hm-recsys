@@ -1,4 +1,4 @@
-"""The recommendation service (docs/mlops.md §9; M14): it looks up precomputed Top-12 lists.
+"""The recommendation service (docs/v1/mlops.md §9; M14): it looks up precomputed Top-12 lists.
 
     hmrec.serving.store    the prediction set in memory; follows state/current.json
     hmrec.serving.app      the HTTP API (FastAPI) and one log line per request

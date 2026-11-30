@@ -1,4 +1,4 @@
-"""Shards of customers in `serve` mode (docs/mlops.md §6.2, §8.4).
+"""Shards of customers in `serve` mode (docs/v1/mlops.md §6.2, §8.4).
 
 A `serve` tick predicts for every customer (1.37 million). Its queries are sorted
 by query_id (= by customer_idx) and cut into shards:

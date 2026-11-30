@@ -1,4 +1,4 @@
-"""CLI: the local MLflow view over run manifests and result tables (docs/mlops.md §7.3).
+"""CLI: the local MLflow view over run manifests and result tables (docs/v1/mlops.md §7.3).
 
 Usage (the Makefile targets run these under the dependency group "tracking"):
     python scripts/m11_mlflow.py sync     # write missing records and model versions

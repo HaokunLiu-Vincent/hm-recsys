@@ -18,7 +18,7 @@ G0 (ablation baseline): one global list for everyone,
 
 Both variants only output articles in the active pool A(a) (proposal §2.4).
 
-Order and score (the one exception to the default sort, see docs/decisions.md):
+Order and score (the one exception to the default sort, see docs/v1/decisions.md):
 rows are sorted by (pop_is_fallback ASC, score DESC, article_idx ASC). Bucket
 rows carry S(g, i), fill-in rows carry the global S(i), so `score` mixes two
 scales; pop_is_fallback tells them apart. The B-group feature pop_bucket_score

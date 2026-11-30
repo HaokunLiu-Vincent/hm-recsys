@@ -325,5 +325,5 @@ def test_fine_tune_measurements() -> None:
     )
     assert (rows["fine_tune_seconds"].measured, rows["fine_tune_seconds"].stage1) == (80.0, 50.0)
     assert all(row.item == "C2" and row.scope == "fine_tune" for row in rows.values())
-    # The fine-tuning step has no tolerance of its own in docs/mlops.md 8.3.
+    # The fine-tuning step has no tolerance of its own in docs/v1/mlops.md 8.3.
     assert all(row.within_tolerance is None for row in rows.values())

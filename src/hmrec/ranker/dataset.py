@@ -9,7 +9,7 @@ the BINNED data (1 byte per value). A Sequence hands the rows over one Parquet
 row group at a time (28 MB), so the raw features are never in memory at once.
 
 Facts about lgb.Sequence in LightGBM 4.7.0 that this module relies on (checked on
-synthetic data, docs/decisions.md 2026-11-18):
+synthetic data, docs/v1/decisions.md 2026-11-18):
     - seq[i] (one row) is used to sample rows for the bin boundaries and MUST
       return float64; the sampled indices come in increasing order;
     - seq[a:b] (a batch of `batch_size` rows) may return float32;

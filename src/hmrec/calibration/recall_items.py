@@ -12,7 +12,7 @@ of configs/locks/. Two things differ from stage 1, and only these:
                             same week (hmrec.calibration.compare) and the numbers
                             are written to results/m10_calibration/.
 
-Items (docs/m10_calibration_plan.md §4):
+Items (docs/v1/mlops.md §18.4):
 
     A    R1, R2, R3, R4 candidates of the week
     B    one R5 (WALS) fit as of the week, with its candidates
@@ -226,7 +226,7 @@ def candidate_measurements(
 ) -> list[Measurement]:
     """The rows of one channel's candidates comparison.
 
-    The provisional tolerance of docs/mlops.md §8.3 is "identical" for R1-R4 and
+    The provisional tolerance of docs/v1/mlops.md §8.3 is "identical" for R1-R4 and
     "at least 99% of the recorded pairs present" for R5 and R6.
     """
     source = f"artifacts/candidates/{context.config.fold}/{channel}.parquet"

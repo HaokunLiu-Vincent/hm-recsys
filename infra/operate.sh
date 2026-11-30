@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# infra/operate.sh: what the OPERATOR does with the cloud project (docs/mlops.md §6, §9, §12;
+# infra/operate.sh: what the OPERATOR does with the cloud project (docs/v1/mlops.md §6, §9, §12;
 # M13, M14).
 #
 # WHO RUNS IT: someone who may impersonate the operator service account of infra/.env.
@@ -126,14 +126,14 @@ CALIBRATION_MOUNT="${MOUNT_ROOT}/${STATE_PREFIX}-calibration"
 # The user of the image (Dockerfile: useradd --uid 1000). A mounted bucket belongs to
 # root unless the mount says otherwise, and the image does not run as root.
 IMAGE_UID=1000
-# The shape of docs/mlops.md decision D10, and a time limit long enough for a `serve` tick.
+# The shape of docs/v1/mlops.md decision D10, and a time limit long enough for a `serve` tick.
 JOB_CPU=6
 JOB_MEMORY=24Gi
 JOB_TIMEOUT=6h
 # The weekly trigger: Wednesday 06:00 UTC (an anchor is a Wednesday). It stays paused.
 SCHEDULE="0 6 * * 3"
 
-# The recommendation service (docs/mlops.md §9). No always-on resource: it scales to zero
+# The recommendation service (docs/v1/mlops.md §9). No always-on resource: it scales to zero
 # and to at most SERVICE_MAX_INSTANCES. 1 vCPU; the memory holds the `serve` prediction
 # set (about 160 MB in memory, twice that for the moment of a switch) with room to spare.
 SERVICE_CPU=1
@@ -147,7 +147,7 @@ SERVICE_PORT=8080
 # It listens on the port and ignores the mounts; the deploy workflow replaces it.
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
 
-# The alert drills of M14 (docs/mlops.md §10): a job, a service and a prefix of the
+# The alert drills of M14 (docs/v1/mlops.md §10): a job, a service and a prefix of the
 # bucket of their own. The note is added to every alert line a drill writes
 # (hmrec.structured_logs; no comma in it: gcloud separates variables with commas).
 DRILL_JOB_NAME="${JOB_NAME}-drill"
@@ -221,7 +221,7 @@ service_flags() {
     --region "$REGION"
     --image "$image"
     --service-account "$SERVICE_RUNTIME_SA"
-    # Authenticated calls only: nothing is public (docs/mlops.md §9).
+    # Authenticated calls only: nothing is public (docs/v1/mlops.md §9).
     --no-allow-unauthenticated
     --cpu "$SERVICE_CPU" --memory "$SERVICE_MEMORY"
     --min-instances 0 --max-instances "$SERVICE_MAX_INSTANCES"
@@ -361,7 +361,7 @@ print(max(values) if values else "no data")'
     ;;
   download-records)
     # Only what is small: JSON records and CSV tables. Candidates, features, samples,
-    # models, vectors and logs stay in the bucket (docs/mlops.md 12, guardrail 5).
+    # models, vectors and logs stay in the bucket (docs/v1/mlops.md 12, guardrail 5).
     prefix="$STATE_PREFIX"
     if [ "${1:-}" = "calibration" ]; then
       prefix="${STATE_PREFIX}-calibration"

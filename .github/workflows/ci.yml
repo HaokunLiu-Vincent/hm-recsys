@@ -1,4 +1,4 @@
-# CI of stage 3 (docs/mlops.md §11): on every push and pull request, build the x86-64
+# CI of stage 3 (docs/v1/mlops.md §11): on every push and pull request, build the x86-64
 # container image and run lint and both test suites INSIDE it.
 #
 # Why inside the image: Cloud Run runs x86-64 Linux, the laptop is arm64 macOS. A problem
@@ -39,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The image carries the commit it was built from (docs/mlops.md §8.1). A fresh checkout
+      # The image carries the commit it was built from (docs/v1/mlops.md §8.1). A fresh checkout
       # is a clean, committed tree by construction. For a pull request the checkout is the
       # merge commit GitHub creates, and that is the hash recorded here.
       - name: Read the commit of the checkout

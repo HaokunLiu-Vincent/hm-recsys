@@ -1,6 +1,6 @@
 # hmrec — H&M personalized fashion recommendation
 
-**Full report:** [`docs/final_report.md`](docs/final_report.md). This page is the project at a
+**Full report:** [`docs/v1/final_report.md`](docs/v1/final_report.md). This page is the project at a
 glance, then the summary of the report (§1), then how to install, get the data and run it.
 
 ## At a glance
@@ -18,7 +18,7 @@ endpoint, alerts and deployment by tag.
 | **2. DeepFM** (M9) | A DeepFM ranker on the same candidates, features and training rows | The two rankers cannot be told apart: 0.039341 against 0.039194 on T1–T4, and both 95% intervals of the difference include zero. The system keeps LambdaMART |
 | **3. MLOps on Google Cloud** (M10–M15) | The same system as one weekly command in a pinned container image; DVC and run manifests; a Cloud Run job with a scheduler; a serving endpoint; alert policies; CI, and deployment by tag without a stored key | Eight weeks replayed on two platforms: every weekly recall and MAP@12 is within 1.0% of the stage-1 record (pooled MAP@12 0.035948 in the arm64 container and 0.035893 on Cloud Run against 0.035933). The service: p95 0.77 ms inside the service, cold start 6.0 and 6.3 s; a rollback reached it in 41 s; a deployment by tag took under 3 minutes; about 4.15 USD of compute at list prices |
 
-**The architecture of stage 3** (`docs/final_report.md` §11.2 says what each part is for):
+**The architecture of stage 3** (`docs/v1/final_report.md` §11.2 says what each part is for):
 
 ```mermaid
 flowchart LR
@@ -62,14 +62,14 @@ flowchart LR
 
 - Everything is offline: there is no live traffic, no online experiment, and no evidence about
   business impact. The online experiment is a written design, not a result
-  ([`docs/stage3_designs.md`](docs/stage3_designs.md)).
+  ([`docs/v1/mlops.md` §17](docs/v1/mlops.md#17-stage-3-designs-that-were-written-and-not-implemented)).
 - The final result is one run with one seed on four weeks that have since been used; the scores
   carry a seasonal component (T is 19.8% above V).
 - The stage-3 replay verifies that the pipeline reproduces the system; it is not a new
   evaluation. Alerting was shown by provoked drills, not by months of operation.
 - The Kaggle score comes from a late submission and is not an official rank.
 
-**Where to go from here.** Results and limitations: [`docs/final_report.md`](docs/final_report.md)
+**Where to go from here.** Results and limitations: [`docs/v1/final_report.md`](docs/v1/final_report.md)
 (stage 3 is §11). How to reproduce: "Install", "Data" and "Milestones and scripts" below. How it
 was built: "How this project was built" below. The data are not in this repository ("Data").
 
@@ -139,8 +139,8 @@ submission, seed 42). "Cannot be told apart" does not mean that the two are equa
 **Stage 3 (closed 2026-11-23): MLOps on GCP.** The same system as a weekly pipeline that runs
 without a person: in a container, on a schedule, with versioned inputs, recorded runs, a serving
 endpoint and alerts. It changes how the system runs, not what it computes. Report: §11 of
-[`docs/final_report.md`](docs/final_report.md); design and full record:
-[`docs/mlops.md`](docs/mlops.md). Milestone by milestone:
+[`docs/v1/final_report.md`](docs/v1/final_report.md); design and full record:
+[`docs/v1/mlops.md`](docs/v1/mlops.md). Milestone by milestone:
 
 - **M10, container and CI: done (2026-11-22).** One image builds from the repository alone and
   carries its commit and the hash of its code tree; CI builds the x86-64 image on every push and
@@ -148,7 +148,7 @@ endpoint and alerts. It changes how the system runs, not what it computes. Repor
   with the stage-1 records: the largest relative difference on recall or MAP@12 was 0.048%, and
   end to end (the container's own candidates, features and ranking) MAP@12 differed by +0.0054%.
   A container result is accepted when recall and MAP@12 are within 1.0% of the stage-1 record
-  (`docs/mlops.md` §8.3, `configs/platforms/linux-arm64.yaml`); the environments differ, so
+  (`docs/v1/mlops.md` §8.3, `configs/platforms/linux-arm64.yaml`); the environments differ, so
   bit-level reproduction is not the goal. One week and one platform were measured.
 - **M11, versioning: done (2026-11-22).** The pipeline inputs (raw CSV files, processed tables and
   embeddings, the category code table) and the state the replay starts from (the R6 chain model
@@ -170,7 +170,7 @@ endpoint and alerts. It changes how the system runs, not what it computes. Repor
   and raised 5 flags and no alert. The nine runs are in the local MLflow store, the model
   registry mirrors the weekly models, and the check reports 0 differences. T1–T4 labels were
   read by the replay only, to verify the pipeline; nothing was selected or tuned, and these
-  numbers are not a new evaluation. Measurements: `docs/mlops.md` §8.5.
+  numbers are not a new evaluation. Measurements: `docs/v1/mlops.md` §8.5.
 - **M13, the pipeline on Cloud Run: done (2026-11-23).** The same image, built for x86-64 by
   GitHub Actions (Workload Identity Federation, no stored key), runs as one Cloud Run job with
   6 vCPU and 24 GiB. Its inputs and its state are three prefixes of one bucket, mounted as
@@ -184,7 +184,7 @@ endpoint and alerts. It changes how the system runs, not what it computes. Repor
   25 to 29 minutes and about 0.25 USD at list prices, the `serve` tick 2 h 39 min and 1.49 USD;
   the whole milestone used 4.04 USD of compute. At rest the project costs under 1 USD a month
   (objects in the bucket). The T numbers verify the pipeline; they are not a new evaluation.
-  Measurements: `docs/mlops.md` §8.6; set-up, roles and operation: [`infra/README.md`](infra/README.md).
+  Measurements: `docs/v1/mlops.md` §8.6; set-up, roles and operation: [`infra/README.md`](infra/README.md).
 - **M14, serving, rollback, alerting, deployment on a tag: built and measured (2026-11-23).** A
   small FastAPI service on Cloud Run (its own 70 MB image, scaled to zero, authenticated calls
   only) looks up the precomputed Top-12 of a customer by the original customer id and follows
@@ -197,10 +197,10 @@ endpoint and alerts. It changes how the system runs, not what it computes. Repor
   structured log line per alert; five alert policies send them to one email address, and four
   alerts were provoked once each in a separate state. A tag `deploy-*` builds both images and
   updates the job and the service from digests, without a stored key (2 min 45 s). The
-  milestone used about 0.11 USD. Measurements: `docs/mlops.md` §9.1, §10.1, §11.
+  milestone used about 0.11 USD. Measurements: `docs/v1/mlops.md` §9.1, §10.1, §11.
 - **M15, close: done (2026-11-23).** The report has a section on stage 3 (§11: architecture,
   results, run times and cost next to the estimates, a runbook, limitations), and the designs
-  that were written and not implemented are in [`docs/stage3_designs.md`](docs/stage3_designs.md)
+  that were written and not implemented are in [`docs/v1/mlops.md` §17](docs/v1/mlops.md#17-stage-3-designs-that-were-written-and-not-implemented)
   (an online experiment, online metrics, a rule for re-selecting hyperparameters, what a
   production version would change). The user confirmed that the alert emails of the M14 drills
   arrived. **The cloud was not torn down**: by the user's decision it is kept as a small live demo
@@ -223,18 +223,18 @@ endpoint and alerts. It changes how the system runs, not what it computes. Repor
 ## How this project was built
 
 The author designed the system, set the selection rules, reviewed every result and made every
-decision recorded in [`docs/decisions.md`](docs/decisions.md). Most of the code was written by
+decision recorded in [`docs/v1/decisions.md`](docs/v1/decisions.md). Most of the code was written by
 Claude Code, working under the rules in [`AGENTS.md`](AGENTS.md). Commits that Claude made itself
 carry a `Co-Authored-By` trailer; commits made by the author carry none, also where they contain
 code that Claude wrote.
 
 ## Documents
 
-The only design reference is [`docs/proposal.md`](docs/proposal.md). Design changes are logged in
-[`docs/decisions.md`](docs/decisions.md). Results and their limitations are in the final report,
-[`docs/final_report.md`](docs/final_report.md). The design and the record of stage 3 (MLOps on
-GCP, closed on 2026-11-23) is [`docs/mlops.md`](docs/mlops.md); the designs of stage 3 that were
-written and not implemented are [`docs/stage3_designs.md`](docs/stage3_designs.md); the cloud
+The only design reference is [`docs/v1/proposal.md`](docs/v1/proposal.md). Design changes are logged in
+[`docs/v1/decisions.md`](docs/v1/decisions.md). Results and their limitations are in the final report,
+[`docs/v1/final_report.md`](docs/v1/final_report.md). The design and the record of stage 3 (MLOps on
+GCP, closed on 2026-11-23) is [`docs/v1/mlops.md`](docs/v1/mlops.md); the designs of stage 3 that were
+written and not implemented are [`docs/v1/mlops.md` §17](docs/v1/mlops.md#17-stage-3-designs-that-were-written-and-not-implemented); the cloud
 set-up and the demo state are [`infra/README.md`](infra/README.md). Rules for coding agents are
 in [`AGENTS.md`](AGENTS.md).
 
@@ -242,7 +242,7 @@ The documents are in English only; no translation is maintained (AGENTS.md §11)
 decision log and `AGENTS.md` were written in Chinese up to tag `v0.1` and were then translated.
 One Chinese file is kept, `docs/decisions.zh-CN.md`: a frozen archive of the decision log as it
 was at `v0.1`, because the lock files under `configs/locks/` quote its entry titles and lock files
-are never modified (`docs/decisions.md`, 2026-11-21, gives the English entry for each title).
+are never modified (`docs/v1/decisions.md`, 2026-11-21, gives the English entry for each title).
 
 ## Install
 
@@ -275,7 +275,7 @@ Target machine: macOS on Apple Silicon (PyTorch MPS; no CUDA).
    LightGBM version and the path and version of the libomp that the process really loaded
    (columns `lightgbm_version`, `libomp_path`, `libomp_version`). After upgrading libomp,
    repeat the "two trainings give the same model" check before producing new results
-   (`docs/decisions.md`, 2026-11-18).
+   (`docs/v1/decisions.md`, 2026-11-18).
 
    torch brings its own copy of libomp, and two OpenMP runtimes in one process abort, hang
    or crash. So ranker code never imports torch, and the tests run in two processes.
@@ -289,10 +289,10 @@ make test         # unit + integration tests (also two processes)
 make format       # auto-format
 ```
 
-**Container image (stage 3, `docs/mlops.md` §8).** The same code in a Linux image, built only
+**Container image (stage 3, `docs/v1/mlops.md` §8).** The same code in a Linux image, built only
 from a clean, committed tree; the image carries its commit and holds no data. Results computed in
 a container are not bit-identical to the laptop (another OpenMP runtime and BLAS) and are accepted
-by the tolerance of `docs/mlops.md` §8.3.
+by the tolerance of `docs/v1/mlops.md` §8.3.
 
 ```bash
 make image-build  # build hmrec:dev from HEAD (refuses uncommitted changes)
@@ -302,7 +302,7 @@ make image-test   # `make test` inside the image (two processes)
 make image-r6-repeatability ARGS="--setting implemented --rows 8192"
                   # two R6 fine-tunes of synthetic data in fresh processes, compared bit by bit
 make image-calibrate ARGS="--run run1 --item recall --channel r1_popularity"
-                  # one item of the M10 calibration of week V4 (docs/m10_calibration_plan.md);
+                  # one item of the M10 calibration of week V4 (docs/v1/mlops.md §18);
                   # inputs are mounted read-only, outputs go to artifacts/m10_calibration/
                   # and results/m10_calibration/
 ```
@@ -310,7 +310,7 @@ make image-calibrate ARGS="--run run1 --item recall --channel r1_popularity"
 GitHub Actions (`.github/workflows/ci.yml`) builds the linux/amd64 image on every push and pull
 request and runs lint and both test suites inside it.
 
-**The weekly pipeline (stage 3, `docs/mlops.md` §6).** One command runs one week: it closes the
+**The weekly pipeline (stage 3, `docs/v1/mlops.md` §6).** One command runs one week: it closes the
 week before the anchor (ingest, evaluate last week's predictions, sample, fine-tune the Two-Tower
 chain) and opens the week of the anchor (recall, features, train the ranker, score, publish,
 record). The anchor date is the only clock: the first step cuts the transactions at the anchor and
@@ -334,11 +334,11 @@ make image-replay-compare                                   # the closed weeks a
 - **The replay** is nine ticks in order: `eval` at 2020-07-29, 08-05, 08-12, 08-19 (V1–V4) and
   2020-08-26, 09-02, 09-09, 09-16 (T1–T4), then `serve` at 2020-09-23. Keep the laptop awake
   (`caffeinate -i make image-weekly ...`); a tick takes about a quarter of an hour, the `serve`
-  tick longer (measured times: `docs/mlops.md` §8.5).
+  tick longer (measured times: `docs/v1/mlops.md` §8.5).
 - The monitoring rules are `configs/m12_monitoring.yaml`, fixed before the first replay tick. A flag
   or an alert is a row of `results/m12_replay/monitoring.csv`; it changes nothing.
 
-**The pipeline on Cloud Run (stage 3, `docs/mlops.md` §5, §8.6; [`infra/README.md`](infra/README.md)).**
+**The pipeline on Cloud Run (stage 3, `docs/v1/mlops.md` §5, §8.6; [`infra/README.md`](infra/README.md)).**
 The names of the cloud project are only in `infra/.env` (ignored by git; `infra/env.example`
 shows the keys). The owner of the project runs `infra/setup.sh` once; everything else is done as
 an operator service account, by impersonation:
@@ -364,7 +364,7 @@ bash infra/operate.sh download-records                          # manifests and 
 - One execution at a time, no automatic retry, the scheduler job stays paused. `infra/teardown.sh`
   (owner) removes everything except the bucket and the DVC data.
 
-**The recommendation service, rollback and deployment (stage 3, `docs/mlops.md` §9–§11).**
+**The recommendation service, rollback and deployment (stage 3, `docs/v1/mlops.md` §9–§11).**
 The service computes nothing: step O5 of a tick writes the serving form of its prediction set
 (`predictions/<anchor>/serving/`), and the service looks a customer up in the set that
 `state/current.json` names.
@@ -402,7 +402,7 @@ bash infra/operate.sh incidents                                 # the incidents 
   (`ALERT_EMAIL` of `infra/.env`) and the policies. No alert changes a configuration.
 - Measured: `results/m14_serving/` (`scripts/m14_probe_service.py`).
 
-**Versioning and run tracking (stage 3, `docs/mlops.md` §7).** DVC and MLflow are not runtime
+**Versioning and run tracking (stage 3, `docs/v1/mlops.md` §7).** DVC and MLflow are not runtime
 dependencies. They are in dependency groups of their own and in a second environment,
 `.venv-tools`, so that `.venv` stays exactly the set of packages every result was computed with.
 
@@ -439,7 +439,7 @@ milestones from M0 on. The bootstrap state of stage 3 (`data/bootstrap/`) is mad
 outputs; without access it exists only after stage 1 was run
 (`scripts/m11_bootstrap_state.py` then builds it).
 
-**With access (stage 3, `docs/mlops.md` §7):** the pipeline inputs are versioned with
+**With access (stage 3, `docs/v1/mlops.md` §7):** the pipeline inputs are versioned with
 [DVC](https://dvc.org) in a private Cloud Storage bucket. git holds the small pointer files
 (`data/raw.dvc`, `data/processed.dvc`, `data/bootstrap.dvc`,
 `artifacts/features/category_codes.json.dvc`) and `configs/data_manifest.json`, which lists
@@ -471,7 +471,7 @@ data/
 │   ├── customers.csv
 │   ├── transactions_train.csv
 │   └── sample_submission.csv    # not tracked with DVC: no step of the pipeline reads it
-├── bootstrap/                   # stage 3: the state at the end of F4 (docs/mlops.md §6.3)
+├── bootstrap/                   # stage 3: the state at the end of F4 (docs/v1/mlops.md §6.3)
 └── processed/
     ├── image_features/          # precomputed CLIP ViT-B/32 image vectors (read-only)
     │   ├── image_embeddings.npy           float32 [105100, 512], L2-normalized
@@ -508,6 +508,6 @@ The main entry point of each milestone. See proposal §11 for the milestones and
 | M12 | The weekly pipeline and its replay | `scripts/weekly.py --anchor DATE --mode eval\|serve`, `scripts/m12_replay_compare.py` |
 | M13 | The pipeline on Cloud Run: image workflow, job, scheduler, calibration of x86-64, replay | `infra/setup.sh`, `infra/operate.sh`, `scripts/m13_volume_check.py`, `scripts/m13_record_execution.py` |
 | M14 | The recommendation service, rollback, alert lines and policies, deployment on a tag | `make serve`, `scripts/m14_serving_set.py`, `scripts/m14_rollback.py`, `scripts/m14_probe_service.py`, `.github/workflows/deploy.yml` |
-| M15 | Close of stage 3: the report's section on stage 3, the written designs, the cloud left as a demo | `docs/final_report.md` §11, `docs/stage3_designs.md`, `infra/README.md` |
+| M15 | Close of stage 3: the report's section on stage 3, the written designs, the cloud left as a demo | `docs/v1/final_report.md` §11, `docs/v1/mlops.md` §17, `infra/README.md` |
 
 Copyright (c) 2026 Haokun Liu. All rights reserved.

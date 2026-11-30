@@ -366,7 +366,7 @@ def test_extension_config_is_validated() -> None:
 
 
 def test_the_study_runs_on_cpu_and_the_torch_free_modules_stay_torch_free() -> None:
-    # A decision by the user (docs/decisions.md 2026-11-19): CPU, so that a seed repeats exactly.
+    # A decision by the user (docs/v1/decisions.md 2026-11-19): CPU, so that a seed repeats exactly.
     assert load_deepfm_config(CONFIG_FILE).training.device == "cpu"
     # The rules, the driver and the comparison need no model: they must not load torch.
     torch_free = ("study.py", "study_run.py", "compare.py", "records.py", "data.py", "inputs.py")

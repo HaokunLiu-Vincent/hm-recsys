@@ -10,7 +10,7 @@ runtime (libomp), and two copies in one process abort, hang or crash. Until
 2026-11-18 these two functions lived in hmrec.hpo.runner, which imports the
 recall channels and with them torch; hmrec.hpo.runner still re-exports them.
 
-Inside a container image (docs/mlops.md §8.1) there is no `.git` directory, so
+Inside a container image (docs/v1/mlops.md §8.1) there is no `.git` directory, so
 git cannot be asked. The image carries its commit instead: it is built only
 from a clean, committed tree (`make image-build` refuses anything else; a CI
 checkout is clean by construction), and the commit hash is stored in the

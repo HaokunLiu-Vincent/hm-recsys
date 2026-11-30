@@ -1,4 +1,4 @@
-"""How the weekly pipeline gets the labels of a week it closes (docs/mlops.md §6.1, §4).
+"""How the weekly pipeline gets the labels of a week it closes (docs/v1/mlops.md §6.1, §4).
 
 A tick at anchor `a` closes the week before `a`. Under the simulated clock that
 week is over, so its purchases are known: step C2 builds the week's label sets
@@ -10,7 +10,7 @@ back through this module. The rule checked here is the clock itself:
 
 The replay runs over V1-V4 AND T1-T4. T labels are read by the replay only
 (the closing steps, the `eval`-mode query list and the comparison with the M8
-records), never to select or tune anything: docs/mlops.md invariant 3, approved
+records), never to select or tune anything: docs/v1/mlops.md invariant 3, approved
 by the user on 2026-11-21 (decision D1). Every tick that reads the labels of a
 week records it first in results/m12_replay/label_access.csv (the driver does).
 

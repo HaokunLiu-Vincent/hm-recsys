@@ -1,4 +1,4 @@
-"""Writing to and reading from the local MLflow store (docs/mlops.md §7.3).
+"""Writing to and reading from the local MLflow store (docs/v1/mlops.md §7.3).
 
 The store is one SQLite file, artifacts/mlflow/mlflow.db (not in git). Recent
 MLflow versions refuse a plain folder of files as a store, so the backend is

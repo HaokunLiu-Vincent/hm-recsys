@@ -9,7 +9,7 @@
 # after the T result is seen.
 #
 # This file replaces the seven-arm plan of commit c2abcb7, which was narrowed before any
-# T label was read for this step (docs/decisions.md, 2026-11-20).
+# T label was read for this step (docs/v1/decisions.md, 2026-11-20).
 
 phase: T
 target_folds: [T1, T2, T3, T4]

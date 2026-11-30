@@ -1,4 +1,4 @@
-"""How a container result is compared with a stage-1 record (docs/m10_calibration_plan.md §5).
+"""How a container result is compared with a stage-1 record (docs/v1/mlops.md §18.5).
 
 Pure functions: tables, arrays and text in, numbers out. Nothing here reads a
 file, a label or a configuration, and nothing here decides anything: the

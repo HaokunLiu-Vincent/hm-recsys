@@ -1,4 +1,4 @@
-# Deployment on a tag (docs/mlops.md §11; M14): build both images, push them, and point
+# Deployment on a tag (docs/v1/mlops.md §11; M14): build both images, push them, and point
 # the Cloud Run job and the Cloud Run service at the new digests.
 #
 # Trigger: a tag "deploy-<anything>" or a version tag "v<anything>" on a commit, or a
@@ -77,7 +77,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Both images carry the commit they were built from (docs/mlops.md §8.1). A fresh
+      # Both images carry the commit they were built from (docs/v1/mlops.md §8.1). A fresh
       # checkout of a tag is a clean, committed tree by construction.
       - name: Read the commit of the checkout
         id: commit

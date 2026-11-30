@@ -1,4 +1,4 @@
-"""The local MLflow view over run manifests and result tables (docs/mlops.md §7.3).
+"""The local MLflow view over run manifests and result tables (docs/v1/mlops.md §7.3).
 
 The manifests of the weekly pipeline and the result tables are the source of
 truth. MLflow is only a VIEW of them: `make mlflow-sync` copies records into a

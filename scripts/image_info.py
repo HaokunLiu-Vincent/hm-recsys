@@ -1,4 +1,4 @@
-"""CLI for M10: print what this process runs on (docs/mlops.md §8).
+"""CLI for M10: print what this process runs on (docs/v1/mlops.md §8).
 
     uv run python scripts/image_info.py --side torch
     uv run python scripts/image_info.py --side lightgbm

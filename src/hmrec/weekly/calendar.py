@@ -1,4 +1,4 @@
-"""Which week an anchor date is, for the weekly pipeline (docs/mlops.md §6.3).
+"""Which week an anchor date is, for the weekly pipeline (docs/v1/mlops.md §6.3).
 
 The anchor is the pipeline's only clock. A week is the 7 days that start at an
 anchor; the pipeline numbers weeks from the first fold of

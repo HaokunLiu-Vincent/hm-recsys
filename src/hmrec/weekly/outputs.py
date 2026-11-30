@@ -1,9 +1,9 @@
 """What a tick puts out: the checked Top-K, the output signals, the prediction set (O4, O5).
 
-O4 check (docs/mlops.md §6.1): every customer of the week gets exactly K distinct,
+O4 check (docs/v1/mlops.md §6.1): every customer of the week gets exactly K distinct,
 valid article ids (K = the locked top_k, 12).
 
-Output signals (docs/mlops.md §10; they need no labels):
+Output signals (docs/v1/mlops.md §10; they need no labels):
 
     candidates_per_query     mean number of deduplicated candidates per query
     top_popular_share        share of the recommended (customer, article) slots

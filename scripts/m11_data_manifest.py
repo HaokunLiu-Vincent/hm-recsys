@@ -1,4 +1,4 @@
-"""CLI: write or verify the data manifest, configs/data_manifest.json (docs/mlops.md §7.1).
+"""CLI: write or verify the data manifest, configs/data_manifest.json (docs/v1/mlops.md §7.1).
 
 Usage (the Makefile targets run these under the dependency group "versioning"):
     python scripts/m11_data_manifest.py write

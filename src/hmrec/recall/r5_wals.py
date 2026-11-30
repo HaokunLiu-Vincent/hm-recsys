@@ -28,7 +28,7 @@ Already-bought articles are NOT excluded.
 Uses the CPU version of implicit, num_threads from configs/base.yaml, and a
 fixed random_seed for the initial factors.
 
-Threads (measured 2026-11-21, docs/m10_calibration_plan.md §8): on the laptop
+Threads (measured 2026-11-21, docs/v1/mlops.md §18.8): on the laptop
 the macOS wheel of implicit has no OpenMP, so the fit runs on ONE thread and
 num_threads has no effect. On Linux the fit runs on num_threads OpenMP threads;
 there the BLAS of scipy is limited to one thread for the duration of the fit

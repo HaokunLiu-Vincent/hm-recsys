@@ -5,7 +5,7 @@ memory peak of that item, and torch and LightGBM never share a process. The
 module of an item is imported only when that item runs, so a recall process
 never loads LightGBM and a Ranker process never loads torch (AGENTS.md §5).
 
-Items (docs/m10_calibration_plan.md §4):
+Items (docs/v1/mlops.md §18.4):
 
     recall --channel C        A (R1-R4) or B (R5): generate and compare one channel
     r6-predict --start S      C1 (recorded model) or the second half of C2 (the

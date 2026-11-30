@@ -1,4 +1,4 @@
-"""CLI: ONE step of a tick of the weekly pipeline, in its own process (docs/mlops.md §6.1).
+"""CLI: ONE step of a tick of the weekly pipeline, in its own process (docs/v1/mlops.md §6.1).
 
 Started by the driver (scripts/weekly.py), one process per step, so that a
 step's process max RSS is its true memory peak and torch and LightGBM never

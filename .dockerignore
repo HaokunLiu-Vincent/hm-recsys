@@ -1,4 +1,4 @@
-# What may enter a container image build (docs/mlops.md §8.1).
+# What may enter a container image build (docs/v1/mlops.md §8.1).
 #
 # This is an allow-list: everything is excluded first, then the tracked source folders
 # and files are let in one by one. A new top-level folder is therefore NOT in the image

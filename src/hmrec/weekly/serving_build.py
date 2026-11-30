@@ -1,4 +1,4 @@
-"""Build the serving form of a prediction set (docs/mlops.md §9; M14).
+"""Build the serving form of a prediction set (docs/v1/mlops.md §9; M14).
 
 Step O5 calls build_serving_set after it wrote the prediction set; the result is
 predictions/{anchor}/serving/ (the format is hmrec.serving_set). Two things are

@@ -17,7 +17,7 @@ commit, code-tree hash): a container result is never bit-identical to the
 laptop by construction, so a row must say what it was computed on.
 
 "inside" / "outside" always refers to the PROVISIONAL tolerance of
-docs/mlops.md §8.3 (configs/m10_calibration.yaml). It is a description of the
+docs/v1/mlops.md §8.3 (configs/m10_calibration.yaml). It is a description of the
 row, not a decision; the user decides the tolerance after the calibration.
 
 This module imports neither torch nor lightgbm: both sides write these tables.
@@ -120,7 +120,7 @@ class Measurement:
         measured: The value measured in the container.
         stage1: The stage-1 value it is compared with; None if stage 1 recorded none.
         tolerance: The provisional tolerance in words, e.g. "relative difference
-            <= 0.01"; "" if docs/mlops.md §8.3 names none for this quantity.
+            <= 0.01"; "" if docs/v1/mlops.md §8.3 names none for this quantity.
         within_tolerance: Inside the provisional tolerance or not; None if there
             is none.
         source: Where the stage-1 value comes from, e.g. "results/m6_candidates.csv".

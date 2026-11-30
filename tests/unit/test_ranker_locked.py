@@ -202,7 +202,7 @@ def test_a_linux_container_is_not_the_locked_runtime(tmp_path: Path) -> None:
     # In a Linux container LightGBM runs on GNU libgomp, not on the Homebrew libomp the
     # V phase ran on (hmrec.ranker.runtime records it as "<package> <version>"). The lock
     # is not changed and the check is not relaxed for it: the entry refuses, so a Linux
-    # result is never taken for a bit-identical repeat of the laptop (docs/mlops.md §8.3).
+    # result is never taken for a bit-identical repeat of the laptop (docs/v1/mlops.md §8.3).
     paths, base = _workspace(tmp_path)
     container = LightGBMRuntime(
         "4.7.0", "/usr/lib/aarch64-linux-gnu/libgomp.so.1.0.0", "libgomp1 14.2.0-19"

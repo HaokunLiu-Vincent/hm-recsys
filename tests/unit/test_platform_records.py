@@ -1,7 +1,7 @@
 """Tests for hmrec.platform_records, and for the record configs/platforms/linux-arm64.yaml.
 
 The record was written by hand. The tests compare it with the files it
-describes (Dockerfile, uv.lock, the Ranker lock, docs/decisions.md), so a record
+describes (Dockerfile, uv.lock, the Ranker lock, docs/v1/decisions.md), so a record
 that does not describe this repository fails here.
 """
 
@@ -96,7 +96,7 @@ def test_the_decision_entry_exists() -> None:
     prefix = "docs/decisions.md "
     assert record.decision_record.startswith(prefix)
     title = "## " + record.decision_record.removeprefix(prefix)
-    assert title in (REPO / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
+    assert title in (REPO / "docs" / "v1" / "decisions.md").read_text(encoding="utf-8").splitlines()
 
 
 def test_the_calibration_basis_names_the_images_and_the_result_tables() -> None:

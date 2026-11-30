@@ -1,4 +1,4 @@
-"""CLI: point `current` at another published prediction set (docs/mlops.md §9, §11; M14).
+"""CLI: point `current` at another published prediction set (docs/v1/mlops.md §9, §11; M14).
 
     python scripts/m14_rollback.py --to previous     # roll back one prediction set
     python scripts/m14_rollback.py --to next         # roll forward again, one set

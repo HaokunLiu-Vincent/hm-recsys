@@ -1,6 +1,6 @@
 """The data steps of a tick: C1 ingest, the query list, the labels of a closed week.
 
-C1 INGEST is where the simulated clock is enforced (docs/mlops.md §6.3). The
+C1 INGEST is where the simulated clock is enforced (docs/v1/mlops.md §6.3). The
 data end on 2020-09-22, so "today" is simulated: the tick at anchor `a` copies
 from the full table data/processed/transactions.parquet (the SOURCE) every
 purchase line with t_dat < a into the tick's own folder, in the source's row
@@ -13,7 +13,7 @@ Two readers of the source exist, and no other:
 
     C1 ingest            cuts the source at the anchor (hmrec.data.asof).
     the query list in    `eval` mode predicts only for the customers who WILL buy
-    `eval` mode          in the week (docs/mlops.md §6.2), so that the replay can
+    `eval` mode          in the week (docs/v1/mlops.md §6.2), so that the replay can
                          be compared with the stage-1 records. That needs the
                          week's own purchases: it reads WHO bought, nothing else.
                          A real system cannot know this; `serve` mode predicts

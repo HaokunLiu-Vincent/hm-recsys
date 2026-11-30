@@ -1,11 +1,11 @@
-"""The hit value of a week's recommendations (docs/mlops.md §10, decision D12).
+"""The hit value of a week's recommendations (docs/v1/mlops.md §10, decision D12).
 
     hit value = the sum of the prices of recommended articles that the customer
                 bought in the week, in the dataset's normalised price units
 
 It is tracked in monitoring only, with no threshold. It is closer to business
 language than MAP@12, but it is NOT revenue caused by the recommendations: the
-purchases in the data were made without them (docs/mlops.md §16).
+purchases in the data were made without them (docs/v1/mlops.md §16).
 
 A purchase counts with every purchase line: a customer who bought a recommended
 article twice in the week adds its price twice.

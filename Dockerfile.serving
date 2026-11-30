@@ -1,4 +1,4 @@
-# The image of the recommendation service (docs/mlops.md §9; M14).
+# The image of the recommendation service (docs/v1/mlops.md §9; M14).
 #
 # Build it with `make service-image-build` (laptop) or by the deploy workflow (cloud),
 # never with a bare `docker build`: both pass the commit, so that the image carries the

@@ -258,7 +258,7 @@ def metric_measurements(
 ) -> list[Measurement]:
     """One row per metric and checkpoint, next to the stage-1 record.
 
-    The provisional tolerance of docs/mlops.md §8.3 names MAP@12 of a week: it
+    The provisional tolerance of docs/v1/mlops.md §8.3 names MAP@12 of a week: it
     is marked on the main metric at the locked number of trees only.
     """
     main_metric = context.config.metrics[0]

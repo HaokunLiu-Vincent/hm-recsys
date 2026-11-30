@@ -1,4 +1,4 @@
-"""Platform records: which platforms are accepted, and by which thresholds (docs/mlops.md §8.3).
+"""Platform records: which platforms are accepted, and by which thresholds (docs/v1/mlops.md §8.3).
 
 A result computed in a container is not bit-identical to the laptop. It is
 accepted against the stage-1 record by a relative difference of at most 1.0% on
@@ -95,7 +95,7 @@ class PlatformRecord:
         platform: Name of the platform and of the file, e.g. "linux-arm64".
         os: sys.platform of an accepted process, e.g. "linux".
         architecture: platform.machine() of an accepted process, e.g. "aarch64".
-        decision_record: The docs/decisions.md entry that accepted the platform.
+        decision_record: The docs/v1/decisions.md entry that accepted the platform.
         base_image: The base image of the Dockerfile, with its digest.
         lightgbm_version: LightGBM version of the Ranker side.
         openmp_version: OpenMP runtime LightGBM runs on, as

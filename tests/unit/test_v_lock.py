@@ -46,9 +46,9 @@ from hmrec.ranker.locked import (
 )
 
 # Values nothing can be compared with: when the file was written and the pointer to
-# docs/decisions.md. tests/unit/test_locks.py pins them (the date, the commit, and that
+# docs/v1/decisions.md. tests/unit/test_locks.py pins them (the date, the commit, and that
 # the decision record is a heading of the decision log: the lock quotes the Chinese title,
-# which the table of the closing entry of docs/decisions.md resolves to the English entry),
+# which the table of the closing entry of docs/v1/decisions.md resolves to the English entry),
 # so a change is still caught.
 PINNED_ELSEWHERE = {
     ("lock", "locked_on"),
@@ -83,7 +83,7 @@ def ranker_yaml(paths: ProjectPaths) -> RankerConfig:
 def test_replay_keeps_the_default_in_both_steps(context: GridContext) -> None:
     results = replay_selection(context)
     assert [result.step for result in results] == ["leaves_x_min_data", "negatives_per_positive"]
-    # No candidate passed the §4.2 rule in either step (docs/decisions.md 2026-11-18).
+    # No candidate passed the §4.2 rule in either step (docs/v1/decisions.md 2026-11-18).
     assert [result.decision.action for result in results] == ["keep", "keep"]
     assert all(not check.passes for result in results for check in result.decision.checks)
     winner = results[-1].winner

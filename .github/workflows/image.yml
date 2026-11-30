@@ -1,5 +1,5 @@
 # The image of the weekly pipeline, built for Cloud Run and pushed to Artifact Registry
-# (docs/mlops.md §11; M13).
+# (docs/v1/mlops.md §11; M13).
 #
 # Trigger: a tag "image-<anything>" on a commit, or a manual run. The image is built from
 # that commit exactly as the CI workflow builds it (same context, same platform, same
@@ -56,7 +56,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The image carries the commit it was built from (docs/mlops.md §8.1). A fresh
+      # The image carries the commit it was built from (docs/v1/mlops.md §8.1). A fresh
       # checkout of a tag is a clean, committed tree by construction.
       - name: Read the commit of the checkout
         id: commit

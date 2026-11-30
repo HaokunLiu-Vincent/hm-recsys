@@ -1,4 +1,4 @@
-"""CLI: compare the weeks the replay closed with their stage-1 records (docs/mlops.md §8.3).
+"""CLI: compare the weeks the replay closed with their stage-1 records (docs/v1/mlops.md §8.3).
 
 Usage, after one or more ticks:
     make image-replay-compare        in a container of its own (see the Makefile for the mounts)
@@ -55,7 +55,7 @@ from hmrec.weekly.replay_compare import compare_replay  # noqa: E402
 
 LOGGER = get_logger("scripts.m12_replay_compare")
 # The platform whose record holds the acceptance threshold when none is named (the arm64
-# container on the laptop, the replay of M12; docs/mlops.md §8.3).
+# container on the laptop, the replay of M12; docs/v1/mlops.md §8.3).
 REPLAY_PLATFORM = "linux-arm64"
 
 

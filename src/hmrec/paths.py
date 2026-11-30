@@ -10,7 +10,7 @@ Usage:
     paths.transactions_csv                   # data/raw/transactions_train.csv
     paths.candidates_file("D1", "pop")       # artifacts/candidates/D1/pop.parquet
 
-The layout follows docs/proposal.md §14 and §14.2.
+The layout follows docs/v1/proposal.md §14 and §14.2.
 """
 
 from collections.abc import Mapping
@@ -823,7 +823,7 @@ class ProjectPaths:
         return self.platforms_dir / f"{platform}.yaml"
 
     # ------------------------------------------------------------ stage 3: M10 calibration
-    # docs/mlops.md §8.3, docs/m10_calibration_plan.md. Everything a calibration writes
+    # docs/v1/mlops.md §8.3 and §18. Everything a calibration writes
     # lies under these two folders; no stage-1 artifact or table is written.
 
     @property
@@ -894,7 +894,7 @@ class ProjectPaths:
         return self.calibration_artifacts_dir / platform / run / "logs" / f"{label}.log"
 
     # ------------------------------------------------------------ stage 3: M11 versioning
-    # docs/mlops.md §6.3 and §7. The data themselves are tracked with DVC; git holds the
+    # docs/v1/mlops.md §6.3 and §7. The data themselves are tracked with DVC; git holds the
     # pointer files (*.dvc) and the data manifest.
 
     @property
@@ -935,7 +935,7 @@ class ProjectPaths:
         return self.bootstrap_dir / "monitoring" / table
 
     # ------------------------------------------------------------ stage 3: M12 weekly pipeline
-    # docs/mlops.md §6 and §7.2. The state of the pipeline lies under artifacts/pipeline/
+    # docs/v1/mlops.md §6 and §7.2. The state of the pipeline lies under artifacts/pipeline/
     # (StateLayout); its result tables under results/m12_replay/.
 
     @property
@@ -966,7 +966,7 @@ class ProjectPaths:
     def kaggle_reference_dir(self) -> Path:
         """artifacts/kaggle/submission/: the saved prediction set of the Kaggle late submission.
 
-        Read only by the `serve` tick's diagnostic (docs/mlops.md §6.3); the files
+        Read only by the `serve` tick's diagnostic (docs/v1/mlops.md §6.3); the files
         were written on branch kaggle-late-submission and are never written here.
         """
         return self.artifacts_root / "kaggle" / "submission"
@@ -993,7 +993,7 @@ class ProjectPaths:
 
     @property
     def serving_results_dir(self) -> Path:
-        """results/m14_serving/: the records of M14 (docs/mlops.md §9, §10).
+        """results/m14_serving/: the records of M14 (docs/v1/mlops.md §9, §10).
 
         What was measured of the recommendation service with synthetic requests,
         the rollback drill, the provoked alerts, and one row per execution of a
@@ -1087,7 +1087,7 @@ def calibration_output_paths(
 
 @dataclass(frozen=True)
 class EndToEndInputPaths(ProjectPaths):
-    """Where calibration item E reads the six channels of a week from (docs/mlops.md §8.3).
+    """Where calibration item E reads the six channels of a week from (docs/v1/mlops.md §8.3).
 
     Item E builds the features of a week from the container's OWN candidates. They
     come from two runs: R1-R5 (with R1's bucket score table and R5's vectors) from
@@ -1156,7 +1156,7 @@ def end_to_end_input_paths(
 
 @dataclass(frozen=True)
 class StateLayout:
-    """Where everything of the weekly pipeline's state lies (docs/mlops.md §7.2).
+    """Where everything of the weekly pipeline's state lies (docs/v1/mlops.md §7.2).
 
         {root}/state/current.json           pointer to the current prediction set
         {root}/weeks/{anchor}/{step}/       the outputs of one step for one week
@@ -1284,7 +1284,7 @@ class PipelinePaths(ProjectPaths):
         transactions_file  the table step C1 of THIS tick wrote: every purchase
                            line before the tick's anchor and nothing later. This
                            is how the simulated clock is enforced by construction
-                           (docs/mlops.md §6.3): a step cannot read a later row,
+                           (docs/v1/mlops.md §6.3): a step cannot read a later row,
                            because its input does not hold one.
         staging            the outputs of the step that is running go to
                            weeks/{anchor}/.staging/{step folder}/; the driver
@@ -1500,7 +1500,7 @@ def pipeline_paths(
 class TickRootPaths(ProjectPaths):
     """The ProjectPaths of a tick whose state is not artifacts/pipeline/ of the repository.
 
-    Two cases (docs/mlops.md §6.4, §8.3):
+    Two cases (docs/v1/mlops.md §6.4, §8.3):
 
         a state root from the environment   the state of the pipeline lies where
                                             HMREC_PIPELINE_STATE_ROOT says, e.g. a

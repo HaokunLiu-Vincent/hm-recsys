@@ -106,7 +106,7 @@ def test_metric_rows_and_the_tolerance_on_map_at_the_locked_trees(tmp_path: Path
         500: {"map@12": 0.040, "recall@12": 0.080, "ndcg@12": 0.060},
     }
     # At 500 trees MAP@12 is 0.5% above the record (inside 1%); Recall@12 is 5% below it,
-    # but docs/mlops.md 8.3 names no tolerance for Recall@12, so it is not judged.
+    # but docs/v1/mlops.md 8.3 names no tolerance for Recall@12, so it is not judged.
     measured = {
         100: {"map@12": 0.020, "recall@12": 0.070, "ndcg@12": 0.050},
         500: {"map@12": 0.0402, "recall@12": 0.076, "ndcg@12": 0.060},

@@ -134,7 +134,7 @@ def apply_manual_selection(
     overrides: Mapping[str, object],
     finished: Mapping[str, TrialRecord],
 ) -> SelectedChannel:
-    """Replace the rule's selection of one channel by a manual choice (docs/decisions.md).
+    """Replace the rule's selection of one channel by a manual choice (docs/v1/decisions.md).
 
     Args:
         choice: The rule's selection.

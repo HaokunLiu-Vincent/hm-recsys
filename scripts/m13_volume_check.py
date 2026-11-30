@@ -2,7 +2,7 @@
 
     python scripts/m13_volume_check.py --megabytes 512 --hash-inputs
 
-The smoke test of a new place to run the weekly pipeline (docs/mlops.md §8.4),
+The smoke test of a new place to run the weekly pipeline (docs/v1/mlops.md §8.4),
 for example a Cloud Run job whose state is a folder of a mounted bucket:
 
     1. the image and platform report of both sides (scripts/image_info.py, each

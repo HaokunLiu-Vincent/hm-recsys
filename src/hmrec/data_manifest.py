@@ -1,4 +1,4 @@
-"""The data manifest: path, size and sha256 of every file DVC tracks (docs/mlops.md §7.1).
+"""The data manifest: path, size and sha256 of every file DVC tracks (docs/v1/mlops.md §7.1).
 
 DVC names a file by its md5 and keeps that in the pointer files (`*.dvc`). The
 project records files by sha256 everywhere else (lock files, sample records, the

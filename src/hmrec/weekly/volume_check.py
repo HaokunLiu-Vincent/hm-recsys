@@ -1,4 +1,4 @@
-"""Check that a folder behaves as the weekly pipeline needs (docs/mlops.md §8.4, M13).
+"""Check that a folder behaves as the weekly pipeline needs (docs/v1/mlops.md §8.4, M13).
 
 On Cloud Run the state of the pipeline is a folder of a bucket, mounted as a
 volume (Cloud Storage FUSE). Such a mount is not a POSIX file system: an object

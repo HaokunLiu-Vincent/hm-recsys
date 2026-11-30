@@ -1,4 +1,4 @@
-"""One hash for the code tree of a container image (docs/mlops.md §8.1; decision of 2026-11-22).
+"""One hash for the code tree of a container image (docs/v1/mlops.md §8.1; decision of 2026-11-22).
 
 Why: inside an image there is no `.git`, so git cannot say whether the code that
 runs is the code of the image's commit. Until now "not dirty" rested only on how

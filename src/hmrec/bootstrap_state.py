@@ -1,4 +1,4 @@
-"""The bootstrap state: what the first tick of the replay starts from (docs/mlops.md §6.3).
+"""The bootstrap state: what the first tick of the replay starts from (docs/v1/mlops.md §6.3).
 
 The weekly pipeline keeps state from week to week: the R6 chain model, the
 Ranker's training samples of the last weeks, and the history its monitoring

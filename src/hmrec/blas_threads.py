@@ -1,6 +1,6 @@
 """Limit the BLAS that `implicit` calls to one thread during an R5 fit, on Linux only.
 
-Why (decision of 2026-11-22, docs/decisions.md): on Linux `implicit` (R5, WALS)
+Why (decision of 2026-11-22, docs/v1/decisions.md): on Linux `implicit` (R5, WALS)
 runs its own OpenMP threads (num_threads of configs/base.yaml = 6), and inside
 each of them it calls BLAS / LAPACK through scipy. The OpenBLAS inside the
 Linux wheel of scipy has a thread pool of its own. Six OpenMP threads that each

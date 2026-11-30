@@ -9,7 +9,7 @@ scripts/m3_build_twotower_data.py), the profile codes and the item feature
 table, moves them to the device, and trains for `benchmark.steps` steps:
     --model placeholder: the placeholder of hmrec.recall.twotower.benchmark (M0);
     --model real:        the R6 model and loss (model.py, loss.py, train.train_step),
-                         used to choose the training device (docs/decisions.md).
+                         used to choose the training device (docs/v1/decisions.md).
 Writes artifacts/runs/{run_id}/benchmark_{model}_{device}.json. Run one device per
 process, so the memory numbers of the two devices do not mix.
 """

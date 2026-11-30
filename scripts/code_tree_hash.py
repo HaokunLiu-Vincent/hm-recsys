@@ -6,7 +6,7 @@ Usage:
 
 The Dockerfile runs it at build time and stores the line in the image; at run
 time hmrec.git_state computes the hash again and refuses a run whose code is
-not the code the image was built with (docs/mlops.md §8.1).
+not the code the image was built with (docs/v1/mlops.md §8.1).
 """
 
 import argparse

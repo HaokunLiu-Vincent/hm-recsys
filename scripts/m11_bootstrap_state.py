@@ -1,4 +1,4 @@
-"""CLI: build the bootstrap state of the replay, data/bootstrap/ (docs/mlops.md §6.3).
+"""CLI: build the bootstrap state of the replay, data/bootstrap/ (docs/v1/mlops.md §6.3).
 
 Usage:
     python scripts/m11_bootstrap_state.py --plan      # list the files; copy nothing

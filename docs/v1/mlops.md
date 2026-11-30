@@ -1,12 +1,12 @@
 # Stage 3: MLOps on GCP
 
-> **Status.** Approved by the user on 2026-11-21. Stage 3 starts with M10; progress and every later change are recorded in `docs/decisions.md`.
+> **Status.** Approved by the user on 2026-11-21. Stage 3 starts with M10; progress and every later change are recorded in `docs/v1/decisions.md`.
 > **M10 (container and CI) was closed on 2026-11-22.** The acceptance of container and cloud results was simplified by the user on that day (§8.3); the calibration it rests on is described there as it was carried out, and the sections that referred to the earlier, tiered tolerance were aligned with it.
 > **M11 (versioning) was closed on 2026-11-22**: §7 describes DVC, the bootstrap state, the run manifest and the MLflow view as they were built, and S2 states the verification that was used.
 > **M12 (the weekly pipeline, local) was closed on 2026-11-22**: §6 and §7 describe the pipeline as it was built, §8.5 holds what the replay of eight weeks and one `serve` tick measured, and §10 the monitoring rules that were fixed before the first tick.
 > **M13 (the pipeline on Cloud Run) was closed on 2026-11-23**: the job, its storage and its trigger are described as they were built (§5, §6.4, §7.2, §11), §8.6 holds the calibration of x86-64 and what the replay on Cloud Run measured, and §12 the measured cost and what is left in the project.
 > **M14 (serving, rollback, alerting, deployment on a tag) was built and measured on 2026-11-23**: §9.1 describes the service as built and holds what was measured, §10.1 the alert lines, the alert policies and the provoked alerts, §11 the deploy workflow, and §12 the cost and what is left in the project.
-> **Stage 3 was closed on 2026-11-23 (M15)**: the report section on stage 3 is `docs/final_report.md` §11, the designs that were written and not implemented are `docs/stage3_designs.md`, and by the user's decision the cloud is kept as a small live demo instead of being torn down (goal S8 as decided, §2; the demo state and its cost at rest, §12).
+> **Stage 3 was closed on 2026-11-23 (M15)**: the report section on stage 3 is `docs/v1/final_report.md` §11, the designs that were written and not implemented are §17 of this document, and by the user's decision the cloud is kept as a small live demo instead of being torn down (goal S8 as decided, §2; the demo state and its cost at rest, §12).
 > Cloud limits and prices quoted below were read from the Cloud Run quota and pricing pages on 2026-11-21. What was written as an estimate before a milestone stays in the text as the estimate; where a measurement exists it is stated next to it.
 
 ---
@@ -35,12 +35,12 @@ The data end on 2020-09-22, so there is no live traffic. "Every week" is therefo
 ## 3. Non-goals
 
 - **No change to models, features or locked configurations**, and no new experiment that selects anything.
-- **No hyperparameter search**, neither inside the weekly pipeline nor as a separate job (decision D11). The weekly pipeline refits model parameters with locked hyperparameters (continuous training). When to re-select hyperparameters is a human decision; M15 wrote down a proposed rule as a design only (`docs/stage3_designs.md` §3).
-- **No online A/B test.** There is no traffic. M15 delivered a written design only (`docs/stage3_designs.md` §1).
+- **No hyperparameter search**, neither inside the weekly pipeline nor as a separate job (decision D11). The weekly pipeline refits model parameters with locked hyperparameters (continuous training). When to re-select hyperparameters is a human decision; M15 wrote down a proposed rule as a design only (§17.3).
+- **No online A/B test.** There is no traffic. M15 delivered a written design only (§17.1).
 - **No real-time feature computation or online ranking.** §9 explains why the endpoint serves precomputed results.
 - **No managed ML platform** (Vertex AI / Agent Platform pipelines or model registry) and **no Kubernetes**. The base stays DVC, MLflow, Docker and GitHub Actions, as decided on 2026-11-20.
 - **No high availability**: one region, no always-on resource, scale to zero.
-- **DeepFM is not deployed.** It cannot be told apart from LambdaMART and costs more memory (`docs/final_report.md` §10).
+- **DeepFM is not deployed.** It cannot be told apart from LambdaMART and costs more memory (`docs/v1/final_report.md` §10).
 - **No Kaggle submission** in stage 3.
 
 ## 4. Invariants
@@ -48,7 +48,7 @@ The data end on 2020-09-22, so there is no live traffic. "Every week" is therefo
 These hold for all of stage 3 and are checked in code or in review:
 
 1. Every prediction for an anchor uses only data from before the anchor. The simulated clock makes this the normal case, not a special rule.
-2. Lock files, existing result tables and `docs/decisions.md` history are not modified. New records go to new tables.
+2. Lock files, existing result tables and `docs/v1/decisions.md` history are not modified. New records go to new tables.
 3. **T1–T4 labels are read only by the replay** (the closing steps C1 and C2, the `eval`-mode query set, and the comparison with the M8 records), **never to select or tune anything.** The user approved this on 2026-11-21 (decision D1). Alert thresholds and flag rules are fixed and recorded before the first replay tick and are not changed after any T result is seen. T numbers produced by the replay are reported as a verification of the pipeline, not as a new evaluation.
 4. The stage-1 records made on the laptop remain the reference. Container and cloud runs are accepted against them by §8.3: a relative difference of at most 1.0% on four quantities, and two structural checks. Bit-identity with the laptop is not the goal, and bit-identical repetition on one platform is not required (the environments differ; decision of 2026-11-22).
 5. Code does not name a cloud project, bucket or region. They come from configuration.
@@ -179,7 +179,7 @@ Every check in the right-hand column already exists in the code as a stop condit
 - **The clock is enforced by construction** (M12). Step C1 copies every purchase line with `t_dat` before the anchor from `data/processed/transactions.parquet` into the tick's own folder, in the same row order. Every later step is given that file as its transactions table and cannot read a later row: its input does not hold one. The as-of filters of stage 1 still run on top of it, unchanged. **Two readers of the full table exist**: C1 itself, and the query list of `eval` mode, which by definition needs to know who buys in the predicted week (§6.2); a test counts the callers. The container of a tick mounts only the DVC-tracked inputs (`data/processed`, `data/bootstrap`, the category code table), read-only, so no stage-1 candidate, feature, label or model can be read either.
 - **Bootstrap state** is the state at the end of F4: the R6 chain model after F4, the ranker samples of F1–F4, and the monitoring history. It is stored once, in `data/bootstrap/` (§7.1 lists its files). F4 is closed in that state, so the V1 tick only opens a week: its closing half has nothing to do.
 - **Replay: eight ticks in `eval` mode, V1, V2, V3, V4, T1, T2, T3, T4** (decision D1), followed by **one `serve` tick at anchor 2020-09-23**, the week after the data end and the same week as the Kaggle submission. The `serve` tick closes T4 (so T4 is scored too) and produces the prediction set for the endpoint. Its labels do not exist.
-- Eight weeks give the monitoring rules of §10 enough history to act on, and the V-to-T shift recorded in `docs/final_report.md` (T about 20% above V, with more concentrated purchases and more new articles) is a real distribution change for the monitoring to see.
+- Eight weeks give the monitoring rules of §10 enough history to act on, and the V-to-T shift recorded in `docs/v1/final_report.md` (T about 20% above V, with more concentrated purchases and more new articles) is a real distribution change for the monitoring to see.
 - **Replay acceptance** (§8.3): for each week, the recall of every channel, the union recall and MAP@12 of the `eval`-mode run differ from the stage-1 record by at most 1.0% relative; so does the pooled MAP@12 over the replayed weeks, compared with the same pooling of the stage-1 records; and in every tick the feature rows equal the deduplicated candidates of the same run with no duplicate key. The records are `results/m6_candidates.csv` and `results/v_phase_metrics.csv` for V1–V4 and the M8 result tables for T1–T4. Pair overlap of the candidates, the deduplicated candidate count and bit-equality of scores are reported for every week and are not acceptance criteria.
 - **`serve` tick diagnostic** (reported, not an acceptance criterion): the Top-12 overlap with the saved Kaggle prediction set, which used the same locked configuration, the same R6 chain and a ranker trained on T1–T4. Nothing is submitted.
 
@@ -359,7 +359,7 @@ Measured on 2026-11-22 on the laptop. No label was read and no model was trained
 
 ### 8.1 The image
 
-- Base: a slim Python 3.12 image, pinned by digest. Dependencies installed with `uv sync --frozen` from `uv.lock`. The OpenMP runtime LightGBM runs on comes from the image and is pinned there (the Debian package `libgomp1`, by exact version in the `Dockerfile`). This removes the limitation that libomp sits outside `uv.lock` (`docs/final_report.md` §7.2 item 17).
+- Base: a slim Python 3.12 image, pinned by digest. Dependencies installed with `uv sync --frozen` from `uv.lock`. The OpenMP runtime LightGBM runs on comes from the image and is pinned there (the Debian package `libgomp1`, by exact version in the `Dockerfile`). This removes the limitation that libomp sits outside `uv.lock` (`docs/v1/final_report.md` §7.2 item 17).
 - **torch on Linux comes from the PyTorch CPU-only index.** The default PyPI wheel for Linux x86-64 pulls several GB of CUDA libraries that this project never uses. The index is set in `pyproject.toml` for Linux only and `uv.lock` is regenerated; macOS resolution must stay unchanged, which is checked by comparing the macOS entries of the lock before and after. This is a dependency change (D6).
 - **The image carries its commit.** There is no `.git` inside a container, so an image is built only from a clean, committed tree, and the commit hash is stored in the image (label and environment variable). Run records take the commit from there and add the image digest (invariant 7).
 - **The image carries the hash of its code tree** (decision of 2026-11-22). It is computed at build time over the files that may enter the image (without `results/`), stored in the image, computed again at the start of a run and compared; a mismatch refuses the run, and run records hold the hash next to the commit. **It guards against accidental mounts and edits, not against deliberate replacement**: the stored hash and the commit are both read from inside the container, so someone who replaces both is not detected.
@@ -390,7 +390,7 @@ The cloud image is built for x86-64 by CI, not on the laptop (emulation is too s
 
 ### 8.3 Acceptance across environments
 
-Different operating systems, CPU architectures, OpenMP runtimes and BLAS libraries change the order of floating-point sums, so a container or cloud result is not bit-identical to the laptop. **The environments differ, so bit-level reproduction is not the goal; a difference within 1% is acceptable** (the user's decision of 2026-11-22, `docs/decisions.md`). This section replaces the tiered, provisional tolerance of the first version of this document.
+Different operating systems, CPU architectures, OpenMP runtimes and BLAS libraries change the order of floating-point sums, so a container or cloud result is not bit-identical to the laptop. **The environments differ, so bit-level reproduction is not the goal; a difference within 1% is acceptable** (the user's decision of 2026-11-22, `docs/v1/decisions.md`). This section replaces the tiered, provisional tolerance of the first version of this document.
 
 **Acceptance criteria.** A container or cloud result is accepted against the stage-1 record when the relative difference, |result − record| / record, is at most **1.0%** for each of:
 
@@ -415,7 +415,7 @@ Different operating systems, CPU architectures, OpenMP runtimes and BLAS librari
 - A difference above 1.0% on an acceptance quantity, or a failed structural check, stops the milestone and is investigated step by step, starting from the first step that differs; it is not explained away.
 - Calibration and replay outputs go to new locations and new tables. They never overwrite a stage-1 artifact or result.
 
-**The calibration these thresholds rest on** (M10, 2026-11-22; week V4; arm64 container on the laptop, `--cpus 6 --memory 12g`, inputs mounted read-only; one item per container; tables in `results/m10_calibration/`, records in `docs/decisions.md`). No label of a T week was read; nothing was tuned or selected.
+**The calibration these thresholds rest on** (M10, 2026-11-22; week V4; arm64 container on the laptop, `--cpus 6 --memory 12g`, inputs mounted read-only; one item per container; tables in `results/m10_calibration/`, records in `docs/v1/decisions.md`). No label of a T week was read; nothing was tuned or selected.
 
 | Item | What was run | Acceptance quantity | Measured against the stage-1 record |
 |---|---|---|---|
@@ -465,7 +465,7 @@ On Cloud Run the writable filesystem is in memory, so every file a step writes l
 
 ### 8.5 What the replay of M12 measured
 
-The replay of §6.3 was run on 2026-11-22 in the arm64 container on the laptop (`make image-weekly`, `--cpus 6 --memory 12g`, the mounts of §6.3): eight `eval` ticks V1 … T4 and one `serve` tick at 2020-09-23, each tick one command, in order, from the bootstrap state. The tables are in `results/m12_replay/` (`comparison.csv`, `metrics.csv`, `steps.csv`, `monitoring.csv`, `twotower_chain.csv`, `label_access.csv`, `serve_overlap.csv`); the record of the run is in `docs/decisions.md`. Nothing was tuned or selected, no run was repeated with other settings, and no threshold was changed.
+The replay of §6.3 was run on 2026-11-22 in the arm64 container on the laptop (`make image-weekly`, `--cpus 6 --memory 12g`, the mounts of §6.3): eight `eval` ticks V1 … T4 and one `serve` tick at 2020-09-23, each tick one command, in order, from the bootstrap state. The tables are in `results/m12_replay/` (`comparison.csv`, `metrics.csv`, `steps.csv`, `monitoring.csv`, `twotower_chain.csv`, `label_access.csv`, `serve_overlap.csv`); the record of the run is in `docs/v1/decisions.md`. Nothing was tuned or selected, no run was repeated with other settings, and no threshold was changed.
 
 **Acceptance (§8.3).** Each closed week against its stage-1 record (`results/m6_candidates.csv` and `results/v_phase_metrics.csv` for V1–V4, the M8 tables for T1–T4). The differences are signed: (run − record) / record.
 
@@ -556,11 +556,11 @@ The whole replay took 3 hours 20 minutes of run time: 11 minutes for V1, 102 min
 
 ### 8.6 What M13 measured on Cloud Run
 
-Everything below ran on 2026-11-22 as executions of one Cloud Run job (x86-64, 6 vCPU, 24 GiB, state on the mounted bucket), one execution at a time. The tables are `results/m13_cloud/` (`comparison.csv`, `metrics.csv`, `steps.csv`, `monitoring.csv`, `label_access.csv`, `twotower_chain.csv`, `executions.csv`, and `calibration/`); the records are in `docs/decisions.md`. Nothing was tuned or selected, no tick was repeated with other settings, and no threshold was changed.
+Everything below ran on 2026-11-22 as executions of one Cloud Run job (x86-64, 6 vCPU, 24 GiB, state on the mounted bucket), one execution at a time. The tables are `results/m13_cloud/` (`comparison.csv`, `metrics.csv`, `steps.csv`, `monitoring.csv`, `label_access.csv`, `twotower_chain.csv`, `executions.csv`, and `calibration/`); the records are in `docs/v1/decisions.md`. Nothing was tuned or selected, no tick was repeated with other settings, and no threshold was changed.
 
 **Smoke test** (one execution of `scripts/m13_volume_check.py`, 188 s): the platform report of both sides (Linux x86-64, 9 logical CPUs visible, 23.47 GiB; LightGBM 4.7.0 on `libgomp1 14.2.0-19`, the package version of the arm64 image; torch 2.15.0+cpu), every file operation the pipeline uses on the mounted state (§8.4), and the 35 input files read through the mount with the sha256 of `configs/data_manifest.json`.
 
-**Calibration of x86-64** (§8.3, procedure step 2; declared in `docs/decisions.md` before it ran). Two ticks in calibration mode, V1 and then V2, which closes and scores V1; image of commit `99abd62`:
+**Calibration of x86-64** (§8.3, procedure step 2; declared in `docs/v1/decisions.md` before it ran). Two ticks in calibration mode, V1 and then V2, which closes and scores V1; image of commit `99abd62`:
 
 | Quantity of V1 | Cloud Run | Stage-1 record | Difference |
 |---|---|---|---|
@@ -684,7 +684,7 @@ Why not rank at request time: the features of one customer–article pair need a
 - **Unknown customers get R1's list for the "age missing" bucket of the same week, read from the tick's own output.** R1 gives every query the list of its customer's age bucket, so the R1 candidates of any query whose customer has no age ARE that bucket's list; its first 12 rows are stored in the serving record (`hmrec.weekly.serving_build`; in `serve` mode from the first shard with such a customer, 836 of them in the real set). Nothing is computed again. A week none of whose queries has such a customer stops O5.
 - **The sets published before M14** (the replay's) got their serving form once, with `scripts/m14_serving_set.py`, as one execution of the job each (81 s for the `serve` set, 117 s for the set of 2020-09-16); no step of a tick ran again.
 - **The pointer**: the service loads the set `state/current.json` names when it starts, before it accepts a request, and looks at the pointer every 60 seconds in a thread. A new set is loaded completely next to the old one and then swapped in. A set that fails to load leaves the old one in place and writes one alert line (§10.1); without any set the service answers 503.
-- **Logs**: one JSON line per request with the route's template, the status, the latency, the source and the prediction-set id. No customer id is in a line of the service, and uvicorn's access log is off. **Cloud Run's own request log holds the URL of a request and so the customer id** (a hash in this dataset); that log is the platform's and was not changed (recorded as a limitation by the user's decision of 2026-11-23; `docs/final_report.md` §11.12).
+- **Logs**: one JSON line per request with the route's template, the status, the latency, the source and the prediction-set id. No customer id is in a line of the service, and uvicorn's access log is off. **Cloud Run's own request log holds the URL of a request and so the customer id** (a hash in this dataset); that log is the platform's and was not changed (recorded as a limitation by the user's decision of 2026-11-23; `docs/v1/final_report.md` §11.12).
 - **The image** holds Python, numpy, FastAPI, uvicorn and five source files; no torch, LightGBM, polars or config. It uses the base image and uv of the pipeline image by the same digests and installs only the dependency group `serving`. **70 MB in the registry** (the pipeline image: 640 MB); 319 MB unpacked for arm64.
 - **Rollback** (`scripts/m14_rollback.py --to previous|next|DATE`; in the cloud `bash infra/operate.sh rollback ...`, one execution of the job, because the checksums are computed where the state is mounted): the pointer is rebuilt from the target set's own manifest. A target is refused unless it exists, was published, its prediction file has the recorded sha256 and its serving form loads with every check. A move is a row of `pointer_moves.csv`.
 
@@ -716,7 +716,7 @@ Monitoring has two layers. Same-week signals need no labels and can alert as soo
 |---|---|---|
 | Pipeline health | A step fails, a check stops the pipeline, a tick does not finish in the expected time | Alert |
 | Input data | Row count or date range of the new week outside the expected band | Alert |
-| Features | Missing rate or mean of a feature far from the previous 4 weeks | Flag only (drift is known to exist, `docs/final_report.md` §7.2 item 15) |
+| Features | Missing rate or mean of a feature far from the previous 4 weeks | Flag only (drift is known to exist, `docs/v1/final_report.md` §7.2 item 15) |
 | Recommendation output | Candidates per query (about 307 in stage 1); share of customers served by the fallback; share of recommended items among the 100 most popular articles of the week; number of distinct articles recommended | Flag when outside the band of the previous 4 weeks |
 | Serving | 5xx rate, p95 latency, failed load of a prediction set | Alert |
 | Cost | Budget thresholds of §12 | Alert |
@@ -729,7 +729,7 @@ Monitoring has two layers. Same-week signals need no labels and can alert as soo
 | **Hit value**: the sum of the prices of recommended articles that the customer bought in the week, in the dataset's normalised price units | Tracked only, no threshold. It is closer to business language than MAP@12 but is **not** GMV caused by the recommendations (§16) |
 
 - All thresholds and bands above are fixed and recorded before the first replay tick (invariant 3).
-- **The rules as fixed by the user on 2026-11-22, before the first replay tick** (`configs/m12_monitoring.yaml`; `docs/decisions.md`). They are not changed afterwards.
+- **The rules as fixed by the user on 2026-11-22, before the first replay tick** (`configs/m12_monitoring.yaml`; `docs/v1/decisions.md`). They are not changed afterwards.
 
   | Layer | Rule | Raised when | It is |
   |---|---|---|---|
@@ -749,7 +749,7 @@ Monitoring has two layers. Same-week signals need no labels and can alert as soo
 - **Readings fixed with the rules**: "the 100 most popular articles of the week" are the articles with the most purchase lines in the 7 days before the anchor; the count of consecutive weeks runs over the weeks the pipeline closed; `eval` weeks and `serve` weeks are different populations and are never each other's history, so the one `serve` tick of the replay records its same-week numbers and raises nothing; the share of customers served by the fallback belongs to the endpoint of M14 and is not a signal of the pipeline.
 - **In M12 an alert is a row** of `results/m12_replay/monitoring.csv` **and a metric line of the run manifest** (`monitor/alert/…` with the value 1; `monitor/flags_raised` and `monitor/alerts_raised` count them). Sending it anywhere is M14.
 - Alerts go to one email notification channel.
-- **No alert changes a configuration.** Re-selecting hyperparameters stays a human decision. M15 wrote down a proposed rule for when to re-select (`docs/stage3_designs.md` §3); it is a design, not an implementation.
+- **No alert changes a configuration.** Re-selecting hyperparameters stays a human decision. M15 wrote down a proposed rule for when to re-select (§17.3); it is a design, not an implementation.
 - S6 is accepted by provoking each kind of alert once: a deliberately failing step, a corrupted input week, a quality flag forced in a replay, and a budget threshold set low.
 
 ### 10.1 Alerting as built in M14, and the provoked alerts
@@ -869,9 +869,9 @@ Local work first; nothing billable before M13 except a few cents of storage in M
 | **M12 Weekly pipeline, local** | The `weekly` driver with both modes, the simulated clock, resume and checks; the sharded `serve` path brought into main; monitoring signals and thresholds of §10 fixed and recorded; replay of V1–T4 in `eval` mode and the `serve` tick inside the container; every tick writes a run manifest and is visible in MLflow (the rest of S2); the model registry mirror of §7.3 | S3, and the rest of S2. **Closed on 2026-11-22** (§8.5) | Nothing |
 | **M13 Cloud** | Image in Artifact Registry; Cloud Run job; Cloud Scheduler entry; x86 calibration first; then replay of V1–T4 in `eval` mode and the `serve` tick in the cloud; measured run time, memory and cost | S4. **Closed on 2026-11-23** (§8.6) | Enabling APIs; approving the spend. Done by the user with `infra/setup.sh` and three repository secrets |
 | **M14 Serving, monitoring, deployment** | The API service; rollback command; alert policies; deployment on tag with Workload Identity Federation; the four provoked alerts; latency measured with synthetic requests | S5, S6, S7. **Closed on 2026-11-23** (§9.1, §10.1, §11): built and measured; the budget alert was not provoked; the user confirmed that the emails of the drills arrived | An email address for alerts. Done by the user with `ALERT_EMAIL` and `infra/setup.sh` |
-| **M15 Close** | Report section on stage 3 (architecture, runbook, measured cost, limits); the online-experiment design and the re-selection rule (below); teardown; tag `v0.3` | S8. **Closed on 2026-11-23**: `docs/final_report.md` §11; the designs in `docs/stage3_designs.md`; **no teardown, by the user's decision**: the cloud is kept as a demo with the calibration and drill states deleted (§12); the tag `v0.3` is the user's | Confirming the teardown. Decided instead: keep the demo, tear down later |
+| **M15 Close** | Report section on stage 3 (architecture, runbook, measured cost, limits); the online-experiment design and the re-selection rule (below); teardown; tag `v0.3` | S8. **Closed on 2026-11-23**: `docs/v1/final_report.md` §11; the designs in §17; **no teardown, by the user's decision**: the cloud is kept as a demo with the calibration and drill states deleted (§12); the tag `v0.3` is the user's | Confirming the teardown. Decided instead: keep the demo, tear down later |
 
-**Contents of the M15 designs** (written, not implemented; the document is [`docs/stage3_designs.md`](stage3_designs.md), which also lists what a production version would change):
+**Contents of the M15 designs** (written, not implemented; they are §17 below, which also lists what a production version would change):
 
 - **Online experiment**: randomisation unit (customer), split and duration with a sample-size calculation from the observed variance of the metric, primary metric (revenue per customer from the recommendation slot), guardrail metrics (latency, error rate, return rate), sample-ratio-mismatch check, a long-term holdout group served by the RRF baseline so that a drop in revenue can be attributed to the model or to outside causes, a canary stage before full traffic, and explicit rollback criteria.
 - **Online metrics** that a live system would watch hourly or daily instead of waiting a week: click-through, add-to-cart and conversion of the recommendation slot, and revenue from it.
@@ -931,8 +931,8 @@ Stated in advance so that the final report does not overclaim:
 
 > **Where this text comes from.** It was the document `docs/stage3_designs.md` (written on 2026-11-23, M15) and was moved here on 2026-12-01 (v2-s0-m0), when the v1 documents were archived under `docs/v1/`. The text is as it was; only heading levels, the numbering of subsections and cross-references inside it were adapted.
 
-> **Status: a design. Nothing in this section was implemented, run or tested.** It was written on 2026-11-23 at the close of stage 3 (§13; `docs/final_report.md` §11). The project has no live traffic and no users, so none of it could be tried. Where the section needs a quantity that only a live system has, it says so and names the quantity; it does not invent a value.
-> **Numbers.** Every number below is quoted from a record of the project (a result table, `docs/final_report.md` or this document) and says where it comes from. No sample size, duration or threshold is computed here, because the inputs to compute them do not exist in the data.
+> **Status: a design. Nothing in this section was implemented, run or tested.** It was written on 2026-11-23 at the close of stage 3 (§13; `docs/v1/final_report.md` §11). The project has no live traffic and no users, so none of it could be tried. Where the section needs a quantity that only a live system has, it says so and names the quantity; it does not invent a value.
+> **Numbers.** Every number below is quoted from a record of the project (a result table, `docs/v1/final_report.md` or this document) and says where it comes from. No sample size, duration or threshold is computed here, because the inputs to compute them do not exist in the data.
 
 ---
 
@@ -957,7 +957,7 @@ Does showing a customer the Top-12 of this system, instead of what is shown toda
 | Treatment | This system: six recall channels and the LambdaMART ranker, the weekly Top-12 | grows after the canary stage (§17.1.7) | The effect to measure |
 | Long-term holdout | **The RRF baseline** of the same candidates (reciprocal-rank fusion of the six channels, no trained model) | a small fixed share, kept for months after the experiment ends | Two things. If revenue from the slot falls months later, the holdout says whether the trained ranker or something outside (season, assortment, prices) is the cause. And it measures the cumulative value of the ranker over a baseline that needs no training, which a short experiment cannot |
 
-The RRF baseline is already computed by the pipeline every week for the closing step (`docs/final_report.md` §11.3), so serving it needs a second prediction set and a second pointer, not a second system.
+The RRF baseline is already computed by the pipeline every week for the closing step (`docs/v1/final_report.md` §11.3), so serving it needs a second prediction set and a second pointer, not a second system.
 
 #### 17.1.4 Metrics
 
@@ -987,7 +987,7 @@ For a difference in means between two arms, the customers needed per arm are
 What the records of this project say about the inputs, without giving them:
 
 - **The metric is mostly zeros.** In the replayed weeks 68,984 to 82,802 of the 1,371,980 customers bought anything at all in a week (`results/m12_replay/comparison.csv`, quantity `queries`). A per-customer revenue metric over all randomised customers therefore has a large variance relative to its mean, which pushes n up; the pre-experiment period should be used to reduce it (a covariate adjustment with each customer's earlier spend).
-- **Weeks differ a lot.** Single-week MAP@12 over V1–T4 ranges from 0.030112 to 0.042435, and the T weeks are 19.8% above the V weeks (`docs/final_report.md` §1, §5). An experiment must compare arms inside the same weeks, never one arm's weeks with another's.
+- **Weeks differ a lot.** Single-week MAP@12 over V1–T4 ranges from 0.030112 to 0.042435, and the T weeks are 19.8% above the V weeks (`docs/v1/final_report.md` §1, §5). An experiment must compare arms inside the same weeks, never one arm's weeks with another's.
 - **Duration is counted in whole weeks**, because the recommendations change once a week and purchases follow a weekly cycle; it is at least the number of weeks that n requires at the available traffic, and not fewer than a few complete weeks so that one unusual week does not decide the result. The duration is fixed before the start.
 
 #### 17.1.6 Sample-ratio check
@@ -996,7 +996,7 @@ Every day, the number of customers actually observed in each arm is compared wit
 
 #### 17.1.7 Canary stage
 
-Before the measured experiment, a very small share of customers is served by the treatment for a few days. **Only the guardrails are read** (latency, errors, fallback share, the alert lines of the service). The canary answers "does it work under real traffic", not "is it better". It ends by a rule written beforehand: no guardrail above its limit for the whole period. The service of this project has never seen concurrent traffic (`docs/final_report.md` §11.12 item 9), so the canary is also its first load test.
+Before the measured experiment, a very small share of customers is served by the treatment for a few days. **Only the guardrails are read** (latency, errors, fallback share, the alert lines of the service). The canary answers "does it work under real traffic", not "is it better". It ends by a rule written beforehand: no guardrail above its limit for the whole period. The service of this project has never seen concurrent traffic (`docs/v1/final_report.md` §11.12 item 9), so the canary is also its first load test.
 
 #### 17.1.8 Stopping and rollback
 
@@ -1009,9 +1009,9 @@ Before the measured experiment, a very small share of customers is served by the
 
 **They can say:**
 
-- The ranker orders bought articles better than the untrained baseline of the same candidates: pooled MAP@12 on T1–T4 is 0.039194 against 0.021154 (`docs/final_report.md` §1). If the treatment does not beat the holdout online, something between the offline evaluation and the page is wrong.
-- **Where to expect less.** For about half of the queries no channel recalls any bought article (48% to 52% per week), and customers without history gain almost nothing from the ranker (`docs/final_report.md` §7.2 items 11 and 12). The analysis should be split by whether a customer has history, decided before the start.
-- **What is not worth testing first.** DeepFM and LambdaMART could not be told apart offline in three comparisons (`docs/final_report.md` §10.8); an online test between them would need far more traffic than a test of either against the control.
+- The ranker orders bought articles better than the untrained baseline of the same candidates: pooled MAP@12 on T1–T4 is 0.039194 against 0.021154 (`docs/v1/final_report.md` §1). If the treatment does not beat the holdout online, something between the offline evaluation and the page is wrong.
+- **Where to expect less.** For about half of the queries no channel recalls any bought article (48% to 52% per week), and customers without history gain almost nothing from the ranker (`docs/v1/final_report.md` §7.2 items 11 and 12). The analysis should be split by whether a customer has history, decided before the start.
+- **What is not worth testing first.** DeepFM and LambdaMART could not be told apart offline in three comparisons (`docs/v1/final_report.md` §10.8); an online test between them would need far more traffic than a test of either against the control.
 
 **They cannot say:**
 
@@ -1024,7 +1024,7 @@ Before the measured experiment, a very small share of customers is served by the
 
 ### 17.2 Online metrics a live system would watch
 
-The pipeline's quality metrics need the purchases of the predicted week, so they arrive one tick late (`docs/final_report.md` §11.5). A live system adds signals that arrive within hours.
+The pipeline's quality metrics need the purchases of the predicted week, so they arrive one tick late (`docs/v1/final_report.md` §11.5). A live system adds signals that arrive within hours.
 
 | Metric | Cadence | What it answers | Relation to the pipeline's weekly metrics |
 |---|---|---|---|
@@ -1052,15 +1052,15 @@ The weekly pipeline refits the models with **locked** hyperparameters; it never 
 | A quality alert (the same labelled flag in 3 consecutive weeks) that remains after the inputs and the pipeline were checked | **Yes** | A persistent change, not one unusual week |
 | The ranker not above the RRF baseline in a closed week, after the same checks | **Yes** | The trained model no longer adds anything to its own candidates |
 | A change of what the system is given: a new channel, new features, a new catalogue structure | **Yes** | The locked values were selected for another system |
-| A scheduled review, at a fixed interval and at each change of season | **A review, not automatically a search** | The scores carry a seasonal component (`docs/final_report.md` §5), and the assumption that values selected in one season hold in the next was never tested (`docs/final_report.md` §7.1 item 10) |
-| A single flag; one week's dip | No | The replay raised 5 flags in 8 weeks and none repeated (`docs/final_report.md` §11.5) |
+| A scheduled review, at a fixed interval and at each change of season | **A review, not automatically a search** | The scores carry a seasonal component (`docs/v1/final_report.md` §5), and the assumption that values selected in one season hold in the next was never tested (`docs/v1/final_report.md` §7.1 item 10) |
+| A single flag; one week's dip | No | The replay raised 5 flags in 8 weeks and none repeated (`docs/v1/final_report.md` §11.5) |
 | A result of an already used test block | **Never** | §17.3.2 |
 
 #### 17.3.2 Which weeks it may use
 
 - **A new split of recent closed weeks**, in the order of the original one: weeks to select the recall configuration, weeks that only generate ranker training data, weeks to select the ranker, and **a test block that nobody has looked at**, evaluated once after everything is locked. If no untouched weeks exist yet, the test block is the coming weeks, and the decision waits for them.
-- **Weeks that served as a final test before are never used to select again.** In this project that is T1–T4, whose labels have been read on recorded occasions (`docs/final_report.md` §7.2 item 5).
-- **The selection rule is written and committed before any score is seen**, as `configs/selection_rule.yaml` was, with the same content: a candidate replaces the default only if the pooled score of the selection weeks improves by at least 1% relative and it is strictly better in at least 3 of the 4 weeks; among candidates that are about the same, the simpler and cheaper one is chosen (`docs/final_report.md` §3.3).
+- **Weeks that served as a final test before are never used to select again.** In this project that is T1–T4, whose labels have been read on recorded occasions (`docs/v1/final_report.md` §7.2 item 5).
+- **The selection rule is written and committed before any score is seen**, as `configs/selection_rule.yaml` was, with the same content: a candidate replaces the default only if the pooled score of the selection weeks improves by at least 1% relative and it is strictly better in at least 3 of the 4 weeks; among candidates that are about the same, the simpler and cheaper one is chosen (`docs/v1/final_report.md` §3.3).
 - Every prediction uses only data from before its anchor, through the same as-of functions.
 
 #### 17.3.3 Who approves, and what is recorded
@@ -1074,7 +1074,7 @@ The weekly pipeline refits the models with **locked** hyperparameters; it never 
 
 ### 17.4 What a production version would change
 
-Each item is a limitation recorded in `docs/final_report.md` §11.12 (or elsewhere in this document) that has a known remedy. None was built.
+Each item is a limitation recorded in `docs/v1/final_report.md` §11.12 (or elsewhere in this document) that has a known remedy. None was built.
 
 | Limitation | Remedy |
 |---|---|
@@ -1102,7 +1102,7 @@ Each item is a limitation recorded in `docs/final_report.md` §11.12 (or elsewhe
 > **Status.** Written on 2026-11-21 as step 7 of M10 part 1. **Nothing in this plan has been run.** It is the plan for M10 part 2, which measures the calibration items of §8.3 in the arm64 container on the laptop. Part 2 starts only after the user has read this plan and decided the open points of §18.9.
 > Run times and memory peaks marked "expected" are estimates from the stage-1 records of the laptop; the container has not been timed.
 
-> **Changes decided on 2026-11-22, before the run** (the user's decisions on §18.9 and what followed while the driver was written; `docs/decisions.md`, entry of 2026-11-22). The rest of this plan is as it was written on 2026-11-21.
+> **Changes decided on 2026-11-22, before the run** (the user's decisions on §18.9 and what followed while the driver was written; `docs/v1/decisions.md`, entry of 2026-11-22). The rest of this plan is as it was written on 2026-11-21.
 >
 > 1. §18.9 decision 1: adopted. The entry is `hmrec.ranker.platform_entry.load_locked_ranker_for_platform`, mode `calibration`. No platform record exists.
 > 2. §18.9 decision 3: **the R5 fit is not measured "as it is"**. During the fit the BLAS of scipy is limited to one thread (`hmrec.blas_threads`); `implicit` keeps its 6 OpenMP threads.
@@ -1296,7 +1296,7 @@ Every comparison is one row of `results/m10_calibration/comparisons.csv`: item, 
 1. `make image-build`, `make image-info`, `make image-lint`, `make image-test` (all green).
 2. Items in the order A, B, C1, C2, union, D. Expected total: **15–45 minutes**, one process at a time, highest expected peak 4–6 GB.
 3. **Stop conditions**: an input sha256 mismatch; a check of the code fails (schema validation, scores equal to dot products of the saved vectors, the fine-tuning loss above the recorded stop limit); a true memory peak above 12 GB; a loss that is NaN. A result outside the tolerance does **not** stop the remaining items: all of them are measured, and the result goes to the user.
-4. **After the measurement** the thresholds of §8.3 are confirmed or changed by the user and recorded in `docs/decisions.md`. Nothing downstream (M12, M13) starts before that.
+4. **After the measurement** the thresholds of §8.3 are confirmed or changed by the user and recorded in `docs/v1/decisions.md`. Nothing downstream (M12, M13) starts before that.
 
 ### 18.7 What the calibration does not show
 

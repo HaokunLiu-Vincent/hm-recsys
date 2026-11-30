@@ -1,8 +1,8 @@
-# M12: the monitoring rules of the weekly pipeline (docs/mlops.md §10). Read by
+# M12: the monitoring rules of the weekly pipeline (docs/v1/mlops.md §10). Read by
 # hmrec.config.load_monitoring_config; applied by hmrec.weekly.monitoring.
 #
-# THE USER'S DECISION of 2026-11-22, recorded in docs/decisions.md BEFORE the first replay
-# tick (docs/mlops.md invariant 3). These values are not changed afterwards, whatever a
+# THE USER'S DECISION of 2026-11-22, recorded in docs/v1/decisions.md BEFORE the first replay
+# tick (docs/v1/mlops.md invariant 3). These values are not changed afterwards, whatever a
 # replay result shows. No rule changes a configuration: a flag or an alert is a row in the
 # monitoring table and a line in the run manifest, nothing else.
 

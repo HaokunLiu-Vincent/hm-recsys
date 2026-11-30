@@ -5,7 +5,7 @@ ignored, code changes are dirty, the loud warning) is tested in test_hpo_runner.
 through hmrec.hpo.runner, which re-exports them. Here: they are the same functions,
 and the module (unlike hmrec.hpo.runner) does not pull in torch.
 
-Also here: the branch for a container image (docs/mlops.md §8.1), where there is no
+Also here: the branch for a container image (docs/v1/mlops.md §8.1), where there is no
 `.git` and the commit comes from HMREC_IMAGE_GIT_COMMIT. Those tests set the variable
 themselves, so they run on the laptop too. In an image the code tree is also compared
 with the hash stored at build time (hmrec.code_tree); the tests build a small tree

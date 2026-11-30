@@ -1,4 +1,4 @@
-# The R6 fine-tuning repeatability reproducer (M10 part 3; docs/decisions.md 2026-11-22).
+# The R6 fine-tuning repeatability reproducer (M10 part 3; docs/v1/decisions.md 2026-11-22).
 # Read by hmrec.config.load_repeatability_config; used only by
 # hmrec.recall.twotower.repeatability and scripts/m10_r6_repeatability.py.
 #

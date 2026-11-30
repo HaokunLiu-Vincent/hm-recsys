@@ -1,4 +1,4 @@
-"""What every calibration process starts and ends with (docs/m10_calibration_plan.md §2).
+"""What every calibration process starts and ends with (docs/v1/mlops.md §18.2).
 
 A calibration process does ONE item, as in stage 1 (one step per process, so
 ru_maxrss is that step's true memory peak):
@@ -124,7 +124,7 @@ def require_known_run(run: str, config: CalibrationConfig) -> None:
 
 
 def require_committed_code(stamp: RunStamp) -> None:
-    """Fail if the code differs from its commit (AGENTS.md §3.4, docs/mlops.md §4).
+    """Fail if the code differs from its commit (AGENTS.md §3.4, docs/v1/mlops.md §4).
 
     A calibration row must belong to one definite commit. Inside an image the
     code state was already compared with the tree hash stored at build time.

@@ -1,6 +1,6 @@
 """Which LightGBM and which OpenMP runtime (libomp) this process really uses.
 
-Why this is recorded with every M7 run (docs/decisions.md 2026-11-18): LightGBM
+Why this is recorded with every M7 run (docs/v1/decisions.md 2026-11-18): LightGBM
 does not bring its own OpenMP runtime. On this machine it loads Homebrew's libomp
 (`brew install libomp`), a SYSTEM library that is not in uv.lock, so `uv sync`
 neither installs nor pins it. Its version can change with a `brew upgrade`
@@ -17,7 +17,7 @@ is read from the path: Homebrew installs into
 .../Cellar/libomp/<version>/lib/libomp.dylib. Any other location gives
 "unknown" (the path is still recorded).
 
-On Linux (a container, docs/mlops.md §8) LightGBM loads the GNU OpenMP runtime
+On Linux (a container, docs/v1/mlops.md §8) LightGBM loads the GNU OpenMP runtime
 (libgomp) of the image, not LLVM's libomp. Its path does not tell a version, so
 the version is asked from the package database of the system the process runs
 on, and recorded with the package name: "libgomp1 14.2.0-19". The two columns
@@ -26,7 +26,7 @@ fixed header; on Linux they describe libgomp. A Linux value can never equal a
 Homebrew version such as "22.1.4" (it starts with a package name), so the check
 of the Ranker lock (hmrec.ranker.locked.check_runtime_matches_lock) never takes
 a Linux process for the runtime the V phase ran on: a Linux result is not
-bit-identical to the laptop and is accepted by the tolerance of docs/mlops.md
+bit-identical to the laptop and is accepted by the tolerance of docs/v1/mlops.md
 §8.3 instead.
 
 A process with TWO OpenMP runtimes (for example torch's own libomp next to

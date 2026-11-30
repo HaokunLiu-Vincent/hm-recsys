@@ -1,4 +1,4 @@
-"""Tests for the record configs/platforms/linux-amd64.yaml (stage 3, M13; docs/mlops.md §8.3).
+"""Tests for the record configs/platforms/linux-amd64.yaml (stage 3, M13; docs/v1/mlops.md §8.3).
 
 The record was written after the calibration on Cloud Run. It must say the same
 as the arm64 record wherever the two platforms are the same (acceptance, library
@@ -59,7 +59,7 @@ def test_the_decision_entry_exists() -> None:
     prefix = "docs/decisions.md "
     assert record.decision_record.startswith(prefix)
     title = "## " + record.decision_record.removeprefix(prefix)
-    assert title in (REPO / "docs" / "decisions.md").read_text(encoding="utf-8").splitlines()
+    assert title in (REPO / "docs" / "v1" / "decisions.md").read_text(encoding="utf-8").splitlines()
 
 
 def test_the_calibration_basis_is_the_committed_tables_of_m13() -> None:

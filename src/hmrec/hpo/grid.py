@@ -5,7 +5,7 @@ A step lists candidate overrides; each override is applied to the CURRENT
 default config (the winner of the previous step) to get a candidate config.
 
 Priority order of the candidates (part of the selection rule, decided before
-any run, see docs/decisions.md 2026-11-17):
+any run, see docs/v1/decisions.md 2026-11-17):
     order: listed             -> as written in the YAML (simpler / cheaper first)
     order: nearest_to_current -> one numeric parameter; candidates closer to the
                                  current value come first, ties -> smaller value

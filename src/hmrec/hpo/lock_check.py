@@ -73,7 +73,7 @@ class LockCheckResult:
         """True if the regenerated score is exactly the recorded one.
 
         Exact comparison on purpose: the same code, config and data must give
-        the same float64 (metrics are summed in a fixed order, docs/decisions.md
+        the same float64 (metrics are summed in a fixed order, docs/v1/decisions.md
         2026-11-16).
         """
         return self.score == self.recorded_score

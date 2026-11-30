@@ -1,6 +1,6 @@
 """A second entry to the locked Ranker configuration, for tolerance-accepted platforms.
 
-Why it exists (docs/mlops.md §8.3; decision of 2026-11-22 in docs/decisions.md):
+Why it exists (docs/v1/mlops.md §8.3; decision of 2026-11-22 in docs/v1/decisions.md):
 the strict entry, hmrec.ranker.locked.load_locked_ranker, refuses every process
 whose OpenMP runtime is not the Homebrew libomp the lock records. That is
 right: the lock says which runtime the V phase ran on, and a result of the
@@ -32,7 +32,7 @@ Rules of this entry:
     refused (PlatformNotAccepted). Its outputs may go anywhere EXCEPT the
     stage-1 locations.
   - Mode "calibration" is for measuring a platform before it is accepted
-    (docs/m10_calibration_plan.md). It records the OpenMP runtime it finds and
+    (docs/v1/mlops.md §18). It records the OpenMP runtime it finds and
     may write ONLY into a calibration location; the caller passes where it
     will write, and anything else is refused here. There are two calibration
     locations: the folders of the M10 calibration
@@ -137,7 +137,7 @@ def check_version_and_threads_match_lock(
         raise ValueError(
             "this process does not match configs/locks/ranker.lock.yaml (runtime): "
             + "; ".join(differences)
-            + ". The tolerance of docs/mlops.md 8.3 covers the OpenMP runtime only."
+            + ". The tolerance of docs/v1/mlops.md 8.3 covers the OpenMP runtime only."
         )
 
 
@@ -269,7 +269,7 @@ def accepted_platform_record(
     if not record_file.is_file():
         raise PlatformNotAccepted(
             f"no platform record {record_file}: the platform {system} / {machine} has not "
-            "been accepted (docs/mlops.md 8.3). A platform is accepted by the user after its "
+            "been accepted (docs/v1/mlops.md 8.3). A platform is accepted by the user after its "
             "calibration; only mode 'calibration' can run before that."
         )
     record = load_platform_record(record_file)

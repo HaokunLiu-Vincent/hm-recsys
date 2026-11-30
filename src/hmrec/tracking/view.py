@@ -46,7 +46,7 @@ from hmrec.tracking.store import (
 )
 
 # The phases whose weeks have a stage-1 weekly record, in time order (the eight weeks of
-# the replay, docs/mlops.md §6.3).
+# the replay, docs/v1/mlops.md §6.3).
 VALIDATION_PHASE = "V"
 TEST_PHASE = "T"
 

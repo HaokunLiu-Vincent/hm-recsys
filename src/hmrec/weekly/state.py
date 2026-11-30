@@ -11,7 +11,7 @@
                                     command (hmrec.weekly.rollback), which points it
                                     at another PUBLISHED prediction set.
 
-A week before the first tick is closed in the bootstrap state (docs/mlops.md
+A week before the first tick is closed in the bootstrap state (docs/v1/mlops.md
 §6.3): it has no marker.
 
 All files go through a StateStore (hmrec.weekly.storage). This module imports
@@ -131,7 +131,7 @@ def read_current(store: StateStore, layout: StateLayout) -> CurrentPointer | Non
 
 
 def switch_current(store: StateStore, layout: StateLayout, pointer: CurrentPointer) -> None:
-    """Replace state/current.json (docs/mlops.md §6.4, §9).
+    """Replace state/current.json (docs/v1/mlops.md §6.4, §9).
 
     Two callers: step O5 of a tick, and the rollback command (hmrec.weekly.rollback).
     """
@@ -167,7 +167,7 @@ def is_closed(store: StateStore, layout: StateLayout, week: Week, first_week: We
 def require_tick_may_start(
     store: StateStore, layout: StateLayout, week: Week, previous: Week, first_week: Week
 ) -> None:
-    """Fail unless the tick that opens `week` may start (docs/mlops.md §6.4).
+    """Fail unless the tick that opens `week` may start (docs/v1/mlops.md §6.4).
 
     A tick closes the week before its anchor and opens the week of its anchor.
     It may start only if the pipeline has reached that point without a gap:

@@ -2,7 +2,7 @@
 # hmrec.config.load_deepfm_study_config.
 #
 # REVISED on 2026-11-20, after the step-0 results of 2026-11-19 on V1-V4 were seen
-# and without any T data (docs/decisions.md). The first version of this file was
+# and without any T data (docs/v1/decisions.md). The first version of this file was
 # committed before any DeepFM result existed; step 0 ran with it and stopped (seed range
 # 1.85% > 1%). Four of its rules are withdrawn: 5 epochs at a constant learning rate, the
 # epoch rule over the checkpoints of one run, the 10-epoch extension, and the stop at a

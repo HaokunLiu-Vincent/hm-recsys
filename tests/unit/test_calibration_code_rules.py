@@ -97,7 +97,7 @@ def test_the_module_lists_are_complete() -> None:
 
 def test_only_the_calibration_and_the_weekly_ranker_use_the_tolerance_accepted_entry() -> None:
     # The calibration measures a platform (mode "calibration"); the weekly pipeline runs
-    # on an accepted one (mode "accepted", docs/mlops.md 6.1). Nothing else may use it.
+    # on an accepted one (mode "accepted", docs/v1/mlops.md 6.1). Nothing else may use it.
     allowed = {CALIBRATION / name for name in LIGHTGBM_SIDE_MODULES}
     allowed.add(SRC / "weekly" / "ranker_steps.py")
     files = [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]

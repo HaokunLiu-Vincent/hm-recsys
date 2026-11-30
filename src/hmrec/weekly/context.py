@@ -1,4 +1,4 @@
-"""What every step process of a tick starts and ends with (docs/mlops.md §6.1).
+"""What every step process of a tick starts and ends with (docs/v1/mlops.md §6.1).
 
 A step process does ONE step, so that its process max RSS is the true memory
 peak of that step (hmrec.memory) and torch and LightGBM never share a process:
@@ -14,7 +14,7 @@ recorded. The driver renames the folder afterwards. A step that raises writes
 nothing; its staging folder is set aside by the driver.
 
 A tick works on the full data, so start_step REFUSES code that differs from its
-commit (AGENTS.md §3.4, docs/mlops.md invariant 7).
+commit (AGENTS.md §3.4, docs/v1/mlops.md invariant 7).
 
 This module imports neither torch nor lightgbm: both sides start here.
 """

@@ -1,6 +1,6 @@
-"""CLI for M10: run ONE calibration item of week V4 in a container (docs/mlops.md §8.3).
+"""CLI for M10: run ONE calibration item of week V4 in a container (docs/v1/mlops.md §8.3).
 
-Usage, inside the image (docs/m10_calibration_plan.md §2; `make image-calibrate` adds the mounts):
+Usage, inside the image (docs/v1/mlops.md §18.2; `make image-calibrate` adds the mounts):
     python scripts/m10_calibrate.py --run run1 --item recall --channel r1_popularity
     python scripts/m10_calibrate.py --run run1 --item recall --channel r5_wals
     python scripts/m10_calibrate.py --run run1 --item r6-predict --start recorded

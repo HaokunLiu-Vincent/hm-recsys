@@ -4,7 +4,7 @@
 #
 # "/data/?*" and not "/data/": git never looks inside an ignored FOLDER, so a file in it
 # could not be let back in. The contents are ignored one by one instead, and the small
-# DVC pointer files (*.dvc: path, size and md5 of the data they stand for; docs/mlops.md
+# DVC pointer files (*.dvc: path, size and md5 of the data they stand for; docs/v1/mlops.md
 # §7.1) are let back in. The data themselves stay untracked, as before.
 #
 # "?*" (at least one character) and not "*": for git the two are the same. DVC reads

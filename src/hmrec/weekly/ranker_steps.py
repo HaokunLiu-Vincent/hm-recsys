@@ -10,7 +10,7 @@ Where the configuration comes from:
 
     Linux (the container)   hmrec.ranker.platform_entry, mode "accepted": the
                             process must be the platform a record under
-                            configs/platforms/ describes (docs/mlops.md §8.3).
+                            configs/platforms/ describes (docs/v1/mlops.md §8.3).
     macOS (the laptop)      hmrec.ranker.locked.load_locked_ranker, the strict
                             entry, as in stage 1. The other entry refuses macOS.
 
@@ -125,7 +125,7 @@ class RankerSetup:
 def load_locked_for_this_platform(context: TickContext, runtime: LightGBMRuntime) -> LockedRanker:
     """The locked Ranker configuration through the entry of this platform (module docstring).
 
-    A calibration tick (docs/mlops.md §8.3) measures a platform BEFORE it has a
+    A calibration tick (docs/v1/mlops.md §8.3) measures a platform BEFORE it has a
     record: on Linux it uses mode "calibration", which records the OpenMP
     runtime it finds and accepts only the calibration state as output location.
     On macOS the strict entry is the only one, also for a calibration tick.
@@ -302,7 +302,7 @@ def run_evaluate(context: TickContext, setup: RankerSetup) -> StepOutcome:
 
 
 def check_sample_is_plausible(record: SampleRecord, ratio: int, n_week_queries: int) -> None:
-    """Fail if the sample's row counts cannot be right (docs/mlops.md §6.1, C3).
+    """Fail if the sample's row counts cannot be right (docs/v1/mlops.md §6.1, C3).
 
     Every sampled query has at least one positive row, and at most `ratio`
     negatives per positive (proposal §9.1).
@@ -521,7 +521,7 @@ def run_shard_score(context: TickContext, setup: RankerSetup, step: Step) -> Ste
     """O4 in `serve` mode: the Top-K of one shard.
 
     Also copies the shard's two small statistics files next to the Top-K: the
-    shard's features are removed after this step (docs/mlops.md §8.4).
+    shard's features are removed after this step (docs/v1/mlops.md §8.4).
 
     Raises:
         ValueError: If the step has no shard.

@@ -1374,7 +1374,7 @@ class UnionCheckConfig:
             candidates outside A(a) lowers the pooled union recall by less than
             this (absolute), R3 becomes "A(a) only".
         manual_selection: Channel -> config keys that replace the rule's
-            D-phase selection (each has a docs/decisions.md record).
+            D-phase selection (each has a docs/v1/decisions.md record).
         variants: Variant name -> {channel -> config keys}: further changes on
             top of the selections, checked with `--variant NAME` and written
             to their own results file (e.g. R3 limited to A(a) after the rule).
@@ -3104,7 +3104,7 @@ SHA256_HEX_LENGTH = 64
 
 @dataclass(frozen=True)
 class CalibrationTolerance:
-    """The provisional tolerance of docs/mlops.md §8.3 (not a decision; see the YAML file).
+    """The provisional tolerance of docs/v1/mlops.md §8.3 (not a decision; see the YAML file).
 
     Attributes:
         min_recorded_pair_share: R5 / R6: smallest share of the recorded
@@ -3125,7 +3125,7 @@ class CalibrationTolerance:
 
 @dataclass(frozen=True)
 class CalibrationConfig:
-    """Settings from configs/m10_calibration.yaml (docs/m10_calibration_plan.md).
+    """Settings from configs/m10_calibration.yaml (docs/v1/mlops.md §18).
 
     Nothing here changes a result of the system; see the YAML file.
 
@@ -3360,7 +3360,7 @@ def load_repeatability_config(path: Path) -> RepeatabilityConfig:
 
 @dataclass(frozen=True)
 class BootstrapConfig:
-    """Settings of the bootstrap state (configs/m11_versioning.yaml, docs/mlops.md §6.3).
+    """Settings of the bootstrap state (configs/m11_versioning.yaml, docs/v1/mlops.md §6.3).
 
     Attributes:
         first_tick_fold: The first tick of the replay, e.g. "V1". The bootstrap
@@ -3376,7 +3376,7 @@ class BootstrapConfig:
 
 @dataclass(frozen=True)
 class MlflowViewConfig:
-    """Settings of the local MLflow view (configs/m11_versioning.yaml, docs/mlops.md §7.3).
+    """Settings of the local MLflow view (configs/m11_versioning.yaml, docs/v1/mlops.md §7.3).
 
     Attributes:
         ui_host: Host the UI listens on (this machine only).

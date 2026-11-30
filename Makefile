@@ -55,10 +55,10 @@ test-lightgbm-side:
 	uv run pytest tests -q --lightgbm-side
 
 # ---------------------------------------------------------------- container image
-# Stage 3 (docs/mlops.md §8). The image is built ONLY from a clean, committed tree and
+# Stage 3 (docs/v1/mlops.md §8). The image is built ONLY from a clean, committed tree and
 # carries its commit: there is no .git inside an image, so hmrec.git_state reads the
 # commit from the image instead. Results computed in a container are not bit-identical
-# to the laptop; they are accepted by the tolerance of docs/mlops.md §8.3.
+# to the laptop; they are accepted by the tolerance of docs/v1/mlops.md §8.3.
 #
 #   make image-build       build hmrec:dev (and hmrec:<commit>) for this machine's CPU
 #   make image-info        what is in the image and what a container can use
@@ -85,7 +85,7 @@ image-require-clean:
 	@if [ -n "$$(git status --porcelain)" ]; then \
 		echo "image-build refused: the working tree differs from HEAD:"; \
 		git status --short; \
-		echo "An image is built from a clean, committed tree only (docs/mlops.md 8.1). Commit first."; \
+		echo "An image is built from a clean, committed tree only (docs/v1/mlops.md 8.1). Commit first."; \
 		exit 1; \
 	fi
 
@@ -127,7 +127,7 @@ image-test-lightgbm-side:
 	$(IMAGE_RUN) make test-lightgbm-side
 
 # ---------------------------------------------------------------- M10 calibration
-# docs/mlops.md §8.3, docs/m10_calibration_plan.md §2. One calibration item per container.
+# docs/v1/mlops.md §8.3 and §18.2. One calibration item per container.
 #
 #   make image-calibrate ARGS="--run run1 --item recall --channel r1_popularity"
 #
@@ -160,7 +160,7 @@ image-r6-repeatability:
 	$(IMAGE_RUN) python scripts/m10_r6_repeatability.py $(ARGS)
 
 # ---------------------------------------------------------------- M12 weekly pipeline
-# docs/mlops.md §6. One tick: close the week before the anchor, open the week of the anchor.
+# docs/v1/mlops.md §6. One tick: close the week before the anchor, open the week of the anchor.
 #
 #   make image-weekly ARGS="--anchor 2020-07-29 --mode eval"     one tick in the container
 #   make image-replay-compare                                    the closed weeks against
@@ -216,7 +216,7 @@ replay-compare:
 	uv run python scripts/m12_replay_compare.py
 
 # ---------------------------------------------------------------- M14 serving
-# docs/mlops.md §9. The recommendation service looks up the prediction set that
+# docs/v1/mlops.md §9. The recommendation service looks up the prediction set that
 # state/current.json names; it computes nothing.
 #
 #   make serving-set ARGS="--anchor 2020-09-23"   the serving form of a prediction set that
@@ -275,7 +275,7 @@ rollback:
 	uv run python scripts/m14_rollback.py $(ARGS)
 
 # ---------------------------------------------------------------- M11 versioning
-# docs/mlops.md §7. DVC and MLflow are in dependency groups of their own ("versioning",
+# docs/v1/mlops.md §7. DVC and MLflow are in dependency groups of their own ("versioning",
 # "tracking"): `make setup` and the container image install neither.
 #
 # They also get an environment of their own, .venv-tools, and are never installed into

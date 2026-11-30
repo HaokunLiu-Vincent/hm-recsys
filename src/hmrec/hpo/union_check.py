@@ -20,7 +20,7 @@ the fold starts and released before the next one (check_one_fold). Each stage ca
 be wrapped in a MemoryTracker (memory_stage_tracker), so the log shows the peak
 RSS of every stage.
 
-Memory (docs/decisions.md 2026-11-17, after the pre-check peaked at 6.71 GB):
+Memory (docs/v1/decisions.md 2026-11-17, after the pre-check peaked at 6.71 GB):
 unions are built from the HITS only. A candidate that is not a label can never
 change union recall, and only about 1 in 400 candidates is a hit, so each
 channel's candidates are first cut to their hits (one semi join with the
@@ -554,7 +554,7 @@ def pool_rows(
 
 
 def r3_rule_switches(pooled_drop: float, max_drop: float) -> bool:
-    """The pre-registered R3 rule (docs/decisions.md 2026-11-16).
+    """The pre-registered R3 rule (docs/v1/decisions.md 2026-11-16).
 
     True = change R3 to output only articles in A(a): the 4-week pooled union
     recall drops by LESS than max_drop (0.001 = 0.1 percentage points, absolute)

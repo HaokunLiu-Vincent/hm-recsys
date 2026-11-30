@@ -103,7 +103,7 @@ def test_parse_base_config_reads_all_fields() -> None:
 def test_repo_base_yaml_matches_agents_md_limits() -> None:
     config = load_base_config(REPO_CONFIGS / "base.yaml")
     # AGENTS.md §4: 6 threads; the true peak of one process is at most 12 GB, the
-    # project's memory budget (6 GB, 7 GB, then 8 GB before; see docs/decisions.md,
+    # project's memory budget (6 GB, 7 GB, then 8 GB before; see docs/v1/decisions.md,
     # 2026-11-18). The expected value changed because the user changed the limit.
     assert config.num_threads == 6
     assert config.memory.limit_gb == 12.0
@@ -588,7 +588,7 @@ def test_repo_ranker_yaml_matches_the_proposal() -> None:
     config = load_ranker_config(REPO_CONFIGS / "ranker.yaml")
     # proposal §9.2-9.4
     assert (config.window_weeks, config.top_k) == (4, 12)
-    # 1000 trees since 2026-11-18 (2000 before; docs/decisions.md): 100, 200, ..., 1000.
+    # 1000 trees since 2026-11-18 (2000 before; docs/v1/decisions.md): 100, 200, ..., 1000.
     assert (config.num_trees, config.checkpoint_every) == (1000, 100)
     assert config.scoring_query_chunk_size == 2500
     assert config.sampling.ratios == (40, 60, 80) and config.sampling.seed == 42
@@ -680,7 +680,7 @@ def test_repo_m8_final_yaml_holds_the_pre_registered_criteria() -> None:
     assert config.target_folds == ("T1", "T2", "T3", "T4")
     assert config.metrics == ("map@12", "recall@12", "ndcg@12")
     assert config.rehearsal_target_fold == "V4"
-    # The criteria the user fixed before any T label was read (docs/decisions.md):
+    # The criteria the user fixed before any T label was read (docs/v1/decisions.md):
     # G1 pooled MAP@12 >= 0.032; G2 union recall >= 24% on every fold; G3 strictly above
     # the RRF baseline on at least 3 of the 4 folds.
     assert config.goals.g1_min_pooled_map == 0.032
@@ -809,7 +809,7 @@ def test_repo_calibration_config() -> None:
     assert len(config.embedding_sha256) == 4
     assert config.ranker_reference_area == "m8_rehearsal"
     assert config.metrics == ("map@12", "recall@12", "ndcg@12")
-    # The provisional tolerance of docs/mlops.md 8.3.
+    # The provisional tolerance of docs/v1/mlops.md 8.3.
     assert config.tolerance == CalibrationTolerance(
         min_recorded_pair_share=0.99,
         max_count_relative_difference=0.01,
@@ -863,7 +863,7 @@ def _versioning_raw() -> dict[str, Any]:
 
 def test_repo_versioning_config() -> None:
     config = load_versioning_config(REPO_CONFIGS / "m11_versioning.yaml")
-    # The replay starts with V1 (docs/mlops.md §6.3); monitoring looks back 4 weeks (§10).
+    # The replay starts with V1 (docs/v1/mlops.md §6.3); monitoring looks back 4 weeks (§10).
     assert config.bootstrap.first_tick_fold == "V1"
     assert config.bootstrap.monitoring_weeks == 4
     assert config.bootstrap.ranker_experiment == "full"

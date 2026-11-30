@@ -1,4 +1,4 @@
-"""Structured log lines: one JSON object per line (docs/mlops.md §9, §10; M14).
+"""Structured log lines: one JSON object per line (docs/v1/mlops.md §9, §10; M14).
 
 Cloud Run sends every line a container writes to its output to Cloud Logging. A
 line that is a JSON object becomes a structured entry: its keys can be searched

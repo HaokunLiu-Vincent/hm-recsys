@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # infra/teardown.sh: remove what infra/setup.sh and infra/operate.sh created
-# (docs/mlops.md §12 guardrail 6; M15 runs it).
+# (docs/v1/mlops.md §12 guardrail 6; M15 runs it).
 #
 # WHO RUNS IT: the owner of the project, like setup.sh.
 #

@@ -1,4 +1,4 @@
-"""The steps of one tick of the weekly pipeline, in the order they run (docs/mlops.md §6.1).
+"""The steps of one tick of the weekly pipeline, in the order they run (docs/v1/mlops.md §6.1).
 
 A tick at anchor `a` closes the week before `a` and opens the week of `a`:
 

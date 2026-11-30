@@ -150,7 +150,7 @@ def parsed_config(channel: str, raw_config: Mapping[str, Any]) -> dict[str, Any]
     if channel == "r6_twotower" and parsed["e_update"] == 0:
         # Frozen (no fine-tune): the chain settings cannot change the result, so they
         # are not part of the identity. This keeps the E_base trial ids, recorded
-        # before the chain settings existed, valid (docs/decisions.md 2026-11-17).
+        # before the chain settings existed, valid (docs/v1/decisions.md 2026-11-17).
         for key in TWOTOWER_CHAIN_KEYS:
             del parsed[key]
     return parsed
@@ -408,7 +408,7 @@ def _apply_boundary_rule(
 ) -> StepDecision:
     """Handle a winner whose value is on the edge of a one-numeric-parameter step.
 
-    The grid is never widened automatically (docs/decisions.md 2026-11-17):
+    The grid is never widened automatically (docs/v1/decisions.md 2026-11-17):
       - stop_at_boundary steps (R4, R5): the "switch" becomes a "stop", so a human
         decides; the winner is still named in the step report;
       - other numeric steps (e.g. R3 gamma): the switch stands, and the reason

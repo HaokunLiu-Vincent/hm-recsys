@@ -7,7 +7,7 @@ only if BOTH hold:
     2. the candidate is STRICTLY better on at least min_folds_better (3) of
        n_folds (4) folds. Equal scores do not count as better.
 
-Several candidates in one step (proposal §4.2, docs/decisions.md 2026-11-17):
+Several candidates in one step (proposal §4.2, docs/v1/decisions.md 2026-11-17):
     a. check every candidate against the current default with the rule above;
     b. none passes -> keep the default;
     c. otherwise, among the passing candidates, those whose pooled score is
@@ -33,7 +33,7 @@ from hmrec.config import SelectionRule
 # better" in proposal §4.2: a candidate is better on a fold only if
 # candidate - default >= SCORE_EQUALITY_TOLERANCE. configs/selection_rule.yaml is
 # committed and must not change, so this constant lives here instead.
-# See docs/decisions.md (2026-11-16).
+# See docs/v1/decisions.md (2026-11-16).
 SCORE_EQUALITY_TOLERANCE = 1e-12
 
 KEEP = "keep"

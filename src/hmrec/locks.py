@@ -171,11 +171,11 @@ class LockedChannel:
         channel: Channel name, e.g. "r4_itemcf".
         selection_basis: "rule_selection" (the §4.2 rule), "rule_execution"
             (outcome of a pre-registered rule on top of the rule's selection) or
-            "manual_decision" (chosen by hand, recorded in docs/decisions.md).
+            "manual_decision" (chosen by hand, recorded in docs/v1/decisions.md).
         trial_id: Id of the locked configuration (hmrec.hpo.runner.make_trial_id).
         rule_selected_trial_id: The trial the §4.2 rule selected in the D phase;
             equal to trial_id exactly when selection_basis is "rule_selection".
-        decision_record: The docs/decisions.md entry that explains the choice.
+        decision_record: The docs/v1/decisions.md entry that explains the choice.
         quota: Max candidates per query (equal to config["quota"]).
         d_phase_record: Recorded D-phase score of the trial (a record only).
         config: The complete raw config, with the same keys as
@@ -337,7 +337,7 @@ class RankerSelection:
             config_id exactly when basis is "rule_selection".
         default_kept: True if the locked tuned values are the defaults the grid
             started from (no candidate passed the rule in any step).
-        decision_record: The docs/decisions.md entry that explains the choice.
+        decision_record: The docs/v1/decisions.md entry that explains the choice.
         v_phase_record: Recorded V-phase score at the locked number of trees
             (a record only; V-phase scores are optimistic).
     """

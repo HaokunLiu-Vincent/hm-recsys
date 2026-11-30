@@ -1,4 +1,4 @@
-"""The storage interface of the weekly pipeline's state (docs/mlops.md §6.4, §7.2).
+"""The storage interface of the weekly pipeline's state (docs/v1/mlops.md §6.4, §7.2).
 
 The driver never touches the state's files directly: it goes through a
 StateStore. There are two implementations:

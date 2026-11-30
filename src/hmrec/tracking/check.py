@@ -1,7 +1,7 @@
 """Check that every metric in the MLflow store equals the value in its source.
 
 MLflow is a view; the result tables and the run manifests are the record
-(docs/mlops.md §7.3, goal S2). This check reads the runs back from the store
+(docs/v1/mlops.md §7.3, goal S2). This check reads the runs back from the store
 and, for EVERY metric of every run:
 
     1. finds the metric's source tag ("source.<key>": file, row, column);

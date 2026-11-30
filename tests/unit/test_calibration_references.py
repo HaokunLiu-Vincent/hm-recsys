@@ -42,7 +42,7 @@ def test_single_row_needs_exactly_one_match(tmp_path: Path) -> None:
 
 
 def test_the_committed_tables_hold_the_stage_1_records_of_the_calibration_week() -> None:
-    # The numbers of docs/m10_calibration_plan.md §4, read from the committed tables.
+    # The numbers of docs/v1/mlops.md §18.4, read from the committed tables.
     assert CONFIG.fold == "V4" and CONFIG.fine_tune_fold == "V3"
     r5 = stage1_candidates_row(PATHS, "V4", "r5_wals")
     assert (r5["n_rows"], r5["recall"]) == ("6072000", "0.09497516644781423")

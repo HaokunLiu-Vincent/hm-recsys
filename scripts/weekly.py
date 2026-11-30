@@ -1,4 +1,4 @@
-"""CLI: one tick of the weekly pipeline (docs/mlops.md §6).
+"""CLI: one tick of the weekly pipeline (docs/v1/mlops.md §6).
 
     weekly --anchor DATE --mode eval|serve
     weekly --next --mode eval|serve
@@ -30,7 +30,7 @@ Where the inputs and the state lie (M13). Neither variable is set on the laptop.
     HMREC_IMAGE_DIGEST           the registry digest of the image; it goes into
                                  the run manifest
 
---calibration runs a calibration tick (docs/mlops.md §8.3): it measures a
+--calibration runs a calibration tick (docs/v1/mlops.md §8.3): it measures a
 platform that has no platform record yet. Everything is written under a separate
 state, next to the state ("{state folder}-calibration"), and the Ranker goes
 through the tolerance-accepted entry in calibration mode.

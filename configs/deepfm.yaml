@@ -56,7 +56,7 @@ training:
   # times faster, so the rule would pick MPS. But on MPS two runs with the same
   # seed did not give identical losses, and on CPU they did. The user chose CPU so
   # that every result of the study can be reproduced from its seed
-  # (docs/decisions.md 2026-11-19). The speed test itself ran on MPS.
+  # (docs/v1/decisions.md 2026-11-19). The speed test itself ran on MPS.
   device: cpu
 
 scoring:
