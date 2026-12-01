@@ -10,6 +10,12 @@ every state that is not a v2 state root. Without the setting nothing changes
 Layout of the tests: the workspace (a copy of configs/) is {tmp}/repo; the v2
 bucket as the job sees it is {tmp}/gcs/v2-bucket with the inputs under inputs/
 and the state under states/<name>/ or scratch/<name>/.
+
+Every test runs twice: as this process is, and as in a container image (the
+variable HMREC_IMAGE_GIT_COMMIT set). Inside an image a reader of the platform
+fields verifies the image's code tree under the project root, and the workspace
+is not the image's code; CI runs this file inside the image, so the second run
+finds such a reader on the laptop too (CI run of 2026-12-01, docs/decisions.md).
 """
 
 import json
@@ -17,9 +23,11 @@ from pathlib import Path
 
 import pytest
 import torch
+from run_manifest_example import TORCH_PLATFORM
 from weekly_example import STAMP, V1, FakeSteps, build_workspace, patch_driver_environment
 
 from hmrec.csv_records import read_rows
+from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 from hmrec.locks import load_channels_lock
 from hmrec.paths import (
     PIPELINE_INPUTS_ROOT_VARIABLE,
@@ -29,8 +37,9 @@ from hmrec.paths import (
 )
 from hmrec.recall.build import build_statistical_channel
 from hmrec.recall.r5_wals import WalsChannel
-from hmrec.run_manifest import EVAL_MODE
+from hmrec.run_manifest import EVAL_MODE, StepRecord
 from hmrec.v2_runtime import IMAGE_DIGEST_VARIABLE, MACHINE_TYPE_VARIABLE, THREADS_VARIABLE
+from hmrec.weekly import context as context_module
 from hmrec.weekly import recall_steps
 from hmrec.weekly.context import RUNTIME_KEY, load_tick_context, step_record_json
 from hmrec.weekly.driver import V2_RUNTIME_COLUMNS, V2_RUNTIME_TABLE, run_tick
@@ -44,10 +53,29 @@ V2_SETTING = {
 }
 
 
-@pytest.fixture
-def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ProjectPaths:
-    """The workspace, with its inputs moved to {tmp}/gcs/v2-bucket/inputs/."""
+# The commit an image of the simulated run would carry (any full hash will do).
+SIMULATED_IMAGE_COMMIT = "0" * 40
+
+
+def _step_record(name: str, seconds: float, detail: str, repo_root: Path) -> StepRecord:
+    """A step record as a step of this process would write it, with fixed platform fields."""
+    return StepRecord(name, "done", seconds, 0.5, TORCH_PLATFORM, detail)
+
+
+@pytest.fixture(params=["this process", "as in an image"])
+def paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> ProjectPaths:
+    """The workspace, with its inputs moved to {tmp}/gcs/v2-bucket/inputs/.
+
+    The readers that need a real repository or image are replaced (they are tested
+    on their own): the two of the driver (patch_driver_environment) and the record
+    of a step, whose platform fields hold the code-tree hash of the image.
+    """
+    if request.param == "as in an image":
+        monkeypatch.setenv(IMAGE_COMMIT_VARIABLE, SIMULATED_IMAGE_COMMIT)
     patch_driver_environment(monkeypatch)
+    monkeypatch.setattr(context_module, "step_record_of_this_process", _step_record)
     return build_workspace(tmp_path / "repo")
 
 

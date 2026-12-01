@@ -23,7 +23,7 @@
 
 ## Waits for the user
 
-1. Review of the four commits of phase 1, and the push of the image tag the report names (it builds the image of phase 2).
+1. Review of the commits of phase 1, and the push of the image tag `image-v2-s1-m0-2` on the commit the report names (it builds the image of phase 2). The tag `image-v2-s1-m0` (commit `0c13042`) built an image, but its CI run failed on a test of this milestone; that image is not used (`docs/decisions.md`, "the CI run of the tag `image-v2-s1-m0` failed").
 2. As the owner:
    - add the v2 names of `infra/env.example` to `infra/.env` and run `infra/setup.sh`. Its first run stopped at its last step, the operator's role on the dataset; that step is now a GRANT statement, and the Editor role of the Compute Engine default service account is removed (`docs/decisions.md`, "two corrections of `infra/setup.sh`"). Run it again: what exists is left alone;
    - raise the budget alert;
