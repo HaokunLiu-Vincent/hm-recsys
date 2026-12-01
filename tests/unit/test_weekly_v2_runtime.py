@@ -2,7 +2,9 @@
 
 What is tested: with the v2 setting in the environment, the tick's base config
 carries the thread count and the memory line of the v2 runtime, the thread count
-reaches torch and the R5 fit, a step records its runtime in step.json, and a
+reaches torch and the R5 fit, a step records its runtime in step.json (with the
+CPU quota and where the thread count came from: the setting, the quota or the
+affinity mask), and a
 tick writes one row per tick to {state}/results/v2_runtime.csv; a v2 tick refuses
 every state that is not a v2 state root. Without the setting nothing changes
 (the other tests of the pipeline run without it).
@@ -26,6 +28,7 @@ import torch
 from run_manifest_example import TORCH_PLATFORM
 from weekly_example import STAMP, V1, FakeSteps, build_workspace, patch_driver_environment
 
+from hmrec import v2_runtime
 from hmrec.csv_records import read_rows
 from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 from hmrec.locks import load_channels_lock
@@ -38,7 +41,17 @@ from hmrec.paths import (
 from hmrec.recall.build import build_statistical_channel
 from hmrec.recall.r5_wals import WalsChannel
 from hmrec.run_manifest import EVAL_MODE, StepRecord
-from hmrec.v2_runtime import IMAGE_DIGEST_VARIABLE, MACHINE_TYPE_VARIABLE, THREADS_VARIABLE
+from hmrec.v2_runtime import (
+    ALL_CPUS,
+    IMAGE_DIGEST_VARIABLE,
+    MACHINE_TYPE_VARIABLE,
+    SOURCE_AFFINITY,
+    SOURCE_CGROUP_V2,
+    SOURCE_SETTING,
+    THREADS_VARIABLE,
+    CpuQuota,
+    ProcessResources,
+)
 from hmrec.weekly import context as context_module
 from hmrec.weekly import recall_steps
 from hmrec.weekly.context import RUNTIME_KEY, load_tick_context, step_record_json
@@ -156,9 +169,41 @@ def test_a_step_of_a_v2_tick_records_its_runtime_and_a_step_of_stage_3_does_not(
     runtime = record[RUNTIME_KEY]
     assert runtime["machine_type"] == "c4-highcpu-16" and runtime["num_threads"] == "2"
     assert runtime["image_digest"] == DIGEST and runtime["memory_limit_gb"] == "25.0"
+    assert runtime["thread_source"] == SOURCE_SETTING
     plain = load_tick_context(v2_paths, V1, EVAL_MODE, "run", STAMP, environment={})
     assert RUNTIME_KEY not in step_record_json(plain, step, 1.0, "detail", [], [])
     json.dumps(record)  # the record is written as JSON
+
+
+def _c4_machine(cpu_quota: CpuQuota | None) -> ProcessResources:
+    """What a process sees on c4-highcpu-16 (smoke test of v2-s1-m0), with a given quota."""
+    return ProcessResources(
+        logical_cpus=16, usable_cpus=16, cpu_quota=cpu_quota, memory_total_gb=31.34
+    )
+
+
+def test_a_step_records_where_its_thread_count_came_from(
+    paths: ProjectPaths, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    v2_paths = _v2_paths(paths, _bucket(tmp_path) / "scratch" / "smoke")
+    step_in = {"setting": V2_SETTING, "default": {**V2_SETTING, THREADS_VARIABLE: ALL_CPUS}}
+    # (quota, setting) -> (num_threads, thread_source, cpu_quota) of the record.
+    cases = {
+        (13.0, "default"): ("13", SOURCE_CGROUP_V2, "13.0"),
+        (13.0, "setting"): ("2", SOURCE_SETTING, "13.0"),
+        (None, "default"): ("16", SOURCE_AFFINITY, "none"),
+    }
+    for (quota, setting), expected in cases.items():
+        cpu_quota = None if quota is None else CpuQuota(quota, SOURCE_CGROUP_V2)
+        machine = _c4_machine(cpu_quota)
+        monkeypatch.setattr(v2_runtime, "read_process_resources", lambda machine=machine: machine)
+        environment = step_in[setting]
+        context = load_tick_context(v2_paths, V1, EVAL_MODE, "run", STAMP, environment=environment)
+        assert context.base.num_threads == int(expected[0])
+        step = step_by_name("C1_ingest", context.tick, context.closing, EVAL_MODE)
+        runtime = step_record_json(context, step, 1.0, "detail", [], [])[RUNTIME_KEY]
+        assert (runtime["num_threads"], runtime["thread_source"], runtime["cpu_quota"]) == expected
+        assert runtime["thread_setting"] == environment[THREADS_VARIABLE]
 
 
 def test_a_v2_tick_appends_what_it_ran_on_to_its_own_state(
@@ -183,7 +228,7 @@ def test_a_v2_tick_appends_what_it_ran_on_to_its_own_state(
         "2",
         "2",
     )
-    assert row["image_digest"] == DIGEST
+    assert row["image_digest"] == DIGEST and row["thread_source"] == SOURCE_SETTING
     assert float(row["max_process_rss_gb"]) == result.manifest.max_process_rss_gb
     # Nothing was written into the repository.
     assert not paths.pipeline_state_dir.exists() and not paths.replay_results_dir.exists()

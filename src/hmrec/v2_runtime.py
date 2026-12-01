@@ -10,8 +10,9 @@ v2 compares only runs of the same machine type and thread count.
 Where the setting lives. The ENVIRONMENT of the process says that it is a v2
 process and what it runs on; this module is the one place that reads it:
 
-    HMREC_V2_THREADS        a positive number, or "all": the logical CPUs this
-                            process may use (its affinity mask on Linux). Its
+    HMREC_V2_THREADS        a positive number, or "all": the default count of
+                            the process, the CPUs its container may use (see
+                            below). A number overrides the default. Its
                             presence makes the process a v2 process.
     HMREC_V2_MACHINE_TYPE   the machine type the job was submitted on, e.g.
                             "c4-highcpu-16" (the process cannot ask for it).
@@ -20,6 +21,15 @@ process and what it runs on; this module is the one place that reads it:
 The numbers belong to configs/v2/runtime.yaml: the machine types, the memory
 line of each, and the folders a v2 state root may lie in. infra/operate.sh sets
 the three variables when it submits a v2 job.
+
+The default thread count ("all"; docs/decisions.md, 2026-12-02, "the default
+thread count is the container's CPU quota"): the floor of the container's CPU
+quota, read from cgroup v2 (/sys/fs/cgroup/cpu.max) or, where that file does not
+exist, from the cgroup v1 files (cpu.cfs_quota_us / cpu.cfs_period_us). Without
+a quota it is the affinity count (the CPUs the process may run on). Measured in
+v2-s1-m0: a c4-highcpu-16 job sees 16 CPUs in its affinity mask but has a quota
+of 13 CPUs, so 16 threads there run on 13 CPUs of time. The record of every v2
+run names where its count came from (thread_source) and the quota it found.
 
 When HMREC_V2_THREADS is absent, read_v2_runtime returns None and every caller
 behaves exactly as before: the thread count and the memory line of
@@ -44,6 +54,7 @@ Bottom layer: this module imports only the standard library and hmrec.config
 hmrec.threads imports it before polars is imported.
 """
 
+import math
 import os
 import re
 import sys
@@ -77,15 +88,39 @@ BYTES_PER_GB = 1024**3
 # imported. Everything else takes the file from hmrec.paths (v2_runtime_config_file).
 DEFAULT_CONFIG_FILE = Path(__file__).resolve().parents[2] / "configs" / "v2" / "runtime.yaml"
 
+# The cgroup files of the CPU quota. Inside a container /sys/fs/cgroup is the container's
+# own cgroup (its cgroup namespace), so the quota read there is the container's.
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+# cgroup v2: one file, "<quota> <period>" in microseconds, or "max <period>" for no quota.
+CGROUP_V2_CPU_MAX = "cpu.max"
+CGROUP_V2_NO_QUOTA = "max"
+# cgroup v1: the cpu controller is mounted as cpu/ (often a link to cpu,cpuacct/); its
+# quota file holds -1 for no quota.
+CGROUP_V1_CPU_FOLDERS = ("cpu", "cpu,cpuacct")
+CGROUP_V1_QUOTA = "cpu.cfs_quota_us"
+CGROUP_V1_PERIOD = "cpu.cfs_period_us"
+CGROUP_V1_NO_QUOTA = -1
+WHOLE_NUMBER = re.compile(r"-?[0-9]+")
+
+# Where the thread count of a v2 process came from (the column thread_source).
+SOURCE_SETTING = THREADS_VARIABLE  # a number in HMREC_V2_THREADS
+SOURCE_CGROUP_V2 = "cgroup v2 cpu.max"
+SOURCE_CGROUP_V1 = "cgroup v1 cpu.cfs_quota_us"
+SOURCE_AFFINITY = "affinity mask"
+# The text of the column cpu_quota when the container has no quota.
+NO_QUOTA = "none"
+
 RUNTIME_COLUMNS: tuple[str, ...] = (
     "machine_type",
     "machine_vcpus",
     "machine_memory_gb",
     "logical_cpus",
     "usable_cpus",
+    "cpu_quota",
     "memory_total_gb",
     "thread_setting",
     "num_threads",
+    "thread_source",
     "memory_limit_gb",
     "image_digest",
 )
@@ -125,6 +160,20 @@ class V2RuntimeConfig:
 
 
 @dataclass(frozen=True)
+class CpuQuota:
+    """The CPU quota of the container this process runs in.
+
+    Attributes:
+        cpus: The quota in CPUs: quota / period, e.g. 13.0 for "1300000 100000".
+            It need not be whole (`docker run --cpus 1.5` gives 1.5).
+        source: The file it was read from: SOURCE_CGROUP_V2 or SOURCE_CGROUP_V1.
+    """
+
+    cpus: float
+    source: str
+
+
+@dataclass(frozen=True)
 class ProcessResources:
     """The CPUs and the memory THIS process sees.
 
@@ -132,12 +181,30 @@ class ProcessResources:
         logical_cpus: CPUs of the machine (os.cpu_count).
         usable_cpus: CPUs this process may run on: its affinity mask on Linux,
             all CPUs on macOS (which has no affinity mask).
+        cpu_quota: The CPU quota of its container; None without a quota (the
+            laptop, or a container started without one).
         memory_total_gb: Physical memory of the machine as the kernel reports it.
     """
 
     logical_cpus: int
     usable_cpus: int
+    cpu_quota: CpuQuota | None
     memory_total_gb: float
+
+
+@dataclass(frozen=True)
+class ThreadCount:
+    """The thread count of a v2 process and where it came from.
+
+    Attributes:
+        count: The thread count every library gets.
+        source: SOURCE_SETTING (a number in HMREC_V2_THREADS), SOURCE_CGROUP_V2
+            or SOURCE_CGROUP_V1 (the floor of the container's quota), or
+            SOURCE_AFFINITY (the CPUs the process may run on).
+    """
+
+    count: int
+    source: str
 
 
 @dataclass(frozen=True)
@@ -150,9 +217,11 @@ class V2Runtime:
         machine_memory_gb: Its memory according to configs/v2/runtime.yaml.
         logical_cpus: CPUs the process sees.
         usable_cpus: CPUs the process may run on.
+        cpu_quota: The CPU quota of its container in CPUs, None without one.
         memory_total_gb: Memory the process sees.
         thread_setting: HMREC_V2_THREADS as given: a number or "all".
         num_threads: The thread count every library gets.
+        thread_source: Where num_threads came from (ThreadCount.source).
         memory_limit_gb: The memory line of one process.
         image_digest: The registry digest of the image.
     """
@@ -162,15 +231,23 @@ class V2Runtime:
     machine_memory_gb: float
     logical_cpus: int
     usable_cpus: int
+    cpu_quota: float | None
     memory_total_gb: float
     thread_setting: str
     num_threads: int
+    thread_source: str
     memory_limit_gb: float
     image_digest: str
 
     def columns(self) -> dict[str, str]:
-        """The fields as text, in the order of RUNTIME_COLUMNS (for records and tables)."""
-        return {name: str(getattr(self, name)) for name in RUNTIME_COLUMNS}
+        """The fields as text, in the order of RUNTIME_COLUMNS (for records and tables).
+
+        A container without a CPU quota has cpu_quota "none".
+        """
+        columns = {name: str(getattr(self, name)) for name in RUNTIME_COLUMNS}
+        if self.cpu_quota is None:
+            columns["cpu_quota"] = NO_QUOTA
+        return columns
 
 
 # ---------------------------------------------------------------- the config file
@@ -235,6 +312,80 @@ def load_v2_runtime_config(path: Path = DEFAULT_CONFIG_FILE) -> V2RuntimeConfig:
 # ---------------------------------------------------------------- reading the process
 
 
+def parse_cgroup_v2_cpu_max(text: str) -> float | None:
+    """The CPU quota in a cgroup v2 `cpu.max` file, in CPUs; None for no quota.
+
+    "1300000 100000" -> 13.0 (1.3 s of CPU time per 0.1 s period); "max 100000" -> None.
+
+    Raises:
+        ValueError: If the text is not "<quota> <period>" with positive whole numbers.
+    """
+    fields = text.split()
+    if len(fields) != 2 or not fields[1].isdigit():
+        raise ValueError(f"{CGROUP_V2_CPU_MAX} must hold '<quota> <period>', got {text!r}")
+    quota, period = fields
+    if quota == CGROUP_V2_NO_QUOTA:
+        return None
+    if not quota.isdigit() or int(quota) == 0 or int(period) == 0:
+        raise ValueError(f"{CGROUP_V2_CPU_MAX} must hold positive whole numbers, got {text!r}")
+    return int(quota) / int(period)
+
+
+def parse_cgroup_v1_cpu_quota(quota_text: str, period_text: str) -> float | None:
+    """The CPU quota in the cgroup v1 files, in CPUs; None for no quota (a quota of -1).
+
+    cpu.cfs_quota_us "1300000" and cpu.cfs_period_us "100000" -> 13.0.
+
+    Raises:
+        ValueError: If a file holds no whole number, or the quota or the period
+            is zero or below (other than the -1 of no quota).
+    """
+    quota_value = quota_text.strip()
+    period_value = period_text.strip()
+    if WHOLE_NUMBER.fullmatch(quota_value) is None or WHOLE_NUMBER.fullmatch(period_value) is None:
+        raise ValueError(
+            f"{CGROUP_V1_QUOTA} and {CGROUP_V1_PERIOD} must hold whole numbers, "
+            f"got {quota_text!r} and {period_text!r}"
+        )
+    quota = int(quota_value)
+    period = int(period_value)
+    if quota == CGROUP_V1_NO_QUOTA:
+        return None
+    if quota <= 0 or period <= 0:
+        raise ValueError(
+            f"{CGROUP_V1_QUOTA} {quota} and {CGROUP_V1_PERIOD} {period} must be positive "
+            f"(or the quota {CGROUP_V1_NO_QUOTA} for no quota)"
+        )
+    return quota / period
+
+
+def read_cpu_quota(cgroup_root: Path = CGROUP_ROOT) -> CpuQuota | None:
+    """The CPU quota of the container this process runs in, or None.
+
+    cgroup v2 first: if `cpu.max` exists, it decides (a quota, or "max" for none).
+    Only where it does not exist are the cgroup v1 files read, in cpu/ and then
+    cpu,cpuacct/. On macOS none of the files exists, so the answer is None.
+
+    Args:
+        cgroup_root: Where the cgroup files are mounted (/sys/fs/cgroup; tests
+            give a folder of their own).
+
+    Raises:
+        ValueError: If a file exists but is malformed (see the two parsers).
+    """
+    cpu_max = cgroup_root / CGROUP_V2_CPU_MAX
+    if cpu_max.is_file():
+        cpus = parse_cgroup_v2_cpu_max(cpu_max.read_text())
+        return None if cpus is None else CpuQuota(cpus, SOURCE_CGROUP_V2)
+    for folder in CGROUP_V1_CPU_FOLDERS:
+        quota_file = cgroup_root / folder / CGROUP_V1_QUOTA
+        period_file = cgroup_root / folder / CGROUP_V1_PERIOD
+        if quota_file.is_file() and period_file.is_file():
+            cpus = parse_cgroup_v1_cpu_quota(quota_file.read_text(), period_file.read_text())
+            return None if cpus is None else CpuQuota(cpus, SOURCE_CGROUP_V1)
+    return None
+
+
 def read_process_resources() -> ProcessResources:
     """The CPUs and the memory of THIS process (no file of the project is read)."""
     logical_cpus = os.cpu_count() or 0
@@ -244,36 +395,70 @@ def read_process_resources() -> ProcessResources:
         # The affinity mask: the CPUs the scheduler may run this process on.
         usable_cpus = len(os.sched_getaffinity(0))
     memory_bytes = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
-    return ProcessResources(logical_cpus, usable_cpus, memory_bytes / BYTES_PER_GB)
+    return ProcessResources(
+        logical_cpus=logical_cpus,
+        usable_cpus=usable_cpus,
+        cpu_quota=read_cpu_quota(),
+        memory_total_gb=memory_bytes / BYTES_PER_GB,
+    )
 
 
-def resolve_thread_setting(setting: str, usable_cpus: int) -> int:
-    """The thread count a setting gives on a process with `usable_cpus` CPUs.
+def default_thread_count(resources: ProcessResources) -> ThreadCount:
+    """The thread count of the setting "all": the CPUs the container may use.
+
+    The floor of the container's CPU quota (docs/decisions.md, 2026-12-02): a
+    quota of 13.5 CPUs gives 13 threads, so that no more threads run than whole
+    CPUs of time. Without a quota: the CPUs in the affinity mask. A quota above
+    the affinity mask cannot be used (the process runs on no more CPUs than the
+    mask holds), so the count is then the mask's, and the source says so.
+
+    Raises:
+        ValueError: If the quota is below one CPU (no thread count fits it; give
+            the job a number instead).
+    """
+    quota = resources.cpu_quota
+    if quota is None:
+        return ThreadCount(resources.usable_cpus, SOURCE_AFFINITY)
+    quota_threads = math.floor(quota.cpus)
+    if quota_threads < 1:
+        raise ValueError(
+            f"the container's CPU quota is {quota.cpus:g} CPUs ({quota.source}), below one "
+            f"CPU: set {THREADS_VARIABLE} to a number"
+        )
+    if quota_threads > resources.usable_cpus:
+        return ThreadCount(resources.usable_cpus, SOURCE_AFFINITY)
+    return ThreadCount(quota_threads, quota.source)
+
+
+def resolve_thread_setting(setting: str, resources: ProcessResources) -> ThreadCount:
+    """The thread count a setting gives on a process with `resources`.
 
     Args:
         setting: "all", or a positive whole number such as "16".
-        usable_cpus: CPUs the process may run on.
+        resources: The CPUs the process sees.
 
     Returns:
-        `usable_cpus` for "all"; the number otherwise.
+        default_thread_count for "all"; the number otherwise, from SOURCE_SETTING.
+        A number may be above the container's quota (16 threads on a quota of 13
+        ran in v2-s1-m0): it overrides the default.
 
     Raises:
         ValueError: If the setting is neither, or asks for more threads than
-            the process has CPUs (most likely a mistake in the job's settings).
+            the process may run on (most likely a mistake in the job's settings).
     """
     if setting == ALL_CPUS:
-        return usable_cpus
+        return default_thread_count(resources)
     if not setting.isdigit() or int(setting) <= 0:
         raise ValueError(
             f"{THREADS_VARIABLE} must be a positive number or {ALL_CPUS!r}, got {setting!r}"
         )
     threads = int(setting)
-    if threads > usable_cpus:
+    if threads > resources.usable_cpus:
         raise ValueError(
-            f"{THREADS_VARIABLE}={threads} asks for more threads than the {usable_cpus} CPUs "
-            "this process may use"
+            f"{THREADS_VARIABLE}={threads} asks for more threads than the "
+            f"{resources.usable_cpus} CPUs this process may use"
         )
-    return threads
+    return ThreadCount(threads, SOURCE_SETTING)
 
 
 def runtime_from(
@@ -292,7 +477,7 @@ def runtime_from(
     Raises:
         ValueError: If only some of the variables are set; if the machine type
             is not in the config; if the thread setting or the image digest is
-            malformed.
+            malformed; if "all" meets a CPU quota below one CPU.
     """
     setting = environment.get(THREADS_VARIABLE, "")
     machine_name = environment.get(MACHINE_TYPE_VARIABLE, "")
@@ -312,15 +497,18 @@ def runtime_from(
             f"sha256:<64 hex characters>, got {digest!r}"
         )
     machine = config.machine_types[machine_name]
+    threads = resolve_thread_setting(setting, resources)
     return V2Runtime(
         machine_type=machine.name,
         machine_vcpus=machine.vcpus,
         machine_memory_gb=machine.memory_gb,
         logical_cpus=resources.logical_cpus,
         usable_cpus=resources.usable_cpus,
+        cpu_quota=None if resources.cpu_quota is None else resources.cpu_quota.cpus,
         memory_total_gb=resources.memory_total_gb,
         thread_setting=setting,
-        num_threads=resolve_thread_setting(setting, resources.usable_cpus),
+        num_threads=threads.count,
+        thread_source=threads.source,
         memory_limit_gb=machine.memory_limit_gb,
         image_digest=digest,
     )

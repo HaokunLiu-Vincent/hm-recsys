@@ -49,7 +49,7 @@ LAPTOP_RUNTIME = LightGBMRuntime(
     libomp_path="/opt/homebrew/Cellar/libomp/22.1.4/lib/libomp.dylib",
     libomp_version="22.1.4",
 )
-RESOURCES = ProcessResources(logical_cpus=16, usable_cpus=16, memory_total_gb=31.3)
+RESOURCES = ProcessResources(logical_cpus=16, usable_cpus=16, cpu_quota=None, memory_total_gb=31.3)
 
 
 def _runtime(threads: str = "16") -> V2Runtime:

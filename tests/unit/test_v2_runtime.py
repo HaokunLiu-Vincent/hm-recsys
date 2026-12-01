@@ -1,10 +1,15 @@
 """Tests for hmrec.v2_runtime: the setting, its config file, and where a v2 state may lie.
 
 The machine of the tests: 8 logical CPUs, 6 of them usable by the process, 31.5 GB
-seen. The config of the repository plans two machine types (16 vCPUs, 32 GB, line
-25 GB; 24 vCPUs, 48 GB, line 38 GB).
+seen, no CPU quota. The machine of v2-s1-m0 (c4-highcpu-16): 16 logical CPUs, all
+16 usable, a cgroup v2 quota of 13 CPUs, 31.34 GB seen. The config of the repository
+plans two machine types (16 vCPUs, 32 GB, line 25 GB; 24 vCPUs, 48 GB, line 38 GB).
+
+The tests that read THIS process run twice: as the process is, and as in a container
+image (HMREC_IMAGE_GIT_COMMIT set), as tests/unit/test_weekly_v2_runtime.py does.
 """
 
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -12,17 +17,30 @@ from pathlib import Path
 import pytest
 
 from hmrec.config import load_base_config
+from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 from hmrec.run_manifest import IMAGE_DIGEST_VARIABLE as MANIFEST_DIGEST_VARIABLE
 from hmrec.v2_runtime import (
     ALL_CPUS,
+    CGROUP_ROOT,
     DEFAULT_CONFIG_FILE,
     IMAGE_DIGEST_VARIABLE,
     MACHINE_TYPE_VARIABLE,
+    NO_QUOTA,
     RUNTIME_COLUMNS,
+    SOURCE_AFFINITY,
+    SOURCE_CGROUP_V1,
+    SOURCE_CGROUP_V2,
+    SOURCE_SETTING,
     THREADS_VARIABLE,
+    CpuQuota,
     ProcessResources,
+    ThreadCount,
+    default_thread_count,
     load_v2_runtime_config,
+    parse_cgroup_v1_cpu_quota,
+    parse_cgroup_v2_cpu_max,
     parse_v2_runtime_config,
+    read_cpu_quota,
     read_process_resources,
     read_v2_runtime,
     require_v2_state_root,
@@ -33,9 +51,23 @@ from hmrec.v2_runtime import (
 
 REPO = Path(__file__).resolve().parents[2]
 DIGEST = "sha256:" + "ab" * 32
-RESOURCES = ProcessResources(logical_cpus=8, usable_cpus=6, memory_total_gb=31.5)
+RESOURCES = ProcessResources(logical_cpus=8, usable_cpus=6, cpu_quota=None, memory_total_gb=31.5)
+C4_QUOTA = CpuQuota(cpus=13.0, source=SOURCE_CGROUP_V2)
+C4_RESOURCES = ProcessResources(
+    logical_cpus=16, usable_cpus=16, cpu_quota=C4_QUOTA, memory_total_gb=31.34
+)
 CONFIG = load_v2_runtime_config(DEFAULT_CONFIG_FILE)
 FOLDERS = CONFIG.state_folders
+# The commit an image of the simulated run would carry (any full hash will do).
+SIMULATED_IMAGE_COMMIT = "0" * 40
+
+
+@pytest.fixture(params=["this process", "as in an image"])
+def process_kind(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Run a test as this process is, and once more as in a container image."""
+    if request.param == "as in an image":
+        monkeypatch.setenv(IMAGE_COMMIT_VARIABLE, SIMULATED_IMAGE_COMMIT)
+    return str(request.param)
 
 
 def _environment(threads: str = "4", machine: str = "c4-highcpu-16") -> dict[str, str]:
@@ -97,16 +129,48 @@ def test_without_the_setting_there_is_no_v2_runtime_and_no_file_is_read(tmp_path
     assert runtime_from({}, CONFIG, RESOURCES) is None
 
 
-def test_a_number_and_all_resolve_against_the_usable_cpus() -> None:
-    assert resolve_thread_setting("4", usable_cpus=6) == 4
-    assert resolve_thread_setting("6", usable_cpus=6) == 6
-    # "all" is the CPUs the process may use (its affinity mask), not the machine's.
-    assert resolve_thread_setting(ALL_CPUS, usable_cpus=6) == 6
+def test_a_number_resolves_against_the_usable_cpus_and_overrides_the_default() -> None:
+    assert resolve_thread_setting("4", RESOURCES) == ThreadCount(4, SOURCE_SETTING)
+    assert resolve_thread_setting("6", RESOURCES) == ThreadCount(6, SOURCE_SETTING)
+    # Without a quota, "all" is the CPUs the process may use (its affinity mask).
+    assert resolve_thread_setting(ALL_CPUS, RESOURCES) == ThreadCount(6, SOURCE_AFFINITY)
     for bad in ("0", "-2", "4.5", "half", ""):
         with pytest.raises(ValueError, match="positive number"):
-            resolve_thread_setting(bad, usable_cpus=6)
+            resolve_thread_setting(bad, RESOURCES)
     with pytest.raises(ValueError, match="more threads than the 6 CPUs"):
-        resolve_thread_setting("7", usable_cpus=6)
+        resolve_thread_setting("7", RESOURCES)
+    # On the machine of v2-s1-m0 "all" is the quota, 13; a number overrides it, also above
+    # the quota (the benchmark ran 16 threads on a quota of 13), up to the affinity mask.
+    assert resolve_thread_setting(ALL_CPUS, C4_RESOURCES) == ThreadCount(13, SOURCE_CGROUP_V2)
+    assert resolve_thread_setting("16", C4_RESOURCES) == ThreadCount(16, SOURCE_SETTING)
+    assert resolve_thread_setting("8", C4_RESOURCES) == ThreadCount(8, SOURCE_SETTING)
+    with pytest.raises(ValueError, match="more threads than the 16 CPUs"):
+        resolve_thread_setting("17", C4_RESOURCES)
+
+
+def _with_quota(cpus: float, source: str = SOURCE_CGROUP_V2) -> ProcessResources:
+    """The machine of v2-s1-m0 (16 CPUs in the affinity mask) with another quota."""
+    return ProcessResources(16, 16, CpuQuota(cpus, source), 31.34)
+
+
+def test_the_default_is_the_floor_of_the_quota_or_the_affinity_mask() -> None:
+    assert default_thread_count(C4_RESOURCES) == ThreadCount(13, SOURCE_CGROUP_V2)
+    # The floor: 13.5 CPUs of time per period give 13 threads; 1.0 gives 1.
+    assert default_thread_count(_with_quota(13.5)) == ThreadCount(13, SOURCE_CGROUP_V2)
+    assert default_thread_count(_with_quota(1.0)) == ThreadCount(1, SOURCE_CGROUP_V2)
+    assert default_thread_count(_with_quota(6.0, SOURCE_CGROUP_V1)) == ThreadCount(
+        6, SOURCE_CGROUP_V1
+    )
+    # A quota at the mask gives the quota; above it, the process runs on no more CPUs
+    # than the mask holds, so the mask gives the count and the source says so.
+    assert default_thread_count(_with_quota(16.0)) == ThreadCount(16, SOURCE_CGROUP_V2)
+    assert default_thread_count(_with_quota(20.0)) == ThreadCount(16, SOURCE_AFFINITY)
+    # No quota: the affinity mask.
+    assert default_thread_count(RESOURCES) == ThreadCount(6, SOURCE_AFFINITY)
+    # Below one CPU no thread count fits: the job must give a number.
+    with pytest.raises(ValueError, match="below one CPU: set HMREC_V2_THREADS"):
+        default_thread_count(_with_quota(0.5))
+    assert resolve_thread_setting("1", _with_quota(0.5)) == ThreadCount(1, SOURCE_SETTING)
 
 
 def test_the_runtime_holds_the_machine_the_process_and_the_settings() -> None:
@@ -118,14 +182,89 @@ def test_the_runtime_holds_the_machine_the_process_and_the_settings() -> None:
         32.0,
     )
     assert (runtime.logical_cpus, runtime.usable_cpus, runtime.memory_total_gb) == (8, 6, 31.5)
+    assert runtime.cpu_quota is None
     assert (runtime.thread_setting, runtime.num_threads) == ("4", 4)
+    assert runtime.thread_source == SOURCE_SETTING
     assert runtime.memory_limit_gb == 25.0 and runtime.image_digest == DIGEST
     columns = runtime.columns()
     assert tuple(columns) == RUNTIME_COLUMNS
     assert columns["num_threads"] == "4" and columns["machine_type"] == "c4-highcpu-16"
+    assert columns["thread_source"] == "HMREC_V2_THREADS" and columns["cpu_quota"] == NO_QUOTA
     every = runtime_from(_environment(ALL_CPUS, "c4-highcpu-24"), CONFIG, RESOURCES)
     assert every is not None
     assert (every.thread_setting, every.num_threads, every.memory_limit_gb) == ("all", 6, 38.0)
+    assert every.thread_source == SOURCE_AFFINITY
+
+
+def test_the_runtime_of_the_c4_machine_records_its_quota_and_the_source_of_its_count() -> None:
+    default = runtime_from(_environment(ALL_CPUS), CONFIG, C4_RESOURCES)
+    assert default is not None
+    assert (default.usable_cpus, default.cpu_quota, default.num_threads) == (16, 13.0, 13)
+    columns = default.columns()
+    assert (columns["cpu_quota"], columns["thread_setting"], columns["num_threads"]) == (
+        "13.0",
+        "all",
+        "13",
+    )
+    assert columns["thread_source"] == "cgroup v2 cpu.max"
+    override = runtime_from(_environment("16"), CONFIG, C4_RESOURCES)
+    assert override is not None
+    assert (override.num_threads, override.thread_source, override.cpu_quota) == (
+        16,
+        SOURCE_SETTING,
+        13.0,
+    )
+
+
+# ---------------------------------------------------------------- the CPU quota
+
+
+def test_the_cgroup_files_are_parsed() -> None:
+    # cgroup v2: "<quota> <period>" in microseconds; "max" is no quota.
+    assert parse_cgroup_v2_cpu_max("1300000 100000\n") == 13.0
+    assert parse_cgroup_v2_cpu_max("150000 100000") == 1.5
+    assert parse_cgroup_v2_cpu_max("max 100000\n") is None
+    for bad in ("1300000", "max", "13 0", "0 100000", "-1 100000", "a b", ""):
+        with pytest.raises(ValueError, match="cpu.max"):
+            parse_cgroup_v2_cpu_max(bad)
+    # cgroup v1: two files; a quota of -1 is no quota.
+    assert parse_cgroup_v1_cpu_quota("1300000\n", "100000\n") == 13.0
+    assert parse_cgroup_v1_cpu_quota("600000", "100000") == 6.0
+    assert parse_cgroup_v1_cpu_quota("-1\n", "100000\n") is None
+    for quota, period in (("max", "100000"), ("1.5", "1"), ("0", "100000"), ("100", "0")):
+        with pytest.raises(ValueError, match="cpu.cfs_"):
+            parse_cgroup_v1_cpu_quota(quota, period)
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def test_the_quota_is_read_from_cgroup_v2_first_and_from_cgroup_v1_otherwise(
+    tmp_path: Path,
+) -> None:
+    # Nothing mounted (the laptop): no quota.
+    assert read_cpu_quota(tmp_path / "none") is None
+    # cgroup v1 only, in cpu/ (as docker on a cgroup v1 host mounts it).
+    v1 = tmp_path / "v1"
+    _write(v1 / "cpu" / "cpu.cfs_quota_us", "1300000\n")
+    _write(v1 / "cpu" / "cpu.cfs_period_us", "100000\n")
+    assert read_cpu_quota(v1) == CpuQuota(13.0, SOURCE_CGROUP_V1)
+    # cgroup v1 in cpu,cpuacct/ only; and -1 there is no quota.
+    joined = tmp_path / "joined"
+    _write(joined / "cpu,cpuacct" / "cpu.cfs_quota_us", "-1\n")
+    _write(joined / "cpu,cpuacct" / "cpu.cfs_period_us", "100000\n")
+    assert read_cpu_quota(joined) is None
+    # cgroup v2 decides when its file exists, also when it says "max" and v1 files exist.
+    _write(v1 / "cpu.max", "max 100000\n")
+    assert read_cpu_quota(v1) is None
+    _write(v1 / "cpu.max", "600000 100000\n")
+    assert read_cpu_quota(v1) == CpuQuota(6.0, SOURCE_CGROUP_V2)
+    # A malformed file stops the process: a thread count is never guessed.
+    _write(v1 / "cpu.max", "six\n")
+    with pytest.raises(ValueError, match="cpu.max"):
+        read_cpu_quota(v1)
 
 
 def test_a_partial_or_malformed_setting_is_refused() -> None:
@@ -143,12 +282,33 @@ def test_a_partial_or_malformed_setting_is_refused() -> None:
         runtime_from({**_environment(), IMAGE_DIGEST_VARIABLE: "latest"}, CONFIG, RESOURCES)
 
 
-def test_this_process_is_read_from_the_operating_system() -> None:
+def test_this_process_is_read_from_the_operating_system(process_kind: str) -> None:
     resources = read_process_resources()
     assert 1 <= resources.usable_cpus <= resources.logical_cpus
     assert resources.memory_total_gb > 0.5
     runtime = read_v2_runtime(_environment(ALL_CPUS))
-    assert runtime is not None and runtime.num_threads == resources.usable_cpus
+    assert runtime is not None
+    if sys.platform == "darwin":
+        # The laptop has no cgroup files: no quota, and "all" is every CPU.
+        assert not CGROUP_ROOT.exists() and resources.cpu_quota is None
+        assert (runtime.num_threads, runtime.thread_source) == (
+            resources.usable_cpus,
+            SOURCE_AFFINITY,
+        )
+        assert runtime.columns()["cpu_quota"] == NO_QUOTA
+    else:
+        # A Linux container: the quota its cgroup gives (CI starts the image without one,
+        # `make image-test` with the IMAGE_RUN_FLAGS given), or the affinity mask.
+        quota = read_cpu_quota()
+        assert resources.cpu_quota == quota
+        if quota is None or math.floor(quota.cpus) > resources.usable_cpus:
+            expected = ThreadCount(resources.usable_cpus, SOURCE_AFFINITY)
+        else:
+            expected = ThreadCount(math.floor(quota.cpus), quota.source)
+        assert ThreadCount(runtime.num_threads, runtime.thread_source) == expected
+    # A number is taken as it is, whatever the quota.
+    one = read_v2_runtime(_environment("1"))
+    assert one is not None and (one.num_threads, one.thread_source) == (1, SOURCE_SETTING)
 
 
 # ---------------------------------------------------------------- applying it
