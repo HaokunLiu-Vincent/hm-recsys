@@ -374,8 +374,10 @@ bash infra/operate.sh v2-delete-scratch smoke
 
 The cost of a job is recorded from its own description: `scripts/v2_record_job.py`
 appends one row to `results/<milestone>/jobs.csv`, computed as run time x the price per
-hour of the machine type in `configs/v2/cloud.yaml` (an estimate, not the bill; the
-prices are read in phase 2 of v2-s1-m0). The row holds no project, bucket or project
+hour of the machine type in `configs/v2/cloud.yaml` (an estimate, not the bill). The
+prices were read on 2026-12-02. The training table of the pricing page lists no C4
+machine type, so the config holds the page's C4 prices of its prediction table and says
+so; the boot disk is not in the price. The row holds no project, bucket or project
 number. The logs of a job are in Cloud Logging under the resource type `ml_job`, labelled
 with the job's id.
 
@@ -384,10 +386,33 @@ v2 bucket; a query reads the files with the operator's credentials. Aggregates o
 may be recorded; rows of the competition data may not. Nothing is made public.
 
 **At rest**: the v2 bucket costs its storage (0.020 USD per GiB-month, Standard, the price
-read on 2026-11-22 for the stage-3 bucket; the inputs prefix it copies held 2.27 GiB when
-it was listed on 2026-11-23, section "The demo state"); the
-dataset of external tables, the custom role and the accounts cost nothing; a custom job
-costs nothing once it has ended.
+read on 2026-11-22 for the stage-3 bucket). After v2-s1-m0 it holds 13.16 GiB (the sum of
+`v2-bucket-size` on 2026-12-01: the inputs 2.27 GiB, the two benchmark states 5.45 GiB
+each), about 0.26 USD a month. The dataset of external tables, the custom role and the
+accounts cost nothing; a custom job costs nothing once it has ended.
+
+**What phase 2 of v2-s1-m0 found about this set-up** (`results/v2_s1_m0/`, `docs/decisions.md`,
+2026-12-02):
+
+- **The CPU quota of the container is below the machine's vCPUs.** On `c4-highcpu-16` the
+  process sees 16 logical CPUs, and all 16 are in its affinity mask (what
+  `HMREC_V2_THREADS=all` reads), but its cgroup quota is 13 CPUs. Its memory limit is
+  27.98 GiB of the 31.34 GiB it sees.
+- **`/gcs` is writable for the image's user.** Vertex AI mounts it with `allow_other`, and
+  uid 1000 passed every file operation of the pipeline. Renaming a folder is refused
+  (`Errno 24`), as the pipeline expects of a mounted bucket.
+- **The runtime account of v2 jobs reaches the v2 bucket only.** Through the mount the
+  stage-3 bucket gives an input/output error, and the Storage permission test gives the
+  job no permission on it.
+- **The first job of the project waited 506 s for a machine**; the next ones waited 12 to
+  14 s.
+- **The quota of C4 training CPUs in the region decides which machine types can run.** A
+  job above it is refused at creation with HTTP 429 and
+  `custom_model_training_c4_cpus`, and no job is created. gcloud prints a hint about
+  network connectivity after every such error: read the lines above it.
+- **BigQuery and NaN.** A missing float feature of the pipeline is NaN in its parquet
+  files, not NULL; filter with `IS_NAN`. A `COUNT(*)` over an external parquet table
+  processes 0 bytes.
 
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the

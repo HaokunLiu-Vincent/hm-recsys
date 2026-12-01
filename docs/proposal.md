@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed). Nothing of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from); no number of v2 is measured yet.
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), and on 2026-12-02 with its measurements (§7). No model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -95,7 +95,7 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
   | `states/<name>/` | A v2 state root that is kept: the layout of the pipeline's state (`docs/v1/mlops.md` §7.2) and its tables under `results/` |
   | `scratch/<name>/` | A throw-away state root; the only folder below which `infra/operate.sh` can delete |
 
-- **The copy** is made once by the operator, bucket to bucket (`v2-copy-inputs`), and checked against `configs/data_manifest.json`: every object's size and md5 from the listing (`v2-check-inputs`), and every file's sha256 read through the mount in the smoke test (`scripts/m13_volume_check.py --hash-inputs`). The stage-3 state prefix and the `dvc/` prefix are not copied.
+- **The copy** is made once by the operator, bucket to bucket (`v2-copy-inputs`), and checked against `configs/data_manifest.json`: every object's size and md5 from the listing (`v2-check-inputs`), and every file's sha256 read through the mount in the smoke test (`scripts/m13_volume_check.py --hash-inputs`). The stage-3 state prefix and the `dvc/` prefix are not copied. **Measured** (made on 2026-12-01): 35 objects, 2,433,485,884 bytes, 0 differences in size, md5 and sha256 (`results/v2_s1_m0/inputs_copy.csv`, `smoke_test_log.txt`).
 - **Who may do what**: the runtime account of v2 jobs may read, create and delete objects of the v2 bucket and write log entries; it has NO permission on the stage-3 bucket. After the copy, nothing of v2 reads or writes the stage-3 bucket.
 - **Inside a job** Vertex AI mounts the buckets the job's account may read under `/gcs/<bucket>/` (Cloud Storage FUSE). The roots of a job are `/gcs/<v2 bucket>/inputs` and `/gcs/<v2 bucket>/<states or scratch>/<name>`. The state goes through `hmrec.weekly.storage.MountedStateStore`, as on Cloud Run: a mounted bucket cannot rename a folder.
 
@@ -123,6 +123,8 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
   | `c4-highcpu-16` | 16 | 32 GB | 25 GB (**planned**: about 80% of the memory, rounded down) |
   | `c4-highcpu-24` | 24 | 48 GB | 38 GB (**planned**) |
 
+  **Measured** on `c4-highcpu-16` (`results/v2_s1_m0/smoke_test_log.txt`, `docs/decisions.md`, 2026-12-02): the process sees 31.34 GiB, and the container's memory limit is 27.98 GiB, above the line of 25 GB. The highest true peak of a step process in the four benchmark ticks was 6.11 GB (`results/v2_s1_m0/bench-c4h16-t16/v2_runtime.csv`). The container has **a CPU quota of 13** on the 16 vCPUs of the machine. The process sees 16 logical CPUs, and all 16 are in its affinity mask, which is what `all` reads. A setting of 16 threads therefore runs 16 threads on 13 CPUs. `c4-highcpu-24` was not measured (refused for quota, §7.4).
+
   The rest is left to the operating system, the Cloud Storage FUSE mount, the page cache and the driver process, which runs next to each step process. For scale: the highest true peak of one process in the replay of stage 3 was 7.53 GB, with 6 threads (`docs/v1/mlops.md` §8.4).
 
 ### 7.4 Runtime records and comparisons
@@ -134,7 +136,11 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
   These are v2 tables: they lie in the v2 state, never in a v1 table.
 - **The machine type and the thread count are chosen once**, by the user, from the measurements of v2-s1-m0, and then stay fixed: results differ slightly with the thread count. **v2 compares only runs of the same machine type and thread count.**
 - **Sanity check**: the v1 configuration under the v2 runtime is compared with the stage-1 record by the thresholds of `docs/v1/mlops.md` §8.3 (a relative difference of at most 1.0% on the recall of each channel, the union recall and MAP@12 of a week; the two structural checks), with the code M12 and M13 used: `scripts/m12_replay_compare.py --v2`, whose threshold is `sanity_check.max_relative_difference` of `configs/v2/runtime.yaml` (0.01). A quantity outside 1.0% is reported with what is known about its cause; nothing is changed to make it pass, and the user decides.
-- **The measurements of v2-s1-m0** (**planned**): one smoke test on `c4-highcpu-16`; then four settings, `c4-highcpu-16` with 16 and with 8 threads and `c4-highcpu-24` with 24 and with 12 threads, each running the first two ticks of the weekly pipeline (V1, then V2, which closes and scores V1) in a state root of its own. No T label is read.
+- **The measurements of v2-s1-m0** (**measured**, `docs/final_report.md` §3.1, `results/v2_s1_m0/`). The plan was one smoke test on `c4-highcpu-16`, then four settings, each running the first two ticks of the weekly pipeline (V1, then V2, which closes and scores V1) in a state root of its own: `c4-highcpu-16` with 16 and with 8 threads, and `c4-highcpu-24` with 24 and with 12 threads.
+  - The smoke test passed.
+  - The two settings of `c4-highcpu-16` ran. A tick took 788 s to 1,030 s, and V1 is inside the sanity check in both (largest difference 0.015%, MAP@12 with 16 threads).
+  - `c4-highcpu-24` was refused at creation for the quota of C4 training CPUs in the region, so its two settings were not measured.
+  - No T label was read.
 
 ### 7.5 Analysis
 
@@ -144,7 +150,10 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 
 ### 7.6 Cost records
 
-- **As in M13**: `configs/v2/cloud.yaml` holds the price per hour of each machine type of custom training, read from the Vertex AI pricing page, with the date it was read (**not read yet**: phase 2 of v2-s1-m0 reads it).
+- **As in M13**: `configs/v2/cloud.yaml` holds the price per hour of each machine type of custom training, read from the Vertex AI pricing page, with the date it was read (2026-12-02).
+  - The page's training table lists no C4 machine type. The prices written are its C4 prices of the prediction table in us-central1: 0.7824784 USD per hour for `c4-highcpu-16` and 1.1737176 for `c4-highcpu-24`.
+  - For the 39 machine types both tables list there, the two prices differ by at most 0.7%.
+  - The boot disk is not in the price.
 - **One row per job** is appended to `results/<milestone>/jobs.csv` by `scripts/v2_record_job.py`, from the job's own description: its id, labels, machine type, thread setting, image digest, state root (by its key below the bucket), times and state. The cost is **computed**, run time × price per hour, and the row says so; it is not the bill. The row names no project, bucket or project number.
 
 ### 7.7 Rules of every job
