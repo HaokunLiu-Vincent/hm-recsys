@@ -8,7 +8,9 @@ for example a Cloud Run job whose state is a folder of a mounted bucket:
     1. the image and platform report of both sides (scripts/image_info.py, each
        side in its own process: torch and LightGBM never share one);
     2. the roots this process was given (HMREC_PIPELINE_INPUTS_ROOT,
-       HMREC_PIPELINE_STATE_ROOT) and the image digest (HMREC_IMAGE_DIGEST);
+       HMREC_PIPELINE_STATE_ROOT), the image digest (HMREC_IMAGE_DIGEST) and, in
+       a v2 job, the v2 runtime (hmrec.v2_runtime: machine type, CPUs, threads,
+       memory line);
     3. every kind of file operation the pipeline uses, tried in a folder of its
        own inside the state (hmrec.weekly.volume_check), and the pipeline's
        inputs against configs/data_manifest.json.
@@ -38,6 +40,7 @@ from hmrec.paths import (
 )
 from hmrec.platform_report import SIDES
 from hmrec.run_manifest import IMAGE_DIGEST_VARIABLE, image_digest
+from hmrec.v2_runtime import read_v2_runtime
 from hmrec.weekly.volume_check import FAILED, check_volume
 
 LOGGER = get_logger("scripts.m13_volume_check")
@@ -77,6 +80,8 @@ def main() -> None:
     for variable in (PIPELINE_INPUTS_ROOT_VARIABLE, PIPELINE_STATE_ROOT_VARIABLE):
         LOGGER.info("env %s: %s", variable, os.environ.get(variable, NOT_SET))
     LOGGER.info("env %s: %s", IMAGE_DIGEST_VARIABLE, image_digest(os.environ) or NOT_SET)
+    runtime = read_v2_runtime(os.environ, paths.v2_runtime_config_file)
+    LOGGER.info("v2 runtime: %s", NOT_SET if runtime is None else runtime.columns())
     # The inputs root holds data/ and artifacts/: it is the parent of the data root.
     inputs_root = paths.data_root.parent
     state_root = paths.pipeline_state_dir

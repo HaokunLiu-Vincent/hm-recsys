@@ -16,6 +16,10 @@ nothing; its staging folder is set aside by the driver.
 A tick works on the full data, so start_step REFUSES code that differs from its
 commit (AGENTS.md §3.4, docs/v1/mlops.md invariant 7).
 
+A v2 process (hmrec.v2_runtime: HMREC_V2_THREADS in the environment) runs the
+same steps with the thread count and the memory line of its v2 runtime, and only
+in a v2 state root (docs/proposal.md §7). Without that variable nothing changes.
+
 This module imports neither torch nor lightgbm: both sides start here.
 """
 
@@ -23,7 +27,7 @@ import json
 import logging
 import os
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -55,10 +59,19 @@ from hmrec.platform_fields import PlatformFields
 from hmrec.run_manifest import MetricRecord, step_record_of_this_process
 from hmrec.run_records import RunStamp, check_memory_limit
 from hmrec.threads import check_polars_thread_pool
+from hmrec.v2_runtime import (
+    V2Runtime,
+    load_v2_runtime_config,
+    read_v2_runtime,
+    require_v2_state_root,
+    with_v2_runtime,
+)
 from hmrec.weekly.calendar import Week, previous_week, week_at, week_named, weeks_from
 from hmrec.weekly.steps import STEP_RECORD_FILE, Step, check_mode, staging_dir, step_by_name
 
 LOGGER = get_logger("weekly.context")
+# The key of the v2 runtime in step.json (only in a v2 process).
+RUNTIME_KEY = "runtime"
 
 
 @dataclass(frozen=True)
@@ -84,6 +97,9 @@ class TickContext:
         run_id: The run of the tick this process belongs to.
         stamp: The commit of the code and whether it is dirty.
         ranker_experiment: The Ranker experiment of the samples ("full").
+        v2_runtime: The v2 runtime of this process (hmrec.v2_runtime), or None
+            for a tick of stage 3. When it is set, `base` carries its thread
+            count and memory line.
     """
 
     paths: ProjectPaths
@@ -100,6 +116,7 @@ class TickContext:
     run_id: str
     stamp: RunStamp
     ranker_experiment: str
+    v2_runtime: V2Runtime | None = None
 
     @property
     def closes_a_week(self) -> bool:
@@ -168,6 +185,30 @@ def require_committed_code(stamp: RunStamp) -> None:
         )
 
 
+def tick_base_config(
+    paths: ProjectPaths, environment: Mapping[str, str]
+) -> tuple[BaseConfig, V2Runtime | None]:
+    """configs/base.yaml as this process runs it, and its v2 runtime if it has one.
+
+    Without the v2 setting: configs/base.yaml unchanged, and None. In a v2
+    process: the thread count and the memory line of the v2 runtime
+    (hmrec.v2_runtime.with_v2_runtime), after checking that the tick's state is
+    a v2 state root.
+
+    Raises:
+        ValueError: If the v2 setting is malformed, or a v2 process would keep
+            its state anywhere but in a v2 state root.
+    """
+    base = load_base_config(paths.base_config_file)
+    runtime = read_v2_runtime(environment, paths.v2_runtime_config_file)
+    if runtime is None:
+        return base, None
+    calibration = isinstance(paths, TickRootPaths) and paths.calibration
+    state_folders = load_v2_runtime_config(paths.v2_runtime_config_file).state_folders
+    require_v2_state_root(paths.pipeline_state_dir, paths.project_root, calibration, state_folders)
+    return with_v2_runtime(base, runtime), runtime
+
+
 def load_tick_context(
     paths: ProjectPaths,
     anchor: date,
@@ -175,6 +216,7 @@ def load_tick_context(
     run_id: str,
     stamp: RunStamp,
     step: Step | None = None,
+    environment: Mapping[str, str] | None = None,
 ) -> TickContext:
     """Read the configs of a tick and build its paths (no data is read).
 
@@ -186,11 +228,15 @@ def load_tick_context(
         stamp: The code state.
         step: The step this process runs; its folder becomes the staging folder
             of the returned view. None for the driver, which writes no step output.
+        environment: The environment of the process (the v2 setting); None
+            means os.environ.
 
     Raises:
-        ValueError: If the mode is unknown or the anchor is not on the weekly grid.
+        ValueError: If the mode is unknown, the anchor is not on the weekly grid,
+            or the v2 setting is malformed or names no v2 state root.
     """
     check_mode(mode)
+    base, runtime = tick_base_config(paths, os.environ if environment is None else environment)
     manifest = load_fold_manifest(paths.fold_manifest_file)
     versioning = load_versioning_config(paths.versioning_config_file)
     tick = week_at(anchor, manifest)
@@ -203,7 +249,7 @@ def load_tick_context(
         paths=paths,
         layout=layout,
         view=pipeline_paths(paths, layout, tick.anchor, week_anchors, staging),
-        base=load_base_config(paths.base_config_file),
+        base=base,
         preprocess=load_preprocess_config(paths.preprocess_config_file),
         pipeline=load_pipeline_config(paths.pipeline_config_file),
         manifest=manifest,
@@ -214,6 +260,7 @@ def load_tick_context(
         run_id=run_id,
         stamp=stamp,
         ranker_experiment=versioning.bootstrap.ranker_experiment,
+        v2_runtime=runtime,
     )
 
 
@@ -253,6 +300,8 @@ def start_step(
         commit,
         threads,
     )
+    if context.v2_runtime is not None:
+        LOGGER.info("v2 runtime: %s", context.v2_runtime.columns())
     staging_dir(layout, step).mkdir(parents=True, exist_ok=True)
     return context, step
 
@@ -265,11 +314,15 @@ def step_record_json(
     metrics: Sequence[MetricRecord],
     files: Sequence[OutputFile],
 ) -> dict[str, Any]:
-    """The content of step.json for a step that ran in THIS process."""
+    """The content of step.json for a step that ran in THIS process.
+
+    In a v2 process the record also holds the v2 runtime of the process (key
+    "runtime"); a step of stage 3 writes the record exactly as before.
+    """
     record = step_record_of_this_process(step.name, seconds, detail, context.paths.project_root)
     if record.platform is None:
         raise ValueError("a step that ran has platform fields")
-    return {
+    content: dict[str, Any] = {
         "name": record.name,
         "seconds": record.seconds,
         "process_max_rss_gb": record.process_max_rss_gb,
@@ -281,6 +334,9 @@ def step_record_json(
         ],
         "files": [{"role": file.role, "name": file.name} for file in files],
     }
+    if context.v2_runtime is not None:
+        content[RUNTIME_KEY] = context.v2_runtime.columns()
+    return content
 
 
 @dataclass(frozen=True)

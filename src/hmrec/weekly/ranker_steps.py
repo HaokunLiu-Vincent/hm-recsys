@@ -8,6 +8,10 @@ and the tick's paths (hmrec.paths.PipelinePaths).
 
 Where the configuration comes from:
 
+    a v2 process            hmrec.ranker.v2_entry: the hyperparameters of the
+                            lock with the thread count of the v2 runtime, in a
+                            v2 state root only (docs/proposal.md §7). Checked
+                            first; without the v2 setting it is never used.
     Linux (the container)   hmrec.ranker.platform_entry, mode "accepted": the
                             process must be the platform a record under
                             configs/platforms/ describes (docs/v1/mlops.md §8.3).
@@ -70,6 +74,7 @@ from hmrec.ranker.platform_entry import (
 from hmrec.ranker.runtime import LightGBMRuntime, read_lightgbm_runtime
 from hmrec.ranker.sampling import SampleJob, SampleRecord, sample_fold
 from hmrec.ranker.train import first_trees_sha256, load_model, save_model
+from hmrec.ranker.v2_entry import load_locked_ranker_for_v2
 from hmrec.run_manifest import MetricRecord
 from hmrec.weekly.calendar import weeks_before
 from hmrec.weekly.context import OutputFile, TickContext
@@ -130,13 +135,22 @@ def load_locked_for_this_platform(context: TickContext, runtime: LightGBMRuntime
     runtime it finds and accepts only the calibration state as output location.
     On macOS the strict entry is the only one, also for a calibration tick.
 
+    A v2 process (context.v2_runtime is set) goes through hmrec.ranker.v2_entry
+    on every platform; the three branches of stage 3 below are not reached then,
+    and without the v2 setting they run exactly as before.
+
     Raises:
         hmrec.ranker.platform_entry.PlatformNotAccepted: On Linux, in mode
             "accepted": the platform has no record or the process is not what
             its record describes.
-        ValueError: If a lock check fails, or a calibration tick would write
-            outside the calibration state.
+        ValueError: If a lock check fails, a calibration tick would write
+            outside the calibration state, or a v2 process outside its v2 state root.
     """
+    if context.v2_runtime is not None:
+        entered = load_locked_ranker_for_v2(
+            context.paths, context.base, runtime, context.v2_runtime, context.view
+        )
+        return entered.locked
     if sys.platform == DARWIN:
         return load_locked_ranker(context.paths, context.base, runtime)
     mode = MODE_CALIBRATION if context.calibration else MODE_ACCEPTED
@@ -436,7 +450,7 @@ def run_train(context: TickContext, setup: RankerSetup) -> StepOutcome:
         AREA_WEEKLY, experiment, locked.config_id, week.name
     )
     model_sha256 = save_model(booster, model_file)
-    record = {
+    record: dict[str, object] = {
         "week": week.name,
         "sha256": model_sha256,
         # Read from the SAVED file, so the hash describes what a later step loads.
@@ -449,6 +463,10 @@ def run_train(context: TickContext, setup: RankerSetup) -> StepOutcome:
         "train_seconds": outcome.train_seconds,
         **asdict(setup.runtime),
     }
+    if context.v2_runtime is not None:
+        # What a v2 model was trained on (docs/proposal.md §7): machine type, CPUs,
+        # thread count, image digest.
+        record["v2_runtime"] = context.v2_runtime.columns()
     record_file = context.view.model_record_file(week.name)
     record_file.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     detail = (

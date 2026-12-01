@@ -1,4 +1,7 @@
-"""Set the Polars thread count from configs/base.yaml BEFORE polars is imported.
+"""Set the Polars thread count BEFORE polars is imported.
+
+The count is num_threads of configs/base.yaml, or, in a v2 process, the thread
+count of the v2 runtime (hmrec.v2_runtime: HMREC_V2_THREADS in the environment).
 
 Polars reads the environment variable POLARS_MAX_THREADS only once, when it is
 first imported. Most hmrec modules import polars at the top, so a script must
@@ -9,15 +12,20 @@ call `configure_polars_threads` before importing them:
     import polars as pl  # noqa: E402
     from hmrec.data import ...  # noqa: E402
 
-This module must therefore import only the standard library and yaml, never
-polars or another hmrec module that imports polars. tests/unit/test_threads.py
-checks that importing it does not import polars.
+This module must therefore import only the standard library, yaml and
+hmrec.v2_runtime (which imports only the standard library and hmrec.config),
+never polars or another hmrec module that imports polars.
+tests/unit/test_threads.py checks that importing it does not import polars.
 """
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
+
+from hmrec.v2_runtime import DEFAULT_CONFIG_FILE as DEFAULT_V2_CONFIG_FILE
+from hmrec.v2_runtime import read_v2_runtime
 
 POLARS_THREADS_ENV = "POLARS_MAX_THREADS"
 
@@ -48,13 +56,22 @@ def read_num_threads(base_config_file: Path) -> int:
     return num_threads
 
 
-def configure_polars_threads(base_config_file: Path = DEFAULT_BASE_CONFIG_FILE) -> int:
-    """Set POLARS_MAX_THREADS to num_threads from base.yaml.
+def configure_polars_threads(
+    base_config_file: Path = DEFAULT_BASE_CONFIG_FILE,
+    environment: Mapping[str, str] | None = None,
+    v2_config_file: Path = DEFAULT_V2_CONFIG_FILE,
+) -> int:
+    """Set POLARS_MAX_THREADS to the thread count of this process.
 
     Must be called before polars is imported anywhere in the process.
 
+    The count is num_threads of base.yaml; in a v2 process (HMREC_V2_THREADS is
+    set, hmrec.v2_runtime) it is the thread count of the v2 runtime instead.
+
     Args:
         base_config_file: Path to configs/base.yaml.
+        environment: The environment; None means os.environ.
+        v2_config_file: configs/v2/runtime.yaml (read only in a v2 process).
 
     Returns:
         The number of threads that was set.
@@ -62,13 +79,21 @@ def configure_polars_threads(base_config_file: Path = DEFAULT_BASE_CONFIG_FILE) 
     Raises:
         RuntimeError: If the environment already sets a DIFFERENT value. We do
             not silently override it, because the user may have set it on purpose.
+        ValueError: If the v2 setting is malformed (hmrec.v2_runtime).
     """
-    num_threads = read_num_threads(base_config_file)
+    environment = os.environ if environment is None else environment
+    runtime = read_v2_runtime(environment, v2_config_file)
+    if runtime is None:
+        num_threads = read_num_threads(base_config_file)
+        source = f"base.yaml num_threads={num_threads}"
+    else:
+        num_threads = runtime.num_threads
+        source = f"the v2 runtime gives {num_threads} threads"
     preset_value = os.environ.get(POLARS_THREADS_ENV)
     if preset_value is not None and preset_value != str(num_threads):
         raise RuntimeError(
-            f"{POLARS_THREADS_ENV}={preset_value} is set in the environment, but base.yaml "
-            f"num_threads={num_threads}; unset it or make them equal"
+            f"{POLARS_THREADS_ENV}={preset_value} is set in the environment, but {source}; "
+            "unset it or make them equal"
         )
     os.environ[POLARS_THREADS_ENV] = str(num_threads)
     return num_threads
@@ -80,7 +105,8 @@ def check_polars_thread_pool(expected_threads: int) -> int:
     Call this after polars has been imported, e.g. at the start of main().
 
     Args:
-        expected_threads: num_threads from base.yaml.
+        expected_threads: The count configure_polars_threads set (base.yaml or the
+            v2 runtime).
 
     Returns:
         The actual thread pool size (equal to expected_threads).

@@ -13,6 +13,7 @@ Usage:
 The layout follows docs/v1/proposal.md §14 and §14.2.
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date
@@ -62,6 +63,8 @@ PIPELINE_STATE_ROOT_VARIABLE = "HMREC_PIPELINE_STATE_ROOT"
 CALIBRATION_STATE_SUFFIX = "-calibration"
 # The folder of the pipeline's result tables inside a state that is not in the repository.
 STATE_TABLES_DIR = "results"
+# The folder of the records of one v2 milestone under results/ (docs/proposal.md §7).
+V2_MILESTONE_RECORDS = re.compile(r"v2_s[0-9]+_m[0-9]+")
 
 
 def resolve_root(root: str, project_root: Path) -> Path:
@@ -990,6 +993,37 @@ class ProjectPaths:
     def cloud_table_file(self, table: str) -> Path:
         """results/m13_cloud/{table}.csv, e.g. "executions"."""
         return self.cloud_results_dir / f"{table}.csv"
+
+    # ------------------------------------------------------------ v2 (docs/proposal.md §7)
+
+    @property
+    def v2_configs_dir(self) -> Path:
+        """configs/v2/: the configuration files of v2."""
+        return self.configs_dir / "v2"
+
+    @property
+    def v2_runtime_config_file(self) -> Path:
+        """configs/v2/runtime.yaml: machine types, memory lines, state folders (v2_runtime)."""
+        return self.v2_configs_dir / "runtime.yaml"
+
+    @property
+    def v2_cloud_config_file(self) -> Path:
+        """configs/v2/cloud.yaml: the prices the cost of a v2 job is computed with."""
+        return self.v2_configs_dir / "cloud.yaml"
+
+    def v2_records_dir(self, milestone: str) -> Path:
+        """results/{milestone}/: the records of one v2 milestone, e.g. "v2_s1_m0".
+
+        Raises:
+            ValueError: If the name is not of the form v2_s<stage>_m<milestone>.
+        """
+        if V2_MILESTONE_RECORDS.fullmatch(milestone) is None:
+            raise ValueError(f"a v2 records folder is named v2_s<n>_m<n>, got {milestone!r}")
+        return self.results_root / milestone
+
+    def v2_table_file(self, milestone: str, table: str) -> Path:
+        """results/{milestone}/{table}.csv, e.g. ("v2_s1_m0", "jobs")."""
+        return self.v2_records_dir(milestone) / f"{table}.csv"
 
     @property
     def serving_results_dir(self) -> Path:

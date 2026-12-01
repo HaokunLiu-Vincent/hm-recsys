@@ -35,6 +35,7 @@ from ranker_example import (
     build_workspace as build_ranker_workspace,
 )
 from weekly_example import (
+    STAMP,
     V1,
     V2,
     build_workspace,
@@ -45,7 +46,7 @@ from weekly_example import (
 
 from hmrec.hpo.v_trial import TrialInputs
 from hmrec.locks import file_sha256, load_ranker_lock
-from hmrec.paths import ProjectPaths, tick_root_paths
+from hmrec.paths import PIPELINE_STATE_ROOT_VARIABLE, ProjectPaths, tick_root_paths
 from hmrec.ranker.identity import model_config, ranker_config_id
 from hmrec.ranker.locked import LockedRanker
 from hmrec.ranker.platform_entry import (
@@ -56,9 +57,11 @@ from hmrec.ranker.platform_entry import (
 )
 from hmrec.ranker.runtime import read_lightgbm_runtime
 from hmrec.ranker.sampling import read_sample_record, record_file
+from hmrec.run_manifest import EVAL_MODE
 from hmrec.serving_set import load_serving_set
+from hmrec.v2_runtime import IMAGE_DIGEST_VARIABLE, MACHINE_TYPE_VARIABLE, THREADS_VARIABLE
 from hmrec.weekly import ranker_steps
-from hmrec.weekly.context import TickContext
+from hmrec.weekly.context import TickContext, load_tick_context
 from hmrec.weekly.data_steps import run_ingest, run_queries
 from hmrec.weekly.outputs import read_signals, read_week_evaluation, run_publish
 from hmrec.weekly.ranker_steps import (
@@ -66,6 +69,7 @@ from hmrec.weekly.ranker_steps import (
     check_sample_is_plausible,
     dataset_plan,
     load_locked_for_this_platform,
+    load_ranker_setup,
     locked_channels,
     run_dataset,
     run_evaluate,
@@ -203,6 +207,44 @@ def test_a_calibration_tick_enters_in_calibration_mode_on_linux(
         (MODE_ACCEPTED, paths.pipeline_state_dir),
         (MODE_CALIBRATION, paths.artifacts_root / "pipeline-calibration"),
     ]
+
+
+def test_a_v2_tick_trains_the_locked_configuration_with_the_threads_of_its_runtime(
+    paths: ProjectPaths, tmp_path: Path
+) -> None:
+    # A v2 process (docs/proposal.md 7): the state in a v2 state root outside the
+    # repository, 2 threads. The entry of v2 is used on every platform.
+    state = tmp_path.parent / f"{tmp_path.name}-gcs" / "v2-bucket" / "states" / "bench-2"
+    v2_paths = tick_root_paths(paths, {PIPELINE_STATE_ROOT_VARIABLE: str(state)}, False)
+    setting = {
+        THREADS_VARIABLE: "2",
+        MACHINE_TYPE_VARIABLE: "c4-highcpu-16",
+        IMAGE_DIGEST_VARIABLE: "sha256:" + "12" * 32,
+    }
+    context = load_tick_context(v2_paths, V1, EVAL_MODE, "test-run", STAMP, environment=setting)
+    entered = load_ranker_setup(context)
+    lock = load_ranker_lock(paths.ranker_lock_file)
+    assert entered.locked.config_id == lock.selection.config_id
+    assert entered.locked.num_trees == lock.model.num_trees
+    assert entered.locked.num_threads == 2 and entered.inputs.base.num_threads == 2
+    # Train the tiny configuration with the tick's own base config (2 threads): LightGBM
+    # writes the parameters it ran with into the model file.
+    run_ingest(context)
+    run_queries(context)
+    write_features(context.view.features_dir("V1"), "V1", [WIDE])
+    tiny = _setup(context)
+    inputs = TrialInputs(
+        context.view, context.base, tiny.inputs.ranker, context.manifest, LOCK, METRICS
+    )
+    setup = RankerSetup(tiny.locked, inputs, tiny.runtime)
+    run_dataset(context, setup)
+    run_train(context, setup)
+    model_file = next(state.rglob("model.txt"))
+    assert "[num_threads: 2]" in model_file.read_text(encoding="utf-8")
+    record = json.loads(context.view.model_record_file("V1").read_text(encoding="utf-8"))
+    assert record["v2_runtime"]["num_threads"] == "2"
+    assert record["v2_runtime"]["machine_type"] == "c4-highcpu-16"
+    assert not paths.pipeline_state_dir.exists()
 
 
 def _architecture() -> str:

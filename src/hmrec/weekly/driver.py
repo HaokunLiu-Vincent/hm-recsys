@@ -86,6 +86,7 @@ from hmrec.run_manifest import (
 )
 from hmrec.run_records import RunStamp
 from hmrec.structured_logs import INPUT_CHECK_FAILED, QUALITY_ALERT, STEP_FAILED, emit_alert
+from hmrec.v2_runtime import RUNTIME_COLUMNS
 from hmrec.weekly.calendar import week_named
 from hmrec.weekly.context import (
     TickContext,
@@ -181,6 +182,20 @@ STEP_COLUMNS: tuple[str, ...] = (
     "git_commit",
 )
 METRIC_COLUMNS: tuple[str, ...] = ("run_id", "tick_anchor", "mode", "week", "name", "value")
+# A v2 tick only (docs/proposal.md §7): one row per tick in {state}/results/v2_runtime.csv,
+# what the tick ran on. The steps table holds the seconds and the true peak of each step;
+# the two are joined by run_id.
+V2_RUNTIME_TABLE = "v2_runtime"
+V2_RUNTIME_COLUMNS: tuple[str, ...] = (
+    "run_id",
+    "tick_anchor",
+    "mode",
+    "status",
+    *RUNTIME_COLUMNS,
+    "total_seconds",
+    "max_process_rss_gb",
+    "git_commit",
+)
 LABEL_PURPOSES = {
     O1_QUERIES: "eval-mode query list: WHO buys in the week the tick opens (docs/v1/mlops.md 6.2)",
     C2_EVALUATE: "closing: label sets of the closed week, evaluation of its predictions",
@@ -756,7 +771,11 @@ def build_manifest(
 
 
 def append_run_tables(context: TickContext, manifest: RunManifest) -> None:
-    """Append the run's steps and metric values to the result tables (results/m12_replay/)."""
+    """Append the run's steps and metric values to the result tables (results/m12_replay/).
+
+    A v2 tick also appends its v2 runtime (append_v2_runtime_row). Its tables lie
+    in its v2 state root ({state}/results/), never in the repository.
+    """
     identity = {
         "run_id": manifest.run_id,
         "tick_anchor": manifest.anchor.isoformat(),
@@ -786,6 +805,29 @@ def append_run_tables(context: TickContext, manifest: RunManifest) -> None:
             "value": repr(metric.value),
         }
         append_row(context.paths.replay_table_file("metrics"), METRIC_COLUMNS, row)
+    if context.v2_runtime is not None:
+        append_v2_runtime_row(context, manifest)
+
+
+def append_v2_runtime_row(context: TickContext, manifest: RunManifest) -> None:
+    """Append what a v2 tick ran on to {state}/results/v2_runtime.csv (one row per tick).
+
+    Raises:
+        ValueError: If the tick is not a v2 tick.
+    """
+    if context.v2_runtime is None:
+        raise ValueError("only a v2 tick has a v2 runtime row")
+    row = {
+        "run_id": manifest.run_id,
+        "tick_anchor": manifest.anchor.isoformat(),
+        "mode": manifest.mode,
+        "status": manifest.status,
+        **context.v2_runtime.columns(),
+        "total_seconds": repr(manifest.total_seconds),
+        "max_process_rss_gb": repr(manifest.max_process_rss_gb),
+        "git_commit": manifest.code.git_commit,
+    }
+    append_row(context.paths.replay_table_file(V2_RUNTIME_TABLE), V2_RUNTIME_COLUMNS, row)
 
 
 # ---------------------------------------------------------------- the tick

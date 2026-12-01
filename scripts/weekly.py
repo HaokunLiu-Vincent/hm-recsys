@@ -30,6 +30,11 @@ Where the inputs and the state lie (M13). Neither variable is set on the laptop.
     HMREC_IMAGE_DIGEST           the registry digest of the image; it goes into
                                  the run manifest
 
+A v2 job (docs/proposal.md §7) also sets HMREC_V2_THREADS and HMREC_V2_MACHINE_TYPE
+(hmrec.v2_runtime): every step then runs with the thread count and the memory line
+of the v2 runtime, the Ranker goes through the v2 entry, and the state must be a
+v2 state root. Without these variables the tick runs as in stage 3.
+
 --calibration runs a calibration tick (docs/v1/mlops.md §8.3): it measures a
 platform that has no platform record yet. Everything is written under a separate
 state, next to the state ("{state folder}-calibration"), and the Ranker goes
@@ -56,6 +61,7 @@ from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
 from hmrec.paths import get_paths, tick_root_paths  # noqa: E402
 from hmrec.run_manifest import MODES  # noqa: E402
 from hmrec.run_records import RunStamp  # noqa: E402
+from hmrec.v2_runtime import read_v2_runtime  # noqa: E402
 from hmrec.weekly.driver import next_anchor, run_tick, subprocess_runner  # noqa: E402
 
 LOGGER = get_logger("scripts.weekly")
@@ -87,6 +93,9 @@ def main() -> None:
     paths = tick_root_paths(get_paths(), os.environ, args.calibration)
     commit, dirty = git_state(paths.project_root, paths.results_root)
     anchor = next_anchor(paths) if args.next else args.anchor
+    runtime = read_v2_runtime(os.environ, paths.v2_runtime_config_file)
+    if runtime is not None:
+        LOGGER.info("v2 runtime: %s", runtime.columns())
     LOGGER.info(
         "anchor %s (%s); state %s%s",
         anchor,

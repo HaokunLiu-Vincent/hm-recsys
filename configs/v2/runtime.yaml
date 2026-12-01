@@ -1,0 +1,47 @@
+# The runtime of v2 (docs/proposal.md §7; docs/decisions.md, 2026-12-01). Read only by
+# hmrec.v2_runtime. Every value here is a PLANNED value of v2-s1-m0, written before any
+# v2 job ran.
+#
+# A process is a v2 process when its environment sets HMREC_V2_THREADS. It must then also
+# set HMREC_V2_MACHINE_TYPE (one of the machine types below) and HMREC_IMAGE_DIGEST;
+# infra/operate.sh sets all three when it submits a v2 job. Without HMREC_V2_THREADS
+# nothing of this file is read and every code path runs as before: 6 threads and the
+# 12 GB line of configs/base.yaml, which stays unchanged (it is one of the configs the
+# label gate of M8 protects, AGENTS.md §3.2).
+
+# The machine types a v2 job may run on (Vertex AI custom training). vcpus and memory_gb
+# are Google's numbers for the machine type (1 GB = 1024**3 bytes, as everywhere in this
+# project); they are recorded next to what the process itself sees, and not checked.
+#
+# memory_limit_gb is the memory line of ONE process of a v2 job: the value that replaces
+# memory.limit_gb of configs/base.yaml. It acts exactly where that line acts today: a
+# step of the weekly pipeline whose true peak is above it stops (hmrec.weekly.context);
+# elsewhere it is a warning line. Planned at about 80% of the machine's memory, rounded
+# down to a whole GB: the rest is left to the operating system, the Cloud Storage FUSE
+# mount of /gcs, the page cache and the driver process of a tick, which runs next to
+# each step process. For scale: the highest true peak of one process in the replay of
+# stage 3 was 7.53 GB (docs/v1/mlops.md §8.4), with 6 threads.
+machine_types:
+  c4-highcpu-16:
+    vcpus: 16
+    memory_gb: 32
+    memory_limit_gb: 25.0
+  c4-highcpu-24:
+    vcpus: 24
+    memory_gb: 48
+    memory_limit_gb: 38.0
+
+# A v2 state root is a folder directly inside one of these folders of the v2 bucket,
+# e.g. /gcs/<v2 bucket>/states/<name>. "states" holds runs that are kept (their records
+# are results); "scratch" holds throw-away runs, the only folder below which
+# infra/operate.sh can delete. A v2 tick refuses any other state root
+# (hmrec.v2_runtime.require_v2_state_root).
+state_folders:
+  - states
+  - scratch
+
+# The sanity check of D4: the v1 configuration under the v2 runtime against the stage-1
+# record, by the threshold of docs/v1/mlops.md §8.3 (a relative difference of at most
+# 1.0%). Read by scripts/m12_replay_compare.py --v2. Fixed before any v2 result exists.
+sanity_check:
+  max_relative_difference: 0.01

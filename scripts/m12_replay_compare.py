@@ -29,6 +29,13 @@ overlap of the candidates and the `serve` overlap are not measured:
 The comparison table is then {state}/results/comparison.csv (hmrec.paths.tick_root_paths).
 --calibration reads the copy of a calibration state ("{state folder}-calibration").
 
+A run of v2 (docs/proposal.md §7) has no platform record: v2 does not use
+configs/platforms/. Its sanity check against the stage-1 record takes the threshold
+of configs/v2/runtime.yaml (1.0%, the threshold of docs/v1/mlops.md §8.3) with --v2:
+
+    HMREC_PIPELINE_STATE_ROOT=<the copy> uv run python scripts/m12_replay_compare.py \
+        --v2 --without-candidates
+
 Exit code 1 if an acceptance quantity is outside its threshold or a structural
 check failed: the milestone stops and the difference is investigated.
 """
@@ -51,6 +58,7 @@ from hmrec.locks import load_ranker_lock  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
 from hmrec.paths import get_paths, tick_root_paths  # noqa: E402
 from hmrec.platform_records import load_platform_record  # noqa: E402
+from hmrec.v2_runtime import load_v2_runtime_config  # noqa: E402
 from hmrec.weekly.replay_compare import compare_replay  # noqa: E402
 
 LOGGER = get_logger("scripts.m12_replay_compare")
@@ -62,10 +70,16 @@ REPLAY_PLATFORM = "linux-arm64"
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description="Compare closed weeks with stage-1 records.")
-    parser.add_argument(
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument(
         "--platform",
         default=REPLAY_PLATFORM,
         help="the platform record whose acceptance threshold is used (configs/platforms/)",
+    )
+    which.add_argument(
+        "--v2",
+        action="store_true",
+        help="a v2 run: the threshold of the sanity check in configs/v2/runtime.yaml",
     )
     parser.add_argument(
         "--without-candidates",
@@ -93,13 +107,17 @@ def main() -> None:
         )
     manifest = load_fold_manifest(paths.fold_manifest_file)
     config = load_pipeline_config(paths.pipeline_config_file)
-    record = load_platform_record(paths.platform_record_file(args.platform))
+    if args.v2:
+        threshold = load_v2_runtime_config(paths.v2_runtime_config_file).max_relative_difference
+    else:
+        record = load_platform_record(paths.platform_record_file(args.platform))
+        threshold = record.acceptance.max_relative_difference
     result = compare_replay(
         paths,
         [manifest.get(name) for name in config.replay_eval_folds],
         config.replay_serve_anchor,
         load_ranker_lock(paths.ranker_lock_file),
-        record.acceptance.max_relative_difference,
+        threshold,
         commit,
         with_candidates=not args.without_candidates,
     )

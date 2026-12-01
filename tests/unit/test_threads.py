@@ -56,3 +56,32 @@ def test_check_polars_thread_pool_detects_mismatch() -> None:
     assert check_polars_thread_pool(actual) == actual
     with pytest.raises(RuntimeError, match="expected num_threads"):
         check_polars_thread_pool(actual + 1)
+
+
+# ---------------------------------------------------------------- v2 (docs/proposal.md §7)
+
+
+def test_a_v2_process_gets_the_thread_count_of_its_v2_runtime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from hmrec.v2_runtime import IMAGE_DIGEST_VARIABLE, MACHINE_TYPE_VARIABLE, THREADS_VARIABLE
+
+    monkeypatch.delenv(POLARS_THREADS_ENV, raising=False)
+    environment = {
+        THREADS_VARIABLE: "2",
+        MACHINE_TYPE_VARIABLE: "c4-highcpu-16",
+        IMAGE_DIGEST_VARIABLE: "sha256:" + "0" * 64,
+    }
+    assert configure_polars_threads(REPO_BASE_YAML, environment) == 2
+    import os
+
+    assert os.environ[POLARS_THREADS_ENV] == "2"
+    # A count set before that disagrees is refused, as for base.yaml.
+    monkeypatch.setenv(POLARS_THREADS_ENV, "6")
+    with pytest.raises(RuntimeError, match="the v2 runtime gives 2 threads"):
+        configure_polars_threads(REPO_BASE_YAML, environment)
+
+
+def test_without_the_v2_setting_the_count_is_base_yaml_s(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(POLARS_THREADS_ENV, raising=False)
+    assert configure_polars_threads(REPO_BASE_YAML, {}) == 6

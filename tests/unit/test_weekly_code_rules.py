@@ -66,6 +66,7 @@ LIGHTGBM_MODULES = (
     "hmrec.ranker.runtime",
     "hmrec.ranker.locked",
     "hmrec.ranker.platform_entry",
+    "hmrec.ranker.v2_entry",
     "hmrec.hpo.v_trial",
     "hmrec.hpo.v_records",
     "hmrec.final",
