@@ -1,0 +1,93 @@
+2026-12-01T13:21:22.426207183Z	Waiting for job to be provisioned.	
+2026-12-01T13:26:48.575109584Z	Vertex AI is setting up this job.	
+2026-12-01T13:26:48.623378493Z	Waiting for training program to start.	
+2026-12-01T13:26:50.283567097Z	Job is preparing.	
+2026-12-01T13:29:40.151492353Z	smoke | id: uid=1000(hmrec) gid=1000(hmrec) groups=1000(hmrec),3003	
+2026-12-01T13:29:40.151498410Z	smoke | code tree of the image: 03d80a2bf80db29476df53e7912a7c73f715aa38e43b8d95eba4eaca7ae59f08	
+2026-12-01T13:29:40.151499488Z	smoke | /gcs mount: _ /gcs fuse rw,relatime,user_id=0,group_id=0,default_permissions,allow_other 0 0	
+2026-12-01T13:29:40.151501063Z	smoke | read of the stage-3 bucket through the mount (expected to fail):	
+2026-12-01T13:29:40.351875510Z	smoke |   ls: ls: cannot access '/gcs/<stage-3 bucket>/': Input/output error	
+2026-12-01T13:29:40.351905102Z	smoke |   read: head: cannot open '/gcs/<stage-3 bucket>/inputs/data/processed/metadata.json' for reading: Input/output error	
+2026-12-01T13:29:40.351906541Z	2026-12-01T13:29:40.275662867Z stdout F	
+2026-12-01T13:29:40.552114432Z	smoke | permissions of the job on the stage-3 bucket : []	
+2026-12-01T13:29:40.552137311Z	smoke | permissions of the job on the v2 bucket : ['storage.objects.create', 'storage.objects.delete', 'storage.objects.get', 'storage.objects.list']	
+2026-12-01T13:29:43.615477095Z	Job is running.	
+2026-12-01T13:29:43.751588555Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | side: torch	
+2026-12-01T13:29:43.751634984Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | image commit: 0e890b158c4b0036a9a9fa26389a524b1236af7c	
+2026-12-01T13:29:43.751636342Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | image code tree: 03d80a2bf80db29476df53e7912a7c73f715aa38e43b8d95eba4eaca7ae59f08	
+2026-12-01T13:29:43.751639732Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | platform: Linux x86_64 (kernel 6.12.113+)	
+2026-12-01T13:29:43.751641305Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | reference platform: NO: results here are NOT bit-identical to the laptop; they are accepted by the tolerance of docs/v1/mlops.md 8.3	
+2026-12-01T13:29:43.751643168Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | python: 3.12.16	
+2026-12-01T13:29:43.751644143Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | cpus: 16 logical, 16 usable by this process, container quota 13	
+2026-12-01T13:29:43.751644781Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | memory: 31.34 GiB total, container limit 27.98 GiB	
+2026-12-01T13:29:43.751645777Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | env OMP_NUM_THREADS: not set	
+2026-12-01T13:29:43.751646505Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | env OPENBLAS_NUM_THREADS: not set	
+2026-12-01T13:29:43.751647383Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | env MKL_NUM_THREADS: not set	
+2026-12-01T13:29:43.751648221Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | env VECLIB_MAXIMUM_THREADS: not set	
+2026-12-01T13:29:43.751648953Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | env POLARS_MAX_THREADS: not set	
+2026-12-01T13:29:43.751649744Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | package torch: 2.15.0+cpu	
+2026-12-01T13:29:43.751650387Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | package implicit: 0.7.3	
+2026-12-01T13:29:43.751650940Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | package numpy: 2.5.4	
+2026-12-01T13:29:43.751651769Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | package scipy: 1.18.1	
+2026-12-01T13:29:43.751652674Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | package polars: 2.1.0	
+2026-12-01T13:29:43.751653183Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | package pyarrow: 26.0.1	
+2026-12-01T13:29:43.751653794Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | torch intra-op threads: 8	
+2026-12-01T13:29:43.751654688Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | torch inter-op threads: 8	
+2026-12-01T13:29:43.751655256Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | torch build: LAPACK_INFO=mkl	
+2026-12-01T13:29:43.751655849Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | torch build: USE_MKL=ON	
+2026-12-01T13:29:43.751656487Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | torch build: USE_OPENMP=ON	
+2026-12-01T13:29:43.751659101Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | torch mps available: False	
+2026-12-01T13:29:43.751659947Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | numpy blas: scipy-openblas 0.3.34.106.0	
+2026-12-01T13:29:43.751660780Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | scipy blas: scipy-openblas 0.3.31.dev	
+2026-12-01T13:29:43.751661433Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | openmp of `import implicit.cpu._als` alone: /usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0	
+2026-12-01T13:29:43.751662236Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | openmp of `import torch` alone: /app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1	
+2026-12-01T13:29:43.751663076Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | openmp runtimes loaded: 1	
+2026-12-01T13:29:43.751663942Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | openmp runtime: /usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0 (system package: libgomp1 14.2.0-19)	
+2026-12-01T13:29:43.751665635Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | blas libraries loaded: 2	
+2026-12-01T13:29:43.751666264Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | blas library: /app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so	
+2026-12-01T13:29:43.751666898Z	2026-12-01 13:29:43 | INFO    | hmrec.scripts.m13_volume_check | platform (torch side) | blas library: /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so	
+2026-12-01T13:29:44.352170951Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | side: lightgbm	
+2026-12-01T13:29:44.352192580Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | image commit: 0e890b158c4b0036a9a9fa26389a524b1236af7c	
+2026-12-01T13:29:44.352193823Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | image code tree: 03d80a2bf80db29476df53e7912a7c73f715aa38e43b8d95eba4eaca7ae59f08	
+2026-12-01T13:29:44.352196555Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | platform: Linux x86_64 (kernel 6.12.113+)	
+2026-12-01T13:29:44.352198434Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | reference platform: NO: results here are NOT bit-identical to the laptop; they are accepted by the tolerance of docs/v1/mlops.md 8.3	
+2026-12-01T13:29:44.352203676Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | python: 3.12.16	
+2026-12-01T13:29:44.352205646Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | cpus: 16 logical, 16 usable by this process, container quota 13	
+2026-12-01T13:29:44.352207347Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | memory: 31.34 GiB total, container limit 27.98 GiB	
+2026-12-01T13:29:44.352208353Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | env OMP_NUM_THREADS: not set	
+2026-12-01T13:29:44.352209830Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | env OPENBLAS_NUM_THREADS: not set	
+2026-12-01T13:29:44.352211923Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | env MKL_NUM_THREADS: not set	
+2026-12-01T13:29:44.352213384Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | env VECLIB_MAXIMUM_THREADS: not set	
+2026-12-01T13:29:44.352215020Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | env POLARS_MAX_THREADS: not set	
+2026-12-01T13:29:44.352215902Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | package lightgbm: 4.7.0	
+2026-12-01T13:29:44.352217383Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | package numpy: 2.5.4	
+2026-12-01T13:29:44.352218675Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | package scipy: 1.18.1	
+2026-12-01T13:29:44.352219536Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | package polars: 2.1.0	
+2026-12-01T13:29:44.352220302Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | package pyarrow: 26.0.1	
+2026-12-01T13:29:44.352221544Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | lightgbm openmp runtime: /usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0	
+2026-12-01T13:29:44.352222562Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | lightgbm openmp version: libgomp1 14.2.0-19	
+2026-12-01T13:29:44.352226941Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | numpy blas: scipy-openblas 0.3.34.106.0	
+2026-12-01T13:29:44.352228020Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | scipy blas: scipy-openblas 0.3.31.dev	
+2026-12-01T13:29:44.352228836Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | openmp runtimes loaded: 1	
+2026-12-01T13:29:44.352229541Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | openmp runtime: /usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0 (system package: libgomp1 14.2.0-19)	
+2026-12-01T13:29:44.352230349Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | blas libraries loaded: 2	
+2026-12-01T13:29:44.352231059Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | blas library: /app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so	
+2026-12-01T13:29:44.352232389Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | platform (lightgbm side) | blas library: /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so	
+2026-12-01T13:29:44.352233317Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | env HMREC_PIPELINE_INPUTS_ROOT: /gcs/<v2 bucket>/inputs	
+2026-12-01T13:29:44.352234178Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | env HMREC_PIPELINE_STATE_ROOT: /gcs/<v2 bucket>/scratch/smoke	
+2026-12-01T13:29:44.352234873Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | env HMREC_IMAGE_DIGEST: sha256:5ab2516baa4ae5eab1a09abb3fafed53322b8019b38aa0201233bbcc85c257e7	
+2026-12-01T13:29:44.352236043Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | v2 runtime: {'machine_type': 'c4-highcpu-16', 'machine_vcpus': '16', 'machine_memory_gb': '32.0', 'logical_cpus': '16', 'usable_cpus': '16', 'memory_total_gb': '31.344680786132812', 'thread_setting': '16', 'num_threads': '16', 'memory_limit_gb': '25.0', 'image_digest': 'sha256:5ab2516baa4ae5eab1a09abb3fafed53322b8019b38aa0201233bbcc85c257e7'}	
+2026-12-01T13:29:44.352236954Z	2026-12-01 13:29:44 | INFO    | hmrec.scripts.m13_volume_check | inputs root /gcs/<v2 bucket>/inputs | state root /gcs/<v2 bucket>/scratch/smoke	
+2026-12-01T13:30:28.152147145Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | sequential write and read | ok | 10.99 s | 1024 MB; write 114 MB/s; read 509 MB/s	
+2026-12-01T13:30:28.152164003Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | parquet | ok | 0.50 s | 200000 rows written, 100000 read back through a filter	
+2026-12-01T13:30:28.152165695Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | npy | ok | 0.26 s | array of shape (10000, 64) float32	
+2026-12-01T13:30:28.152167456Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | write at an offset | ok | 0.32 s | 5 bytes replaced at offset 1024 of a 4096-byte file	
+2026-12-01T13:30:28.152168216Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | append | ok | 0.76 s | 3 rows appended in 3 opens	
+2026-12-01T13:30:28.152169595Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | rename and replace a file | ok | 0.53 s | a rename to a new name and a replace of an existing file	
+2026-12-01T13:30:28.152170471Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | list and exists | ok | 1.29 s | 5 files in a nested folder: listed, found, one deleted	
+2026-12-01T13:30:28.152171381Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | the store's commit | ok | 5.99 s | write once, replace, commit (3 files, record last), set aside, discard	
+2026-12-01T13:30:28.152172550Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | rename a folder | reported | 0.32 s | OSError: [Errno 24] Too many open files: '/gcs/<v2 bucket>/scratch/smoke/.volume-check/20261201T132944Z/folder-a' -> '/gcs/<v2 bucket>/scratch/smoke/.volume-check/20261201T132944Z/folder-b'	
+2026-12-01T13:30:28.152173463Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | inputs | ok | 20.43 s | 35 files, 2321 MB: size and sha256 equal the data manifest; read 114 MB/s	
+2026-12-01T13:30:28.152174304Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check | remove the check's folder | ok | 1.72 s | removed	
+2026-12-01T13:30:28.152175213Z	2026-12-01 13:30:27 | INFO    | hmrec.scripts.m13_volume_check | volume check: 11 check(s), 0 failed	
+2026-12-01T13:30:44.143108376Z	Tearing down training program.	
