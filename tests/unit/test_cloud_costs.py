@@ -3,8 +3,8 @@
 The expected values are computed by hand from the prices of configs/m13_cloud.yaml:
 one second at 6 vCPU and 24 GiB costs 6 x 0.000018 + 24 x 0.000002 = 0.000156 USD.
 
-v2: a job of 1,800.5 s on a machine type of 0.80 USD per hour (a made-up price; the
-repository's v2 prices are not read yet) costs 1,800.5 / 3,600 x 0.80 USD.
+v2: a job of 1,800.5 s on a machine type of 0.80 USD per hour (a made-up price, not the
+one of the repository) costs 1,800.5 / 3,600 x 0.80 USD.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -114,6 +114,13 @@ READ_PRICES = {
         "machine_types": {"c4-highcpu-16": {"usd_per_hour": 0.8, "how_read": "the table"}},
     }
 }
+UNREAD_PRICES = {
+    "prices": {
+        "read_on": None,
+        "source": "the pricing page",
+        "machine_types": {"c4-highcpu-16": {"usd_per_hour": None, "how_read": None}},
+    }
+}
 
 
 def _description(**changes: object) -> dict:
@@ -150,11 +157,15 @@ def _description(**changes: object) -> dict:
     return description
 
 
-def test_the_v2_prices_of_the_repository_are_marked_as_not_read_yet() -> None:
+def test_the_v2_prices_of_the_repository_were_read_with_their_date() -> None:
+    # Read in phase 2 of v2-s1-m0 (configs/v2/cloud.yaml says how): every machine type
+    # of configs/v2/runtime.yaml has a positive price and the way it was read.
     config = load_v2_cloud_config(REPO_V2_CLOUD)
-    assert config.read_on is None
+    assert config.read_on == datetime(2026, 12, 2).date()
     assert sorted(config.prices) == ["c4-highcpu-16", "c4-highcpu-24"]
-    assert all(price.usd_per_hour is None for price in config.prices.values())
+    for price in config.prices.values():
+        assert price.usd_per_hour is not None and price.usd_per_hour > 0
+        assert price.how_read
 
 
 def test_a_price_needs_the_date_it_was_read_and_a_date_needs_every_price() -> None:
@@ -202,7 +213,7 @@ def test_a_job_is_recorded_only_when_it_ended_and_the_prices_were_read() -> None
         v2_job_row("V1", "tick", running, parse_v2_cloud_config(READ_PRICES))
     job = v2_job_from_description(_description())
     with pytest.raises(ValueError, match="not read yet"):
-        v2_job_row("V1", "tick", job, load_v2_cloud_config(REPO_V2_CLOUD))
+        v2_job_row("V1", "tick", job, parse_v2_cloud_config(UNREAD_PRICES))
     with pytest.raises(ValueError, match="kind must be one of"):
         v2_job_row("V1", "replay", job, parse_v2_cloud_config(READ_PRICES))
     other = v2_job_from_description(

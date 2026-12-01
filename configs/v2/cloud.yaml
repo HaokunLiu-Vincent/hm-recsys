@@ -6,20 +6,33 @@
 # A job of Vertex AI custom training is billed for the time its machine runs. The cost
 # of a row is COMPUTED: the job's run time (start to end, as Vertex AI reports them)
 # x the price per hour of its machine type. It is an estimate, not the bill.
+#
+# Read on 2026-12-02 (phase 2 of v2-s1-m0) from the page below, region Iowa (us-central1),
+# the on-demand column "Price (USD)" (not the savings-plan columns).
+#
+# THE TRAINING TABLE OF THE PAGE LISTS NO C4 MACHINE TYPE. Its section "Custom-trained
+# models > Training > Machine types" lists the families e2, n1, n2, n4, c2, m1 and g4 in
+# us-central1 (and in every other region of the page), although the documentation of
+# custom training lists the c4 machine types as available for training in us-central1,
+# us-east1 and us-west1 (https://cloud.google.com/vertex-ai/docs/training/configure-compute).
+# The prices below are therefore the page's C4 prices of its section "Prediction and
+# explanation > C4 Series" in us-central1; the section "Neural Architecture Search >
+# Machine types" gives the same two numbers. For the 39 machine types that both the
+# training table and the prediction table list in us-central1, the two prices differ by
+# at most 0.7% (n1-highmem-8), most of them by less than 0.05%. The bill may differ.
+#
+# Not in the price: the boot disk of the job's machine (100 GiB; the documentation names
+# hyperdisk-balanced as the default for C4). The page's training table of disks lists
+# pd-standard and pd-ssd only; at its pd-ssd price (0.000267808 USD per GiB-hour) 100 GiB
+# cost about 0.027 USD per hour, about 3% of the price of c4-highcpu-16.
 
 prices:
-  # NOT READ YET. Phase 2 of v2-s1-m0 reads the prices of custom training in the
-  # region of the jobs from the Vertex AI pricing page and writes them here with the
-  # date. Until then read_on and every price are null, and the recorder refuses to
-  # compute a cost.
-  read_on: null
-  source: "https://cloud.google.com/vertex-ai/pricing (custom training, the region of the jobs)"
+  read_on: 2026-12-02
+  source: "https://cloud.google.com/vertex-ai/pricing (us-central1; see the note above: the C4 prices of the prediction table)"
   machine_types:
     c4-highcpu-16:
-      usd_per_hour: null
-      # How the number was read: the page's price of the machine type, or the sum of
-      # its vCPU and memory prices (then written out here).
-      how_read: null
+      usd_per_hour: 0.7824784
+      how_read: "the page's price of the machine type, Prediction and explanation > C4 Series, us-central1, on demand: $0.7824784 / 1 hour (the training table lists no C4)"
     c4-highcpu-24:
-      usd_per_hour: null
-      how_read: null
+      usd_per_hour: 1.1737176
+      how_read: "the page's price of the machine type, Prediction and explanation > C4 Series, us-central1, on demand: $1.1737176 / 1 hour (the training table lists no C4)"
