@@ -12,6 +12,10 @@
     5. (M14) The service is created private, scaled to zero, with the state mounted
        read-only; setup.sh has one alert policy for each kind of alert line; the
        service image is pinned like the pipeline image and holds only the service.
+    6. (v2-s1-m0) The runtime account of v2 jobs reaches the v2 bucket only; every
+       v2 job runs as that account, with a time limit, no retry, no restart and no
+       Spot machine; no v2 command writes to the bucket of stage 3, and the only v2
+       deletion is one state under scratch/.
 
 The files are read as text; nothing is run and no cloud API is called.
 
@@ -29,6 +33,7 @@ import yaml
 
 from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 from hmrec.structured_logs import ALERT_FIELD, ALERT_KINDS
+from hmrec.v2_runtime import load_v2_runtime_config
 
 REPO = Path(__file__).resolve().parents[2]
 INFRA = REPO / "infra"
@@ -42,7 +47,13 @@ PROJECT_SECRETS = {
 SCRIPTS = ("setup.sh", "teardown.sh", "operate.sh")
 # The values of infra/.env that must never be published, and the shortest value that is
 # searched for (a short one, like a region, would match by accident).
-PRIVATE_KEYS = ("PROJECT_ID", "BUCKET", "OPERATOR_SERVICE_ACCOUNT", "ALERT_EMAIL")
+PRIVATE_KEYS = (
+    "PROJECT_ID",
+    "BUCKET",
+    "OPERATOR_SERVICE_ACCOUNT",
+    "ALERT_EMAIL",
+    "EXPERIMENT_BUCKET",
+)
 MIN_PRIVATE_LENGTH = 8
 PINNED_ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 
@@ -81,6 +92,7 @@ def test_the_cloud_scripts_exist_and_the_example_holds_placeholders_only() -> No
     assert example["OPERATOR_SERVICE_ACCOUNT"].endswith("@your-project-id.iam.gserviceaccount.com")
     assert example["GITHUB_REPOSITORY"] == "owner/repository"
     assert example["ALERT_EMAIL"] == "you@example.com"
+    assert example["EXPERIMENT_BUCKET"] == "your-v2-bucket-name"
     # Every name a script needs is in the example, so a copy of it is a complete .env.
     needed: set[str] = set()
     for name in SCRIPTS:
@@ -142,8 +154,11 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
     grants = _grant_commands(lines)
     # 13 of M13; M14 adds 7: the service's runtime account (2), the operator (2: attach
     # that account, call the service) and the deployer (3: update the job and the
-    # service, attach each of the two runtime accounts).
-    assert len(grants) == 20
+    # service, attach each of the two runtime accounts). v2-s1-m0 adds 7: the runtime
+    # account of v2 jobs (2: objects of the v2 bucket, log entries) and the operator (5:
+    # custom jobs, attach that account, objects of the v2 bucket, BigQuery jobs, the
+    # tables of the one dataset).
+    assert len(grants) == 27
     for first_line in grants:
         block: list[str] = []
         above = first_line - 1
@@ -159,7 +174,7 @@ def _grant_commands(lines: list[str]) -> list[int]:
 
     A command starts at a line without indentation and goes on while lines end
     with a backslash. It is a grant if it calls the helper `project_role` or
-    contains `add-iam-policy-binding`.
+    contains `add-iam-policy-binding` (a gcloud command, or a bq command for the dataset).
     """
     grants: list[int] = []
     index = 0
@@ -170,7 +185,7 @@ def _grant_commands(lines: list[str]) -> list[int]:
             index += 1
             command += " " + lines[index]
         index += 1
-        top_level = lines[first].startswith(("project_role ", "run gcloud "))
+        top_level = lines[first].startswith(("project_role ", "run gcloud ", "run bq "))
         if top_level and ("project_role " in command or "add-iam-policy-binding" in command):
             grants.append(first)
     return grants
@@ -385,3 +400,98 @@ def test_the_service_image_is_pinned_like_the_pipeline_image_and_holds_only_the_
         "src/hmrec/structured_logs.py",
         "uv.lock",
     ]
+
+
+# ---------------------------------------------------------------- v2 (v2-s1-m0)
+
+
+def _v2_commands(text: str) -> str:
+    """The v2 commands of operate.sh (from v2-copy-inputs to the command after them)."""
+    return text[text.index("  v2-copy-inputs)") : text.index("  status)")]
+
+
+def test_the_runtime_account_of_v2_jobs_reaches_the_v2_bucket_only() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    setup = "\n".join(_code_lines(INFRA / "setup.sh"))
+    v2_roles = re.findall(
+        r'"serviceAccount:\$\{V2_RUNTIME_SA\}"\s+(?:--role )?(roles/[\w.]+)', setup
+    )
+    assert sorted(v2_roles) == ["roles/logging.logWriter", "roles/storage.objectUser"]
+    # Its one bucket binding is on the v2 bucket, never on the bucket of stage 3.
+    commands = re.findall(r"buckets add-iam-policy-binding \"gs://\$\{(\w+)\}\"", setup)
+    assert commands.count("EXPERIMENT_BUCKET") == 2  # the runtime account and the operator
+    stage3 = setup.split('"gs://${BUCKET}"')
+    assert all("V2_RUNTIME_SA" not in part[:300] for part in stage3[1:])
+    # The operator's custom role holds the four permissions on custom jobs, nothing else.
+    permissions = re.search(
+        r"--permissions (\S+)", setup[setup.index('V2_JOB_OPERATOR_ROLE" --project') :]
+    )
+    assert permissions is not None
+    assert permissions.group(1).split(",") == [
+        "aiplatform.customJobs.create",
+        "aiplatform.customJobs.get",
+        "aiplatform.customJobs.list",
+        "aiplatform.customJobs.cancel",
+    ]
+    # The bucket of v2 is private.
+    assert "--uniform-bucket-level-access --public-access-prevention" in setup
+
+
+def test_every_v2_job_runs_as_its_runtime_account_with_a_limit_and_no_retry() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
+    creates = [line for line in v2.splitlines() if "custom-jobs create" in line]
+    assert len(creates) == 1
+    assert '--service-account "$V2_RUNTIME_SA"' in v2 and '"serviceAccount": account' in v2
+    assert '"timeout": seconds + "s"' in v2 and "V2_MAX_TIMEOUT_MINUTES" in v2
+    assert '"disableRetries": True' in v2 and '"restartJobOnWorkerRestart": False' in v2
+    assert '"strategy": "STANDARD"' in v2 and "SPOT" not in v2.upper().replace("STANDARD", "")
+    assert '--labels "milestone=${milestone},' in v2
+
+
+def test_no_v2_command_writes_to_the_bucket_of_stage_3_and_only_scratch_is_deleted() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    v2 = _v2_commands(text)
+    # The stage-3 bucket appears once in the v2 commands: as the SOURCE of the one copy.
+    assert v2.count("gs://${BUCKET}") == 1
+    assert 'g storage rsync --recursive "gs://${BUCKET}/${INPUTS_PREFIX}" \\' in v2
+    assert "delete-unmatched" not in v2
+    # The deletions of operate.sh: two of stage 3 (one object of a drill state, and the
+    # calibration or drill prefix) and one of v2 (one state under scratch/).
+    removals = [line.strip() for line in text.splitlines() if "storage rm" in line]
+    assert removals == [
+        'g storage rm "gs://${BUCKET}/${DRILL_PREFIX}/${target}"',
+        'g storage rm --recursive "gs://${BUCKET}/${prefix}/"',
+        'g storage rm --recursive "gs://${EXPERIMENT_BUCKET}/${V2_SCRATCH_FOLDER}/${name}/"',
+    ]
+    # The folders of the v2 bucket are the state folders the code accepts.
+    folders = load_v2_runtime_config(REPO / "configs" / "v2" / "runtime.yaml").state_folders
+    states = re.search(r"^V2_STATES_FOLDER=(\w+)$", text, flags=re.MULTILINE)
+    scratch = re.search(r"^V2_SCRATCH_FOLDER=(\w+)$", text, flags=re.MULTILINE)
+    assert states is not None and scratch is not None
+    assert (states.group(1), scratch.group(1)) == folders
+
+
+def test_teardown_keeps_the_v2_bucket_and_its_objects() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    code = "\n".join(_code_lines(INFRA / "teardown.sh"))
+    assert "EXPERIMENT_BUCKET" not in "\n".join(
+        line for line in code.splitlines() if "storage rm" in line or "buckets delete" in line
+    )
+    # It removes what setup.sh added for v2.
+    for removed in (
+        "custom-jobs cancel",
+        'rm -r -f --dataset "${PROJECT_ID}:${BQ_DATASET}"',
+        'iam service-accounts delete "$V2_RUNTIME_SA"',
+        'iam roles delete "$V2_JOB_OPERATOR_ROLE"',
+    ):
+        assert removed in code, removed

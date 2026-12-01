@@ -15,11 +15,16 @@
 #   - the custom role, the workload identity provider and pool;
 #   - the roles setup.sh gave the operator account;
 #   - the alert policies of setup.sh and the email notification channel;
-#   - with --delete-objects: the inputs, state, calibration and drill prefixes of the bucket.
+#   - with --delete-objects: the inputs, state, calibration and drill prefixes of the bucket;
+#   - v2 (v2-s1-m0): it cancels every Vertex AI custom job that has not ended, deletes
+#     the BigQuery dataset of v2 (its tables are external tables: the data stay in the
+#     v2 bucket), the runtime account of v2 jobs, the custom role of the operator for
+#     custom jobs and the operator's v2 role bindings.
 #
 # WHAT IT NEVER TOUCHES: the bucket itself, the DVC data under dvc/, the operator account
 # and its access to the bucket, the budget, and the enabled APIs (an enabled API costs
-# nothing, and another use of the project may need it).
+# nothing, and another use of the project may need it). Nor the v2 bucket and any of its
+# objects: a bucket is never deleted by a script, and --delete-objects does not reach it.
 #
 # A thing that does not exist is skipped, so the script can be run again.
 
@@ -40,6 +45,8 @@ set +a
 : "${JOB_STARTER_ROLE:?}" "${WIF_POOL:?}" "${WIF_PROVIDER:?}" "${JOB_NAME:?}"
 : "${SCHEDULER_JOB_NAME:?}" "${INPUTS_PREFIX:?}" "${STATE_PREFIX:?}"
 : "${SERVICE_NAME:?}" "${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${ALERT_CHANNEL_NAME:?}"
+: "${EXPERIMENT_BUCKET:?}" "${V2_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${V2_JOB_OPERATOR_ROLE:?}"
+: "${BQ_DATASET:?}"
 
 DELETE_OBJECTS=false
 if [ "${1:-}" = "--delete-objects" ]; then
@@ -53,6 +60,7 @@ RUNTIME_SA="${RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.co
 SCHEDULER_SA="${SCHEDULER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 DEPLOYER_SA="${DEPLOYER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SERVICE_RUNTIME_SA="${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+V2_RUNTIME_SA="${V2_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 OPERATOR="serviceAccount:${OPERATOR_SERVICE_ACCOUNT}"
 # The display names of the alert policies of setup.sh start with this.
 ALERT_POLICY_PREFIX="hmrec: "
@@ -72,7 +80,7 @@ echo "This removes the pipeline's cloud resources from project ${PROJECT_ID}."
 if [ "$DELETE_OBJECTS" = true ]; then
   echo "It ALSO deletes gs://${BUCKET}/${INPUTS_PREFIX}/, ${STATE_PREFIX}/, ${STATE_PREFIX}-calibration/ and ${STATE_PREFIX}-drill/."
 fi
-echo "The bucket, its dvc/ prefix and the operator account are kept."
+echo "The bucket, its dvc/ prefix, the v2 bucket with all its objects and the operator account are kept."
 printf 'Type the project id to go on: '
 read -r answer
 if [ "$answer" != "$PROJECT_ID" ]; then
@@ -157,8 +165,33 @@ for channel in $CHANNELS; do
     echo "  (skipped: the channel could not be deleted)"
 done
 
+section "7. v2: custom jobs, the dataset, the runtime account, the operator's v2 roles"
+# A custom job that has not ended still runs a machine: cancel it first.
+for job in $(gcloud ai custom-jobs list --project "$PROJECT_ID" --region "$REGION" \
+  --filter 'state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING' \
+  --format 'value(name)' 2>/dev/null); do
+  attempt gcloud ai custom-jobs cancel "$job" --project "$PROJECT_ID" --region "$REGION"
+done
+# The dataset holds external tables only (their data are parquet files of the v2 bucket,
+# which stays): -r deletes the table definitions with it.
+attempt bq --project_id "$PROJECT_ID" rm -r -f --dataset "${PROJECT_ID}:${BQ_DATASET}"
+for role in "projects/${PROJECT_ID}/roles/${V2_JOB_OPERATOR_ROLE}" roles/bigquery.jobUser; do
+  attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" --member "$OPERATOR" \
+    --role "$role" --condition=None --format=none
+done
+for member in "$OPERATOR" "serviceAccount:${V2_RUNTIME_SA}"; do
+  attempt gcloud storage buckets remove-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+    --project "$PROJECT_ID" --member "$member" --role roles/storage.objectUser --format=none
+done
+attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
+  --member "serviceAccount:${V2_RUNTIME_SA}" --role roles/logging.logWriter \
+  --condition=None --format=none
+# Deleting the account also removes the operator's "may act as it" binding on it.
+attempt gcloud iam service-accounts delete "$V2_RUNTIME_SA" --project "$PROJECT_ID" --quiet
+attempt gcloud iam roles delete "$V2_JOB_OPERATOR_ROLE" --project "$PROJECT_ID" --quiet
+
 if [ "$DELETE_OBJECTS" = true ]; then
-  section "7. The pipeline's objects in the bucket (never dvc/)"
+  section "8. The pipeline's objects in the bucket (never dvc/)"
   for prefix in "$INPUTS_PREFIX" "$STATE_PREFIX" "${STATE_PREFIX}-calibration" "${STATE_PREFIX}-drill"; do
     attempt gcloud storage rm --recursive "gs://${BUCKET}/${prefix}/" --project "$PROJECT_ID"
   done
@@ -166,10 +199,14 @@ fi
 
 section "What is left"
 echo "Kept on purpose: the bucket gs://${BUCKET} (dvc/ and, without --delete-objects, the"
-echo "pipeline's prefixes), the operator account, the budget, the enabled APIs."
+echo "pipeline's prefixes), the v2 bucket gs://${EXPERIMENT_BUCKET} with all its objects,"
+echo "the operator account, the budget, the enabled APIs."
 echo "Check that nothing billable remains:"
 attempt gcloud run jobs list --project "$PROJECT_ID" --region "$REGION"
 attempt gcloud run services list --project "$PROJECT_ID" --region "$REGION"
 attempt gcloud scheduler jobs list --project "$PROJECT_ID" --location "$REGION"
 attempt gcloud artifacts repositories list --project "$PROJECT_ID" --location "$REGION"
 attempt gcloud storage du --summarize "gs://${BUCKET}" --project "$PROJECT_ID"
+attempt gcloud storage du --summarize "gs://${EXPERIMENT_BUCKET}" --project "$PROJECT_ID"
+attempt gcloud ai custom-jobs list --project "$PROJECT_ID" --region "$REGION" \
+  --filter 'state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING'

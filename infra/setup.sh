@@ -29,11 +29,18 @@
 #   9. (M14) alerting: ONE email notification channel (ALERT_EMAIL of infra/.env) and
 #      five alert policies: one for each kind of alert line the pipeline and the service
 #      write (hmrec.structured_logs), and one for a failed execution of the job.
+#  10. (v2-s1-m0, docs/proposal.md §7) v2: the APIs Vertex AI, BigQuery, Dataform and
+#      Compute Engine (only those not enabled yet); the private bucket of v2; ONE
+#      BigQuery dataset; the RUNTIME service account of v2 jobs (objects of the v2
+#      bucket, writing logs; nothing on the bucket of stage 3); and what the OPERATOR
+#      needs to run v2 jobs and to query the dataset. No Google-managed service agent
+#      gets a grant (see section 10).
 #
 # WHAT IT NEVER DOES: no Owner or Editor role, no key file, nothing public, no change to
 # the bucket's contents, no change to billing or budgets. It creates no resource that
 # costs money while it is idle (an empty Artifact Registry repository is free; a
-# notification channel and alert policies are free).
+# notification channel and alert policies are free; an empty bucket and an empty
+# dataset are free).
 #
 # BEFORE THE FIRST BILLABLE RESOURCE a budget alert must exist on the project
 # (docs/v1/mlops.md §12, guardrail 1). This script cannot see budgets; it reminds you.
@@ -56,11 +63,14 @@ set +a
 : "${RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${SCHEDULER_SERVICE_ACCOUNT_NAME:?}"
 : "${DEPLOYER_SERVICE_ACCOUNT_NAME:?}" "${JOB_STARTER_ROLE:?}" "${WIF_POOL:?}" "${WIF_PROVIDER:?}"
 : "${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${ALERT_CHANNEL_NAME:?}" "${ALERT_EMAIL:?}"
+: "${EXPERIMENT_BUCKET:?}" "${V2_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${V2_JOB_OPERATOR_ROLE:?}"
+: "${BQ_DATASET:?}"
 
 RUNTIME_SA="${RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SCHEDULER_SA="${SCHEDULER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 DEPLOYER_SA="${DEPLOYER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SERVICE_RUNTIME_SA="${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+V2_RUNTIME_SA="${V2_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 # Every alert policy this script creates has a display name that starts with this, so
 # that it is found again (here and in teardown.sh).
 ALERT_POLICY_PREFIX="hmrec: "
@@ -432,11 +442,118 @@ rm -r "$POLICY_DIR"
 N_POLICIES="$(gcloud monitoring policies list --project "$PROJECT_ID" \
   --filter "displayName:\"${ALERT_POLICY_PREFIX}\"" --format 'value(name)' | wc -l | tr -d ' ')"
 
+section "10. v2: APIs, the bucket, the dataset, the runtime account of v2 jobs, the operator"
+# v2 (docs/proposal.md §7) runs its training and analysis as Vertex AI custom jobs: one
+# job is the pipeline image, from a digest, on a named machine type, with a time limit.
+# It keeps everything in a bucket of its own and queries it from ONE BigQuery dataset.
+# The runtime account of v2 jobs gets nothing on the bucket of stage 3.
+#
+# No Google-managed service agent gets a grant here. The image lies in this project's
+# Artifact Registry and the runtime account belongs to this project; for both, the
+# documentation of Vertex AI custom training says that no further permission is
+# needed ("Use a custom service account": a grant to the Vertex AI Service Agent is
+# needed only for an account of ANOTHER project; "Create a custom container image":
+# an image of the same project needs no further permission).
+
+# aiplatform: Vertex AI custom jobs (and Colab Enterprise).   bigquery: the dataset
+# and its queries.   dataform: Colab Enterprise keeps its notebooks in Dataform.
+# compute: the machine types and quotas Vertex AI uses, and the runtimes of Colab
+# Enterprise. An API that is enabled already is left as it is.
+for api in aiplatform.googleapis.com bigquery.googleapis.com dataform.googleapis.com \
+  compute.googleapis.com; do
+  enabled="$(gcloud services list --enabled --project "$PROJECT_ID" \
+    --filter "config.name=${api}" --format 'value(config.name)')"
+  if [ "$enabled" = "$api" ]; then
+    echo "API ${api}: enabled"
+  else
+    run gcloud services enable "$api" --project "$PROJECT_ID"
+  fi
+done
+
+if gcloud storage buckets describe "gs://${EXPERIMENT_BUCKET}" --project "$PROJECT_ID" \
+  >/dev/null 2>&1; then
+  echo "the bucket of v2: exists"
+else
+  # Private: uniform bucket-level access (IAM only, no object ACLs) and public access
+  # prevention enforced. Standard storage in the one region of the project.
+  run gcloud storage buckets create "gs://${EXPERIMENT_BUCKET}" --project "$PROJECT_ID" \
+    --location "$REGION" --default-storage-class STANDARD \
+    --uniform-bucket-level-access --public-access-prevention
+fi
+run gcloud storage buckets describe "gs://${EXPERIMENT_BUCKET}" --project "$PROJECT_ID" \
+  --format='value(location,uniform_bucket_level_access,public_access_prevention)'
+
+if bq --project_id "$PROJECT_ID" show --dataset "${PROJECT_ID}:${BQ_DATASET}" >/dev/null 2>&1; then
+  echo "BigQuery dataset ${BQ_DATASET}: exists"
+else
+  # In the one region of the project. A new dataset is private: only the project's
+  # owners, editors and viewers and the grants below reach it. Its tables are external
+  # tables: their data stay as parquet files in the v2 bucket.
+  run bq --project_id "$PROJECT_ID" --location "$REGION" mk --dataset \
+    --description "v2: external tables over parquet files of the v2 bucket" \
+    "${PROJECT_ID}:${BQ_DATASET}"
+fi
+
+service_account "$V2_RUNTIME_SERVICE_ACCOUNT_NAME" "v2: Vertex AI custom jobs run as this"
+# GRANT: read, list, create and delete OBJECTS of the v2 bucket only (not the bucket
+# itself, not its IAM policy). WHY: a v2 job reads the copied inputs and writes its
+# state through the /gcs mount of the v2 bucket; delete is needed because Cloud Storage
+# FUSE replaces or moves a file by a copy and a delete. The account gets nothing on the
+# bucket of stage 3, so a v2 job can neither read nor write it.
+run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" \
+  --member "serviceAccount:${V2_RUNTIME_SA}" --role roles/storage.objectUser --format=none
+# GRANT: write log entries. WHY: the output of a v2 job goes to Cloud Logging. Nothing
+# can be read with this role.
+project_role "serviceAccount:${V2_RUNTIME_SA}" roles/logging.logWriter
+
+# A custom role with FOUR permissions: create, get, list and cancel Vertex AI custom
+# jobs. WHY a custom role: the predefined roles that hold them (roles/aiplatform.user,
+# roles/aiplatform.editor, roles/aiplatform.admin) reach every resource of Vertex AI
+# (models, endpoints, pipelines, notebooks, datasets); the operator needs custom jobs only.
+if gcloud iam roles describe "$V2_JOB_OPERATOR_ROLE" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  echo "role ${V2_JOB_OPERATOR_ROLE}: exists"
+else
+  run gcloud iam roles create "$V2_JOB_OPERATOR_ROLE" --project "$PROJECT_ID" \
+    --title "Run Vertex AI custom jobs" \
+    --description "Create, get, list and cancel Vertex AI custom jobs (the v2 jobs of the operator)" \
+    --permissions aiplatform.customJobs.create,aiplatform.customJobs.get,aiplatform.customJobs.list,aiplatform.customJobs.cancel \
+    --stage GA
+fi
+# GRANT: the custom role above, on the project. WHY: the operator submits every v2 job,
+# watches it and cancels it when needed (infra/operate.sh v2-submit, v2-wait, v2-cancel).
+project_role "$OPERATOR" "projects/${PROJECT_ID}/roles/${V2_JOB_OPERATOR_ROLE}"
+# GRANT: attach the runtime account of v2 jobs to a job. WHY: a job that runs as an
+# account may be created only by someone who may act as that account. Given on that
+# one account only.
+run gcloud iam service-accounts add-iam-policy-binding "$V2_RUNTIME_SA" --project "$PROJECT_ID" \
+  --member "$OPERATOR" --role roles/iam.serviceAccountUser --format=none
+# GRANT: read, list, create and delete OBJECTS of the v2 bucket. WHY: the operator copies
+# the inputs into it (bucket to bucket), lists and measures it, downloads the small
+# records of a state and deletes throw-away states under scratch/. Its access to the
+# bucket of stage 3 existed before and is not changed here.
+run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" \
+  --member "$OPERATOR" --role roles/storage.objectUser --format=none
+# GRANT: run BigQuery jobs in the project (roles/bigquery.jobUser). WHY: every query,
+# also the statement that creates an external table, runs as a job of the project. The
+# role reads no table and no dataset by itself.
+project_role "$OPERATOR" roles/bigquery.jobUser
+# GRANT: create, replace and read the tables of the ONE dataset of v2
+# (roles/bigquery.dataEditor on that dataset, not on the project). WHY: the operator
+# creates the external tables over parquet files of the v2 bucket and queries them.
+run bq --project_id "$PROJECT_ID" add-iam-policy-binding --dataset \
+  --member "$OPERATOR" --role roles/bigquery.dataEditor "${PROJECT_ID}:${BQ_DATASET}"
+
 section "Done"
 cat <<EOF
 setup finished: APIs enabled; repository, 4 service accounts, 1 custom role,
 workload identity pool and provider exist; the operator's and the deployer's roles are
 in place; 1 email notification channel and ${N_POLICIES} alert policies exist (5 expected).
+v2 (v2-s1-m0): the bucket of v2, the dataset ${BQ_DATASET}, the runtime account of v2 jobs
+and the custom role ${V2_JOB_OPERATOR_ROLE} exist; the operator's v2 roles are in place.
+REMINDER: raise the billing budget and check the Vertex AI quota of the machine types
+in ${REGION} before the first v2 job; this script cannot see either.
 
 Three GitHub repository SECRETS for the image workflow (.github/workflows/image.yml)
 and the deploy workflow (.github/workflows/deploy.yml). M14 needs NO new secret.

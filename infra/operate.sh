@@ -84,6 +84,33 @@
 #                                                       artifacts/m14_cloud/<anchor>/, for checking
 #                                                       the service's answers on the laptop
 #
+# v2 (v2-s1-m0, docs/proposal.md §7): Vertex AI custom jobs on the v2 bucket. Apart from
+# reading the inputs prefix of the stage-3 bucket for the one copy, no v2 command touches
+# the stage-3 bucket, and the only v2 command that deletes can name a state under
+# scratch/ only.
+#     bash infra/operate.sh v2-copy-inputs              copy the inputs prefix of the stage-3
+#                                                       bucket into the v2 bucket (bucket to bucket)
+#     bash infra/operate.sh v2-list-inputs              name, size and md5 of every copied input
+#     bash infra/operate.sh v2-check-inputs             the copy against configs/data_manifest.json
+#     bash infra/operate.sh v2-submit --digest sha256:<digest> --machine <machine type>
+#             --threads <n|all> --timeout-minutes <n> --state <states|scratch>/<name>
+#             --milestone v2-s<n>-m<n> --name <display name> -- <command> [<argument> ...]
+#                                                       one v2 job (prints its resource name)
+#     bash infra/operate.sh v2-describe <job> [json]    state, times, machine, labels of a job
+#     bash infra/operate.sh v2-wait <job>               wait until a job ended
+#     bash infra/operate.sh v2-list [milestone]         the v2 jobs (of one milestone)
+#     bash infra/operate.sh v2-cancel <job>             cancel a job
+#     bash infra/operate.sh v2-logs <job> [text]        its log lines (optionally those with a text)
+#     bash infra/operate.sh v2-bucket-size              bytes under each folder of the v2 bucket
+#     bash infra/operate.sh v2-state-size <states|scratch>/<name>   objects and bytes of a state
+#     bash infra/operate.sh v2-download-records <states|scratch>/<name>   its SMALL records to
+#                                                       artifacts/v2_cloud/<states|scratch>/<name>/
+#     bash infra/operate.sh v2-delete-scratch <name>    delete the state scratch/<name>/ (no other)
+#     bash infra/operate.sh v2-bq-external-table <table> <key below the v2 bucket> [<key> ...]
+#                                                       an external table over parquet files
+#     bash infra/operate.sh v2-bq-query <SQL>           run a query of the dataset; prints the
+#                                                       bytes it processed and its result rows
+#
 # `execute` takes the arguments of the container, a script first, for example
 #     bash infra/operate.sh execute scripts/m13_volume_check.py --megabytes 1024 --hash-inputs
 #     bash infra/operate.sh execute scripts/weekly.py --anchor 2020-07-29 --mode eval
@@ -156,6 +183,18 @@ DRILL_PREFIX="${STATE_PREFIX}-drill"
 DRILL_MOUNT="${MOUNT_ROOT}/${DRILL_PREFIX}"
 DRILL_NOTE="provoked on purpose - alert drill of M14 - not a real failure"
 DRILL_TIMEOUT=30m
+
+# v2 (docs/proposal.md §7). The names come from infra/.env (require_v2). The folders of
+# the v2 bucket: the copied inputs, the states that are kept, the throw-away states. The
+# last two are state_folders of configs/v2/runtime.yaml (tests/unit/test_infra_rules.py
+# compares them). Inside a job the bucket is mounted at /gcs/<bucket> by Vertex AI.
+V2_INPUTS_FOLDER=inputs
+V2_STATES_FOLDER=states
+V2_SCRATCH_FOLDER=scratch
+# No v2 job may run longer than this; every job states its own limit below it.
+V2_MAX_TIMEOUT_MINUTES=480
+# The states of a v2 job that mean it ended.
+V2_ENDED_STATES="JOB_STATE_SUCCEEDED JOB_STATE_FAILED JOB_STATE_CANCELLED JOB_STATE_EXPIRED"
 
 # gcloud as the operator, in the project.
 g() {
@@ -235,6 +274,51 @@ service_flags() {
     --add-volume-mount "volume=state,mount-path=${STATE_MOUNT}"
     --set-env-vars "HMREC_SERVING_STATE_ROOT=${STATE_MOUNT},HMREC_SERVING_POLL_SECONDS=${SERVICE_POLL_SECONDS}"
   )
+}
+
+# The v2 names of infra/.env; a v2 command stops here if one is missing.
+require_v2() {
+  : "${EXPERIMENT_BUCKET:?}" "${V2_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${BQ_DATASET:?}"
+  V2_RUNTIME_SA="${V2_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+  V2_MOUNT="/gcs/${EXPERIMENT_BUCKET}"
+}
+
+# Stop unless "$1" is <states|scratch>/<name>: a v2 state root below the v2 bucket.
+require_v2_state() {
+  if ! printf '%s' "${1:-}" | grep -Eq "^(${V2_STATES_FOLDER}|${V2_SCRATCH_FOLDER})/[a-z0-9][a-z0-9-]{0,40}$"; then
+    echo "give the state as ${V2_STATES_FOLDER}/<name> or ${V2_SCRATCH_FOLDER}/<name> (a-z, 0-9, -)"
+    exit 1
+  fi
+}
+
+# The id of a job: the number at the end of its resource name (either may be given).
+v2_job_id() {
+  printf '%s' "${1##*/}"
+}
+
+# Run one SQL statement of BigQuery as the operator (REST API, the operator's token on
+# curl's standard input) and print the bytes it processed and its rows as JSON lines.
+v2_bq_query() {
+  local body
+  body="$(python3 -c 'import json, sys
+print(json.dumps({"query": sys.argv[1], "useLegacySql": False, "location": sys.argv[2],
+                  "timeoutMs": 120000, "maxResults": 1000,
+                  "defaultDataset": {"projectId": sys.argv[3], "datasetId": sys.argv[4]}}))' \
+    "$1" "$REGION" "$PROJECT_ID" "$BQ_DATASET")"
+  printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
+    curl --silent --show-error --config - --request POST \
+      --header "Content-Type: application/json" --data "$body" \
+      "https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT_ID}/queries" |
+    python3 -c 'import json, sys
+answer = json.load(sys.stdin)
+if "error" in answer:
+    sys.exit("BigQuery answered: " + answer["error"].get("message", ""))
+if not answer.get("jobComplete"):
+    sys.exit("the query did not end within 120 s: job " + answer["jobReference"]["jobId"])
+print("bytes processed:", answer.get("totalBytesProcessed", "0"))
+names = [field["name"] for field in answer.get("schema", {}).get("fields", [])]
+for row in answer.get("rows", []):
+    print(json.dumps(dict(zip(names, [cell["v"] for cell in row["f"]]))))'
 }
 
 service_url() {
@@ -635,6 +719,230 @@ for alert in answer.get("alerts", []):
     g run services delete "$DRILL_SERVICE_NAME" --region "$REGION" --quiet || true
     g run jobs delete "$DRILL_JOB_NAME" --region "$REGION" --quiet || true
     ;;
+  v2-copy-inputs)
+    require_v2
+    # Bucket to bucket, inside Cloud Storage: nothing is downloaded. Only the inputs prefix
+    # of the stage-3 bucket is READ; nothing in it is changed. rsync copies what is missing
+    # or different and deletes nothing, so the command can be run again.
+    g storage rsync --recursive "gs://${BUCKET}/${INPUTS_PREFIX}" \
+      "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}"
+    ;;
+  v2-list-inputs)
+    require_v2
+    g storage objects list "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/**" \
+      --format 'csv[no-heading](name,size,md5_hash)'
+    ;;
+  v2-check-inputs)
+    require_v2
+    bash "$0" v2-list-inputs |
+      uv run python scripts/v2_check_inputs_copy.py --prefix "$V2_INPUTS_FOLDER"
+    ;;
+  v2-submit)
+    require_v2
+    digest="" machine="" threads="" minutes="" state="" milestone="" name=""
+    while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
+      case "$1" in
+        --digest) digest="${2:-}" ;;
+        --machine) machine="${2:-}" ;;
+        --threads) threads="${2:-}" ;;
+        --timeout-minutes) minutes="${2:-}" ;;
+        --state) state="${2:-}" ;;
+        --milestone) milestone="${2:-}" ;;
+        --name) name="${2:-}" ;;
+        *) echo "unknown option of v2-submit: $1"; exit 1 ;;
+      esac
+      shift 2
+    done
+    if [ "${1:-}" != "--" ] || [ "$#" -lt 2 ]; then
+      echo "end the options with -- and give the container's command, e.g. -- python scripts/weekly.py ..."
+      exit 1
+    fi
+    shift
+    require_digest "$digest"
+    require_v2_state "$state"
+    if ! uv run python -c 'import sys
+from hmrec.v2_runtime import load_v2_runtime_config
+sys.exit(0 if sys.argv[1] in load_v2_runtime_config().machine_types else 1)' "$machine"; then
+      echo "the machine type must be one of configs/v2/runtime.yaml, got '${machine}'"
+      exit 1
+    fi
+    if ! printf '%s' "$threads" | grep -Eq '^(all|[1-9][0-9]*)$'; then
+      echo "give --threads as a positive number or all"
+      exit 1
+    fi
+    if ! printf '%s' "$minutes" | grep -Eq '^[1-9][0-9]*$' || [ "$minutes" -gt "$V2_MAX_TIMEOUT_MINUTES" ]; then
+      echo "give --timeout-minutes between 1 and ${V2_MAX_TIMEOUT_MINUTES}: every v2 job has a time limit"
+      exit 1
+    fi
+    if ! printf '%s' "$milestone" | grep -Eq '^v2-s[0-9]+-m[0-9]+$'; then
+      echo "give --milestone as v2-s<n>-m<n>"
+      exit 1
+    fi
+    if ! printf '%s' "$name" | grep -Eq '^[a-z0-9][a-z0-9-]{0,100}$'; then
+      echo "give --name in a-z, 0-9 and -"
+      exit 1
+    fi
+    folder="${state%%/*}"
+    state_name="${state#*/}"
+    # One job at a time per state root: the ticks of one state run in order.
+    running="$(g ai custom-jobs list --region "$REGION" \
+      --filter "labels.state=${state_name} AND labels.folder=${folder} AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
+      --format 'value(name)' 2>/dev/null || true)"
+    if [ -n "$running" ]; then
+      echo "a job of the state ${state} has not ended: ${running}. One job at a time per state."
+      exit 1
+    fi
+    config_file="$(mktemp)"
+    # The job: ONE machine of the named type, the pipeline image from its digest, the
+    # container's command, and the environment of a v2 process (docs/proposal.md §7):
+    # the roots below the v2 bucket, the image digest, the machine type, the threads.
+    # scheduling: the time limit; no retry and no restart, so a job that stopped is
+    # looked at before anything runs again; STANDARD machines, never Spot (decision D8).
+    # serviceAccount: the runtime account of v2 jobs, ALWAYS (without it a job would run
+    # as the Vertex AI Custom Code Service Agent, which reaches every bucket).
+    python3 -c 'import json, sys
+image, machine, threads, seconds, account, inputs, state, digest = sys.argv[1:9]
+command = sys.argv[9:]
+environment = {
+    "HMREC_PIPELINE_INPUTS_ROOT": inputs,
+    "HMREC_PIPELINE_STATE_ROOT": state,
+    "HMREC_IMAGE_DIGEST": digest,
+    "HMREC_V2_MACHINE_TYPE": machine,
+    "HMREC_V2_THREADS": threads,
+}
+spec = {
+    "workerPoolSpecs": [{
+        "machineSpec": {"machineType": machine},
+        "replicaCount": 1,
+        "containerSpec": {
+            "imageUri": image,
+            "command": command[:1],
+            "args": command[1:],
+            "env": [{"name": key, "value": value} for key, value in environment.items()],
+        },
+    }],
+    "scheduling": {
+        "timeout": seconds + "s",
+        "restartJobOnWorkerRestart": False,
+        "disableRetries": True,
+        "strategy": "STANDARD",
+    },
+    "serviceAccount": account,
+}
+print(json.dumps(spec, indent=2))' \
+      "${IMAGE_REPOSITORY}@${digest}" "$machine" "$threads" "$((minutes * 60))" \
+      "$V2_RUNTIME_SA" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" "${V2_MOUNT}/${state}" "$digest" \
+      "$@" > "$config_file"
+    g ai custom-jobs create --region "$REGION" --display-name "$name" \
+      --config "$config_file" --service-account "$V2_RUNTIME_SA" \
+      --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}" \
+      --format 'value(name)'
+    rm "$config_file"
+    ;;
+  v2-describe)
+    require_v2
+    job="${1:?give the job (its id or resource name)}"
+    if [ "${2:-}" = "json" ]; then
+      g ai custom-jobs describe "$(v2_job_id "$job")" --region "$REGION" --format json
+    else
+      g ai custom-jobs describe "$(v2_job_id "$job")" --region "$REGION" \
+        --format 'yaml(name.basename(),displayName,state,createTime,startTime,endTime,labels,jobSpec.workerPoolSpecs[0].machineSpec.machineType,jobSpec.scheduling,error)'
+    fi
+    ;;
+  v2-wait)
+    require_v2
+    job="$(v2_job_id "${1:?give the job (its id or resource name)}")"
+    while true; do
+      job_state="$(g ai custom-jobs describe "$job" --region "$REGION" --format 'value(state)')"
+      case " ${V2_ENDED_STATES} " in
+        *" ${job_state} "*) break ;;
+      esac
+      sleep 60
+    done
+    g ai custom-jobs describe "$job" --region "$REGION" \
+      --format 'value(name.basename(),state,createTime,startTime,endTime)'
+    ;;
+  v2-list)
+    require_v2
+    filter="labels.milestone:*"
+    if [ -n "${1:-}" ]; then
+      filter="labels.milestone=${1}"
+    fi
+    g ai custom-jobs list --region "$REGION" --filter "$filter" \
+      --format 'table(name.basename():label=JOB,displayName,state,labels.machine,labels.threads,labels.state,createTime,startTime,endTime)'
+    ;;
+  v2-cancel)
+    require_v2
+    g ai custom-jobs cancel "$(v2_job_id "${1:?give the job (its id or resource name)}")" --region "$REGION"
+    ;;
+  v2-logs)
+    require_v2
+    job="$(v2_job_id "${1:?give the job (its id or resource name)}")"
+    # A custom job logs to the resource type ml_job, labelled with the job's id.
+    filter="resource.type=\"ml_job\" AND resource.labels.job_id=\"${job}\""
+    if [ -n "${2:-}" ]; then
+      filter="${filter} AND \"${2}\""
+    fi
+    g logging read "$filter" --freshness 30d --order asc --limit 5000 \
+      --format 'value(timestamp,textPayload,jsonPayload.message)'
+    ;;
+  v2-bucket-size)
+    require_v2
+    for folder in "$V2_INPUTS_FOLDER" "$V2_STATES_FOLDER" "$V2_SCRATCH_FOLDER"; do
+      g storage du --summarize "gs://${EXPERIMENT_BUCKET}/${folder}" || true
+    done
+    ;;
+  v2-state-size)
+    require_v2
+    require_v2_state "${1:-}"
+    g storage ls --recursive --long "gs://${EXPERIMENT_BUCKET}/${1}/**" 2>/dev/null |
+      awk '$1 ~ /^[0-9]+$/ {n += 1; bytes += $1} END {printf "%d objects, %d bytes\n", n, bytes}'
+    ;;
+  v2-download-records)
+    require_v2
+    require_v2_state "${1:-}"
+    # Only what is small: JSON records and CSV tables, as for the state of stage 3.
+    target="artifacts/v2_cloud/${1}"
+    mkdir -p "$target"
+    g storage rsync --recursive \
+      --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|.*/\.failed/.*|^\.volume-check/.*' \
+      "gs://${EXPERIMENT_BUCKET}/${1}" "$target"
+    echo "records of ${1} are in ${target}"
+    ;;
+  v2-delete-scratch)
+    require_v2
+    name="${1:?give the name of a state under scratch/}"
+    require_v2_state "${V2_SCRATCH_FOLDER}/${name}"
+    # The ONLY deletion of the v2 commands: one throw-away state under scratch/. The
+    # inputs and the states under states/ cannot be named here.
+    g storage rm --recursive "gs://${EXPERIMENT_BUCKET}/${V2_SCRATCH_FOLDER}/${name}/"
+    ;;
+  v2-bq-external-table)
+    require_v2
+    table="${1:?give the table name (a-z, 0-9, _)}"
+    shift
+    if ! printf '%s' "$table" | grep -Eq '^[a-z][a-z0-9_]{0,62}$'; then
+      echo "the table name is a-z, 0-9 and _, starting with a letter"
+      exit 1
+    fi
+    if [ "$#" -eq 0 ]; then
+      echo "give at least one key below the v2 bucket, e.g. inputs/data/processed/articles.parquet"
+      exit 1
+    fi
+    uris=""
+    for key in "$@"; do
+      if ! printf '%s' "$key" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_./*=-]*$' || printf '%s' "$key" | grep -q '\.\.'; then
+        echo "a key below the v2 bucket, without gs:// and without .., got '${key}'"
+        exit 1
+      fi
+      uris="${uris}${uris:+, }'gs://${EXPERIMENT_BUCKET}/${key}'"
+    done
+    v2_bq_query "CREATE OR REPLACE EXTERNAL TABLE \`${PROJECT_ID}.${BQ_DATASET}.${table}\` OPTIONS (format = 'PARQUET', uris = [${uris}])"
+    ;;
+  v2-bq-query)
+    require_v2
+    v2_bq_query "${1:?give the SQL statement}"
+    ;;
   status)
     echo "== Cloud Run jobs"
     g run jobs list --region "$REGION" || true
@@ -652,7 +960,8 @@ for alert in answer.get("alerts", []):
     g auth print-access-token
     ;;
   *)
-    sed -n '2,92p' "$0"
+    # The head of this file, up to the line before `set -euo pipefail`.
+    sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d'
     exit 1
     ;;
 esac

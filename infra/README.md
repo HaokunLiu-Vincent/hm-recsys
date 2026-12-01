@@ -1,18 +1,19 @@
-# infra/: the cloud project of stage 3
+# infra/: the cloud project of stage 3 and of v2
 
 Scripts of plain `gcloud` commands that set up, operate and remove what the weekly pipeline
 needs on Google Cloud (`docs/v1/mlops.md` §5, §11, §12; decision D7). There is no Terraform and
-no state file: every script can be read from top to bottom and run again.
+no state file: every script can be read from top to bottom and run again. From v2-s1-m0 the
+same scripts also set up and operate the environment of v2 (section 8; `docs/proposal.md` §7).
 
 | File | Who runs it | What it does |
 |---|---|---|
 | `env.example` | — | The names the scripts need, with placeholders. Copy it to `infra/.env` |
-| `setup.sh` | **The owner of the project**, once (and again after M14) | Enables APIs, creates the image repository, four service accounts, one custom role and Workload Identity Federation, gives the operator and the deployer their roles, and creates the email notification channel and five alert policies |
-| `operate.sh` | The operator (a person or a coding agent, by impersonation) | Uploads the inputs, creates and updates the job, starts and watches executions, creates the paused scheduler job; creates, updates and calls the recommendation service; moves the `current` pointer |
-| `teardown.sh` | **The owner of the project**, at the end | Removes everything `setup.sh` and `operate.sh` created; keeps the bucket and the DVC data |
+| `setup.sh` | **The owner of the project**, once (and again after M14 and v2-s1-m0) | Enables APIs, creates the image repository, four service accounts, one custom role and Workload Identity Federation, gives the operator and the deployer their roles, and creates the email notification channel and five alert policies. From v2-s1-m0 also the v2 bucket, the dataset, the runtime account of v2 jobs and the operator's v2 roles (section 8) |
+| `operate.sh` | The operator (a person or a coding agent, by impersonation) | Uploads the inputs, creates and updates the job, starts and watches executions, creates the paused scheduler job; creates, updates and calls the recommendation service; moves the `current` pointer. From v2-s1-m0 the `v2-*` commands (section 8) |
+| `teardown.sh` | **The owner of the project**, at the end | Removes everything `setup.sh` and `operate.sh` created; keeps the bucket, the DVC data and the v2 bucket with its objects |
 
-**The repository is public.** The project id, the bucket name and the service-account
-addresses are written only in `infra/.env`, which git ignores. They are in no tracked
+**The repository is public.** The project id, the bucket names (of stage 3 and of v2) and
+the service-account addresses are written only in `infra/.env`, which git ignores. They are in no tracked
 file, no commit message, no workflow file and no published log
 (`tests/unit/test_infra_rules.py` checks the tracked files on a machine that has an
 `infra/.env`).
@@ -264,6 +265,122 @@ bash infra/teardown.sh --delete-objects   # also inputs/, pipeline/ and pipeline
 It never deletes the bucket, the `dvc/` prefix, the operator account or the budget, and it
 leaves the APIs enabled. From M14 it also removes the service, the alert policies and the
 notification channel.
+
+## 8. v2: the environment (v2-s1-m0)
+
+v2 (`docs/proposal.md` §7) runs every full-data computation as a **Vertex AI custom job**
+(Google's documentation also calls this "serverless training"): one job is the pipeline
+image, from a digest, on a named machine type, with a time limit. The container is the
+one of stage 3: it reads and writes files and takes its roots from the environment; no
+module under `src/` imports a cloud SDK. v2 shares the project, the image repository, the
+image workflow and the operator account with stage 3, and has everything else of its own.
+
+**What `setup.sh` adds (section 10 of the script):**
+
+| Thing | What it is |
+|---|---|
+| APIs | Vertex AI, BigQuery, Dataform, Compute Engine (only those not enabled yet) |
+| The v2 bucket | `EXPERIMENT_BUCKET` of `infra/.env`: private, in `REGION`, uniform bucket-level access, public access prevention enforced |
+| One BigQuery dataset | `BQ_DATASET`, in `REGION`, private. Its tables are external tables over parquet files of the v2 bucket |
+| Runtime account of v2 jobs | `V2_RUNTIME_SERVICE_ACCOUNT_NAME`: objects of the v2 bucket (read, create, delete) and log entries, **nothing on the stage-3 bucket** |
+| A custom role of the operator | `V2_JOB_OPERATOR_ROLE`: the four permissions `aiplatform.customJobs.create`, `.get`, `.list`, `.cancel` |
+
+**Who may do what in v2:**
+
+| Identity | May | May not |
+|---|---|---|
+| Runtime account of v2 jobs | Read, create and delete objects of the v2 bucket; write log entries | Read or write the bucket of stage 3; anything else |
+| Operator account | Create, get, list and cancel custom jobs (the custom role); attach the runtime account of v2 jobs to a job; read, create and delete objects of the v2 bucket; run BigQuery jobs in the project; create, replace and read the tables of the one dataset | Create a dataset, change IAM, APIs or budgets |
+
+No Google-managed service agent gets a grant: the image lies in this project's Artifact
+Registry and the runtime account belongs to this project, and for both the documentation
+of Vertex AI custom training says no further permission is needed.
+
+**A known exposure.** A custom job submitted WITHOUT a service account runs as the
+project's Vertex AI Custom Code Service Agent, whose default role reaches every bucket of
+the project, the stage-3 bucket included. `operate.sh v2-submit` always names the runtime
+account of v2 jobs (a test checks it), but the operator's permission to create custom jobs
+does not by itself prevent a job without one.
+
+**The owner, once** (after the image tag of the milestone was pushed and its image built):
+
+1. Add the four v2 names of `env.example` to `infra/.env` (`EXPERIMENT_BUCKET` is private
+   like `BUCKET`).
+2. `bash infra/setup.sh` (it is idempotent: what exists is left alone).
+3. Raise the billing budget for v2, and check the Vertex AI custom-training quota of the
+   machine types in `REGION` (the console's quota page; c4 machine types for custom
+   training are available in `us-central1`, `us-east1` and `us-west1` only).
+4. Colab Enterprise is set up in the console. No notebook goes into the repository, and no
+   notebook output is ever committed.
+
+**The v2 bucket:**
+
+```
+gs://<v2 bucket>/
+  inputs/              a COPY of the inputs prefix of the stage-3 bucket (data/processed/,
+                       data/bootstrap/, artifacts/features/category_codes.json), made once
+                       bucket to bucket and checked against configs/data_manifest.json
+  states/<name>/       a v2 state root that is kept: the layout of the pipeline's state
+                       (docs/v1/mlops.md §7.2) and its tables under results/
+  scratch/<name>/      a throw-away state root; the only folder operate.sh can delete below
+```
+
+After the copy, nothing of v2 reads or writes the stage-3 bucket. Its state prefix and its
+`dvc/` prefix are not copied.
+
+**A job.** Vertex AI mounts the buckets the job's account may read under `/gcs/<bucket>/`
+(Cloud Storage FUSE). `v2-submit` sets the environment of a v2 process:
+
+| Variable | Value |
+|---|---|
+| `HMREC_PIPELINE_INPUTS_ROOT` | `/gcs/<v2 bucket>/inputs` |
+| `HMREC_PIPELINE_STATE_ROOT` | `/gcs/<v2 bucket>/<states or scratch>/<name>` |
+| `HMREC_IMAGE_DIGEST` | the digest the job runs |
+| `HMREC_V2_MACHINE_TYPE` | the machine type of the job (the process cannot ask for it) |
+| `HMREC_V2_THREADS` | a number, or `all` |
+
+and the job's scheduling: the time limit given (at most 8 hours), no retry after an
+internal error (`disableRetries`), no restart of the job when a worker restarts, standard
+(not Spot) machines. Its labels name the milestone, the state, the machine type and the
+thread setting. One job at a time per state root; jobs of different states may run side
+by side.
+
+```bash
+bash infra/operate.sh v2-copy-inputs
+bash infra/operate.sh v2-check-inputs
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 --threads 16 --timeout-minutes 30 --state scratch/smoke --milestone v2-s1-m0 --name v2-s1-m0-smoke -- python scripts/m13_volume_check.py --megabytes 1024 --hash-inputs
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 --threads 16 --timeout-minutes 120 --state states/bench-c4h16-t16 --milestone v2-s1-m0 --name v2-s1-m0-c4h16-t16-v1 -- python scripts/weekly.py --anchor 2020-07-29 --mode eval
+bash infra/operate.sh v2-wait <job>
+bash infra/operate.sh v2-describe <job> json | uv run python scripts/v2_record_job.py --records v2_s1_m0 --label "V1, c4-highcpu-16, 16 threads" --kind tick
+bash infra/operate.sh v2-logs <job>
+bash infra/operate.sh v2-list v2-s1-m0
+bash infra/operate.sh v2-download-records states/bench-c4h16-t16
+bash infra/operate.sh v2-bucket-size
+bash infra/operate.sh v2-bq-external-table transactions inputs/data/processed/transactions.parquet
+bash infra/operate.sh v2-bq-query "SELECT COUNT(*) AS n FROM transactions"
+bash infra/operate.sh v2-delete-scratch smoke
+```
+
+The cost of a job is recorded from its own description: `scripts/v2_record_job.py`
+appends one row to `results/<milestone>/jobs.csv`, computed as run time x the price per
+hour of the machine type in `configs/v2/cloud.yaml` (an estimate, not the bill; the
+prices are read in phase 2 of v2-s1-m0). The row holds no project, bucket or project
+number. The logs of a job are in Cloud Logging under the resource type `ml_job`, labelled
+with the job's id.
+
+**Analysis.** BigQuery tables of the dataset are EXTERNAL tables over parquet files of the
+v2 bucket; a query reads the files with the operator's credentials. Aggregates of a query
+may be recorded; rows of the competition data may not. Nothing is made public.
+
+**At rest**: the v2 bucket costs its storage (0.020 USD per GiB-month, Standard, the price
+read on 2026-11-22 for the stage-3 bucket; the inputs prefix it copies held 2.27 GiB when
+it was listed on 2026-11-23, section "The demo state"); the
+dataset of external tables, the custom role and the accounts cost nothing; a custom job
+costs nothing once it has ended.
+
+**`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
+runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
+v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
 
 ## What costs money at rest
 
