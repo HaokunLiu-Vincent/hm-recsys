@@ -49,7 +49,7 @@ Each stage is selected on four rolling weeks of its own and then locked. The nex
 - **Upstream scores** are normalised within a query, over the full candidate set before truncation.
 - **No fixed-weight merge of the channels.** Each channel's rank and score are separate features.
 - **Selections** use only a stage's own weeks, with the rule committed before a result is seen.
-- **Comparisons** are made between runs on the same machine type with the same thread count.
+- **Comparisons**: all runs of one comparison use the same machine type and thread count, and every record names them (§7.4).
 - **Scores** are stored in float64.
 
 ## 5. Milestones
@@ -67,7 +67,7 @@ The details of a stage are written when the stage starts.
 
 ## 6. What is not decided yet
 
-- The machine type and the thread count of v2: chosen by the user after the measurements of v2-s1-m0 (§7.4), then fixed.
+- The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - The list of cheap features of the pre-ranker.
 - The candidate budget.
 - CPU or GPU for DCNv2.
@@ -81,7 +81,7 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 
 - **A v2 job is a Vertex AI custom training job** (Google's documentation also calls it "serverless training"): one job is the pipeline image, from a DIGEST, on a named machine type, with a time limit.
 - **The pipeline stays a container that only reads and writes files** and takes its roots from the environment (`HMREC_PIPELINE_INPUTS_ROOT`, `HMREC_PIPELINE_STATE_ROOT`, as in stage 3). No module under `src/` imports a cloud SDK.
-- **Images** are built only by `.github/workflows/image.yml` (a tag `image-*` that the user pushes), from a committed tree, into the image repository of stage 3. A job names the image by its digest, never by a tag.
+- **Images** are built only by `.github/workflows/image.yml` (a tag `image-*` that the user pushes), from a committed tree, into the image repository of stage 3. A job names the image by its digest, never by a tag. **The order** (the user's rule of 2026-12-02): the branch is pushed first, its `ci` run passes, and only then is an image tag pushed.
 - **Jobs go through `infra/operate.sh`** (`v2-submit` and the other `v2-*` commands), as the operator account; every `gcloud` call goes through its function `g`.
 
 ### 7.2 Storage
@@ -101,12 +101,12 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 
 ### 7.3 Threads and the v2 runtime
 
-- **A v2 job uses all CPUs of its machine.** The 6 threads of v1 were a limit of the laptop, not a rule of v2.
+- **A v2 job uses the CPUs its container may use.** The 6 threads of v1 were a limit of the laptop, not a rule of v2.
 - **The setting is given in the environment and read in one place**, `hmrec.v2_runtime.read_v2_runtime`:
 
   | Variable | Value |
   |---|---|
-  | `HMREC_V2_THREADS` | a positive number, or `all`: the logical CPUs the process may use (its affinity mask). Its presence makes a process a v2 process |
+  | `HMREC_V2_THREADS` | a positive number, or `all`: the default count, the floor of the container's CPU quota (cgroup v2 `cpu.max`, or the cgroup v1 files where that file does not exist), and without a quota the CPUs in the process's affinity mask. A number overrides the default. Its presence makes a process a v2 process |
   | `HMREC_V2_MACHINE_TYPE` | the machine type of the job; the process cannot ask for it |
   | `HMREC_IMAGE_DIGEST` | the digest of the image; required in a v2 process |
 
@@ -123,24 +123,29 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
   | `c4-highcpu-16` | 16 | 32 GB | 25 GB (**planned**: about 80% of the memory, rounded down) |
   | `c4-highcpu-24` | 24 | 48 GB | 38 GB (**planned**) |
 
-  **Measured** on `c4-highcpu-16` (`results/v2_s1_m0/smoke_test_log.txt`, `docs/decisions.md`, 2026-12-02): the process sees 31.34 GiB, and the container's memory limit is 27.98 GiB, above the line of 25 GB. The highest true peak of a step process in the four benchmark ticks was 6.11 GB (`results/v2_s1_m0/bench-c4h16-t16/v2_runtime.csv`). The container has **a CPU quota of 13** on the 16 vCPUs of the machine. The process sees 16 logical CPUs, and all 16 are in its affinity mask, which is what `all` reads. A setting of 16 threads therefore runs 16 threads on 13 CPUs. `c4-highcpu-24` was not measured (refused for quota, §7.4).
+  **Measured** on `c4-highcpu-16` (`results/v2_s1_m0/smoke_test_log.txt`, `docs/decisions.md`, 2026-12-02): the process sees 31.34 GiB, and the container's memory limit is 27.98 GiB, above the line of 25 GB. The highest true peak of a step process in the four benchmark ticks was 6.11 GB (`results/v2_s1_m0/bench-c4h16-t16/v2_runtime.csv`). The container has **a CPU quota of 13** on the 16 vCPUs of the machine. The process sees 16 logical CPUs, and all 16 are in its affinity mask, which is what `all` read in phase 2. A setting of 16 threads therefore ran 16 threads on 13 CPUs. Since the user's decision of 2026-12-02, `all` gives the floor of the quota, 13 there (§7.4). `c4-highcpu-24` was not measured (refused for quota, §7.4).
 
   The rest is left to the operating system, the Cloud Storage FUSE mount, the page cache and the driver process, which runs next to each step process. For scale: the highest true peak of one process in the replay of stage 3 was 7.53 GB, with 6 threads (`docs/v1/mlops.md` §8.4).
 
 ### 7.4 Runtime records and comparisons
 
-- **Every v2 run records its machine type, logical CPUs, thread count and image digest**, with the memory the process sees and its memory line:
+- **Every v2 run records its machine type, logical CPUs, CPU quota, thread count, the source of its thread count and image digest**, with the memory the process sees and its memory line:
   - in the `step.json` of every step (key `runtime`);
   - in one row per tick of `{state}/results/v2_runtime.csv`, next to the steps table of the same state (joined by `run_id`);
   - in the record of a Ranker model (`v2_runtime`).
-  These are v2 tables: they lie in the v2 state, never in a v1 table.
-- **The machine type and the thread count are chosen once**, by the user, from the measurements of v2-s1-m0, and then stay fixed: results differ slightly with the thread count. **v2 compares only runs of the same machine type and thread count.**
+  These are v2 tables: they lie in the v2 state, never in a v1 table. The source of the thread count (`thread_source`) is `HMREC_V2_THREADS` for a number, `cgroup v2 cpu.max` or `cgroup v1 cpu.cfs_quota_us` for the default from a quota, and `affinity mask` without one. The quota (`cpu_quota`) is in CPUs, or `none`. These two columns were added on 2026-12-02. The two states of phase 2 have the earlier header and take no further tick.
+- **All runs of one comparison use the same machine type and thread count, and every record names them** (the user's decision of 2026-12-02, which replaced "chosen once for the whole of v2, then fixed"). The reason is in the measurements of phase 2 (below). On the acceptance quantities of V1, each of the two settings is within 0.015% of the stage-1 record, and the two differ from each other by at most 0.0036% (MAP@12; the recall values are equal). Both are far below the 1% minimum relative improvement of a selection (`configs/selection_rule.yaml`). The 0.0036% is derived from the two `comparison.csv`, as `docs/decisions.md` (2026-12-02) shows.
+- **The machine type of v2 jobs is `c4-highcpu-16`, provisionally** (the user's decision of 2026-12-02). The workload of v2 (more candidates per query, new features, DCNv2) will differ from the v1 tick measured here, so the machine type is reviewed when a stage's workload is known. `c4-highcpu-24` is not measured.
+- **The default thread count is the container's CPU quota** (the user's decision of 2026-12-02; §7.3): `all` gives the floor of the quota, 13 on `c4-highcpu-16`; a number in `HMREC_V2_THREADS` overrides it. The image of v2-s1-m1 is the first to carry this, and its runs show the timings with the new default. The ticks of phase 2 ran with 16 and 8 threads given as numbers.
+  - A quota above the affinity count gives the affinity count.
+  - A quota below one CPU stops the process, which then needs a number.
 - **Sanity check**: the v1 configuration under the v2 runtime is compared with the stage-1 record by the thresholds of `docs/v1/mlops.md` §8.3 (a relative difference of at most 1.0% on the recall of each channel, the union recall and MAP@12 of a week; the two structural checks), with the code M12 and M13 used: `scripts/m12_replay_compare.py --v2`, whose threshold is `sanity_check.max_relative_difference` of `configs/v2/runtime.yaml` (0.01). A quantity outside 1.0% is reported with what is known about its cause; nothing is changed to make it pass, and the user decides.
 - **The measurements of v2-s1-m0** (**measured**, `docs/final_report.md` §3.1, `results/v2_s1_m0/`). The plan was one smoke test on `c4-highcpu-16`, then four settings, each running the first two ticks of the weekly pipeline (V1, then V2, which closes and scores V1) in a state root of its own: `c4-highcpu-16` with 16 and with 8 threads, and `c4-highcpu-24` with 24 and with 12 threads.
   - The smoke test passed.
   - The two settings of `c4-highcpu-16` ran. A tick took 788 s to 1,030 s, and V1 is inside the sanity check in both (largest difference 0.015%, MAP@12 with 16 threads).
   - `c4-highcpu-24` was refused at creation for the quota of C4 training CPUs in the region, so its two settings were not measured.
   - No T label was read.
+  - The user accepted phase 2 on 2026-12-02; no further benchmark runs in v2-s1-m0.
 
 ### 7.5 Analysis
 

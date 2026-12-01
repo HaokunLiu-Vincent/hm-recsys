@@ -152,6 +152,9 @@ A tag `image-<anything>` on a commit, or a manual run of the workflow, builds th
 linux/amd64 image from that commit as CI does, pushes it under the commit hash, and
 publishes its digest as a notice on the run page. **The job is deployed from the digest.**
 
+**First the branch** (the user's rule of 2026-12-02): push the branch, wait until its `ci`
+run passes, and only then push an image tag on a commit of that run.
+
 ```bash
 git tag image-<name> <commit>
 git push origin image-<name>
@@ -348,7 +351,7 @@ After the copy, nothing of v2 reads or writes the stage-3 bucket. Its state pref
 | `HMREC_PIPELINE_STATE_ROOT` | `/gcs/<v2 bucket>/<states or scratch>/<name>` |
 | `HMREC_IMAGE_DIGEST` | the digest the job runs |
 | `HMREC_V2_MACHINE_TYPE` | the machine type of the job (the process cannot ask for it) |
-| `HMREC_V2_THREADS` | a number, or `all` |
+| `HMREC_V2_THREADS` | a number, or `all`: the floor of the container's CPU quota (the affinity count without one); a number overrides it |
 
 and the job's scheduling: the time limit given (at most 8 hours), no retry after an
 internal error (`disableRetries`), no restart of the job when a worker restarts, standard
@@ -396,8 +399,9 @@ accounts cost nothing; a custom job costs nothing once it has ended.
 
 - **The CPU quota of the container is below the machine's vCPUs.** On `c4-highcpu-16` the
   process sees 16 logical CPUs, and all 16 are in its affinity mask (what
-  `HMREC_V2_THREADS=all` reads), but its cgroup quota is 13 CPUs. Its memory limit is
-  27.98 GiB of the 31.34 GiB it sees.
+  `HMREC_V2_THREADS=all` read in phase 2), but its cgroup quota is 13 CPUs. Its memory
+  limit is 27.98 GiB of the 31.34 GiB it sees. Since 2026-12-02 `all` gives the floor of
+  the quota, 13 there (`docs/decisions.md`); the image of v2-s1-m1 is the first with it.
 - **`/gcs` is writable for the image's user.** Vertex AI mounts it with `allow_other`, and
   uid 1000 passed every file operation of the pipeline. Renaming a folder is refused
   (`Errno 24`), as the pipeline expects of a mounted bucket.
