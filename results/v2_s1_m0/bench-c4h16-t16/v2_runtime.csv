@@ -1,0 +1,3 @@
+run_id,tick_anchor,mode,status,machine_type,machine_vcpus,machine_memory_gb,logical_cpus,usable_cpus,memory_total_gb,thread_setting,num_threads,memory_limit_gb,image_digest,total_seconds,max_process_rss_gb,git_commit
+2020-07-29-eval-a1,2020-07-29,eval,succeeded,c4-highcpu-16,16,32.0,16,16,31.344680786132812,16,16,25.0,sha256:5ab2516baa4ae5eab1a09abb3fafed53322b8019b38aa0201233bbcc85c257e7,765.080356009,6.110260009765625,0e890b158c4b0036a9a9fa26389a524b1236af7c
+2020-08-05-eval-a1,2020-08-05,eval,succeeded,c4-highcpu-16,16,32.0,16,16,31.344680786132812,16,16,25.0,sha256:5ab2516baa4ae5eab1a09abb3fafed53322b8019b38aa0201233bbcc85c257e7,893.551313467,5.76971435546875,0e890b158c4b0036a9a9fa26389a524b1236af7c
