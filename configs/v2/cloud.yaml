@@ -1,0 +1,25 @@
+# The prices the cost of a v2 job is computed with (docs/proposal.md §7; decision D7 of
+# v2-s1-m0). Read by hmrec.cloud_costs.load_v2_cloud_config, used only to RECORD what a
+# job cost (results/v2_s<n>_m<n>/jobs.csv, scripts/v2_record_job.py). Nothing here
+# changes a result, and nothing here names a project, a bucket or an account.
+#
+# A job of Vertex AI custom training is billed for the time its machine runs. The cost
+# of a row is COMPUTED: the job's run time (start to end, as Vertex AI reports them)
+# x the price per hour of its machine type. It is an estimate, not the bill.
+
+prices:
+  # NOT READ YET. Phase 2 of v2-s1-m0 reads the prices of custom training in the
+  # region of the jobs from the Vertex AI pricing page and writes them here with the
+  # date. Until then read_on and every price are null, and the recorder refuses to
+  # compute a cost.
+  read_on: null
+  source: "https://cloud.google.com/vertex-ai/pricing (custom training, the region of the jobs)"
+  machine_types:
+    c4-highcpu-16:
+      usd_per_hour: null
+      # How the number was read: the page's price of the machine type, or the sum of
+      # its vCPU and memory prices (then written out here).
+      how_read: null
+    c4-highcpu-24:
+      usd_per_hour: null
+      how_read: null

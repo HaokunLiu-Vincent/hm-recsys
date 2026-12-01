@@ -320,3 +320,13 @@ def test_roots_must_be_absolute_and_inputs_need_a_state_root(tmp_path: Path) -> 
     # Inputs elsewhere and no state root: the state would be written among the inputs.
     with pytest.raises(ValueError, match="among the inputs"):
         tick_root_paths(paths, {PIPELINE_INPUTS_ROOT_VARIABLE: "/mnt/inputs"}, False)
+
+
+def test_the_records_of_a_v2_milestone_lie_in_a_folder_named_after_it() -> None:
+    paths = get_paths()
+    assert paths.v2_runtime_config_file == paths.configs_dir / "v2" / "runtime.yaml"
+    assert paths.v2_cloud_config_file == paths.configs_dir / "v2" / "cloud.yaml"
+    assert paths.v2_table_file("v2_s1_m0", "jobs") == paths.results_root / "v2_s1_m0" / "jobs.csv"
+    for bad in ("m13_cloud", "v2-s1-m0", "v2_s1", "../v2_s1_m0"):
+        with pytest.raises(ValueError, match="v2_s<n>_m<n>"):
+            paths.v2_records_dir(bad)

@@ -1,0 +1,68 @@
+"""CLI for v2: append one finished Vertex AI custom job to the jobs table of a milestone.
+
+    bash infra/operate.sh v2-describe <job id> json | \
+        uv run python scripts/v2_record_job.py --records v2_s1_m0 --label "smoke test" --kind smoke
+
+The row (results/<records>/jobs.csv) is built from the job's own description:
+its id, display name, milestone label, machine type, thread setting, image digest,
+the key of its state root below the bucket, its times and its state. The cost is
+COMPUTED from the run time and the price per hour of the machine type in
+configs/v2/cloud.yaml (hmrec.cloud_costs): an estimate, not the bill. The row
+holds no project, bucket or project number. A job is recorded once.
+"""
+
+import argparse
+import json
+import sys
+
+from hmrec.cloud_costs import (
+    V2_JOB_COLUMNS,
+    V2_JOB_KINDS,
+    load_v2_cloud_config,
+    v2_job_from_description,
+    v2_job_row,
+)
+from hmrec.csv_records import append_row, read_rows
+from hmrec.logging_utils import get_logger, setup_logging
+from hmrec.paths import get_paths
+
+LOGGER = get_logger("scripts.v2_record_job")
+JOBS_TABLE = "jobs"
+
+
+def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments."""
+    parser = argparse.ArgumentParser(description="Record one finished v2 job and its cost.")
+    parser.add_argument("--records", required=True, help="the milestone's folder, e.g. v2_s1_m0")
+    parser.add_argument("--label", required=True, help="what ran, e.g. 'V1, 16 threads'")
+    parser.add_argument("--kind", required=True, choices=V2_JOB_KINDS)
+    return parser.parse_args()
+
+
+def main() -> None:
+    """Read the description from standard input, append the row, refuse a repeat."""
+    args = parse_args()
+    setup_logging()
+    paths = get_paths()
+    job = v2_job_from_description(json.load(sys.stdin))
+    table = paths.v2_table_file(args.records, JOBS_TABLE)
+    recorded = {row["job_id"] for row in read_rows(table, V2_JOB_COLUMNS)}
+    if job.job_id in recorded:
+        raise ValueError(f"job {job.job_id} is recorded already in {table}")
+    row = v2_job_row(args.label, args.kind, job, load_v2_cloud_config(paths.v2_cloud_config_file))
+    table.parent.mkdir(parents=True, exist_ok=True)
+    append_row(table, V2_JOB_COLUMNS, row)
+    LOGGER.info(
+        "%s (job %s, %s, %s threads): %.0f s, %.4f USD (computed); %s",
+        args.label,
+        job.job_id,
+        job.machine_type,
+        job.thread_setting,
+        float(row["wall_seconds"]),
+        float(row["cost_usd"]),
+        table,
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -23,11 +23,13 @@ an entry is written only for a file that IS what DVC tracks.
 This module is at the bottom layer and imports only the standard library.
 """
 
+import base64
+import binascii
 import hashlib
 import json
 import os
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,9 @@ SHA256_LENGTH = 64
 MD5_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
 ENTRY_KEYS = ("path", "size_bytes", "sha256", "md5")
+# The prefixes of the manifest a tick of the weekly pipeline reads: the inputs of the
+# pipeline, which the inputs prefix of a bucket holds (data/raw/ is not an input).
+PIPELINE_INPUT_PREFIXES = ("data/processed", "data/bootstrap", "artifacts/features")
 # The command whose output parse_dvc_listing reads (run in the repository root).
 DVC_LISTING_COMMAND: tuple[str, ...] = ("dvc", "ls", ".", "--recursive", "--dvc-only", "--json")
 
@@ -335,3 +340,61 @@ def verify_entries(root: Path, entries: Sequence[FileEntry]) -> list[str]:
     """
     problems = [entry_problem(root, entry) for entry in entries]
     return [problem for problem in problems if problem is not None]
+
+
+# ---------------------------------------------------------------- a copy in a bucket
+
+
+def md5_hex(value: str) -> str:
+    """An md5 as 32 lower-case hexadecimal characters.
+
+    Cloud Storage lists the md5 of an object in base64 (24 characters, e.g.
+    "1B2M2Y8AsgTpgAmY7PhCfg=="); the manifest records it in hexadecimal.
+
+    Args:
+        value: The md5 in hexadecimal or in base64.
+
+    Raises:
+        ValueError: If it is neither.
+    """
+    text = value.strip()
+    if _is_hex(text.lower(), MD5_LENGTH):
+        return text.lower()
+    try:
+        raw = base64.b64decode(text, validate=True)
+    except binascii.Error as error:
+        raise ValueError(f"not an md5 in hexadecimal or base64: {value!r}") from error
+    if len(raw) != MD5_LENGTH // 2:
+        raise ValueError(f"not an md5 in hexadecimal or base64: {value!r}")
+    return raw.hex()
+
+
+def compare_object_listing(
+    entries: Sequence[FileEntry], objects: Mapping[str, tuple[int, str]]
+) -> list[str]:
+    """Compare a listing of copied objects with their entries (size and md5, no download).
+
+    Args:
+        entries: The entries the copy must hold (e.g. select_entries with
+            PIPELINE_INPUT_PREFIXES).
+        objects: Path relative to the root of the copy (the manifest's path,
+            e.g. "data/processed/articles.parquet") -> (size, md5 in hexadecimal
+            or base64), as the bucket lists them.
+
+    Returns:
+        One line per problem: a missing object, another size or md5, or an
+        object that no entry names. Empty if the copy is exactly the entries.
+    """
+    problems: list[str] = []
+    for entry in entries:
+        if entry.path not in objects:
+            problems.append(f"{entry.path}: missing")
+            continue
+        size, md5 = objects[entry.path]
+        if size != entry.size_bytes:
+            problems.append(f"{entry.path}: size {size}, recorded {entry.size_bytes}")
+        elif md5_hex(md5) != entry.md5:
+            problems.append(f"{entry.path}: md5 {md5_hex(md5)}, recorded {entry.md5}")
+    recorded = {entry.path for entry in entries}
+    problems.extend(f"{path}: not in the manifest" for path in sorted(set(objects) - recorded))
+    return problems

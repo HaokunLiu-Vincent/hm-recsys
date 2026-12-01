@@ -2,6 +2,9 @@
 
 The expected values are computed by hand from the prices of configs/m13_cloud.yaml:
 one second at 6 vCPU and 24 GiB costs 6 x 0.000018 + 24 x 0.000002 = 0.000156 USD.
+
+v2: a job of 1,800.5 s on a machine type of 0.80 USD per hour (a made-up price; the
+repository's v2 prices are not read yet) costs 1,800.5 / 3,600 x 0.80 USD.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -10,12 +13,20 @@ from pathlib import Path
 import pytest
 
 from hmrec.cloud_costs import (
+    COST_BASIS,
     EXECUTION_COLUMNS,
+    V2_JOB_COLUMNS,
     CloudConfig,
     execution_cost,
     execution_row,
     load_cloud_config,
+    load_v2_cloud_config,
+    parse_api_time,
     parse_cloud_config,
+    parse_v2_cloud_config,
+    state_root_key,
+    v2_job_from_description,
+    v2_job_row,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -90,3 +101,129 @@ def test_a_config_with_an_unknown_key_or_a_zero_is_refused() -> None:
         parse_cloud_config({**good, "region": "somewhere"})
     with pytest.raises(ValueError, match="must be > 0"):
         parse_cloud_config({**good, "job": {"cpu": 0, "memory_gib": 24}})
+
+
+# ---------------------------------------------------------------- v2: Vertex AI custom jobs
+
+
+REPO_V2_CLOUD = Path(__file__).resolve().parents[2] / "configs" / "v2" / "cloud.yaml"
+READ_PRICES = {
+    "prices": {
+        "read_on": datetime(2026, 12, 2).date(),
+        "source": "the pricing page",
+        "machine_types": {"c4-highcpu-16": {"usd_per_hour": 0.8, "how_read": "the table"}},
+    }
+}
+
+
+def _description(**changes: object) -> dict:
+    """A finished v2 job as `gcloud ai custom-jobs describe --format json` describes it."""
+    environment = [
+        {"name": "HMREC_PIPELINE_INPUTS_ROOT", "value": "/gcs/private-bucket/inputs"},
+        {"name": "HMREC_PIPELINE_STATE_ROOT", "value": "/gcs/private-bucket/states/bench-16"},
+        {"name": "HMREC_IMAGE_DIGEST", "value": "sha256:" + "a1" * 32},
+        {"name": "HMREC_V2_MACHINE_TYPE", "value": "c4-highcpu-16"},
+        {"name": "HMREC_V2_THREADS", "value": "16"},
+    ]
+    description = {
+        "name": "projects/123456789/locations/us-central1/customJobs/987654321",
+        "displayName": "v2-s1-m0-bench-16-v1",
+        "state": "JOB_STATE_SUCCEEDED",
+        "labels": {"milestone": "v2-s1-m0", "state": "bench-16"},
+        "createTime": "2026-12-02T09:00:00.123456789Z",
+        "startTime": "2026-12-02T09:02:00Z",
+        "endTime": "2026-12-02T09:32:00.5Z",
+        "jobSpec": {
+            "workerPoolSpecs": [
+                {
+                    "machineSpec": {"machineType": "c4-highcpu-16"},
+                    "replicaCount": "1",
+                    "containerSpec": {
+                        "imageUri": "region-docker.pkg.dev/p/r/i@sha256:x",
+                        "env": environment,
+                    },
+                }
+            ]
+        },
+    }
+    description.update(changes)
+    return description
+
+
+def test_the_v2_prices_of_the_repository_are_marked_as_not_read_yet() -> None:
+    config = load_v2_cloud_config(REPO_V2_CLOUD)
+    assert config.read_on is None
+    assert sorted(config.prices) == ["c4-highcpu-16", "c4-highcpu-24"]
+    assert all(price.usd_per_hour is None for price in config.prices.values())
+
+
+def test_a_price_needs_the_date_it_was_read_and_a_date_needs_every_price() -> None:
+    unread = {"prices": {**READ_PRICES["prices"], "read_on": None}}
+    with pytest.raises(ValueError, match="without the date it was read"):
+        parse_v2_cloud_config(unread)
+    missing = {
+        "prices": {
+            **READ_PRICES["prices"],
+            "machine_types": {"c4-highcpu-16": {"usd_per_hour": None, "how_read": None}},
+        }
+    }
+    with pytest.raises(ValueError, match="expected a number"):
+        parse_v2_cloud_config(missing)
+
+
+def test_a_v2_job_is_read_from_its_description_without_anything_private() -> None:
+    job = v2_job_from_description(_description())
+    assert (job.job_id, job.milestone, job.state) == ("987654321", "v2-s1-m0", "succeeded")
+    assert (job.machine_type, job.thread_setting) == ("c4-highcpu-16", "16")
+    # The state root by its key below the bucket: the bucket's name is not kept.
+    assert job.state_root == "states/bench-16"
+    assert job.created == datetime(2026, 12, 2, 9, 0, 0, 123456, tzinfo=UTC)
+    row = v2_job_row("V1, 16 threads", "tick", job, parse_v2_cloud_config(READ_PRICES))
+    assert tuple(row) == V2_JOB_COLUMNS
+    text = ",".join(row.values())
+    assert "private-bucket" not in text and "123456789/" not in text and "pkg.dev" not in text
+
+
+def test_the_cost_is_the_run_time_times_the_price_per_hour() -> None:
+    job = v2_job_from_description(_description())
+    row = v2_job_row("V1", "tick", job, parse_v2_cloud_config(READ_PRICES))
+    # From the start (09:02:00) to the end (09:32:00.5): 1,800.5 s = 0.50014 h x 0.80 USD.
+    assert float(row["wall_seconds"]) == 1800.5
+    assert float(row["cost_usd"]) == pytest.approx(1800.5 / 3600 * 0.8)
+    assert row["cost_basis"] == COST_BASIS and row["prices_read_on"] == "2026-12-02"
+    never_started = v2_job_from_description(_description(startTime=None, state="JOB_STATE_FAILED"))
+    row = v2_job_row("V1", "tick", never_started, parse_v2_cloud_config(READ_PRICES))
+    assert (row["wall_seconds"], row["cost_usd"], row["outcome"]) == ("0.0", "0.0", "failed")
+
+
+def test_a_job_is_recorded_only_when_it_ended_and_the_prices_were_read() -> None:
+    running = v2_job_from_description(_description(endTime=None, state="JOB_STATE_RUNNING"))
+    with pytest.raises(ValueError, match="has not ended"):
+        v2_job_row("V1", "tick", running, parse_v2_cloud_config(READ_PRICES))
+    job = v2_job_from_description(_description())
+    with pytest.raises(ValueError, match="not read yet"):
+        v2_job_row("V1", "tick", job, load_v2_cloud_config(REPO_V2_CLOUD))
+    with pytest.raises(ValueError, match="kind must be one of"):
+        v2_job_row("V1", "replay", job, parse_v2_cloud_config(READ_PRICES))
+    other = v2_job_from_description(
+        _description(
+            jobSpec={
+                "workerPoolSpecs": [
+                    {
+                        **_description()["jobSpec"]["workerPoolSpecs"][0],
+                        "machineSpec": {"machineType": "n2-standard-8"},
+                    }
+                ]
+            }
+        )
+    )
+    with pytest.raises(ValueError, match="no price for 'n2-standard-8'"):
+        v2_job_row("V1", "tick", other, parse_v2_cloud_config(READ_PRICES))
+
+
+def test_a_job_that_is_not_a_v2_job_is_refused() -> None:
+    with pytest.raises(ValueError, match="not a v2 job"):
+        v2_job_from_description(_description(labels={}))
+    with pytest.raises(ValueError, match=r"/gcs/<bucket>/<key>"):
+        state_root_key("/mnt/hmrec/pipeline")
+    assert parse_api_time("2026-12-02T09:00:00Z") == datetime(2026, 12, 2, 9, tzinfo=UTC)

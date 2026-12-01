@@ -38,14 +38,18 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-from hmrec.data_manifest import FileEntry, hash_file, select_entries, verify_entries
+from hmrec.data_manifest import (
+    PIPELINE_INPUT_PREFIXES,
+    FileEntry,
+    hash_file,
+    select_entries,
+    verify_entries,
+)
 from hmrec.weekly.storage import COMMIT_RECORD_FILE, MountedStateStore
 
 CHECK_DIR = ".volume-check"
 BLOCK_BYTES = 8 * 1024 * 1024
 BYTES_PER_MEGABYTE = 1024 * 1024
-# The prefixes of configs/data_manifest.json a tick reads (data/raw/ is not an input).
-PIPELINE_INPUT_PREFIXES = ("data/processed", "data/bootstrap", "artifacts/features")
 
 OK = "ok"
 FAILED = "FAILED"

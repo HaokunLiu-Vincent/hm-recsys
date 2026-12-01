@@ -15,9 +15,11 @@ from hmrec.data_manifest import (
     FileEntry,
     TrackedFile,
     build_entries,
+    compare_object_listing,
     file_entry,
     hash_file,
     manifest_text,
+    md5_hex,
     parse_dvc_listing,
     read_data_manifest,
     select_entries,
@@ -182,3 +184,42 @@ def test_the_manifest_of_this_repository_fits_the_pointer_files() -> None:
         # validated by read_data_manifest above; every entry lies in one of the two folders.
         assert not (REPO / ".dvc").exists()
         assert all(entry.path.startswith(("data/", "artifacts/")) for entry in entries)
+
+
+# ---------------------------------------------------------------- a copy in a bucket (v2)
+
+
+def test_an_md5_is_read_in_hexadecimal_or_in_base64() -> None:
+    # The md5 of zero bytes: d41d8cd98f00b204e9800998ecf8427e; Cloud Storage lists it as
+    # base64 1B2M2Y8AsgTpgAmY7PhCfg==.
+    assert md5_hex("1B2M2Y8AsgTpgAmY7PhCfg==") == "d41d8cd98f00b204e9800998ecf8427e"
+    assert md5_hex("D41D8CD98F00B204E9800998ECF8427E") == "d41d8cd98f00b204e9800998ecf8427e"
+    for bad in ("", "abc", "not base64!", "AAAA"):
+        with pytest.raises(ValueError, match="not an md5"):
+            md5_hex(bad)
+
+
+def test_a_listing_of_copied_objects_is_compared_with_size_and_md5() -> None:
+    entries = [
+        FileEntry("data/processed/a.parquet", 0, "0" * 64, "d41d8cd98f00b204e9800998ecf8427e"),
+        FileEntry("data/processed/b.parquet", 5, "1" * 64, "0" * 32),
+    ]
+    exact = {
+        "data/processed/a.parquet": (0, "1B2M2Y8AsgTpgAmY7PhCfg=="),
+        "data/processed/b.parquet": (5, "0" * 32),
+    }
+    assert compare_object_listing(entries, exact) == []
+    wrong = {
+        "data/processed/a.parquet": (0, "0" * 32),
+        "data/raw/extra.csv": (1, "0" * 32),
+    }
+    assert compare_object_listing(entries, wrong) == [
+        "data/processed/a.parquet: md5 00000000000000000000000000000000, recorded "
+        "d41d8cd98f00b204e9800998ecf8427e",
+        "data/processed/b.parquet: missing",
+        "data/raw/extra.csv: not in the manifest",
+    ]
+    resized = {**exact, "data/processed/b.parquet": (6, "0" * 32)}
+    assert compare_object_listing(entries, resized) == [
+        "data/processed/b.parquet: size 6, recorded 5"
+    ]
