@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0). Nothing in it has been built or run. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. A number in this document is a setting of the plan, never a result: no result of v2 exists yet.
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed). Nothing of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from); no number of v2 is measured yet.
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -30,8 +30,13 @@ Each stage is selected on four rolling weeks of its own and then locked. The nex
 | Ranking | V1–V4 | The top-300 panels of the four weeks before w (walk-forward, below) | MAP@12 | The Top-12 |
 | Final test | T1–T4 | Everything locked; models still retrained or updated every week | — (run once) | The result, with the v1 configuration and the RRF baseline next to it |
 
-- **Selection.** A stage is selected by the query-weighted pooled score of the rule in `configs/selection_rule.yaml` over its four weeks. The weekly mean and the per-week scores are reported next to it and are not used to select. The rule's condition "strictly better in at least 3 of the 4 weeks" stays.
+- **Selection.** Every stage uses `configs/selection_rule.yaml` in full, over its own four weeks (`docs/decisions.md`, 2026-12-01, "The selection rule of v2 in full"):
+  - the primary statistic is the query-weighted pooled score (`primary: query_weighted`); the weekly mean and the per-week scores are reported next to it and are not used to select;
+  - a candidate replaces the incumbent only if it improves the primary statistic by at least 1% relative (`min_relative_improvement: 0.01`);
+  - and is strictly better in at least 3 of the 4 weeks (`min_folds_better: 3`, `n_folds: 4`);
+  - when candidates are about equal, the simpler or cheaper one is kept (`tie_breaker: prefer_simpler_cheaper`).
 - **Recall.** A week's candidates come from the history before its anchor. Window lengths are hyperparameters.
+- **The two-tower channel (R6)** keeps v1's base model with a weekly fine-tune, the chain of v1 (`docs/decisions.md`, 2026-12-01, "The two-tower channel of v2"). The challenger "a fixed sliding window trained from scratch every week" is not run in v2. The limit this leaves is stated in §8; the drift of the score scale is handled by normalising upstream scores within a query (§4).
 - **Walk-forward panels.** The ranker's training panels are the top-300 lists of earlier weeks. Each panel was truncated by a pre-ranker trained only on the four weeks before that panel, so no pre-ranker truncates a week whose labels it saw. A week's panel is written once and never truncated again. (`docs/decisions.md`, 2026-12-01, says why this replaces cross-fitting by customer halves.)
 - **Final test.** T1–T4, run once, with everything locked; the models are still retrained or updated every week, as in the weeks before. T1–T4 is used data: v1 read its labels on five occasions in stages 1 and 2 (`docs/v1/final_report.md` §7.2 item 5) and again in the two replays of stage 3 (`docs/v1/final_report.md` §11.12 item 2), and some design choices of v2 come from diagnostics of those weeks. The report of v2 says so. One Kaggle late submission is the only number on data nobody has looked at.
 - **Known and accepted overlaps.** The pre-ranker that predicts F1 is trained on weeks the recall was selected on (D1–D4), and the ranker that predicts V1 is trained on panels of weeks the pre-ranker was selected on (F1–F4).
@@ -54,16 +59,107 @@ The details of a stage are written when the stage starts.
 | Stage | Milestones |
 |---|---|
 | s0 | m0 v1 docs archive and v2 docs skeleton |
-| s1 Foundation | m0 cloud environment setting; m1 v1 configuration on the v2 runtime (D, F and V weeks; the cost of each feature group); m2 recall diagnosis |
-| s2 Recall | m0 candidate budget, quotas and windows; m1 R7 new articles and cold start; m2 R8 category popularity and R11 trending; m3 R10 transitions; m4 two-tower update strategy (incumbent: the weekly fine-tune chain of v1; challenger: a fixed sliding window trained from scratch every week); m5 union selection and channel lock |
+| s1 Foundation | m0 cloud environment setting (§7); m1 v1 configuration on the v2 runtime (D, F and V weeks; the cost of each feature group); m2 recall diagnosis |
+| s2 Recall | m0 candidate budget, quotas and windows; m1 R7 new articles and cold start; m2 R8 category popularity and R11 trending; m3 R10 transitions; m4 union selection and channel lock. (The two-tower update strategy is not a milestone of v2: R6 keeps the weekly fine-tune chain of v1, §3 and §8.) |
 | s3 Pre-ranking | m0 cheap features and walk-forward panels; m1 arms (RRF, the R6 dot product and a linear model as baselines; a small LightGBM as the main model) and selection; m2 lock |
 | s4 Ranking | m0 wide table and panels; m1 LambdaMART (v1's configuration as the comparison, then re-tuned); m2 DCNv2 (epochs searched from 1 upward, the training length also recorded in steps); m3 ablations (item ID embedding, attention over the last 20 purchases, the pre-ranker's score as a feature, without the cross layers); m4 selection and lock. Baseline: the pre-ranker's order |
 | s5 Final | m0 final test; m1 full-customer run and one Kaggle late submission; m2 report |
 
 ## 6. What is not decided yet
 
-- The machine type and the thread count.
+- The machine type and the thread count of v2: chosen by the user after the measurements of v2-s1-m0 (§7.4), then fixed.
 - The list of cheap features of the pre-ranker.
 - The candidate budget.
 - CPU or GPU for DCNv2.
 - Whether the weekly pipeline and the service of v1 move to v2.
+
+## 7. The cloud environment and the runtime
+
+Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026-12-01). How to operate it, command by command, is `infra/README.md` §8.
+
+### 7.1 The runner
+
+- **A v2 job is a Vertex AI custom training job** (Google's documentation also calls it "serverless training"): one job is the pipeline image, from a DIGEST, on a named machine type, with a time limit.
+- **The pipeline stays a container that only reads and writes files** and takes its roots from the environment (`HMREC_PIPELINE_INPUTS_ROOT`, `HMREC_PIPELINE_STATE_ROOT`, as in stage 3). No module under `src/` imports a cloud SDK.
+- **Images** are built only by `.github/workflows/image.yml` (a tag `image-*` that the user pushes), from a committed tree, into the image repository of stage 3. A job names the image by its digest, never by a tag.
+- **Jobs go through `infra/operate.sh`** (`v2-submit` and the other `v2-*` commands), as the operator account; every `gcloud` call goes through its function `g`.
+
+### 7.2 Storage
+
+- **v2 has a bucket of its own** (its name is written only in `infra/.env`, as `EXPERIMENT_BUCKET`): private, in the region of the project, uniform bucket-level access, public access prevention enforced. `infra/setup.sh` creates it.
+- **Layout:**
+
+  | Folder | What it holds |
+  |---|---|
+  | `inputs/` | A COPY of the inputs prefix of the stage-3 bucket: `data/processed/`, `data/bootstrap/`, `artifacts/features/category_codes.json` |
+  | `states/<name>/` | A v2 state root that is kept: the layout of the pipeline's state (`docs/v1/mlops.md` §7.2) and its tables under `results/` |
+  | `scratch/<name>/` | A throw-away state root; the only folder below which `infra/operate.sh` can delete |
+
+- **The copy** is made once by the operator, bucket to bucket (`v2-copy-inputs`), and checked against `configs/data_manifest.json`: every object's size and md5 from the listing (`v2-check-inputs`), and every file's sha256 read through the mount in the smoke test (`scripts/m13_volume_check.py --hash-inputs`). The stage-3 state prefix and the `dvc/` prefix are not copied.
+- **Who may do what**: the runtime account of v2 jobs may read, create and delete objects of the v2 bucket and write log entries; it has NO permission on the stage-3 bucket. After the copy, nothing of v2 reads or writes the stage-3 bucket.
+- **Inside a job** Vertex AI mounts the buckets the job's account may read under `/gcs/<bucket>/` (Cloud Storage FUSE). The roots of a job are `/gcs/<v2 bucket>/inputs` and `/gcs/<v2 bucket>/<states or scratch>/<name>`. The state goes through `hmrec.weekly.storage.MountedStateStore`, as on Cloud Run: a mounted bucket cannot rename a folder.
+
+### 7.3 Threads and the v2 runtime
+
+- **A v2 job uses all CPUs of its machine.** The 6 threads of v1 were a limit of the laptop, not a rule of v2.
+- **The setting is given in the environment and read in one place**, `hmrec.v2_runtime.read_v2_runtime`:
+
+  | Variable | Value |
+  |---|---|
+  | `HMREC_V2_THREADS` | a positive number, or `all`: the logical CPUs the process may use (its affinity mask). Its presence makes a process a v2 process |
+  | `HMREC_V2_MACHINE_TYPE` | the machine type of the job; the process cannot ask for it |
+  | `HMREC_IMAGE_DIGEST` | the digest of the image; required in a v2 process |
+
+  The numbers belong to `configs/v2/runtime.yaml`: the machine types a v2 job may run on, the memory line of each, the folders a v2 state root may lie in, and the threshold of the sanity check (§7.4).
+- **Where the thread count goes**: Polars (`hmrec.threads.configure_polars_threads`, before polars is imported); torch, implicit (the R5 fit) and LightGBM through the tick's base config, which `hmrec.weekly.context` builds with the thread count and the memory line of the v2 runtime (`hmrec.v2_runtime.with_v2_runtime`). Chunk sizes, seeds and every other value of `configs/base.yaml` stay as they are.
+- **Without the setting nothing changes**: 6 threads and the 12 GB line of `configs/base.yaml` (which stays unchanged: it is one of the configs the label gate of M8 protects), both entries of v1 to the locked Ranker as they are. No existing test changed.
+- **The Ranker configuration in a v2 run** comes from a new entry, `hmrec.ranker.v2_entry.load_locked_ranker_for_v2`. It takes the hyperparameters of the v1 lock (`configs/locks/ranker.lock.yaml`), checks the configuration id and the sha256 of the referenced lock files with the strict entry's own functions, requires the LightGBM version of the lock, and takes the thread count from the v2 runtime. It refuses any process that is not a v2 process and any output location that is not below the v2 state root of the tick. `load_locked_ranker`, `load_locked_ranker_for_platform`, the lock files and the platform records are not modified; v2 does not use `configs/platforms/`.
+- **A tick of the weekly pipeline** runs the v1 configuration under the v2 runtime in a v2 state root: `scripts/weekly.py` with the environment of §7.1 and §7.3. A v2 tick refuses every state root that does not lie directly in `states/` or `scratch/` of a bucket outside the repository, and refuses a calibration tick of stage 3.
+- **The Linux settings of stage 3 stay**: one BLAS thread of scipy during an R5 fit (`hmrec.blas_threads`) and the deterministic R6 fine-tune (`hmrec.recall.twotower.fine_tune_runtime`). The BLAS of numpy and scipy outside the R5 fit is given no count, as on Cloud Run in stage 3, where `OMP_NUM_THREADS` was not set either; it uses the CPUs it finds.
+- **The memory line of one process** is also a runtime setting: the machine type's `memory_limit_gb` in `configs/v2/runtime.yaml` replaces the 12 GB of `configs/base.yaml`. It acts exactly where that line acts today: a step of the weekly pipeline above it stops (`hmrec.weekly.context.finish_step`); elsewhere it is a warning line. The true peak of every step is recorded in its `step.json` and in the steps table of the state.
+
+  | Machine type | vCPUs | Memory | Memory line of one process |
+  |---|---|---|---|
+  | `c4-highcpu-16` | 16 | 32 GB | 25 GB (**planned**: about 80% of the memory, rounded down) |
+  | `c4-highcpu-24` | 24 | 48 GB | 38 GB (**planned**) |
+
+  The rest is left to the operating system, the Cloud Storage FUSE mount, the page cache and the driver process, which runs next to each step process. For scale: the highest true peak of one process in the replay of stage 3 was 7.53 GB, with 6 threads (`docs/v1/mlops.md` §8.4).
+
+### 7.4 Runtime records and comparisons
+
+- **Every v2 run records its machine type, logical CPUs, thread count and image digest**, with the memory the process sees and its memory line:
+  - in the `step.json` of every step (key `runtime`);
+  - in one row per tick of `{state}/results/v2_runtime.csv`, next to the steps table of the same state (joined by `run_id`);
+  - in the record of a Ranker model (`v2_runtime`).
+  These are v2 tables: they lie in the v2 state, never in a v1 table.
+- **The machine type and the thread count are chosen once**, by the user, from the measurements of v2-s1-m0, and then stay fixed: results differ slightly with the thread count. **v2 compares only runs of the same machine type and thread count.**
+- **Sanity check**: the v1 configuration under the v2 runtime is compared with the stage-1 record by the thresholds of `docs/v1/mlops.md` §8.3 (a relative difference of at most 1.0% on the recall of each channel, the union recall and MAP@12 of a week; the two structural checks), with the code M12 and M13 used: `scripts/m12_replay_compare.py --v2`, whose threshold is `sanity_check.max_relative_difference` of `configs/v2/runtime.yaml` (0.01). A quantity outside 1.0% is reported with what is known about its cause; nothing is changed to make it pass, and the user decides.
+- **The measurements of v2-s1-m0** (**planned**): one smoke test on `c4-highcpu-16`; then four settings, `c4-highcpu-16` with 16 and with 8 threads and `c4-highcpu-24` with 24 and with 12 threads, each running the first two ticks of the weekly pipeline (V1, then V2, which closes and scores V1) in a state root of its own. No T label is read.
+
+### 7.5 Analysis
+
+- **One BigQuery dataset** in the region of the project, private (`BQ_DATASET` of `infra/.env`; created by `infra/setup.sh`). Its tables are EXTERNAL tables over parquet files of the v2 bucket (`v2-bq-external-table`); nothing is made public.
+- Aggregates of a query may be recorded, with the bytes the query processed; rows of the competition data may not.
+- **Colab Enterprise** is set up by the owner in the console. No notebook is added to the repository in v2-s1-m0, and no notebook output is ever committed.
+
+### 7.6 Cost records
+
+- **As in M13**: `configs/v2/cloud.yaml` holds the price per hour of each machine type of custom training, read from the Vertex AI pricing page, with the date it was read (**not read yet**: phase 2 of v2-s1-m0 reads it).
+- **One row per job** is appended to `results/<milestone>/jobs.csv` by `scripts/v2_record_job.py`, from the job's own description: its id, labels, machine type, thread setting, image digest, state root (by its key below the bucket), times and state. The cost is **computed**, run time × price per hour, and the row says so; it is not the bill. The row names no project, bucket or project number.
+
+### 7.7 Rules of every job
+
+- An explicit time limit (at most 8 hours, `V2_MAX_TIMEOUT_MINUTES` of `infra/operate.sh`); no automatic retry (`disableRetries`) and no restart of the job when a worker restarts; standard machines, no Spot VM in v2-s1-m0.
+- Labels that name the milestone, the state root, the machine type and the thread setting.
+- Always the runtime account of v2 jobs. A job submitted without an account would run as the project's Vertex AI Custom Code Service Agent, which reaches every bucket of the project; `v2-submit` always names the account.
+- One job at a time per state root, so that the ticks of one state run in order; jobs of different state roots may run side by side.
+- A full-data job runs from a committed tree: the image is built from a commit, and the code refuses a dirty tree, as in stage 3.
+
+## 8. Stated limits
+
+- **The two-tower chain is validated only over the 16 weeks of this project** (D1–T4). What the v1 records show of it:
+  - the Recall@100 of R6 rose from 14.52% (F1) to 16.01% (V4) and 20.46% (T4) (`docs/v1/final_report.md` §6.2, from `results/m6_candidates.csv` and `results/t_phase_recall.csv`);
+  - the training loss of the 11 weekly fine-tunes F1–T3 stayed between 5.503 and 5.575 (`results/m6_twotower_chain.csv`, `docs/v1/final_report.md` §6.2);
+  - the mean of the feature `tt_dot` fell week by week from 0.441 to 0.379 from F to T, 14% in all (`docs/v1/decisions.md`, 2026-11-18, "Second half of M6").
+
+  This says nothing about a year of weekly updates. A long-running system would retrain the base model on a sliding window at intervals and continue the chain from the new base. In v2 the drift of the score scale is handled by normalising upstream scores within a query (§4), not by retraining.
