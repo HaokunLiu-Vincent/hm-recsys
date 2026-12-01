@@ -34,7 +34,9 @@
 #      BigQuery dataset; the RUNTIME service account of v2 jobs (objects of the v2
 #      bucket, writing logs; nothing on the bucket of stage 3); and what the OPERATOR
 #      needs to run v2 jobs and to query the dataset. No Google-managed service agent
-#      gets a grant (see section 10).
+#      gets a grant (see section 10). Enabling Compute Engine creates the Compute Engine
+#      default service account, which Google usually gives the Editor role on the
+#      project; that binding is REMOVED (nothing of v1 or v2 runs as that account).
 #
 # WHAT IT NEVER DOES: no Owner or Editor role, no key file, nothing public, no change to
 # the bucket's contents, no change to billing or budgets. It creates no resource that
@@ -112,6 +114,38 @@ project_role() {
   local member="$1" role="$2"
   run gcloud projects add-iam-policy-binding "$PROJECT_ID" \
     --member "$member" --role "$role" --condition=None --format=none
+}
+# Print "yes" if the access list of the v2 dataset gives a predefined BigQuery role to a
+# member ("serviceAccount:<email>"), "no" otherwise. BigQuery returns a predefined role
+# of a dataset in its legacy form (READER, WRITER, OWNER); both forms are accepted.
+dataset_holds() {
+  local member="$1" role="$2"
+  bq --project_id "$PROJECT_ID" show --format=json "${PROJECT_ID}:${BQ_DATASET}" | python3 -c '
+import json, sys
+member, role = sys.argv[1], sys.argv[2]
+legacy = {"roles/bigquery.dataViewer": "READER", "roles/bigquery.dataEditor": "WRITER",
+          "roles/bigquery.dataOwner": "OWNER"}
+email = member.split(":", 1)[1].lower()
+held = False
+for entry in json.load(sys.stdin).get("access", []):
+    same_role = entry.get("role") in (role, legacy.get(role))
+    same_member = (entry.get("userByEmail", "").lower() == email
+                   or entry.get("iamMember", "").lower() == member.lower())
+    held = held or (same_role and same_member)
+print("yes" if held else "no")' "$member" "$role"
+}
+# Add one predefined role to one member on the v2 dataset, unless the member holds it.
+# The binding is made with a GRANT statement of BigQuery's data control language: the
+# command `bq add-iam-policy-binding --dataset` needs allowlisting by Google. The
+# statement runs as a query job in the dataset's location.
+dataset_role() {
+  local member="$1" role="$2"
+  if [ "$(dataset_holds "$member" "$role")" = yes ]; then
+    echo "dataset ${BQ_DATASET}: ${member} holds ${role}"
+    return 0
+  fi
+  run bq --project_id "$PROJECT_ID" --location "$REGION" query --use_legacy_sql=false \
+    "GRANT \`${role}\` ON SCHEMA \`${PROJECT_ID}\`.${BQ_DATASET} TO \"${member}\""
 }
 
 section "0. Who and where"
@@ -470,6 +504,26 @@ for api in aiplatform.googleapis.com bigquery.googleapis.com dataform.googleapis
   fi
 done
 
+# Enabling the Compute Engine API creates the Compute Engine default service account,
+# and Google usually gives it the basic role Editor on the project at the same time
+# (unless an organization policy prevents automatic grants). This script gives no Owner
+# or Editor role, and nothing of v1 or v2 runs as that account: the jobs of v2 run as
+# their own runtime account, the Cloud Run job and service as theirs, and a Colab
+# Enterprise runtime with end-user credentials (infra/README.md §8). So the binding is
+# REMOVED when it exists. The account itself stays: it belongs to the Compute Engine API.
+COMPUTE_DEFAULT_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+compute_editor="$(gcloud projects get-iam-policy "$PROJECT_ID" \
+  --flatten 'bindings[].members' \
+  --filter "bindings.role=\"roles/editor\" AND bindings.members=\"serviceAccount:${COMPUTE_DEFAULT_SA}\"" \
+  --format 'value(bindings.role)')"
+if [ -n "$compute_editor" ]; then
+  run gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
+    --member "serviceAccount:${COMPUTE_DEFAULT_SA}" --role roles/editor \
+    --condition=None --format=none
+else
+  echo "the Compute Engine default service account holds no Editor role: nothing to remove"
+fi
+
 if gcloud storage buckets describe "gs://${EXPERIMENT_BUCKET}" --project "$PROJECT_ID" \
   >/dev/null 2>&1; then
   echo "the bucket of v2: exists"
@@ -540,10 +594,10 @@ run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
 # role reads no table and no dataset by itself.
 project_role "$OPERATOR" roles/bigquery.jobUser
 # GRANT: create, replace and read the tables of the ONE dataset of v2
-# (roles/bigquery.dataEditor on that dataset, not on the project). WHY: the operator
-# creates the external tables over parquet files of the v2 bucket and queries them.
-run bq --project_id "$PROJECT_ID" add-iam-policy-binding --dataset \
-  --member "$OPERATOR" --role roles/bigquery.dataEditor "${PROJECT_ID}:${BQ_DATASET}"
+# (roles/bigquery.dataEditor on that dataset, not on the project), by a GRANT statement
+# (see dataset_role above). WHY: the operator creates the external tables over parquet
+# files of the v2 bucket and queries them.
+dataset_role "$OPERATOR" roles/bigquery.dataEditor
 
 section "Done"
 cat <<EOF

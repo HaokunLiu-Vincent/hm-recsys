@@ -284,6 +284,7 @@ image workflow and the operator account with stage 3, and has everything else of
 | One BigQuery dataset | `BQ_DATASET`, in `REGION`, private. Its tables are external tables over parquet files of the v2 bucket |
 | Runtime account of v2 jobs | `V2_RUNTIME_SERVICE_ACCOUNT_NAME`: objects of the v2 bucket (read, create, delete) and log entries, **nothing on the stage-3 bucket** |
 | A custom role of the operator | `V2_JOB_OPERATOR_ROLE`: the four permissions `aiplatform.customJobs.create`, `.get`, `.list`, `.cancel` |
+| The Compute Engine default service account | Created by Google when the Compute Engine API is enabled, and usually given the **Editor** role on the project at the same time. `setup.sh` **removes that binding** when it exists (and says so when it does not): the scripts give no Owner or Editor role, and nothing of v1 or v2 runs as that account. The account itself stays |
 
 **Who may do what in v2:**
 
@@ -291,6 +292,12 @@ image workflow and the operator account with stage 3, and has everything else of
 |---|---|---|
 | Runtime account of v2 jobs | Read, create and delete objects of the v2 bucket; write log entries | Read or write the bucket of stage 3; anything else |
 | Operator account | Create, get, list and cancel custom jobs (the custom role); attach the runtime account of v2 jobs to a job; read, create and delete objects of the v2 bucket; run BigQuery jobs in the project; create, replace and read the tables of the one dataset | Create a dataset, change IAM, APIs or budgets |
+
+The operator's role on the dataset is given by a GRANT statement of BigQuery's data
+control language (`GRANT \`roles/bigquery.dataEditor\` ON SCHEMA ...`), run as a query in
+the dataset's location, and only when the dataset's access list does not hold it yet; the
+command `bq add-iam-policy-binding --dataset` needs allowlisting by Google. The binding
+belongs to the dataset, so `teardown.sh` removes it with the dataset.
 
 No Google-managed service agent gets a grant: the image lies in this project's Artifact
 Registry and the runtime account belongs to this project, and for both the documentation
@@ -311,7 +318,11 @@ does not by itself prevent a job without one.
    machine types in `REGION` (the console's quota page; c4 machine types for custom
    training are available in `us-central1`, `us-east1` and `us-west1` only).
 4. Colab Enterprise is set up in the console. No notebook goes into the repository, and no
-   notebook output is ever committed.
+   notebook output is ever committed. **A runtime uses end-user credentials** (the option
+   "Enable end-user credentials" of a runtime template, on by default; do not clear it):
+   the notebook then acts as the signed-in user. A runtime without it would need a
+   service account, and the Compute Engine default service account has no role in the
+   project after `setup.sh`; no other account is created for notebooks.
 
 **The v2 bucket:**
 

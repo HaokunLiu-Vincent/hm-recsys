@@ -2,9 +2,10 @@
 
     1. The repository is public: the names of the cloud project (infra/.env, which
        git ignores) are in no tracked file.
-    2. infra/setup.sh grants nothing at the level of Owner or Editor, creates no
-       key file, makes nothing public, and every grant has a comment that says
-       what it allows and why.
+    2. infra/setup.sh grants nothing at the level of Owner or Editor (it only
+       REMOVES the Editor role Google gives the Compute Engine default service
+       account), creates no key file, makes nothing public, and every grant has a
+       comment that says what it allows and why.
     3. infra/operate.sh runs every gcloud command as the operator account.
     4. The image workflow and the deploy workflow use Workload Identity Federation
        with the least permissions, pin every action by commit hash, and take the
@@ -141,13 +142,20 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
     code = "\n".join(_code_lines(script))
     for forbidden in (
         "roles/owner",
-        "roles/editor",
         "allUsers",
         "allAuthenticatedUsers",
         "keys create",
         "--impersonate-service-account",
     ):
         assert forbidden not in code, forbidden
+    # The Editor role appears in two commands only: the one that reads whether the
+    # Compute Engine default service account holds it, and the one that removes it.
+    editor = [command for command in _commands(_code_lines(script)) if "roles/editor" in command]
+    assert len(editor) == 2
+    assert "gcloud projects get-iam-policy" in editor[0]
+    assert "gcloud projects remove-iam-policy-binding" in editor[1]
+    assert '--member "serviceAccount:${COMPUTE_DEFAULT_SA}" --role roles/editor' in editor[1]
+    assert 'COMPUTE_DEFAULT_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"' in code
     # Every command that adds a role binding comes right after a comment block that
     # starts with "# GRANT:" (what it allows) and says "WHY" (why it is needed).
     lines = script.read_text(encoding="utf-8").splitlines()
@@ -157,7 +165,7 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
     # service, attach each of the two runtime accounts). v2-s1-m0 adds 7: the runtime
     # account of v2 jobs (2: objects of the v2 bucket, log entries) and the operator (5:
     # custom jobs, attach that account, objects of the v2 bucket, BigQuery jobs, the
-    # tables of the one dataset).
+    # tables of the one dataset, the last by a GRANT statement through dataset_role).
     assert len(grants) == 27
     for first_line in grants:
         block: list[str] = []
@@ -169,13 +177,29 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
         assert "GRANT:" in text and "WHY" in text, f"setup.sh line {first_line + 1}"
 
 
+def _commands(lines: list[str]) -> list[str]:
+    """The commands of a script: a line, and the next lines while a line ends in a backslash."""
+    commands: list[str] = []
+    index = 0
+    while index < len(lines):
+        command = lines[index]
+        while lines[index].endswith("\\") and index + 1 < len(lines):
+            index += 1
+            command += " " + lines[index]
+        commands.append(command)
+        index += 1
+    return commands
+
+
 def _grant_commands(lines: list[str]) -> list[int]:
     """Index of the first line of every top-level command of setup.sh that adds a role binding.
 
     A command starts at a line without indentation and goes on while lines end
-    with a backslash. It is a grant if it calls the helper `project_role` or
-    contains `add-iam-policy-binding` (a gcloud command, or a bq command for the dataset).
+    with a backslash. It is a grant if it calls one of the helpers `project_role`
+    and `dataset_role` (a GRANT statement on the v2 dataset) or contains
+    `add-iam-policy-binding`.
     """
+    helpers = ("project_role ", "dataset_role ")
     grants: list[int] = []
     index = 0
     while index < len(lines):
@@ -185,8 +209,9 @@ def _grant_commands(lines: list[str]) -> list[int]:
             index += 1
             command += " " + lines[index]
         index += 1
-        top_level = lines[first].startswith(("project_role ", "run gcloud ", "run bq "))
-        if top_level and ("project_role " in command or "add-iam-policy-binding" in command):
+        top_level = lines[first].startswith((*helpers, "run gcloud ", "run bq "))
+        calls_helper = lines[first].startswith(helpers)
+        if top_level and (calls_helper or "add-iam-policy-binding" in command):
             grants.append(first)
     return grants
 
@@ -437,6 +462,17 @@ def test_the_runtime_account_of_v2_jobs_reaches_the_v2_bucket_only() -> None:
     ]
     # The bucket of v2 is private.
     assert "--uniform-bucket-level-access --public-access-prevention" in setup
+    # The operator's role on the one dataset is given by a GRANT statement in the
+    # dataset's location (`bq add-iam-policy-binding --dataset` needs allowlisting), and
+    # only when the dataset's access list does not hold it yet (setup.sh is run again).
+    assert "add-iam-policy-binding --dataset" not in setup
+    assert 'dataset_role "$OPERATOR" roles/bigquery.dataEditor' in setup
+    body = setup[setup.index("dataset_role() {") :]
+    body = body[: body.index("\n}\n")]
+    assert 'if [ "$(dataset_holds "$member" "$role")" = yes ]; then' in body
+    assert 'run bq --project_id "$PROJECT_ID" --location "$REGION" query' in body
+    grant = 'GRANT \\`${role}\\` ON SCHEMA \\`${PROJECT_ID}\\`.${BQ_DATASET} TO \\"${member}\\"'
+    assert grant in body
 
 
 def test_every_v2_job_runs_as_its_runtime_account_with_a_limit_and_no_retry() -> None:

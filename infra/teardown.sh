@@ -19,12 +19,15 @@
 #   - v2 (v2-s1-m0): it cancels every Vertex AI custom job that has not ended, deletes
 #     the BigQuery dataset of v2 (its tables are external tables: the data stay in the
 #     v2 bucket), the runtime account of v2 jobs, the custom role of the operator for
-#     custom jobs and the operator's v2 role bindings.
+#     custom jobs and the operator's v2 role bindings (its role on the dataset goes with
+#     the dataset).
 #
 # WHAT IT NEVER TOUCHES: the bucket itself, the DVC data under dvc/, the operator account
 # and its access to the bucket, the budget, and the enabled APIs (an enabled API costs
 # nothing, and another use of the project may need it). Nor the v2 bucket and any of its
 # objects: a bucket is never deleted by a script, and --delete-objects does not reach it.
+# Nor the Compute Engine default service account: setup.sh removed its Editor role, and
+# that role is not given back.
 #
 # A thing that does not exist is skipped, so the script can be run again.
 
@@ -173,7 +176,8 @@ for job in $(gcloud ai custom-jobs list --project "$PROJECT_ID" --region "$REGIO
   attempt gcloud ai custom-jobs cancel "$job" --project "$PROJECT_ID" --region "$REGION"
 done
 # The dataset holds external tables only (their data are parquet files of the v2 bucket,
-# which stays): -r deletes the table definitions with it.
+# which stays): -r deletes the table definitions with it. Its access list goes with it,
+# so the operator's role on the dataset (the GRANT statement of setup.sh) needs no REVOKE.
 attempt bq --project_id "$PROJECT_ID" rm -r -f --dataset "${PROJECT_ID}:${BQ_DATASET}"
 for role in "projects/${PROJECT_ID}/roles/${V2_JOB_OPERATOR_ROLE}" roles/bigquery.jobUser; do
   attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" --member "$OPERATOR" \
