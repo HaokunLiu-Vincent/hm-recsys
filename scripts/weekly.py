@@ -35,12 +35,18 @@ A v2 job (docs/proposal.md §7) also sets HMREC_V2_THREADS and HMREC_V2_MACHINE_
 of the v2 runtime, the Ranker goes through the v2 entry, and the state must be a
 v2 state root. Without these variables the tick runs as in stage 3.
 
+--close-only (a v2 `eval` tick only, v2-s1-m1): run C1-C4 of the tick and stop. The
+week before the anchor is closed and evaluated; the week of the anchor is not opened,
+so none of its answers is read and nothing is published. The state takes no later
+tick of that week. Used to evaluate V4 at the anchor of T1 without reading T1.
+
 --calibration runs a calibration tick (docs/v1/mlops.md §8.3): it measures a
 platform that has no platform record yet. Everything is written under a separate
 state, next to the state ("{state folder}-calibration"), and the Ranker goes
 through the tolerance-accepted entry in calibration mode.
 
-Exit code 0: the week was published. 1: the tick stopped (see the run manifest).
+Exit code 0: the week was published (with --close-only: the week before it was closed).
+1: the tick stopped (see the run manifest).
 """
 
 # Thread setup. This MUST run before polars (or any hmrec module that imports
@@ -79,6 +85,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--mode", required=True, choices=MODES)
     parser.add_argument(
+        "--close-only",
+        action="store_true",
+        help="v2 eval tick: close the week before the anchor, do not open the anchor's week",
+    )
+    parser.add_argument(
         "--calibration",
         action="store_true",
         help="a calibration tick: a separate state, the Ranker entry in calibration mode",
@@ -104,7 +115,9 @@ def main() -> None:
         " (calibration tick)" if args.calibration else "",
     )
     runner = subprocess_runner(Path(__file__).resolve().parent)
-    result = run_tick(paths, anchor, args.mode, runner, RunStamp(commit, dirty))
+    result = run_tick(
+        paths, anchor, args.mode, runner, RunStamp(commit, dirty), close_only=args.close_only
+    )
     manifest = result.manifest
     alerts = [finding for finding in result.findings if finding.alert]
     flags = [finding for finding in result.findings if finding.flag and not finding.alert]

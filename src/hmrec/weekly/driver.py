@@ -41,6 +41,14 @@ T labels for monitoring and verification only (docs/v1/mlops.md invariant 3).
 the customers who bought, and a `serve` tick removes a shard's features after
 scoring (docs/v1/mlops.md §8.4). The replay ends with its `serve` tick.
 
+Close only (v2-s1-m1, docs/proposal.md §5): a v2 tick may be run with close_only=True.
+It runs C1-C4 only, so the week before the anchor is closed (evaluated, sampled, R6
+fine-tuned) and the week of the anchor is NOT opened: no query list, so none of its
+answers is read, and nothing is published. Its week's tick.json records the mode
+"close-only", so a later tick of the same week is refused (require_same_mode): the
+state ends there. Used to evaluate the last week of a run without reading the next
+week's answers (V4 without T1).
+
 Roots (M13): the inputs and the state may lie outside the repository, on a
 mounted bucket (hmrec.paths.tick_root_paths); the state then goes through
 MountedStateStore. A calibration tick (docs/v1/mlops.md §8.3) writes everything
@@ -141,6 +149,7 @@ from hmrec.weekly.steps import (
     SHARD_FEATURES,
     SHARD_SCORE,
     Step,
+    closing_steps,
     final_dir,
     shard_score_step,
     staging_dir,
@@ -154,6 +163,9 @@ LOGGER = get_logger("weekly.driver")
 STEP_SCRIPT = "m12_step.py"
 # A metric line of the run manifest that marks a calibration tick (value 1.0).
 CALIBRATION_METRIC = "tick/calibration"
+CLOSE_ONLY_METRIC = "tick/close_only"
+# The mode recorded in tick.json of a week whose tick only closed the week before it.
+CLOSE_ONLY_MARK = "close-only"
 CLOSING_STEPS = (C2_EVALUATE, C3_SAMPLE, C4_FINE_TUNE)
 LABEL_ACCESS_COLUMNS: tuple[str, ...] = (
     "recorded_at",
@@ -743,7 +755,12 @@ def tick_inputs(context: TickContext) -> list[FileRecord]:
 
 
 def build_manifest(
-    run: TickRun, status: str, failure: str, started_at: datetime, started: float
+    run: TickRun,
+    status: str,
+    failure: str,
+    started_at: datetime,
+    started: float,
+    close_only: bool = False,
 ) -> RunManifest:
     """The run manifest of a tick that ended (succeeded or failed)."""
     context = run.context
@@ -751,6 +768,8 @@ def build_manifest(
     metrics = [*run.metrics, *monitoring_metrics(context.tick.anchor, run.findings)]
     if context.calibration:
         metrics.append(MetricRecord(CALIBRATION_METRIC, context.tick.anchor, 1.0))
+    if close_only:
+        metrics.append(MetricRecord(CLOSE_ONLY_METRIC, context.tick.anchor, 1.0))
     return RunManifest(
         run_id=context.run_id,
         anchor=context.tick.anchor,
@@ -847,9 +866,30 @@ def require_closable(context: TickContext) -> None:
         )
 
 
-def all_steps(run: TickRun) -> None:
-    """Run the steps of the tick in order; the shard steps once the query list exists."""
+def require_close_only_allowed(context: TickContext) -> None:
+    """Fail unless the tick may only close the week before it (module docstring).
+
+    Raises:
+        RuntimeError: If it is not a v2 tick, not an `eval` tick, or has no week to close.
+    """
+    if context.v2_runtime is None:
+        raise RuntimeError("only a v2 tick may close a week without opening its own")
+    if context.mode != EVAL_MODE:
+        raise RuntimeError(f"a close-only tick is an `eval` tick, got mode {context.mode!r}")
+    if not context.closes_a_week:
+        raise RuntimeError(f"the tick of {context.tick.name} has no week to close")
+
+
+def all_steps(run: TickRun, close_only: bool = False) -> None:
+    """Run the steps of the tick in order; the shard steps once the query list exists.
+
+    close_only: only C1-C4 (see the module docstring).
+    """
     context = run.context
+    if close_only:
+        for step in closing_steps(context.tick, context.closing):
+            run_step(run, step)
+        return
     for step in steps_before_shards(context.tick, context.closing, context.mode):
         run_step(run, step)
     if context.mode != SERVE_MODE:
@@ -896,6 +936,7 @@ def run_tick(
     runner: StepRunner,
     stamp: RunStamp,
     store: StateStore | None = None,
+    close_only: bool = False,
 ) -> TickResult:
     """Run one tick: close the week before `anchor`, open the week of `anchor`.
 
@@ -907,6 +948,8 @@ def run_tick(
         runner: Runs one step (subprocess_runner in production).
         stamp: The commit of the code and whether it is dirty.
         store: The state; None means the store of `paths` (state_store).
+        close_only: Only close the week before `anchor` (a v2 `eval` tick; see
+            the module docstring). The week of `anchor` is not opened.
 
     Returns:
         The run manifest (status "succeeded" or "failed") and the findings.
@@ -921,16 +964,21 @@ def run_tick(
     state = store if store is not None else state_store(paths)
     require_tick_may_start(state, plain.layout, plain.tick, plain.closing, plain.first_week)
     require_closable(plain)
+    if close_only:
+        require_close_only_allowed(plain)
     context = replace(plain, run_id=next_run_id(state, plain.layout, anchor, mode))
-    require_same_mode(state, context.layout, context.tick, mode, context.run_id)
+    recorded_mode = CLOSE_ONLY_MARK if close_only else mode
+    require_same_mode(state, context.layout, context.tick, recorded_mode, context.run_id)
     monitoring = load_monitoring_config(paths.monitoring_config_file)
     run = TickRun(context, state, runner, monitoring, [], [], [], [])
     started_at, started = datetime.now(UTC).replace(microsecond=0), time.perf_counter()
     LOGGER.info("tick %s (%s, %s), run %s", context.tick.name, anchor, mode, context.run_id)
     status, failure = SUCCEEDED, ""
     try:
-        all_steps(run)
-        run.findings += same_week_findings(run) + closed_week_findings(run)
+        all_steps(run, close_only)
+        if not close_only:
+            run.findings += same_week_findings(run)
+        run.findings += closed_week_findings(run)
         record_findings(run)
         emit_quality_alerts(context, run.findings)
     except StepFailed as error:
@@ -939,7 +987,7 @@ def run_tick(
         append_findings(context, paths.replay_table_file("monitoring"), run.findings)
         LOGGER.error("tick %s stopped: %s", context.tick.name, failure)
         emit_stop_alert(context, error)
-    manifest = build_manifest(run, status, failure, started_at, started)
+    manifest = build_manifest(run, status, failure, started_at, started, close_only)
     manifest_file = context.layout.run_manifest_file(context.run_id)
     write_run_manifest(manifest_file, manifest)
     append_run_tables(context, manifest)
