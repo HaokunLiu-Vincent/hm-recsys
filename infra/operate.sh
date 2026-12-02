@@ -896,7 +896,16 @@ machine = load_v2_runtime_config().machine_types[sys.argv[1]]
 accelerator = machine.accelerator
 print(machine.max_parallel_jobs, "none" if accelerator is None else accelerator.type, 0 if accelerator is None else accelerator.count)' "$machine")"
     image="${IMAGE_REPOSITORY}@${digest}"
+    driver_library_path="none"
     if [ "$accelerator_type" != "none" ]; then
+      # Where the host's NVIDIA driver is inside the container (configs/v2/gpu_compute.yaml,
+      # driver.library_folders). The image is a plain Python image, which does not name
+      # these folders as CUDA base images do; the first smoke test of v2-s1-m2 found no
+      # device without them. They belong to the host, so the job spec sets them.
+      driver_library_path="$(uv run python -c 'from hmrec.gpu_compute.settings import load_gpu_compute_settings
+from hmrec.paths import get_paths
+driver = load_gpu_compute_settings(get_paths().gpu_compute_config_file).driver
+print(":".join(str(folder) for folder in driver.library_folders))')"
       # A GPU job ALWAYS runs the GPU image of the same commit, pushed by the image workflow
       # as <image>-gpu: a digest of the pipeline image is not found there.
       image="${IMAGE_REPOSITORY}-gpu@${digest}"
@@ -924,6 +933,10 @@ print(machine.max_parallel_jobs, "none" if accelerator is None else accelerator.
     fi
     folder="${state%%/*}"
     state_name="${state#*/}"
+    # The job's own key (v2-s1-m2): the v2 batch entry points run their work once per key,
+    # so a container that Vertex AI starts again after the work ended exits at once
+    # (hmrec.job_once; the first smoke test ran five times).
+    job_key="${name}-$(date -u +%Y%m%dt%H%M%Sz)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     # One job at a time per state root: the ticks of one state run in order.
     running="$(g ai custom-jobs list --region "$REGION" \
       --filter "labels.state=${state_name} AND labels.folder=${folder} AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
@@ -949,23 +962,34 @@ print(machine.max_parallel_jobs, "none" if accelerator is None else accelerator.
     # looked at before anything runs again; STANDARD machines, never Spot (decision D8).
     # serviceAccount: the runtime account of v2 jobs, ALWAYS (without it a job would run
     # as the Vertex AI Custom Code Service Agent, which reaches every bucket).
-    # A GPU job (v2-s1-m2): its accelerator in machineSpec, HMREC_V2_DEVICE=cuda, and
+    # HMREC_V2_JOB_KEY: the job's own key (hmrec.job_once).
+    # A GPU job (v2-s1-m2): its accelerator in machineSpec, HMREC_V2_DEVICE=cuda,
     # CUBLAS_WORKSPACE_CONFIG, which torch requires for its deterministic algorithms on
-    # CUDA (the R6 fine-tune switches them on, hmrec.recall.twotower.fine_tune_runtime).
+    # CUDA (the R6 fine-tune switches them on, hmrec.recall.twotower.fine_tune_runtime),
+    # and the host driver: its library folders on LD_LIBRARY_PATH, and the two variables
+    # by which the NVIDIA container runtime gives a container the GPUs and the driver's
+    # compute and utility (nvidia-smi) libraries.
     python3 -c 'import json, sys
-image, machine, threads, seconds, account, inputs, state, digest, accelerator, count = sys.argv[1:11]
-command = sys.argv[11:]
+image, machine, threads, seconds, account, inputs, state, digest, accelerator, count, job_key, driver_library_path = sys.argv[1:13]
+command = sys.argv[13:]
 environment = {
     "HMREC_PIPELINE_INPUTS_ROOT": inputs,
     "HMREC_PIPELINE_STATE_ROOT": state,
     "HMREC_IMAGE_DIGEST": digest,
     "HMREC_V2_MACHINE_TYPE": machine,
     "HMREC_V2_THREADS": threads,
+    "HMREC_V2_JOB_KEY": job_key,
 }
 machine_spec = {"machineType": machine}
 if accelerator != "none":
     machine_spec.update({"acceleratorType": accelerator, "acceleratorCount": int(count)})
-    environment.update({"HMREC_V2_DEVICE": "cuda", "CUBLAS_WORKSPACE_CONFIG": ":4096:8"})
+    environment.update({
+        "HMREC_V2_DEVICE": "cuda",
+        "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+        "LD_LIBRARY_PATH": driver_library_path,
+        "NVIDIA_VISIBLE_DEVICES": "all",
+        "NVIDIA_DRIVER_CAPABILITIES": "compute,utility",
+    })
 spec = {
     "workerPoolSpecs": [{
         "machineSpec": machine_spec,
@@ -988,7 +1012,7 @@ spec = {
 print(json.dumps(spec, indent=2))' \
       "$image" "$machine" "$threads" "$((minutes * 60))" \
       "$V2_RUNTIME_SA" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" "${V2_MOUNT}/${state}" "$digest" \
-      "$accelerator_type" "$accelerator_count" "$@" > "$config_file"
+      "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$@" > "$config_file"
     g ai custom-jobs create --region "$REGION" --display-name "$name" \
       --config "$config_file" --service-account "$V2_RUNTIME_SA" \
       --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}" \

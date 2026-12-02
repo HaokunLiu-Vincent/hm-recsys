@@ -28,6 +28,40 @@ class DeviceRule:
 
 
 @dataclass(frozen=True)
+class GpuImageSettings:
+    """The library check of the GPU image (scripts/v2_gpu_image_check.py, at build time).
+
+    Attributes:
+        checked_folders: Folders of site-packages whose shared libraries must all
+            resolve inside the GPU image, e.g. "torch" or "implicit/gpu".
+        library_folders: Folders of site-packages whose library folders the GPU image
+            registers with the dynamic linker (ldconfig), e.g. "nvidia".
+        driver_library_prefixes: Name prefixes of the NVIDIA driver's own libraries
+            (e.g. "libcuda.so"): the host provides them at run time, so they may be
+            missing in the image.
+    """
+
+    checked_folders: tuple[str, ...]
+    library_folders: tuple[str, ...]
+    driver_library_prefixes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class DriverSettings:
+    """Where a GPU job finds the host's NVIDIA driver inside its container.
+
+    Attributes:
+        library_folders: The folders `infra/operate.sh v2-submit` puts on the
+            LD_LIBRARY_PATH of a GPU job (libcuda.so.1 is there).
+        bin_folder: The folder of nvidia-smi, which the smoke test looks in when the
+            tool is not on PATH.
+    """
+
+    library_folders: tuple[Path, ...]
+    bin_folder: Path
+
+
+@dataclass(frozen=True)
 class GpuComputeSettings:
     """configs/v2/gpu_compute.yaml.
 
@@ -43,6 +77,8 @@ class GpuComputeSettings:
         local_inputs_folder: Where a job copies its inputs (a container folder).
         reference_state: The state root of v2-s1-m1 whose files are the reference
             (read only), e.g. "states/s1m1-d-recall".
+        gpu_image: The library check of the GPU image.
+        driver: Where a GPU job finds the host's driver.
     """
 
     rule: DeviceRule
@@ -55,6 +91,50 @@ class GpuComputeSettings:
     r5_fit_on_gpu: bool
     local_inputs_folder: Path
     reference_state: str
+    gpu_image: GpuImageSettings
+    driver: DriverSettings
+
+
+def parse_site_folders(raw: Mapping[str, Any], key: str, where: str) -> tuple[str, ...]:
+    """A list of folders below site-packages, relative and without "..".
+
+    Raises:
+        ValueError: If a folder is absolute or leaves site-packages.
+    """
+    folders = get_str_list(raw, key, where)
+    for folder in folders:
+        if Path(folder).is_absolute() or ".." in Path(folder).parts:
+            raise ValueError(f"{where}.{key}: a folder below site-packages, got {folder!r}")
+    return folders
+
+
+def parse_gpu_image(raw: Mapping[str, Any]) -> GpuImageSettings:
+    """The section gpu_image."""
+    where = "gpu_compute.gpu_image"
+    section = get_mapping(raw, "gpu_image", "gpu_compute")
+    check_keys(section, {"checked_folders", "library_folders", "driver_library_prefixes"}, where)
+    return GpuImageSettings(
+        checked_folders=parse_site_folders(section, "checked_folders", where),
+        library_folders=parse_site_folders(section, "library_folders", where),
+        driver_library_prefixes=get_str_list(section, "driver_library_prefixes", where),
+    )
+
+
+def parse_driver(raw: Mapping[str, Any]) -> DriverSettings:
+    """The section driver: absolute folders of the container.
+
+    Raises:
+        ValueError: If a folder is not absolute.
+    """
+    where = "gpu_compute.driver"
+    section = get_mapping(raw, "driver", "gpu_compute")
+    check_keys(section, {"library_folders", "bin_folder"}, where)
+    library_folders = tuple(Path(text) for text in get_str_list(section, "library_folders", where))
+    bin_folder = Path(get_str(section, "bin_folder", where))
+    for folder in (*library_folders, bin_folder):
+        if not folder.is_absolute():
+            raise ValueError(f"{where}: absolute folders of the container, got {folder}")
+    return DriverSettings(library_folders=library_folders, bin_folder=bin_folder)
 
 
 def parse_gpu_compute_settings(raw: Mapping[str, Any]) -> GpuComputeSettings:
@@ -63,7 +143,15 @@ def parse_gpu_compute_settings(raw: Mapping[str, Any]) -> GpuComputeSettings:
     Raises:
         ValueError: If a key is missing or unknown, or a value is out of range.
     """
-    keys = {"device_rule", "profiles", "benchmarks", "local_inputs", "reference_state"}
+    keys = {
+        "device_rule",
+        "profiles",
+        "benchmarks",
+        "local_inputs",
+        "reference_state",
+        "gpu_image",
+        "driver",
+    }
     check_keys(raw, keys, "gpu_compute")
     rule_raw = get_mapping(raw, "device_rule", "gpu_compute")
     rule_keys = {"max_relative_difference", "half_time_ratio", "max_cost_ratio_at_half_time"}
@@ -104,6 +192,8 @@ def parse_gpu_compute_settings(raw: Mapping[str, Any]) -> GpuComputeSettings:
         r5_fit_on_gpu=on_gpu,
         local_inputs_folder=folder,
         reference_state=get_str(raw, "reference_state", "gpu_compute"),
+        gpu_image=parse_gpu_image(raw),
+        driver=parse_driver(raw),
     )
 
 

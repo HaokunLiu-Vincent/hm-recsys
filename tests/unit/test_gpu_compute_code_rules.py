@@ -6,6 +6,10 @@
     - plan, the parent of a benchmark job, loads no torch.
     - hmrec.local_inputs is a bottom-layer module: the standard library and
       hmrec.data_manifest only.
+    - image_check (the build-time library check of the GPU image) imports only the
+      standard library: it runs in the image before anything is loaded.
+    - hmrec.job_once is a bottom-layer module: the standard library and
+      hmrec.logging_utils only.
     - Only the scripts of the milestone and the batch path of v2-s1-m1 import the package.
 A new module of the package must be added to one of the two lists below.
 """
@@ -21,6 +25,7 @@ PLAIN_MODULES = (
     "__init__.py",
     "compare.py",
     "equivalence.py",
+    "image_check.py",
     "inputs_bench.py",
     "plan.py",
     "records.py",
@@ -48,6 +53,7 @@ FORBIDDEN = (
 IMPORTERS = {
     REPO / "scripts" / "v2_gpu_smoke.py",
     REPO / "scripts" / "v2_gpu_bench.py",
+    REPO / "scripts" / "v2_gpu_image_check.py",
     REPO / "scripts" / "v2_recall_generate.py",
     REPO / "scripts" / "v2_recall_diagnosis.py",
     SRC / "recall_diagnosis" / "context.py",
@@ -88,6 +94,20 @@ def test_local_inputs_is_a_bottom_layer_module() -> None:
     project = {module for module in imports if module.startswith("hmrec")}
     assert project and all(uses({module}, "hmrec.data_manifest") for module in project)
     for module in ("polars", "torch", "lightgbm", "numpy"):
+        assert not uses(imports, module)
+
+
+def test_image_check_imports_only_the_standard_library() -> None:
+    imports = imported_modules(PACKAGE / "image_check.py")
+    for module in ("hmrec", "polars", "numpy", "torch", "lightgbm", "implicit"):
+        assert not uses(imports, module), module
+
+
+def test_job_once_is_a_bottom_layer_module() -> None:
+    imports = imported_modules(SRC / "job_once.py")
+    project = {module for module in imports if module.startswith("hmrec")}
+    assert project and all(uses({module}, "hmrec.logging_utils") for module in project)
+    for module in ("polars", "numpy", "torch", "lightgbm"):
         assert not uses(imports, module)
 
 

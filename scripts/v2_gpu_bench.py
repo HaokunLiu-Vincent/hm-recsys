@@ -13,6 +13,9 @@ A v2 job on the CPU or the GPU profile (docs/proposal.md §5.2), for example:
         --state gpu=scratch/s1m2-gpu --state e2e-cpu=scratch/s1m2-e2e-cpu \
         --state e2e-gpu=scratch/s1m2-e2e-gpu
 
+Every job runs its plan once: a container that is started again after the work ended
+exits at once (hmrec.job_once).
+
 --without-gpu-fit keeps the R5 fit on implicit's CPU model in the gpu and e2e plans
 (r5_fit_on_gpu false): for a GPU image whose smoke test found implicit's GPU module
 unable to run.
@@ -56,9 +59,15 @@ from hmrec.gpu_compute.plan import (  # noqa: E402
 )
 from hmrec.gpu_compute.records import LOCAL_INPUTS_COLUMNS, LOCAL_INPUTS_TABLE  # noqa: E402
 from hmrec.gpu_compute.settings import GpuComputeSettings, load_gpu_compute_settings  # noqa: E402
+from hmrec.job_once import run_once, without_job_key  # noqa: E402
 from hmrec.local_inputs import needed_inputs  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
-from hmrec.paths import PIPELINE_INPUTS_ROOT_VARIABLE, get_paths  # noqa: E402
+from hmrec.paths import (  # noqa: E402
+    PIPELINE_INPUTS_ROOT_VARIABLE,
+    ProjectPaths,
+    RecallDiagnosisPaths,
+    get_paths,
+)
 from hmrec.recall_diagnosis.context import (  # noqa: E402
     V2Process,
     load_v2_process,
@@ -149,22 +158,62 @@ def record_inputs(
         append_row(table, LOCAL_INPUTS_COLUMNS, fields)
 
 
-def main() -> None:
-    """Copy the inputs, then run the plan's steps (or the equivalence) of this job."""
-    args = parse_args()
-    setup_logging(logging.INFO)
-    project = get_paths()
-    process = load_v2_process(project, os.environ)
+def run_equivalence_plan(
+    args: argparse.Namespace,
+    local: RecallDiagnosisPaths,
+    settings: GpuComputeSettings,
+    stamp: RunStamp,
+    run_id: str,
+) -> int:
+    """Write the equivalence table of the four benchmark states."""
+    states = dict(item.split("=", 1) for item in args.state)
+    run = EquivalenceRun(
+        paths=local,
+        settings=settings,
+        diagnosis=load_recall_diagnosis_settings(local.recall_diagnosis_config_file),
+        manifest=load_fold_manifest(local.fold_manifest_file),
+        preprocess=load_preprocess_config(local.preprocess_config_file),
+        stamp=stamp,
+        run_id=run_id,
+        script=Path(__file__).name,
+    )
+    skipped = run_equivalence(run, states)
+    LOGGER.info("equivalence written; not compared: %s", skipped or "none")
+    return 0
+
+
+def run_step_plan(
+    args: argparse.Namespace,
+    local: RecallDiagnosisPaths,
+    settings: GpuComputeSettings,
+    process: V2Process,
+    run_id: str,
+) -> int:
+    """Run every step of the plan in its own process; return 1 if one stopped."""
+    items = plan_items(args.plan, settings)
+    # The steps read the local copy of the inputs, and get no job key: only this
+    # process runs through the guard of hmrec.job_once.
+    environment = {
+        **without_job_key(os.environ),
+        PIPELINE_INPUTS_ROOT_VARIABLE: str(local.inputs_root),
+    }
+    extra = ["--vectors-state", args.vectors_state] if args.vectors_state else []
+    if args.without_gpu_fit:
+        extra.append("--without-gpu-fit")
+    LOGGER.info(
+        "run %s: %d steps; runtime %s", run_id, len(items), process.runtime.device_columns()
+    )
+    if not run_items_in_processes(Path(__file__).resolve(), run_id, items, environment, extra):
+        return 1
+    LOGGER.info("run %s: every step finished; state %s", run_id, process.paths.state_root)
+    return 0
+
+
+def run_job(args: argparse.Namespace, project: ProjectPaths, process: V2Process) -> int:
+    """Copy the inputs (and measure them), then run the plan; return the exit code."""
     commit, dirty = git_state(project.project_root, project.results_root)
     stamp = RunStamp(commit, dirty)
     require_committed(stamp)
-    if args.one is not None:
-        if not args.run_id:
-            raise ValueError("--one needs --run-id")
-        run_one(args.one, args.run_id, stamp, args.vectors_state, args.without_gpu_fit)
-        return
-    if args.plan is None:
-        raise ValueError("give --plan (or --one)")
     run_id = new_run_id(f"bench-{args.plan}")
     settings = bench_settings(project.gpu_compute_config_file, args.without_gpu_fit)
     preprocess = load_preprocess_config(process.paths.preprocess_config_file)
@@ -180,32 +229,33 @@ def main() -> None:
             table, local_rows(local, entries, preprocess, report), run_id, process, commit
         )
     if args.plan == PLAN_EQUIVALENCE:
-        states = dict(item.split("=", 1) for item in args.state)
-        run = EquivalenceRun(
-            paths=local,
-            settings=settings,
-            diagnosis=load_recall_diagnosis_settings(local.recall_diagnosis_config_file),
-            manifest=load_fold_manifest(local.fold_manifest_file),
-            preprocess=preprocess,
-            stamp=stamp,
-            run_id=run_id,
-            script=Path(__file__).name,
-        )
-        skipped = run_equivalence(run, states)
-        LOGGER.info("equivalence written; not compared: %s", skipped or "none")
-        return
-    items = plan_items(args.plan, settings)
-    environment = {**os.environ, PIPELINE_INPUTS_ROOT_VARIABLE: str(local.inputs_root)}
-    extra = ["--vectors-state", args.vectors_state] if args.vectors_state else []
-    if args.without_gpu_fit:
-        extra.append("--without-gpu-fit")
-    LOGGER.info(
-        "run %s: %d steps; runtime %s", run_id, len(items), process.runtime.device_columns()
+        return run_equivalence_plan(args, local, settings, stamp, run_id)
+    return run_step_plan(args, local, settings, process, run_id)
+
+
+def main() -> int:
+    """One step (--one), or the job's plan once per job (hmrec.job_once)."""
+    args = parse_args()
+    setup_logging(logging.INFO)
+    project = get_paths()
+    process = load_v2_process(project, os.environ)
+    if args.one is not None:
+        if not args.run_id:
+            raise ValueError("--one needs --run-id")
+        commit, dirty = git_state(project.project_root, project.results_root)
+        stamp = RunStamp(commit, dirty)
+        require_committed(stamp)
+        run_one(args.one, args.run_id, stamp, args.vectors_state, args.without_gpu_fit)
+        return 0
+    if args.plan is None:
+        raise ValueError("give --plan (or --one)")
+    return run_once(
+        process.paths.job_records_dir,
+        os.environ,
+        Path(__file__).name,
+        lambda: run_job(args, project, process),
     )
-    if not run_items_in_processes(Path(__file__).resolve(), run_id, items, environment, extra):
-        sys.exit(1)
-    LOGGER.info("run %s: every step finished; state %s", run_id, process.paths.state_root)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

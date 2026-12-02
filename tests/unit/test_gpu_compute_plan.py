@@ -42,6 +42,19 @@ def test_the_repository_settings() -> None:
     assert SETTINGS.r5_fit_on_gpu is True
     assert SETTINGS.reference_state == "states/s1m1-d-recall"
     assert SETTINGS.local_inputs_folder == Path("/tmp/hmrec-v2-inputs")
+    # The GPU image's library check and the driver's folders (after the first smoke test).
+    assert "implicit/gpu" in SETTINGS.gpu_image.checked_folders
+    assert SETTINGS.gpu_image.library_folders == ("nvidia", "librmm", "rapids_logger")
+    assert SETTINGS.gpu_image.driver_library_prefixes == (
+        "libcuda.so",
+        "libnvidia-",
+        "libcudadebugger.so",
+    )
+    assert SETTINGS.driver.library_folders == (
+        Path("/usr/local/nvidia/lib64"),
+        Path("/usr/local/nvidia/lib"),
+    )
+    assert SETTINGS.driver.bin_folder == Path("/usr/local/nvidia/bin")
 
 
 def test_the_settings_refuse_a_week_outside_the_folds_and_a_folder_on_the_mount() -> None:
@@ -52,6 +65,20 @@ def test_the_settings_refuse_a_week_outside_the_folds_and_a_folder_on_the_mount(
     raw["benchmarks"]["end_to_end_week"] = "D3"
     raw["local_inputs"]["folder"] = "/gcs/bucket/local"
     with pytest.raises(ValueError, match="local absolute folder"):
+        parse_gpu_compute_settings(raw)
+
+
+def test_the_settings_refuse_a_folder_outside_site_packages_and_a_relative_driver_folder() -> None:
+    raw = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    raw["gpu_image"]["checked_folders"] = ["torch", "../../lib"]
+    with pytest.raises(ValueError, match="a folder below site-packages"):
+        parse_gpu_compute_settings(raw)
+    raw["gpu_image"]["checked_folders"] = ["/usr/lib"]
+    with pytest.raises(ValueError, match="a folder below site-packages"):
+        parse_gpu_compute_settings(raw)
+    raw["gpu_image"]["checked_folders"] = ["torch"]
+    raw["driver"]["library_folders"] = ["usr/local/nvidia/lib64"]
+    with pytest.raises(ValueError, match="absolute folders of the container"):
         parse_gpu_compute_settings(raw)
 
 

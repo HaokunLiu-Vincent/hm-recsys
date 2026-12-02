@@ -617,19 +617,32 @@ def _submit_spec(arguments: list[str]) -> dict:
 
 def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device() -> None:
     # v2-s1-m2: a machine type with an accelerator (configs/v2/runtime.yaml) gets it in its
-    # machine spec, runs <image>-gpu@<digest>, and sets HMREC_V2_DEVICE=cuda and the
-    # workspace setting of cuBLAS; a CPU machine type is submitted exactly as before.
+    # machine spec, runs <image>-gpu@<digest>, and sets HMREC_V2_DEVICE=cuda, the
+    # workspace setting of cuBLAS and the host driver's folders and variables; a CPU
+    # machine type gets none of them. Every job gets its own key (hmrec.job_once).
     if _in_image():
         assert not INFRA.exists()
         return
     common = ["16", "3600", "runtime@example", "/gcs/b/inputs", "/gcs/b/scratch/x", "sha256:0"]
+    key = "s1m2-x-20261203t000000z-0a1b2c3d"
     cpu = _submit_spec(
-        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", "python", "a.py"]
+        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", key, "none", "python"]
+        + ["a.py"]
     )
     pool = cpu["workerPoolSpecs"][0]
     assert pool["machineSpec"] == {"machineType": "c4-highcpu-16"}
-    names = [item["name"] for item in pool["containerSpec"]["env"]]
-    assert "HMREC_V2_DEVICE" not in names and "CUBLAS_WORKSPACE_CONFIG" not in names
+    assert pool["containerSpec"]["command"] == ["python"]
+    assert pool["containerSpec"]["args"] == ["a.py"]
+    cpu_environment = {item["name"]: item["value"] for item in pool["containerSpec"]["env"]}
+    assert cpu_environment["HMREC_V2_JOB_KEY"] == key
+    gpu_only = (
+        "HMREC_V2_DEVICE",
+        "CUBLAS_WORKSPACE_CONFIG",
+        "LD_LIBRARY_PATH",
+        "NVIDIA_VISIBLE_DEVICES",
+        "NVIDIA_DRIVER_CAPABILITIES",
+    )
+    assert not any(name in cpu_environment for name in gpu_only)
     gpu = _submit_spec(
         [
             "repo/image-gpu@sha256:0",
@@ -637,6 +650,8 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
             *common,
             "NVIDIA_TESLA_T4",
             "1",
+            key,
+            "/usr/local/nvidia/lib64:/usr/local/nvidia/lib",
             "python",
             "a.py",
         ]
@@ -650,6 +665,10 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     environment = {item["name"]: item["value"] for item in pool["containerSpec"]["env"]}
     assert environment["HMREC_V2_DEVICE"] == "cuda"
     assert environment["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
+    assert environment["LD_LIBRARY_PATH"] == "/usr/local/nvidia/lib64:/usr/local/nvidia/lib"
+    assert environment["NVIDIA_VISIBLE_DEVICES"] == "all"
+    assert environment["NVIDIA_DRIVER_CAPABILITIES"] == "compute,utility"
+    assert environment["HMREC_V2_JOB_KEY"] == key
     assert (
         gpu["scheduling"]["strategy"] == "STANDARD" and gpu["serviceAccount"] == "runtime@example"
     )
@@ -662,3 +681,5 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
         in submit
     )
     assert 'if [ "$running_of_type" -ge "$max_jobs" ]; then' in submit
+    # The driver's folders come from configs/v2/gpu_compute.yaml; the key is new per job.
+    assert "driver.library_folders" in submit and 'job_key="${name}-$(date -u' in submit

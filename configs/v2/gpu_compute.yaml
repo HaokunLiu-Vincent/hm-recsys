@@ -49,3 +49,33 @@ reference_state: states/s1m1-d-recall
 # (sha256), and reads them there. A folder of the container, never below /gcs.
 local_inputs:
   folder: /tmp/hmrec-v2-inputs
+
+# The GPU image (found by the first smoke test of v2-s1-m2, 2026-12-02: implicit's CUDA
+# extension could not load libcurand.so.10). At build time:
+#   1. the GPU image registers with the dynamic linker (ldconfig) every folder below
+#      library_folders that holds a lib*.so* file; a folder named "stubs" is never
+#      registered, and a folder that holds a driver library stops the build (it would hide
+#      the host's driver from every process);
+#   2. scripts/v2_gpu_image_check.py runs ldd on every shared library below
+#      checked_folders: torch's CUDA build, implicit's GPU extension and rmm, which
+#      implicit.gpu imports. ldd follows each file's dependencies, so every NVIDIA library
+#      they link is checked through them; a plugin of a wheel that none of them links
+#      (nvshmem's MPI or UCX transports, for example) is not. A library that does not
+#      resolve FAILS the build, unless it is the NVIDIA driver's own (names starting with
+#      driver_library_prefixes): the host provides those at run time. A library loaded
+#      with dlopen is outside ldd's view; the smoke test loads them.
+# Folders are relative to site-packages.
+gpu_image:
+  checked_folders: [torch, implicit/gpu, rmm]
+  library_folders: [nvidia, librmm, rapids_logger]
+  driver_library_prefixes: [libcuda.so, libnvidia-, libcudadebugger.so]
+
+# Where a GPU job finds the host's NVIDIA driver in its container (found by the first
+# smoke test: torch saw no device and nvidia-smi was not on PATH; the image is a plain
+# Python image, which does not name these folders, as CUDA base images do).
+# infra/operate.sh v2-submit puts library_folders on the LD_LIBRARY_PATH of a GPU job,
+# with NVIDIA_VISIBLE_DEVICES=all and NVIDIA_DRIVER_CAPABILITIES=compute,utility; the
+# smoke test looks for nvidia-smi in bin_folder when it is not on PATH.
+driver:
+  library_folders: [/usr/local/nvidia/lib64, /usr/local/nvidia/lib]
+  bin_folder: /usr/local/nvidia/bin

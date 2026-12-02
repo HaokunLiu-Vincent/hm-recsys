@@ -7,7 +7,9 @@
 Reads the files part B wrote into the same state, the D weeks' answers (D labels only,
 each read recorded first in {state}/results/label_access.csv), and writes the five
 tables of hmrec.recall_diagnosis.tables into {state}/results/ once, plus a row of
-recall_diagnosis_runs.csv. Runs only as a v2 job, from committed code.
+recall_diagnosis_runs.csv. Runs only as a v2 job, from committed code, and once per
+job: a container that is started again after the work ended exits at once
+(hmrec.job_once).
 
 The comparison with v1's D-week record runs on the laptop, from a copy of the tables
 (scripts/v2_recall_prefix_check.py).
@@ -21,15 +23,18 @@ configure_polars_threads()
 
 import logging  # noqa: E402  (after the thread setup above, see comment)
 import os  # noqa: E402
+import sys  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 from hmrec.config import load_preprocess_config  # noqa: E402
 from hmrec.data.folds import load_fold_manifest  # noqa: E402
 from hmrec.git_state import git_state  # noqa: E402
 from hmrec.gpu_compute.settings import load_gpu_compute_settings  # noqa: E402
+from hmrec.job_once import run_once  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
-from hmrec.paths import get_paths  # noqa: E402
+from hmrec.paths import ProjectPaths, get_paths  # noqa: E402
 from hmrec.recall_diagnosis.context import (  # noqa: E402
+    V2Process,
     load_v2_process,
     new_run_id,
     require_committed,
@@ -42,11 +47,8 @@ from hmrec.run_records import RunStamp  # noqa: E402
 LOGGER = get_logger("scripts.v2_recall_diagnosis")
 
 
-def main() -> None:
-    """Write the five tables of part C."""
-    setup_logging(logging.INFO)
-    project = get_paths()
-    process = load_v2_process(project, os.environ)
+def run_job(project: ProjectPaths, process: V2Process) -> int:
+    """Write the five tables of part C; return the exit code."""
     commit, dirty = git_state(project.project_root, project.results_root)
     stamp = RunStamp(commit, dirty)
     require_committed(stamp)
@@ -66,7 +68,21 @@ def main() -> None:
     LOGGER.info("run %s; runtime %s", run.run_id, process.runtime.columns())
     for name, path in run_diagnosis(run).items():
         LOGGER.info("%s -> %s", name, path)
+    return 0
+
+
+def main() -> int:
+    """Write the tables once per job (hmrec.job_once); return the exit code."""
+    setup_logging(logging.INFO)
+    project = get_paths()
+    process = load_v2_process(project, os.environ)
+    return run_once(
+        process.paths.job_records_dir,
+        os.environ,
+        Path(__file__).name,
+        lambda: run_job(project, process),
+    )
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

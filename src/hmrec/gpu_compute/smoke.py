@@ -7,18 +7,23 @@ One job on the GPU profile, before any benchmark. Each check is one row of
     cuda           torch sees CUDA; the GPU's name, memory and compute capability
     kernels        the torch build has kernels for that compute capability (sm_XY)
     product        a float32 matrix product on the GPU equals the CPU's (allclose)
-    driver         nvidia-smi's GPU name and driver version (reported only)
+    driver         nvidia-smi's GPU name and driver version, from PATH or the driver's
+                   bin folder (reported only)
+    driver_files   whether each driver library folder exists and holds libcuda.so.1,
+                   and the driver variables of the environment (reported only; added
+                   after the first smoke test, which found no device and no nvidia-smi)
     implicit_gpu   whether implicit's GPU module runs here (implicit.gpu.HAS_CUDA, a
                    tiny fit); reported, not required: without it the ALS fit stays on
                    the CPU (the user's instruction for part A)
     mount          the inputs are readable through the mount
 
-The required checks are every check but driver and implicit_gpu. A failed required
+The required checks are every check but driver, driver_files and implicit_gpu. A failed required
 check means the GPU image does not work: the milestone stops there.
 """
 
+import os
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,12 +32,16 @@ import torch
 from scipy import sparse
 
 from hmrec.gpu_compute.device import cuda_report
+from hmrec.gpu_compute.settings import DriverSettings
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.v2_runtime import CUDA_DEVICE, V2Runtime
 
-REPORTED_ONLY = ("driver", "implicit_gpu")
+REPORTED_ONLY = ("driver", "driver_files", "implicit_gpu")
 PRODUCT_SIZE = 512
-NVIDIA_SMI = ("nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader")
+NVIDIA_SMI = "nvidia-smi"
+NVIDIA_SMI_ARGUMENTS = ("--query-gpu=name,driver_version,memory.total", "--format=csv,noheader")
+DRIVER_LIBRARY = "libcuda.so.1"
+DRIVER_VARIABLES = ("LD_LIBRARY_PATH", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES")
 
 
 @dataclass(frozen=True)
@@ -96,15 +105,40 @@ def check_product() -> Check:
     )
 
 
-def check_driver(run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run) -> Check:
-    """nvidia-smi's view of the GPU (reported only; the image may not have the tool)."""
-    try:
-        completed = run(NVIDIA_SMI, capture_output=True, text=True, check=False)
-    except FileNotFoundError:  # the tool comes with the host's driver; its absence is a finding
-        return Check("driver", "nvidia-smi not found", False)
-    return Check(
-        "driver", (completed.stdout or completed.stderr).strip(), completed.returncode == 0
-    )
+def check_driver(
+    bin_folder: Path, run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run
+) -> Check:
+    """nvidia-smi's view of the GPU, from PATH or the driver's bin folder (reported only).
+
+    The tool comes with the host's driver, not with the image; where it is not found
+    is itself a finding.
+    """
+    for program in (NVIDIA_SMI, str(bin_folder / NVIDIA_SMI)):
+        try:
+            command = (program, *NVIDIA_SMI_ARGUMENTS)
+            completed = run(command, capture_output=True, text=True, check=False)
+        except FileNotFoundError:
+            continue
+        output = (completed.stdout or completed.stderr).strip()
+        return Check("driver", f"{program}: {output}", completed.returncode == 0)
+    return Check("driver", f"nvidia-smi not found on PATH or in {bin_folder}", False)
+
+
+def check_driver_files(driver: DriverSettings, environment: Mapping[str, str]) -> Check:
+    """Whether each driver library folder exists and holds libcuda.so.1 (reported only).
+
+    Also gives the driver variables of the environment, so that a job in which torch
+    sees no device says where the driver was looked for.
+    """
+    parts: list[str] = []
+    found = False
+    for folder in driver.library_folders:
+        has_library = (folder / DRIVER_LIBRARY).exists()
+        found = found or has_library
+        parts.append(f"{folder}: exists={folder.is_dir()}, {DRIVER_LIBRARY}={has_library}")
+    for name in DRIVER_VARIABLES:
+        parts.append(f"{name}={environment.get(name, '(unset)')}")
+    return Check("driver_files", "; ".join(parts), found)
 
 
 def check_implicit_gpu() -> Check:
@@ -144,16 +178,24 @@ def check_mount(paths: RecallDiagnosisPaths) -> Check:
     return Check("mount", f"read {len(head)} bytes of {Path(file).name}", len(head) > 0)
 
 
-def smoke_checks(paths: RecallDiagnosisPaths, runtime: V2Runtime) -> list[Check]:
+def smoke_checks(
+    paths: RecallDiagnosisPaths, runtime: V2Runtime, driver: DriverSettings
+) -> list[Check]:
     """Every check, in order. The GPU checks run only where torch sees CUDA."""
     checks = [check_runtime(runtime), *check_cuda_and_kernels()]
     if checks[1].ok:
         checks.append(check_product())
     else:
         checks.append(Check("product", "not run: no CUDA device", False))
-    return [*checks, check_driver(), check_implicit_gpu(), check_mount(paths)]
+    return [
+        *checks,
+        check_driver(driver.bin_folder),
+        check_driver_files(driver, os.environ),
+        check_implicit_gpu(),
+        check_mount(paths),
+    ]
 
 
 def required_passed(checks: list[Check]) -> bool:
-    """True if every required check passed (driver and implicit_gpu are reported only)."""
+    """True if every required check passed (see REPORTED_ONLY for the others)."""
     return all(check.ok for check in checks if check.name not in REPORTED_ONLY)

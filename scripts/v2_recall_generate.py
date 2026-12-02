@@ -7,7 +7,9 @@
 For every D week of configs/v2/recall_diagnosis.yaml (or --folds) it runs the steps
 queries, r1_popularity ... r6_twotower (or --steps), each in its own process
 (hmrec.recall_diagnosis.generate). A step whose record exists is skipped, so the same
-command resumes a run that stopped. Runs only as a v2 job, from committed code: the
+command resumes a run that stopped (a new job). A container of the same job that is
+started again after the work ended exits at once (hmrec.job_once). Runs only as a v2
+job, from committed code: the
 roots, the runtime and the state root come from the environment
 (hmrec.recall_diagnosis.context).
 
@@ -34,9 +36,11 @@ from hmrec.config import load_preprocess_config  # noqa: E402
 from hmrec.data.folds import load_fold_manifest  # noqa: E402
 from hmrec.git_state import git_state  # noqa: E402
 from hmrec.gpu_compute.settings import load_gpu_compute_settings  # noqa: E402
+from hmrec.job_once import run_once, without_job_key  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
-from hmrec.paths import PIPELINE_INPUTS_ROOT_VARIABLE, get_paths  # noqa: E402
+from hmrec.paths import PIPELINE_INPUTS_ROOT_VARIABLE, ProjectPaths, get_paths  # noqa: E402
 from hmrec.recall_diagnosis.context import (  # noqa: E402
+    V2Process,
     load_v2_process,
     new_run_id,
     require_committed,
@@ -86,20 +90,10 @@ def run_one(fold: str, step: str, run_id: str, stamp: RunStamp) -> None:
     run_generation_step(run, fold, step)
 
 
-def main() -> None:
-    """Run one step, or every step of every week in its own process."""
-    args = parse_args()
-    setup_logging(logging.INFO)
-    project = get_paths()
-    process = load_v2_process(project, os.environ)
+def run_job(args: argparse.Namespace, project: ProjectPaths, process: V2Process) -> int:
+    """Every step of every week in its own process; return 1 if a step stopped."""
     commit, dirty = git_state(project.project_root, project.results_root)
-    stamp = RunStamp(commit, dirty)
-    require_committed(stamp)
-    if args.one is not None:
-        if not args.run_id:
-            raise ValueError("--one needs --run-id")
-        run_one(args.one[0], args.one[1], args.run_id, stamp)
-        return
+    require_committed(RunStamp(commit, dirty))
     settings = load_recall_diagnosis_settings(process.paths.recall_diagnosis_config_file)
     folds = args.folds or list(settings.folds)
     steps = args.steps or list(STEPS)
@@ -109,12 +103,39 @@ def main() -> None:
     # step processes read them there.
     folder = load_gpu_compute_settings(project.gpu_compute_config_file).local_inputs_folder
     local, _ = use_local_inputs(process.paths, folder)
-    environment = {**os.environ, PIPELINE_INPUTS_ROOT_VARIABLE: str(local.inputs_root)}
+    # The steps get no job key: only this process runs through hmrec.job_once.
+    environment = {
+        **without_job_key(os.environ),
+        PIPELINE_INPUTS_ROOT_VARIABLE: str(local.inputs_root),
+    }
     script = Path(__file__).resolve()
     if not run_steps_in_processes(script, run_id, folds, steps, environment):
-        sys.exit(1)
+        return 1
     LOGGER.info("run %s: every step finished; state %s", run_id, process.paths.state_root)
+    return 0
+
+
+def main() -> int:
+    """Run one step (--one), or every step once per job (hmrec.job_once)."""
+    args = parse_args()
+    setup_logging(logging.INFO)
+    project = get_paths()
+    process = load_v2_process(project, os.environ)
+    if args.one is not None:
+        if not args.run_id:
+            raise ValueError("--one needs --run-id")
+        commit, dirty = git_state(project.project_root, project.results_root)
+        stamp = RunStamp(commit, dirty)
+        require_committed(stamp)
+        run_one(args.one[0], args.one[1], args.run_id, stamp)
+        return 0
+    return run_once(
+        process.paths.job_records_dir,
+        os.environ,
+        Path(__file__).name,
+        lambda: run_job(args, project, process),
+    )
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

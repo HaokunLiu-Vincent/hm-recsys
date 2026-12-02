@@ -1676,6 +1676,8 @@ def tick_root_paths(
 RECALL_DIAGNOSIS_DIR = "recall"
 # The benchmarks of v2-s1-m2: {state}/gpu_bench/<output>/ (hmrec.gpu_compute).
 GPU_BENCH_DIR = "gpu_bench"
+# The records of the v2 jobs that ran on a state (v2-s1-m2): {state}/jobs/ (hmrec.job_once).
+JOB_RECORDS_DIR = "jobs"
 
 
 @dataclass(frozen=True)
@@ -1748,6 +1750,11 @@ class RecallDiagnosisPaths(ProjectPaths):
     def bench_staging_dir(self, run_id: str) -> Path:
         """{state}/gpu_bench/.staging/{run_id}/: outputs of a run until they are complete."""
         return self.state_root / GPU_BENCH_DIR / STAGING_DIR / run_id
+
+    @property
+    def job_records_dir(self) -> Path:
+        """{state}/jobs/: when each v2 job's work started and ended (hmrec.job_once)."""
+        return self.state_root / JOB_RECORDS_DIR
 
     def other_state_root(self, key: str) -> Path:
         """Another state root of the same bucket, e.g. "scratch/s1m2-cpu" (read only).

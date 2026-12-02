@@ -24,8 +24,10 @@ dependencies = [
 # plain dependency but the one package of two extras that exclude each other:
 #   cpu  the CPU build: the laptop (`make setup`), the pipeline image, CI;
 #   gpu  the CUDA 13.2 build of the same version, with the NVIDIA libraries it brings,
-#        and rmm-cu13, which implicit's GPU model imports (implicit's own extra "gpu";
-#        the user's decision of 2026-12-03): only the GPU image of v2 (Dockerfile,
+#        and for implicit's GPU model: rmm-cu13, which it imports (implicit's own extra
+#        "gpu"), and nvidia-curand, the cuRAND library its CUDA extension links
+#        (libcurand.so.10), which torch's CUDA 13.2 build does not bring (the user's
+#        decisions of 2026-12-03): only the GPU image of v2 (Dockerfile,
 #        TORCH_EXTRA=gpu), on Linux x86-64.
 # One version for both (==), so the two images differ only in the torch build. `uv run`
 # keeps what `uv sync --extra ...` installed (Makefile), so no other command names it.
@@ -34,6 +36,7 @@ cpu = ["torch==2.15.0"]
 gpu = [
     "torch==2.15.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "rmm-cu13; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-curand; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [dependency-groups]

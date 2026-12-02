@@ -96,6 +96,25 @@ RUN mkdir -p /opt/hmrec \
     && grep --quiet --extended-regexp '^[0-9a-f]{64}$' /opt/hmrec/code-tree.sha256 \
     && chmod 0444 /opt/hmrec/code-tree.sha256
 
+# The GPU image only (TORCH_EXTRA=gpu; v2-s1-m2, after its first smoke test, where
+# implicit's CUDA extension could not load libcurand.so.10 on a paid GPU machine):
+#   1. register the folders of the CUDA libraries the wheels bring with the dynamic
+#      linker, so that a library that is not loaded through torch (implicit's CUDA
+#      extension) finds them; torch finds its own through its RPATH;
+#   2. FAIL the build if a shared library that torch's CUDA build, implicit's GPU
+#      extension or rmm links does not resolve (ldd follows their dependencies into the
+#      NVIDIA wheels), except the NVIDIA driver's own libraries, which the host provides
+#      at run time (scripts/v2_gpu_image_check.py and configs/v2/gpu_compute.yaml,
+#      gpu_image). It needs no GPU.
+# The driver's folders are not set here: they belong to the host, so the job spec of a
+# GPU job sets them (infra/operate.sh v2-submit). The pipeline image skips this step.
+RUN if [ "${TORCH_EXTRA}" = "gpu" ]; then \
+        PYTHONDONTWRITEBYTECODE=1 /app/.venv/bin/python scripts/v2_gpu_image_check.py \
+            --library-folders > /etc/ld.so.conf.d/hmrec-cuda-wheels.conf \
+        && ldconfig \
+        && PYTHONDONTWRITEBYTECODE=1 /app/.venv/bin/python scripts/v2_gpu_image_check.py; \
+    fi
+
 # The commit this image was built from (docs/v1/mlops.md §8.1). Required: without it the build
 # stops here. hmrec.git_state reads the variable instead of asking git.
 ARG GIT_COMMIT
