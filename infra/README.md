@@ -456,6 +456,27 @@ listing is written to `results/v2_s1_m1/state_copy_<copy>.csv` and a row to
 bash infra/operate.sh v2-verify-state states/<copy> results/v2_s1_m1/state_copy_<copy>.csv
 ```
 
+**v2-s1-m2: the GPU profile** (`docs/proposal.md` §5.2, §7.8). A tag `image-*` now builds
+two images from the same commit: the pipeline image (`<image>:<commit>`) and the GPU image
+(`<image>-gpu:<commit>`, `TORCH_EXTRA=gpu`), each with its digest as a notice of the image
+workflow. A job on a machine type with an accelerator (`n1-standard-8` with one T4,
+`configs/v2/runtime.yaml`) gets the GPU image from its digest, `HMREC_V2_DEVICE=cuda` and
+`CUBLAS_WORKSPACE_CONFIG`; `v2-submit` refuses the weekly pipeline there and refuses a job
+above `max_parallel_jobs` of its machine type (3 of `c4-highcpu-16`, 2 GPU jobs at once).
+No change of `setup.sh` is needed: both images live in the same image repository.
+
+```bash
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 20 --state scratch/s1m2-gpu-smoke --milestone v2-s1-m2 --name s1m2-gpu-smoke -- python scripts/v2_gpu_smoke.py
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 120 --state scratch/s1m2-cpu --milestone v2-s1-m2 --name s1m2-bench-cpu -- python scripts/v2_gpu_bench.py --plan cpu --measure-inputs
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 120 --state scratch/s1m2-gpu --milestone v2-s1-m2 --name s1m2-bench-gpu -- python scripts/v2_gpu_bench.py --plan gpu --vectors-state scratch/s1m2-cpu
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 60 --state scratch/s1m2-e2e-cpu --milestone v2-s1-m2 --name s1m2-e2e-cpu -- python scripts/v2_gpu_bench.py --plan e2e
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 60 --state scratch/s1m2-e2e-gpu --milestone v2-s1-m2 --name s1m2-e2e-gpu -- python scripts/v2_gpu_bench.py --plan e2e
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 60 --state scratch/s1m2-cpu --milestone v2-s1-m2 --name s1m2-equivalence -- python scripts/v2_gpu_bench.py --plan equivalence --state cpu=scratch/s1m2-cpu --state gpu=scratch/s1m2-gpu --state e2e-cpu=scratch/s1m2-e2e-cpu --state e2e-gpu=scratch/s1m2-e2e-gpu
+```
+
+Every v2 batch job now copies its inputs to the local disk at its start and checks them
+(`hmrec.local_inputs`).
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.

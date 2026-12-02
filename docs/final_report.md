@@ -244,6 +244,10 @@ A unique candidate is one no other channel returns for the query; the unique lab
 - No channel returns an article that had no sale before the anchor (2.14% of the labels, 3.69% of the misses). Articles outside v1's active pool are almost never returned (miss rates 0.9870 and 0.9979) but are 6.70% of the misses (0.0210 + 0.0460); 93.30% of the misses are articles of the active pool.
 - An article of a product the customer bought before is missed in 10.37% of the cases; one of a product type bought before in 57.41%; one with neither relation in 69.29%.
 
+### 3.3 v2-s1-m2: the GPU profile and compute optimisation
+
+No result exists yet. Phase 1 (code, tests and documents, no cloud action) is done; the runs are phase 2 (`docs/proposal.md` §5.2). This section will hold one table per benchmark (scoring with top-k, the R5 fit, one R6 fine-tune, end to end, and the inputs on local disk), the device the rule of `docs/proposal.md` §4 gives each step with its numbers, and the job layout of stage 2 that follows, from `results/v2_s1_m2/` only.
+
 ## 4. Stage 2: Recall
 
 No result exists yet.

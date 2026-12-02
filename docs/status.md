@@ -1,28 +1,28 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-02, at the end of phase 2 of v2-s1-m1.
+> Last written: 2026-12-03, at the start of phase 2 of v2-s1-m2.
 
 ## Milestone in progress
 
-**v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime** (`docs/proposal.md` §5.1), on branch `v2-s1-m1-baseline-diagnosis`. Both phases are done; the results are `docs/final_report.md` §3.2, and the decision entries are the five entries of v2-s1-m1 in `docs/decisions.md` (2026-12-02).
+**v2-s1-m2: GPU profile and compute optimisation** (`docs/proposal.md` §5.2, §7.8), on branch `v2-s1-m2-gpu-compute`. It comes before stage 2. Cost cap 10 USD.
 
-- **Phase 2 ran** with the image of commit `d66513a` (tag `image-v2-s1-m1`): 7 jobs, 5,454 s, 1.1855 USD computed, under the cap of 10 USD (`results/v2_s1_m1/jobs.csv`). No job failed, no sanity check was outside its threshold, and no step passed its memory line.
-  - Part A: ticks V1–V4 and a close-only tick at 2020-08-26 in `states/s1m1-v1-baseline`; every week inside the sanity check against the stage-1 record. The state after V4 is copied to `states/s1m1-v1-after-v4` and recorded; the final test's v1 comparison starts from that copy.
-  - Part B: the six v1 channels on D1–D4 at the maximum cutoffs in `states/s1m1-d-recall`; the prefix check against v1's D-week record has 45 comparisons, 27 exact, none outside 1.0%.
-  - Part C: the five diagnosis tables of D1–D4, copied to `results/v2_s1_m1/s1m1-d-recall/`.
-- **Changes made during phase 2**: the copy check compares files, not folder markers, and v2 jobs have a kind `batch` (commit `fa5d7a3`); the R5 prefix test has a branch per platform, because two R5 fits on Linux are not bit-identical (commit `fa693a7`, a stated limit in `docs/proposal.md` §8).
-- **Not committed yet**: `results/v2_s1_m1/` and the documents of phase 2.
+- **Phase 1 (code, tests and documents; no cloud action): done and accepted by the user on 2026-12-03.** The decision entries are `docs/decisions.md`, 2026-12-02, "v2-s1-m2 starts" and "v2-s1-m2 phase 1", and 2026-12-03, "rmm-cu13 in the gpu extra".
+  - Part A: torch in the extras `cpu` and `gpu` of one `uv.lock`; the GPU image (`TORCH_EXTRA=gpu`) in a job of its own of the image workflow; `HMREC_V2_DEVICE` and `DEVICE_COLUMNS` in `hmrec.v2_runtime`; the profile `n1-standard-8` + one T4 in `configs/v2/runtime.yaml`; the training prices in `configs/v2/cloud.yaml`; `v2-submit` with the accelerator, the GPU image and the job limits; `scripts/v2_gpu_smoke.py`.
+  - implicit's GPU model needs the package `rmm-cu13`: the user approved it for the `gpu` extra (2026-12-03); it changed no locked version, so the GPU job fits R5 with it (`r5_fit_on_gpu: true`).
+  - Part B: `hmrec.gpu_compute` and `scripts/v2_gpu_bench.py` (plans `cpu`, `gpu`, `e2e`, `equivalence`).
+  - Part C: `hmrec.local_inputs`; the batch path of v2-s1-m1 and the benchmarks copy their inputs to the local disk and check them.
+- **Phase 2 (in the cloud)**, started on 2026-12-03 with the user's go-ahead: the branch is pushed and its `ci` run must pass; then the tag `image-v2-s1-m2` builds both images; then the smoke test, the benchmarks (side by side where the quotas allow), the equivalence job and the report.
 
 ## Done
 
 - v2-s0-m0: the v1 documents are archived under `docs/v1/`, and the v1 decision log is closed; the four documents of v2 and the index `docs/README.md` exist.
-- v2-s1-m0: the cloud environment and the runtime of v2 (`docs/final_report.md` §3.1). The machine type of v2 jobs is `c4-highcpu-16`, provisionally. The default thread count is the floor of the container's CPU quota. Merged into `main` on 2026-12-02.
+- v2-s1-m0: the cloud environment and the runtime of v2 (`docs/final_report.md` §3.1). Merged into `main` on 2026-12-02.
+- v2-s1-m1: the v1 baseline on V1–V4 and the recall diagnosis of D1–D4 on the v2 runtime (`docs/final_report.md` §3.2). The state after V4 is kept as `states/s1m1-v1-after-v4` for the final test. Merged into `main` on 2026-12-02.
 
 ## Waits for the user
 
-1. The review of the results of v2-s1-m1 (`docs/final_report.md` §3.2).
-2. The commit of the records and the documents of phase 2 (the agent commits only when asked), then the merge of the branch into `main` (the user's).
+- Nothing while phase 2 runs; the agent stops and reports for a failed ci run, a GPU image that cannot be built or does not work on the T4, a failed job, a memory line passed, or an estimated cost above 10 USD.
 
 ## What exists in the cloud
 
