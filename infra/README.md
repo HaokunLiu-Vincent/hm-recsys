@@ -447,7 +447,8 @@ tick, the state of part A is copied as it is then into a state root of its own, 
 final test to continue from (`docs/proposal.md` §5.1). Run it while no job runs on the
 source. The copy is bucket to bucket and only reads the source; a target that holds any
 object is refused and no object is replaced (`--no-clobber`). The two listings are then
-compared object by object (size, md5, crc32c), and only if they are the same the copy's
+compared file by file (size, md5, crc32c; the empty objects gcsfuse keeps for folders are
+not compared, and rsync does not copy them), and only if they are the same the copy's
 listing is written to `results/v2_s1_m1/state_copy_<copy>.csv` and a row to
 `results/v2_s1_m1/state_copies.csv`. Before a run continues the copy:
 

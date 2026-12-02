@@ -236,7 +236,9 @@ V2_JOB_COLUMNS: tuple[str, ...] = (
     "cost_basis",
     "outcome",
 )
-V2_JOB_KINDS = ("smoke", "tick")
+# smoke: a smoke test; tick: a tick of the weekly pipeline; batch: a batch job that is
+# not a tick (v2-s1-m1: the generation and the diagnosis of the D weeks).
+V2_JOB_KINDS = ("smoke", "tick", "batch")
 
 
 @dataclass(frozen=True)
@@ -414,7 +416,7 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
 
     Args:
         label: What ran, e.g. "smoke test" or "V1, c4-highcpu-16, 16 threads".
-        kind: "smoke" or "tick".
+        kind: "smoke", "tick" or "batch" (V2_JOB_KINDS).
         job: The job's description (v2_job_from_description).
         config: configs/v2/cloud.yaml.
 

@@ -5,9 +5,10 @@
     ... | uv run python scripts/v2_state_copy.py check --source states/<source>
               --target states/<target> --records results/v2_s<n>_m<n>
         which reads the listing of both states from standard input (name, size, md5,
-        crc32c per object), compares them, and only if they are the same writes the
-        copy's listing once (state_copy_<target>.csv) and appends a row to
-        state_copies.csv in the records folder.
+        crc32c per object), compares their files (folder markers are not compared,
+        hmrec.bucket_listing), and only if they are the same writes the copy's
+        listing once (state_copy_<target>.csv) and appends a row to state_copies.csv
+        in the records folder.
 
     bash infra/operate.sh v2-verify-state states/<target> <listing record>
         runs "verify": the state's listing now against its recorded listing. A run
@@ -29,6 +30,7 @@ from hmrec.bucket_listing import (
     COPY_TABLE,
     compare_listings,
     copy_row,
+    files_only,
     listing_file_name,
     objects_below,
     read_listing_record,
@@ -61,7 +63,7 @@ def report(problems: list[str], expected: int, found: int) -> None:
     """Log every difference and exit 1 if there is one."""
     for problem in problems:
         LOGGER.error("differs: %s", problem)
-    LOGGER.info("%d objects expected, %d found, %d difference(s)", expected, found, len(problems))
+    LOGGER.info("%d files expected, %d found, %d difference(s)", expected, found, len(problems))
     if problems:
         sys.exit(1)
 
@@ -74,7 +76,7 @@ def main() -> None:
     if args.action == "verify":
         expected = read_listing_record(args.listing)
         found = objects_below(rows, args.state)
-        report(compare_listings(expected, found), len(expected), len(found))
+        report(compare_listings(expected, found), len(expected), len(files_only(found)))
         return
     paths = get_paths()
     records = args.records.resolve()
@@ -83,9 +85,15 @@ def main() -> None:
         raise ValueError("the copy needs a folder of its own")
     source = objects_below(rows, args.source)
     target = objects_below(rows, args.target)
-    if not source:
-        raise ValueError(f"the listing holds no object of {args.source}")
-    report(compare_listings(source, target), len(source), len(target))
+    source_files, target_files = files_only(source), files_only(target)
+    if not source_files:
+        raise ValueError(f"the listing holds no file of {args.source}")
+    LOGGER.info(
+        "folder markers (not compared): %d in the source, %d in the copy",
+        len(source) - len(source_files),
+        len(target) - len(target_files),
+    )
+    report(compare_listings(source, target), len(source_files), len(target_files))
     listing_file = records / listing_file_name(args.target)
     write_listing_record(listing_file, target)
     checked_at = datetime.now(UTC).isoformat(timespec="seconds")

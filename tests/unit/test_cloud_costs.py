@@ -216,6 +216,8 @@ def test_a_job_is_recorded_only_when_it_ended_and_the_prices_were_read() -> None
         v2_job_row("V1", "tick", job, parse_v2_cloud_config(UNREAD_PRICES))
     with pytest.raises(ValueError, match="kind must be one of"):
         v2_job_row("V1", "replay", job, parse_v2_cloud_config(READ_PRICES))
+    # A batch job that is not a tick (v2-s1-m1, parts B and C) has a kind of its own.
+    assert v2_job_row("part B", "batch", job, parse_v2_cloud_config(READ_PRICES))["kind"] == "batch"
     other = v2_job_from_description(
         _description(
             jobSpec={

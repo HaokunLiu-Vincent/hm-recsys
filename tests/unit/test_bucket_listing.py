@@ -8,6 +8,8 @@ it (name, size, md5, crc32c; the hashes are made-up base64 text):
     states/a/weeks/x/step.json         20  m2  c2
     states/a/weeks/x/big.parquet      300  ""  c3        composed object: no md5
     states/ab/state/current.json       99  m9  c9        a folder whose name starts like "a"
+
+The files of states/a are the three objects that are not the marker: 330 bytes.
 """
 
 from pathlib import Path
@@ -19,7 +21,8 @@ from hmrec.bucket_listing import (
     ListedObject,
     compare_listings,
     copy_row,
-    folders_of,
+    files_only,
+    is_folder_marker,
     listing_file_name,
     objects_below,
     read_listing_record,
@@ -58,8 +61,16 @@ def test_objects_below_keys_by_the_folder_and_skips_other_folders() -> None:
         objects_below([["states/a/x", "1", "m"]], "states/a")
 
 
-def test_folders_of_names_every_enclosing_folder() -> None:
-    assert folders_of(["weeks/x/step.json", "weeks/y/", "top.json"]) == {"weeks/", "weeks/x/"}
+def test_a_folder_marker_is_an_empty_object_of_a_folder_or_of_the_root() -> None:
+    marker = ListedObject(0, "", "AAAAAA==")
+    assert is_folder_marker("weeks/", marker) and is_folder_marker("", marker)
+    assert not is_folder_marker("weeks/x/empty.json", marker)  # an empty FILE
+    assert not is_folder_marker("weeks/", ListedObject(5, "m", "c"))
+    assert sorted(files_only(source())) == [
+        "state/current.json",
+        "weeks/x/big.parquet",
+        "weeks/x/step.json",
+    ]
 
 
 def test_an_exact_copy_has_no_difference() -> None:
@@ -86,30 +97,33 @@ def test_every_kind_of_difference_is_reported() -> None:
     assert len(compare_listings(source(), with_md5)) == 1
 
 
-def test_a_folder_marker_counts_only_for_an_empty_folder() -> None:
+def test_folder_markers_are_not_compared() -> None:
+    # As in the first copy of v2-s1-m1: rsync copied no marker, so the copy lacks the
+    # marker of the state's folder (""), of a folder with files ("weeks/") and of an
+    # EMPTY folder ("weeks/x/.staging/"). None of them holds a byte.
     marker = ListedObject(0, "", "AAAAAA==")
-    # The marker of weeks/ may be left out: weeks/x/step.json keeps the folder.
-    copy = dict(source())
-    del copy["weeks/"]
-    assert compare_listings(source(), copy) == []
-    # A marker the copy adds for a folder the source has through its objects: no difference.
-    with_marker = dict(source(), **{"weeks/x/": marker})
-    assert compare_listings(source(), with_marker) == []
-    # An EMPTY folder of the source (only its marker) must be in the copy.
-    empty = dict(source(), **{".failed/": marker})
-    assert compare_listings(empty, source()) == [".failed/: missing"]
-    assert compare_listings(source(), empty) == [".failed/: not in the source"]
+    with_markers = dict(source(), **{"": marker, "weeks/x/.staging/": marker})
+    copy = files_only(with_markers)
+    assert compare_listings(with_markers, copy) == []
+    assert compare_listings(copy, with_markers) == []
+    # An empty FILE is compared like any other file.
+    empty_file = dict(source(), **{"weeks/x/.keep": ListedObject(0, "", "AAAAAA==")})
+    assert compare_listings(empty_file, source()) == ["weeks/x/.keep: missing"]
 
 
 def test_a_listing_record_is_written_once_and_read_back(tmp_path: Path) -> None:
     record = tmp_path / listing_file_name("states/s1m1-v1-after-v4")
     assert record.name == "state_copy_s1m1-v1-after-v4.csv"
     write_listing_record(record, source())
-    assert record.read_text(encoding="utf-8").splitlines()[:2] == [
+    assert record.read_text(encoding="utf-8").splitlines() == [
         "key,size_bytes,md5_base64,crc32c_base64",
         "state/current.json,10,m1,c1",
+        "weeks/x/big.parquet,300,,c3",
+        "weeks/x/step.json,20,m2,c2",
     ]
-    assert read_listing_record(record) == source()
+    # The record holds the files; the marker "weeks/" is left out.
+    assert read_listing_record(record) == files_only(source())
+    assert compare_listings(read_listing_record(record), source()) == []
     with pytest.raises(FileExistsError):
         write_listing_record(record, source())
 
@@ -129,7 +143,8 @@ def test_the_records_go_to_a_v2_milestone_folder_and_sum_the_copy(tmp_path: Path
         ("f" * 40, False),
     )
     assert tuple(row) == COPY_COLUMNS
-    assert (row["objects"], row["size_bytes"], row["git_dirty"]) == ("4", "330", "False")
+    # Files only: 3 of the 4 objects (the marker "weeks/" is not counted), 330 bytes.
+    assert (row["objects"], row["size_bytes"], row["git_dirty"]) == ("3", "330", "False")
 
 
 def _keyed() -> list[tuple[str, list[str]]]:

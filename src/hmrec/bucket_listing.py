@@ -15,10 +15,15 @@ A listing line is "name,size,md5,crc32c", as
 prints it. The hashes are in base64. An object composed of parts has no md5, so the
 two hashes are compared as text: an empty md5 must stay empty.
 
-Folders: a bucket mounted with gcsfuse may hold an empty object whose name ends with
-"/" for a folder (a "folder marker"). A copy may leave out the marker of a folder that
-holds other objects, because the folder exists through them. An EMPTY folder of the
-source that the copy does not have is a difference.
+Folders: a bucket mounted with gcsfuse holds an empty object whose name ends with "/"
+for every folder a process created (a "folder marker"; the marker of the state's own
+folder has the key ""). Markers hold no bytes, and `gcloud storage rsync` does not copy
+them, so they are not compared: only files are. A folder exists through the files in
+it (the v2 jobs read the inputs, which hold no marker at all, through the mount), and
+a folder without files is the same as no folder to the pipeline: a step creates its
+staging folder when it starts, and an interrupted commit is recognised by the step
+record inside it (hmrec.weekly.storage). The first copy of v2-s1-m1 showed it: the
+source's 433 objects were 337 files and 96 markers, and the copy held the 337 files.
 
 This module is at the bottom layer and imports only the standard library.
 """
@@ -91,62 +96,54 @@ def objects_below(rows: Iterable[Sequence[str]], folder: str) -> dict[str, Liste
     return objects
 
 
-def folders_of(keys: Iterable[str]) -> set[str]:
-    """Every folder that holds one of the keys, each ending with "/".
-
-    "weeks/x/step.json" gives "weeks/" and "weeks/x/". A folder marker "weeks/y/"
-    gives "weeks/" only: the marker is not inside itself.
-    """
-    folders: set[str] = set()
-    for key in keys:
-        parts = key.rstrip("/").split("/")[:-1]
-        for depth in range(1, len(parts) + 1):
-            folders.add("/".join(parts[:depth]) + "/")
-    return folders
-
-
 def is_folder_marker(key: str, listed: ListedObject) -> bool:
-    """True for the empty object a mounted bucket keeps for a folder."""
-    return key.endswith("/") and listed.size_bytes == 0
+    """True for the empty object a mounted bucket keeps for a folder.
+
+    Its key ends with "/", or is "" for the marker of the listed folder itself.
+    """
+    return listed.size_bytes == 0 and (key == "" or key.endswith("/"))
+
+
+def files_only(objects: Mapping[str, ListedObject]) -> dict[str, ListedObject]:
+    """The objects of a listing without its folder markers."""
+    return {key: listed for key, listed in objects.items() if not is_folder_marker(key, listed)}
 
 
 def compare_listings(
     expected: Mapping[str, ListedObject], found: Mapping[str, ListedObject]
 ) -> list[str]:
-    """Compare a copy (or a state now) with what it must be, object by object.
+    """Compare a copy (or a state now) with what it must be, file by file.
+
+    Folder markers are left out on both sides (see the module docstring).
 
     Args:
         expected: The source's objects, or the recorded listing.
         found: The copy's objects, keyed the same way (relative to their folder).
 
     Returns:
-        One line per difference: an object that is missing, that has another size,
-        md5 or crc32c, or that the source does not have. A folder marker missing on
-        one side is no difference when that side holds objects inside the folder.
-        Empty if the two are the same.
+        One line per difference: a file that is missing, that has another size,
+        md5 or crc32c, or that the source does not have. Empty if the files of the
+        two are the same.
     """
+    wanted_files, found_files = files_only(expected), files_only(found)
     problems: list[str] = []
-    found_folders = folders_of(found)
-    expected_folders = folders_of(expected)
-    for key in sorted(expected):
-        wanted = expected[key]
-        if key not in found:
-            if is_folder_marker(key, wanted) and key in found_folders:
-                continue
+    for key in sorted(wanted_files):
+        wanted = wanted_files[key]
+        if key not in found_files:
             problems.append(f"{key}: missing")
-        elif found[key] != wanted:
-            problems.append(f"{key}: {found[key]}, expected {wanted}")
-    for key in sorted(set(found) - set(expected)):
-        if is_folder_marker(key, found[key]) and key in expected_folders:
-            continue
-        problems.append(f"{key}: not in the source")
+        elif found_files[key] != wanted:
+            problems.append(f"{key}: {found_files[key]}, expected {wanted}")
+    problems.extend(
+        f"{key}: not in the source" for key in sorted(set(found_files) - set(wanted_files))
+    )
     return problems
 
 
 def write_listing_record(path: Path, objects: Mapping[str, ListedObject]) -> None:
-    """Write a listing to a new CSV file, one row per object sorted by key.
+    """Write the files of a listing to a new CSV file, one row per file sorted by key.
 
-    The file is written once: an existing file is never replaced.
+    Folder markers are left out, as compare_listings leaves them out. The file is
+    written once: an existing file is never replaced.
 
     Raises:
         FileExistsError: If the file exists.
@@ -154,8 +151,9 @@ def write_listing_record(path: Path, objects: Mapping[str, ListedObject]) -> Non
     with path.open("x", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(LISTING_COLUMNS)
-        for key in sorted(objects):
-            listed = objects[key]
+        files = files_only(objects)
+        for key in sorted(files):
+            listed = files[key]
             writer.writerow([key, listed.size_bytes, listed.md5, listed.crc32c])
 
 
@@ -213,16 +211,17 @@ def copy_row(
         checked_at: When the copy was checked (UTC, ISO 8601).
         source: The source's folder in the bucket, e.g. "states/s1m1-v1-baseline".
         target: The copy's folder.
-        objects: The copy's objects.
+        objects: The copy's objects (its files are counted, not its folder markers).
         listing_file: Where its listing record is, relative to the repository.
         git: (commit, dirty) of the code that checked it.
     """
+    files = files_only(objects)
     return {
         "checked_at": checked_at,
         "source": source,
         "target": target,
-        "objects": str(len(objects)),
-        "size_bytes": str(sum(listed.size_bytes for listed in objects.values())),
+        "objects": str(len(files)),
+        "size_bytes": str(sum(listed.size_bytes for listed in files.values())),
         "listing_file": listing_file,
         "git_commit": git[0],
         "git_dirty": str(git[1]),
