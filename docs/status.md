@@ -1,29 +1,18 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-02, after the user's review of phase 1 of v2-s1-m1.
+> Last written: 2026-12-02, at the end of phase 2 of v2-s1-m1.
 
 ## Milestone in progress
 
-**v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime** (`docs/proposal.md` §5.1), on branch `v2-s1-m1-baseline-diagnosis`. It replaces m1 and m2 of stage 1. Cost cap 10 USD.
+**v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime** (`docs/proposal.md` §5.1), on branch `v2-s1-m1-baseline-diagnosis`. Both phases are done; the results are `docs/final_report.md` §3.2, and the decision entries are the five entries of v2-s1-m1 in `docs/decisions.md` (2026-12-02).
 
-- **Phase 1 (code, tests and documents; no cloud action): done and accepted by the user with three changes, which are made.** The decision entries are `docs/decisions.md`, 2026-12-02, "v2-s1-m1 starts", "v2-s1-m1 phase 1" and "v2-s1-m1 phase 1 review".
-  - Part A: the close-only tick (`scripts/weekly.py --close-only`) that closes and evaluates V4 at T1's anchor without opening T1.
-  - Part B: `hmrec.recall_diagnosis.generate` and `scripts/v2_recall_generate.py`. The six v1 channels on D1–D4 at the maximum cutoffs of `configs/v2/recall_diagnosis.yaml` (R1 200, R2 100, R3 100, R4 400, R5 400, R6 500).
-  - The R6 models of the D weeks: `configs/v2/r6_chain_manifest.json`, three files of 35,172,845 bytes. `infra/operate.sh v2-upload-r6-chain` uploads them to `inputs/v1_r6_chain/`.
-  - Part C: `hmrec.eval.slices` (ported from the reference repository), `hmrec.eval.d_week_labels`, `hmrec.recall_diagnosis.measure`, `tables`, `evaluate`, and `scripts/v2_recall_diagnosis.py`.
-  - The prefix check against v1's D-week record: `scripts/v2_recall_prefix_check.py`.
-  - `AGENTS.md` §13 has the rule of the reference repository, R6, the snapshot fields, the close-only tick, and the amended rule of `inputs/`.
-  - The user's three changes:
-    - no absolute path of this machine in a tracked file; the reference repository is `../hm_recsys_v2` (`AGENTS.md` §13);
-    - a quota is the first k rows of a channel's file at the maximum cutoff (`docs/proposal.md` §4);
-    - between tick V4 and the close-only tick, the state of part A is copied into a state root of its own, for the final test to continue from (`infra/operate.sh v2-copy-state`, `hmrec.bucket_listing`, `scripts/v2_state_copy.py`; `docs/proposal.md` §5.1).
-- **Next**: phase 1 is committed and the branch pushed; after its `ci` run passes, the user is asked for the image tag `image-v2-s1-m1`.
-- **Phase 2 (in the cloud)**, after the image is built and the user says so:
-  1. the upload of the R6 chain models;
-  2. part A: ticks V1–V4 in `states/s1m1-v1-baseline`, the copy `states/s1m1-v1-after-v4`, then the close-only tick;
-  3. part B and part C in a state of their own;
-  4. the prefix check on the laptop, and the report.
+- **Phase 2 ran** with the image of commit `d66513a` (tag `image-v2-s1-m1`): 7 jobs, 5,454 s, 1.1855 USD computed, under the cap of 10 USD (`results/v2_s1_m1/jobs.csv`). No job failed, no sanity check was outside its threshold, and no step passed its memory line.
+  - Part A: ticks V1–V4 and a close-only tick at 2020-08-26 in `states/s1m1-v1-baseline`; every week inside the sanity check against the stage-1 record. The state after V4 is copied to `states/s1m1-v1-after-v4` and recorded; the final test's v1 comparison starts from that copy.
+  - Part B: the six v1 channels on D1–D4 at the maximum cutoffs in `states/s1m1-d-recall`; the prefix check against v1's D-week record has 45 comparisons, 27 exact, none outside 1.0%.
+  - Part C: the five diagnosis tables of D1–D4, copied to `results/v2_s1_m1/s1m1-d-recall/`.
+- **Changes made during phase 2**: the copy check compares files, not folder markers, and v2 jobs have a kind `batch` (commit `fa5d7a3`); the R5 prefix test has a branch per platform, because two R5 fits on Linux are not bit-identical (commit `fa693a7`, a stated limit in `docs/proposal.md` §8).
+- **Not committed yet**: `results/v2_s1_m1/` and the documents of phase 2.
 
 ## Done
 
@@ -32,18 +21,21 @@
 
 ## Waits for the user
 
-1. The image tag `image-v2-s1-m1`, once the branch's `ci` run has passed (the user's).
-2. `results/m10_calibration/r6_repeatability.csv`, a frozen v1 table, holds the laptop's path of torch's OpenMP library in 6 rows (column `openmp_library`); it is not changed, and what to do with it is the user's decision (`docs/decisions.md`, 2026-12-02, "v2-s1-m1 phase 1 review").
+1. The review of the results of v2-s1-m1 (`docs/final_report.md` §3.2).
+2. The commit of the records and the documents of phase 2 (the agent commits only when asked), then the merge of the branch into `main` (the user's).
 
 ## What exists in the cloud
 
-- **The v2 bucket**:
-  - `inputs/`: 2.27 GiB;
-  - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: 5.45 GiB each. They are finished records: their `v2_runtime.csv` has the header from before 2026-12-02, so they take no further tick;
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-02: `inputs/` 2,539,004,419 bytes, `states/` 38,052,995,152 bytes, `scratch/` 0 bytes):
+  - `inputs/`: the copy of v2-s1-m0 and, since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes);
+  - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
+  - `states/s1m1-v1-baseline/`: part A, 12,065,252,245 bytes; closed for T1 by the close-only tick, so it takes no later tick;
+  - `states/s1m1-v1-after-v4/`: the copy of part A after V4, 11,643,283,976 bytes; the final test continues from it after `v2-verify-state`;
+  - `states/s1m1-d-recall/`: parts B and C, 2,643,892,072 bytes;
   - `scratch/smoke/`: two empty objects left by the smoke test.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** Nothing of v2-s1-m1 has run in the cloud.
-- **At rest**: the bucket's storage, about 0.26 USD a month. That is 13.16 GiB (the sum of `v2-bucket-size` on 2026-12-01) × 0.020 USD per GiB-month (the price in `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.**
+- **At rest**: the bucket's storage, about 0.76 USD a month: 37.80 GiB (the sum of `v2-bucket-size` on 2026-12-02) × 0.020 USD per GiB-month (the price in `infra/README.md`). v2-s1-m1 added 24.64 GiB of it. The tables, the account and the custom role cost nothing.
 
 ## Open questions
 
