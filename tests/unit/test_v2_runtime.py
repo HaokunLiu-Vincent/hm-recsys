@@ -13,6 +13,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -22,9 +23,13 @@ from hmrec.run_manifest import IMAGE_DIGEST_VARIABLE as MANIFEST_DIGEST_VARIABLE
 from hmrec.v2_runtime import (
     ALL_CPUS,
     CGROUP_ROOT,
+    CUDA_DEVICE,
     DEFAULT_CONFIG_FILE,
+    DEVICE_COLUMNS,
+    DEVICE_VARIABLE,
     IMAGE_DIGEST_VARIABLE,
     MACHINE_TYPE_VARIABLE,
+    NO_ACCELERATOR,
     NO_QUOTA,
     RUNTIME_COLUMNS,
     SOURCE_AFFINITY,
@@ -32,9 +37,11 @@ from hmrec.v2_runtime import (
     SOURCE_CGROUP_V2,
     SOURCE_SETTING,
     THREADS_VARIABLE,
+    Accelerator,
     CpuQuota,
     ProcessResources,
     ThreadCount,
+    TorchBuild,
     default_thread_count,
     load_v2_runtime_config,
     parse_cgroup_v1_cpu_quota,
@@ -42,10 +49,12 @@ from hmrec.v2_runtime import (
     parse_v2_runtime_config,
     read_cpu_quota,
     read_process_resources,
+    read_torch_build,
     read_v2_runtime,
     require_v2_state_root,
     resolve_thread_setting,
     runtime_from,
+    torch_cuda_version,
     with_v2_runtime,
 )
 
@@ -92,30 +101,50 @@ def test_the_digest_variable_is_the_one_of_the_run_manifest() -> None:
     assert IMAGE_DIGEST_VARIABLE == MANIFEST_DIGEST_VARIABLE
 
 
-def test_the_repository_config_plans_two_machine_types_with_a_line_below_their_memory() -> None:
+def test_the_repository_config_plans_three_machine_types_with_a_line_below_their_memory() -> None:
     machines = CONFIG.machine_types
-    assert sorted(machines) == ["c4-highcpu-16", "c4-highcpu-24"]
+    assert sorted(machines) == ["c4-highcpu-16", "c4-highcpu-24", "n1-standard-8"]
     assert (machines["c4-highcpu-16"].vcpus, machines["c4-highcpu-16"].memory_gb) == (16, 32.0)
     assert (machines["c4-highcpu-24"].vcpus, machines["c4-highcpu-24"].memory_gb) == (24, 48.0)
-    # About 80% of the memory, rounded down to a whole GB: 0.8 x 32 = 25.6, 0.8 x 48 = 38.4.
+    assert (machines["n1-standard-8"].vcpus, machines["n1-standard-8"].memory_gb) == (8, 30.0)
+    # About 80% of the memory, rounded down to a whole GB: 0.8 x 32 = 25.6, 0.8 x 48 = 38.4,
+    # 0.8 x 30 = 24.0.
     assert machines["c4-highcpu-16"].memory_limit_gb == 25.0
     assert machines["c4-highcpu-24"].memory_limit_gb == 38.0
+    assert machines["n1-standard-8"].memory_limit_gb == 24.0
+    # The region's quotas (the user's decision 2 of 2026-12-02): 48 C4 CPUs, 2 T4 GPUs.
+    assert [machines[name].max_parallel_jobs for name in sorted(machines)] == [3, 2, 2]
+    # The GPU profile carries one T4; the C4 machine types carry none.
+    assert machines["n1-standard-8"].accelerator == Accelerator("NVIDIA_TESLA_T4", 1, 16.0)
+    assert machines["c4-highcpu-16"].accelerator is None
     assert FOLDERS == ("states", "scratch")
     # The threshold of docs/v1/mlops.md 8.3.
     assert CONFIG.max_relative_difference == 0.01
 
 
 def test_the_config_refuses_a_line_at_or_above_the_machines_memory() -> None:
-    raw = {
-        "machine_types": {"m": {"vcpus": 4, "memory_gb": 16, "memory_limit_gb": 16}},
+    raw: dict[str, Any] = {
+        "machine_types": {
+            "m": {"vcpus": 4, "memory_gb": 16, "memory_limit_gb": 16, "max_parallel_jobs": 1}
+        },
         "state_folders": ["states"],
         "sanity_check": {"max_relative_difference": 0.01},
     }
     with pytest.raises(ValueError, match="must be below"):
         parse_v2_runtime_config(raw)
     raw["state_folders"] = ["a/b"]
-    raw["machine_types"] = {"m": {"vcpus": 4, "memory_gb": 16, "memory_limit_gb": 12}}
+    machine: dict[str, Any] = {
+        "vcpus": 4,
+        "memory_gb": 16,
+        "memory_limit_gb": 12,
+        "max_parallel_jobs": 1,
+    }
+    raw["machine_types"] = {"m": machine}
     with pytest.raises(ValueError, match="plain folder names"):
+        parse_v2_runtime_config(raw)
+    raw["state_folders"] = ["states"]
+    machine["accelerator"] = {"type": "NVIDIA_TESLA_T4", "count": 1}
+    with pytest.raises(ValueError, match="memory_gb"):
         parse_v2_runtime_config(raw)
 
 
@@ -347,3 +376,83 @@ def test_a_v2_state_root_lies_directly_in_a_state_folder_outside_the_repository(
         require_v2_state_root(Path("/mnt/hmrec/pipeline"), repo, False, FOLDERS)
     with pytest.raises(ValueError, match="calibration tick"):
         require_v2_state_root(bucket / "states" / "x", repo, True, FOLDERS)
+
+
+# ---------------------------------------------------------------- the device (v2-s1-m2)
+
+CPU_BUILD = TorchBuild(version="2.15.0+cpu", cuda=None)
+CUDA_BUILD = TorchBuild(version="2.15.0+cu132", cuda="13.2")
+GPU_RESOURCES = ProcessResources(
+    logical_cpus=8, usable_cpus=8, cpu_quota=None, memory_total_gb=29.4
+)
+
+
+def test_without_the_device_setting_a_v2_process_runs_on_the_cpu() -> None:
+    runtime = runtime_from(_environment("4"), CONFIG, RESOURCES, CPU_BUILD)
+    assert runtime is not None
+    assert runtime.device_columns() == {
+        "device": "cpu",
+        "accelerator": NO_ACCELERATOR,
+        "accelerator_count": "0",
+        "torch_build": "2.15.0+cpu",
+        "cuda_version": "none",
+    }
+    # The weekly pipeline's records keep exactly the columns they had (its v2_runtime.csv);
+    # the device columns are a separate set.
+    assert RUNTIME_COLUMNS == (
+        "machine_type",
+        "machine_vcpus",
+        "machine_memory_gb",
+        "logical_cpus",
+        "usable_cpus",
+        "cpu_quota",
+        "memory_total_gb",
+        "thread_setting",
+        "num_threads",
+        "thread_source",
+        "memory_limit_gb",
+        "image_digest",
+    )
+    assert not set(DEVICE_COLUMNS) & set(RUNTIME_COLUMNS)
+    assert tuple(runtime.device_columns()) == DEVICE_COLUMNS
+
+
+def test_a_gpu_job_runs_cuda_on_the_gpu_profile_with_a_cuda_build() -> None:
+    environment = {**_environment(ALL_CPUS, "n1-standard-8"), DEVICE_VARIABLE: CUDA_DEVICE}
+    runtime = runtime_from(environment, CONFIG, GPU_RESOURCES, CUDA_BUILD)
+    assert runtime is not None
+    assert (runtime.device, runtime.accelerator, runtime.accelerator_count) == (
+        "cuda",
+        "NVIDIA_TESLA_T4",
+        1,
+    )
+    assert (runtime.torch_build, runtime.cuda_version) == ("2.15.0+cu132", "13.2")
+    # The memory line of the GPU profile replaces the line of configs/base.yaml as for C4.
+    assert runtime.memory_limit_gb == 24.0 and runtime.num_threads == 8
+
+
+def test_the_device_must_match_the_machine_type_and_the_torch_build() -> None:
+    gpu = _environment("8", "n1-standard-8")
+    with pytest.raises(ValueError, match="sets HMREC_V2_DEVICE=cuda"):
+        runtime_from(gpu, CONFIG, GPU_RESOURCES, CUDA_BUILD)
+    with pytest.raises(ValueError, match="has no accelerator"):
+        runtime_from({**_environment("4"), DEVICE_VARIABLE: "cuda"}, CONFIG, RESOURCES, CUDA_BUILD)
+    with pytest.raises(ValueError, match="runs the GPU image"):
+        runtime_from({**gpu, DEVICE_VARIABLE: "cuda"}, CONFIG, GPU_RESOURCES, CPU_BUILD)
+    with pytest.raises(ValueError, match="must be one of"):
+        runtime_from({**_environment("4"), DEVICE_VARIABLE: "mps"}, CONFIG, RESOURCES, CPU_BUILD)
+
+
+def test_the_cuda_version_of_a_torch_build_is_read_from_its_version_file() -> None:
+    assert (
+        torch_cuda_version("__version__ = '2.15.0+cu132'\ncuda: Optional[str] = '13.2'\n") == "13.2"
+    )
+    assert torch_cuda_version("debug = False\ncuda: Optional[str] = None\nhip = None\n") is None
+    assert torch_cuda_version('cuda = "12.4"\n') == "12.4"
+    with pytest.raises(ValueError, match="no line"):
+        torch_cuda_version("__version__ = '2.15.0'\n")
+    # This environment's own build, without importing torch: the laptop and the pipeline
+    # image have a CPU build; a CUDA build would carry "+cu" in its version.
+    build = read_torch_build()
+    assert build.version.startswith("2.15.0")
+    assert (build.cuda is None) == ("+cu" not in build.version)

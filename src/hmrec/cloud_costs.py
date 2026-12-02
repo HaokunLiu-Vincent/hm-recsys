@@ -202,7 +202,12 @@ def execution_row(
 # ---------------------------------------------------------------- v2: Vertex AI custom jobs
 
 SECONDS_PER_HOUR = 3600.0
-COST_BASIS = "computed: wall_seconds / 3600 x usd_per_hour of the machine type (not the bill)"
+COST_BASIS = (
+    "computed: wall_seconds / 3600 x usd_per_hour of the machine type and its accelerators "
+    "(not the bill)"
+)
+# The accelerator columns of a job on a machine type without one (v2-s1-m2).
+NO_ACCELERATOR = "none"
 JOB_STATE_PREFIX = "JOB_STATE_"
 MILESTONE_LABEL = "milestone"
 # The environment variables of a v2 job (hmrec.v2_runtime, hmrec.paths) read back from its
@@ -223,6 +228,8 @@ V2_JOB_COLUMNS: tuple[str, ...] = (
     "display_name",
     "milestone",
     "machine_type",
+    "accelerator",
+    "accelerator_count",
     "thread_setting",
     "image_digest",
     "state_root",
@@ -262,11 +269,14 @@ class V2CloudConfig:
         read_on: The date the prices were read; None means "not read yet".
         source: Where they are read.
         prices: Machine type -> its price.
+        accelerators: Accelerator type (e.g. "NVIDIA_TESLA_T4") -> its price per
+            accelerator and hour (v2-s1-m2); empty when the file has none.
     """
 
     read_on: date | None
     source: str
     prices: Mapping[str, MachinePrice]
+    accelerators: Mapping[str, MachinePrice]
 
 
 def parse_machine_price(name: str, raw: Mapping[str, Any], read: bool) -> MachinePrice:
@@ -295,19 +305,31 @@ def parse_v2_cloud_config(raw: Mapping[str, Any]) -> V2CloudConfig:
     """
     check_keys(raw, {"prices"}, "v2 cloud")
     prices = get_mapping(raw, "prices", "v2 cloud")
-    check_keys(prices, {"read_on", "source", "machine_types"}, "v2 cloud.prices")
+    # "accelerators" (v2-s1-m2) is the one key the prices may leave out.
+    keys = {"read_on", "source", "machine_types"} | ({"accelerators"} & set(prices))
+    check_keys(prices, keys, "v2 cloud.prices")
     read_on = prices["read_on"]
     if read_on is not None and (not isinstance(read_on, date) or isinstance(read_on, datetime)):
         raise ValueError(f"v2 cloud.prices.read_on: a date YYYY-MM-DD or null, got {read_on!r}")
     machines = get_mapping(prices, "machine_types", "v2 cloud.prices")
+    accelerators = (
+        get_mapping(prices, "accelerators", "v2 cloud.prices") if "accelerators" in prices else {}
+    )
+    read = read_on is not None
     return V2CloudConfig(
         read_on=read_on,
         source=get_str(prices, "source", "v2 cloud.prices"),
         prices={
             str(name): parse_machine_price(
-                str(name), get_mapping(machines, name, "machine_types"), read_on is not None
+                str(name), get_mapping(machines, name, "machine_types"), read
             )
             for name in machines
+        },
+        accelerators={
+            str(name): parse_machine_price(
+                str(name), get_mapping(accelerators, name, "accelerators"), read
+            )
+            for name in accelerators
         },
     )
 
@@ -327,6 +349,8 @@ class V2Job:
         state: E.g. "succeeded", "failed", "cancelled".
         milestone: The job's milestone label, e.g. "v2-s1-m0".
         machine_type: The machine type of its worker pool.
+        accelerator: The accelerator type of the worker pool, or "none".
+        accelerator_count: How many accelerators (0 without one).
         thread_setting: HMREC_V2_THREADS of the job.
         image_digest: HMREC_IMAGE_DIGEST of the job.
         state_root: The key of its state root below the bucket, e.g. "states/bench-16".
@@ -340,6 +364,8 @@ class V2Job:
     state: str
     milestone: str
     machine_type: str
+    accelerator: str
+    accelerator_count: int
     thread_setting: str
     image_digest: str
     state_root: str
@@ -399,6 +425,8 @@ def v2_job_from_description(raw: Mapping[str, Any]) -> V2Job:
         state=str(raw["state"]).removeprefix(JOB_STATE_PREFIX).lower(),
         milestone=str(labels[MILESTONE_LABEL]),
         machine_type=str(pools[0]["machineSpec"]["machineType"]),
+        accelerator=str(pools[0]["machineSpec"].get("acceleratorType") or NO_ACCELERATOR),
+        accelerator_count=int(pools[0]["machineSpec"].get("acceleratorCount") or 0),
         thread_setting=environment[THREADS_ENV],
         image_digest=environment[IMAGE_DIGEST_ENV],
         state_root=state_root_key(environment[STATE_ROOT_ENV]),
@@ -412,6 +440,8 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
     """One row of results/v2_s<n>_m<n>/jobs.csv: the job and what it cost.
 
     Example: 1,800 s on a machine type of 0.80 USD per hour = 0.5 h x 0.80 = 0.40 USD.
+    A job with accelerators pays their price too: one T4 at 0.40 USD per hour on a
+    machine type of 0.44 USD per hour is 0.84 USD per hour (v2-s1-m2).
     A job that never started has a run time of 0 s.
 
     Args:
@@ -422,7 +452,7 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
 
     Raises:
         ValueError: If the kind is unknown, the job has not ended, the prices are
-            not read yet, or the machine type has no price.
+            not read yet, or the machine type or its accelerator has no price.
     """
     if kind not in V2_JOB_KINDS:
         raise ValueError(f"kind must be one of {V2_JOB_KINDS}, got {kind!r}")
@@ -433,6 +463,12 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
     price = config.prices.get(job.machine_type)
     if price is None or price.usd_per_hour is None:
         raise ValueError(f"configs/v2/cloud.yaml has no price for {job.machine_type!r}")
+    usd_per_hour = price.usd_per_hour
+    if job.accelerator_count > 0:
+        accelerator = config.accelerators.get(job.accelerator)
+        if accelerator is None or accelerator.usd_per_hour is None:
+            raise ValueError(f"configs/v2/cloud.yaml has no price for {job.accelerator!r}")
+        usd_per_hour += job.accelerator_count * accelerator.usd_per_hour
     seconds = 0.0 if job.started is None else (job.finished - job.started).total_seconds()
     if seconds < 0:
         raise ValueError(f"job {job.job_id} ended before it started")
@@ -443,6 +479,8 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
         "display_name": job.display_name,
         "milestone": job.milestone,
         "machine_type": job.machine_type,
+        "accelerator": job.accelerator,
+        "accelerator_count": str(job.accelerator_count),
         "thread_setting": job.thread_setting,
         "image_digest": job.image_digest,
         "state_root": job.state_root,
@@ -450,9 +488,9 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
         "started_at_utc": "" if job.started is None else job.started.isoformat(timespec="seconds"),
         "finished_at_utc": job.finished.isoformat(timespec="seconds"),
         "wall_seconds": repr(seconds),
-        "usd_per_hour": repr(price.usd_per_hour),
+        "usd_per_hour": repr(usd_per_hour),
         "prices_read_on": config.read_on.isoformat(),
-        "cost_usd": repr(seconds / SECONDS_PER_HOUR * price.usd_per_hour),
+        "cost_usd": repr(seconds / SECONDS_PER_HOUR * usd_per_hour),
         "cost_basis": COST_BASIS,
         "outcome": job.state,
     }

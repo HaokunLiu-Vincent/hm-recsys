@@ -28,6 +28,7 @@ from hmrec.cloud_costs import (
     v2_job_from_description,
     v2_job_row,
 )
+from hmrec.v2_runtime import load_v2_runtime_config
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = CloudConfig(6, 24, 0.000018, 0.000002)
@@ -162,10 +163,18 @@ def test_the_v2_prices_of_the_repository_were_read_with_their_date() -> None:
     # of configs/v2/runtime.yaml has a positive price and the way it was read.
     config = load_v2_cloud_config(REPO_V2_CLOUD)
     assert config.read_on == datetime(2026, 12, 2).date()
-    assert sorted(config.prices) == ["c4-highcpu-16", "c4-highcpu-24"]
-    for price in config.prices.values():
+    assert sorted(config.prices) == ["c4-highcpu-16", "c4-highcpu-24", "n1-standard-8"]
+    for price in [*config.prices.values(), *config.accelerators.values()]:
         assert price.usd_per_hour is not None and price.usd_per_hour > 0
         assert price.how_read
+    # The GPU profile (v2-s1-m2): the training prices of n1-standard-8 and of one T4, and
+    # every accelerator of configs/v2/runtime.yaml has a price.
+    assert config.prices["n1-standard-8"].usd_per_hour == 0.4369977
+    assert config.accelerators["NVIDIA_TESLA_T4"].usd_per_hour == 0.4025
+    machines = load_v2_runtime_config().machine_types.values()
+    needed = {machine.accelerator.type for machine in machines if machine.accelerator is not None}
+    assert needed <= set(config.accelerators)
+    assert {machine.name for machine in machines} <= set(config.prices)
 
 
 def test_a_price_needs_the_date_it_was_read_and_a_date_needs_every_price() -> None:
@@ -232,6 +241,39 @@ def test_a_job_is_recorded_only_when_it_ended_and_the_prices_were_read() -> None
     )
     with pytest.raises(ValueError, match="no price for 'n2-standard-8'"):
         v2_job_row("V1", "tick", other, parse_v2_cloud_config(READ_PRICES))
+
+
+def test_a_gpu_job_pays_its_machine_type_and_its_accelerators() -> None:
+    gpu_prices = {
+        "prices": {
+            **READ_PRICES["prices"],
+            "machine_types": {"n1-standard-8": {"usd_per_hour": 0.44, "how_read": "a"}},
+            "accelerators": {"NVIDIA_TESLA_T4": {"usd_per_hour": 0.4, "how_read": "b"}},
+        }
+    }
+    pool = _description()["jobSpec"]["workerPoolSpecs"][0]
+    spec = {
+        "machineType": "n1-standard-8",
+        "acceleratorType": "NVIDIA_TESLA_T4",
+        "acceleratorCount": 1,
+    }
+    job = v2_job_from_description(
+        _description(jobSpec={"workerPoolSpecs": [{**pool, "machineSpec": spec}]})
+    )
+    assert (job.accelerator, job.accelerator_count) == ("NVIDIA_TESLA_T4", 1)
+    row = v2_job_row("smoke", "smoke", job, parse_v2_cloud_config(gpu_prices))
+    # 1,800.5 s x (0.44 + 1 x 0.40) USD per hour.
+    assert float(row["usd_per_hour"]) == pytest.approx(0.84)
+    assert float(row["cost_usd"]) == pytest.approx(1800.5 / 3600 * 0.84)
+    assert (row["accelerator"], row["accelerator_count"]) == ("NVIDIA_TESLA_T4", "1")
+    # A CPU job records no accelerator; an accelerator without a price is refused.
+    cpu = v2_job_row(
+        "V1", "tick", v2_job_from_description(_description()), parse_v2_cloud_config(READ_PRICES)
+    )
+    assert (cpu["accelerator"], cpu["accelerator_count"]) == ("none", "0")
+    unpriced = {"prices": {**gpu_prices["prices"], "accelerators": {}}}
+    with pytest.raises(ValueError, match="no price for 'NVIDIA_TESLA_T4'"):
+        v2_job_row("smoke", "smoke", job, parse_v2_cloud_config(unpriced))
 
 
 def test_a_job_that_is_not_a_v2_job_is_refused() -> None:

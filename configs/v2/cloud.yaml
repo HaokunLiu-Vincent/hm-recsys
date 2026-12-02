@@ -25,14 +25,32 @@
 # hyperdisk-balanced as the default for C4). The page's training table of disks lists
 # pd-standard and pd-ssd only; at its pd-ssd price (0.000267808 USD per GiB-hour) 100 GiB
 # cost about 0.027 USD per hour, about 3% of the price of c4-highcpu-16.
+#
+# THE GPU PROFILE (v2-s1-m2): read on 2026-12-02 from the same page, now titled "Gemini
+# platform pricing" (the address above leads to it), region tab "Iowa (us-central1)", the
+# on-demand column "Price (USD)". These two ARE training prices: the section
+# "Custom-trained models", tables "Machine types" (n1-standard-8) and "Accelerators"
+# (NVIDIA_TESLA_T4; its management-fee column says "Unavailable"). A GPU job costs the
+# machine type plus its accelerators per hour: 0.4369977 + 0.4025 = 0.8394977 USD.
+# For comparison, the prediction tables of the page give 0.438 (n1-standard-8) and 0.402
+# (T4). A comparison of a GPU job with a C4 job therefore puts a training price next to a
+# prediction price (the training table lists no C4); the report says so.
 
 prices:
   read_on: 2026-12-02
   source: "https://cloud.google.com/vertex-ai/pricing (us-central1; see the note above: the C4 prices of the prediction table)"
   machine_types:
+    n1-standard-8:
+      usd_per_hour: 0.4369977
+      how_read: "the page's price of the machine type, Custom-trained models > Machine types, us-central1, on demand: $0.4369977 / 1 hour"
     c4-highcpu-16:
       usd_per_hour: 0.7824784
       how_read: "the page's price of the machine type, Prediction and explanation > C4 Series, us-central1, on demand: $0.7824784 / 1 hour (the training table lists no C4)"
     c4-highcpu-24:
       usd_per_hour: 1.1737176
       how_read: "the page's price of the machine type, Prediction and explanation > C4 Series, us-central1, on demand: $1.1737176 / 1 hour (the training table lists no C4)"
+  # Per accelerator and hour, added to the machine type's price for each one a job carries.
+  accelerators:
+    NVIDIA_TESLA_T4:
+      usd_per_hour: 0.4025
+      how_read: "the page's price of the GPU, Custom-trained models > Accelerators, us-central1, on demand: $0.4025 / 1 hour"

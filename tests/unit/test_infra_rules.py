@@ -25,9 +25,11 @@ allow-list), so inside an image there is nothing to check: every test has an
 explicit branch for that case and says why it holds there.
 """
 
+import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -289,6 +291,16 @@ def test_the_image_workflow_has_least_permissions_pinned_actions_and_no_project_
     for key in ("context", "platforms", "build-args", "cache-from", "cache-to"):
         assert build[key] == ci_build[key], key
     assert build["push"] is True
+    # v2-s1-m2: the GPU image is built in a job of its own from the same commit and lock,
+    # with the same pinned actions; it differs only in its torch build (TORCH_EXTRA=gpu)
+    # and is pushed under the image's name with "-gpu".
+    gpu_steps = workflow["jobs"]["gpu-image"]["steps"]
+    assert [step["uses"] for step in gpu_steps if "uses" in step] == actions
+    gpu_build = next(step for step in gpu_steps if step.get("id") == "build")["with"]
+    assert (gpu_build["context"], gpu_build["platforms"]) == (build["context"], build["platforms"])
+    assert gpu_build["build-args"].split() == [*build["build-args"].split(), "TORCH_EXTRA=gpu"]
+    assert gpu_build["tags"].startswith("${{ secrets.GCP_IMAGE_REPOSITORY }}-gpu:")
+    assert gpu_build["push"] is True and "cache-to" not in gpu_build
 
 
 # ---------------------------------------------------------------- M14
@@ -588,3 +600,65 @@ def test_a_state_is_copied_only_into_a_new_state_root_and_then_checked() -> None
     assert "scripts/v2_state_copy.py check" in check
     verify = v2[v2.index("  v2-verify-state)") : v2.index("  v2-submit)")]
     assert "scripts/v2_state_copy.py verify" in verify
+
+
+def _submit_spec(arguments: list[str]) -> dict:
+    """Run the program of v2-submit that writes a job's spec, with these arguments."""
+    code = "\n".join(_code_lines(INFRA / "operate.sh"))
+    submit = code[code.index("  v2-submit)") : code.index("  v2-describe)")]
+    start = submit.index("python3 -c 'import json, sys") + len("python3 -c '")
+    program = submit[start : submit.index("print(json.dumps(spec, indent=2))'", start)]
+    program += "print(json.dumps(spec, indent=2))"
+    result = subprocess.run(
+        [sys.executable, "-c", program, *arguments], capture_output=True, text=True, check=True
+    )
+    return json.loads(result.stdout)
+
+
+def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device() -> None:
+    # v2-s1-m2: a machine type with an accelerator (configs/v2/runtime.yaml) gets it in its
+    # machine spec, runs <image>-gpu@<digest>, and sets HMREC_V2_DEVICE=cuda and the
+    # workspace setting of cuBLAS; a CPU machine type is submitted exactly as before.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    common = ["16", "3600", "runtime@example", "/gcs/b/inputs", "/gcs/b/scratch/x", "sha256:0"]
+    cpu = _submit_spec(
+        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", "python", "a.py"]
+    )
+    pool = cpu["workerPoolSpecs"][0]
+    assert pool["machineSpec"] == {"machineType": "c4-highcpu-16"}
+    names = [item["name"] for item in pool["containerSpec"]["env"]]
+    assert "HMREC_V2_DEVICE" not in names and "CUBLAS_WORKSPACE_CONFIG" not in names
+    gpu = _submit_spec(
+        [
+            "repo/image-gpu@sha256:0",
+            "n1-standard-8",
+            *common,
+            "NVIDIA_TESLA_T4",
+            "1",
+            "python",
+            "a.py",
+        ]
+    )
+    pool = gpu["workerPoolSpecs"][0]
+    assert pool["machineSpec"] == {
+        "machineType": "n1-standard-8",
+        "acceleratorType": "NVIDIA_TESLA_T4",
+        "acceleratorCount": 1,
+    }
+    environment = {item["name"]: item["value"] for item in pool["containerSpec"]["env"]}
+    assert environment["HMREC_V2_DEVICE"] == "cuda"
+    assert environment["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
+    assert (
+        gpu["scheduling"]["strategy"] == "STANDARD" and gpu["serviceAccount"] == "runtime@example"
+    )
+    # The shell part: the GPU image's name, no weekly tick on a GPU, and the limit per type.
+    code = "\n".join(_code_lines(INFRA / "operate.sh"))
+    submit = code[code.index("  v2-submit)") : code.index("  v2-describe)")]
+    assert 'image="${IMAGE_REPOSITORY}-gpu@${digest}"' in submit
+    assert (
+        '*" scripts/weekly.py "*) echo "the weekly pipeline runs on a CPU machine type only"'
+        in submit
+    )
+    assert 'if [ "$running_of_type" -ge "$max_jobs" ]; then' in submit

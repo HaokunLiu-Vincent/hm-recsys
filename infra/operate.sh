@@ -107,6 +107,9 @@
 #                                                       the same check and record on their own
 #     bash infra/operate.sh v2-verify-state states/<name> <listing record>
 #                                                       a state now against its recorded listing
+#     (a machine type with an accelerator, e.g. n1-standard-8 with one T4, runs the GPU image
+#      <image>-gpu@<digest> with HMREC_V2_DEVICE=cuda; at most max_parallel_jobs of a machine
+#      type run at once, configs/v2/runtime.yaml)
 #     bash infra/operate.sh v2-submit --digest sha256:<digest> --machine <machine type>
 #             --threads <n|all> --timeout-minutes <n> --state <states|scratch>/<name>
 #             --milestone v2-s<n>-m<n> --name <display name> -- <command> [<argument> ...]
@@ -885,6 +888,24 @@ sys.exit(0 if sys.argv[1] in load_v2_runtime_config().machine_types else 1)' "$m
       echo "the machine type must be one of configs/v2/runtime.yaml, got '${machine}'"
       exit 1
     fi
+    # What configs/v2/runtime.yaml says of the machine type (v2-s1-m2): how many of its jobs
+    # may run at once, and its accelerator ("none 0" for a CPU machine type).
+    read -r max_jobs accelerator_type accelerator_count <<< "$(uv run python -c 'import sys
+from hmrec.v2_runtime import load_v2_runtime_config
+machine = load_v2_runtime_config().machine_types[sys.argv[1]]
+accelerator = machine.accelerator
+print(machine.max_parallel_jobs, "none" if accelerator is None else accelerator.type, 0 if accelerator is None else accelerator.count)' "$machine")"
+    image="${IMAGE_REPOSITORY}@${digest}"
+    if [ "$accelerator_type" != "none" ]; then
+      # A GPU job ALWAYS runs the GPU image of the same commit, pushed by the image workflow
+      # as <image>-gpu: a digest of the pipeline image is not found there.
+      image="${IMAGE_REPOSITORY}-gpu@${digest}"
+      # The weekly pipeline of the v1 configuration is the comparison of v2 and stays on
+      # the CPU machine types (the user's decision 3 of 2026-12-02, v2-s1-m2).
+      case " $* " in
+        *" scripts/weekly.py "*) echo "the weekly pipeline runs on a CPU machine type only"; exit 1 ;;
+      esac
+    fi
     if ! printf '%s' "$threads" | grep -Eq '^(all|[1-9][0-9]*)$'; then
       echo "give --threads as a positive number or all"
       exit 1
@@ -911,6 +932,15 @@ sys.exit(0 if sys.argv[1] in load_v2_runtime_config().machine_types else 1)' "$m
       echo "a job of the state ${state} has not ended: ${running}. One job at a time per state."
       exit 1
     fi
+    # Jobs of different states may run side by side up to the region's quota of the machine
+    # type (max_parallel_jobs of configs/v2/runtime.yaml; the user's decision 2, v2-s1-m2).
+    running_of_type="$(g ai custom-jobs list --region "$REGION" \
+      --filter "labels.machine=${machine} AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
+      --format 'value(name)' 2>/dev/null | grep -c . || true)"
+    if [ "$running_of_type" -ge "$max_jobs" ]; then
+      echo "${running_of_type} jobs of ${machine} have not ended; at most ${max_jobs} run at once (configs/v2/runtime.yaml)"
+      exit 1
+    fi
     config_file="$(mktemp)"
     # The job: ONE machine of the named type, the pipeline image from its digest, the
     # container's command, and the environment of a v2 process (docs/proposal.md §7):
@@ -919,9 +949,12 @@ sys.exit(0 if sys.argv[1] in load_v2_runtime_config().machine_types else 1)' "$m
     # looked at before anything runs again; STANDARD machines, never Spot (decision D8).
     # serviceAccount: the runtime account of v2 jobs, ALWAYS (without it a job would run
     # as the Vertex AI Custom Code Service Agent, which reaches every bucket).
+    # A GPU job (v2-s1-m2): its accelerator in machineSpec, HMREC_V2_DEVICE=cuda, and
+    # CUBLAS_WORKSPACE_CONFIG, which torch requires for its deterministic algorithms on
+    # CUDA (the R6 fine-tune switches them on, hmrec.recall.twotower.fine_tune_runtime).
     python3 -c 'import json, sys
-image, machine, threads, seconds, account, inputs, state, digest = sys.argv[1:9]
-command = sys.argv[9:]
+image, machine, threads, seconds, account, inputs, state, digest, accelerator, count = sys.argv[1:11]
+command = sys.argv[11:]
 environment = {
     "HMREC_PIPELINE_INPUTS_ROOT": inputs,
     "HMREC_PIPELINE_STATE_ROOT": state,
@@ -929,9 +962,13 @@ environment = {
     "HMREC_V2_MACHINE_TYPE": machine,
     "HMREC_V2_THREADS": threads,
 }
+machine_spec = {"machineType": machine}
+if accelerator != "none":
+    machine_spec.update({"acceleratorType": accelerator, "acceleratorCount": int(count)})
+    environment.update({"HMREC_V2_DEVICE": "cuda", "CUBLAS_WORKSPACE_CONFIG": ":4096:8"})
 spec = {
     "workerPoolSpecs": [{
-        "machineSpec": {"machineType": machine},
+        "machineSpec": machine_spec,
         "replicaCount": 1,
         "containerSpec": {
             "imageUri": image,
@@ -949,9 +986,9 @@ spec = {
     "serviceAccount": account,
 }
 print(json.dumps(spec, indent=2))' \
-      "${IMAGE_REPOSITORY}@${digest}" "$machine" "$threads" "$((minutes * 60))" \
+      "$image" "$machine" "$threads" "$((minutes * 60))" \
       "$V2_RUNTIME_SA" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" "${V2_MOUNT}/${state}" "$digest" \
-      "$@" > "$config_file"
+      "$accelerator_type" "$accelerator_count" "$@" > "$config_file"
     g ai custom-jobs create --region "$REGION" --display-name "$name" \
       --config "$config_file" --service-account "$V2_RUNTIME_SA" \
       --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}" \

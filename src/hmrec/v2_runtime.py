@@ -17,10 +17,25 @@ process and what it runs on; this module is the one place that reads it:
     HMREC_V2_MACHINE_TYPE   the machine type the job was submitted on, e.g.
                             "c4-highcpu-16" (the process cannot ask for it).
     HMREC_IMAGE_DIGEST      the registry digest of the image (as in stage 3).
+    HMREC_V2_DEVICE         "cpu" or "cuda" (v2-s1-m2): where the v2 code paths
+                            that take a device run their torch work. Absent
+                            means "cpu": nothing changes. A machine type with an
+                            accelerator needs "cuda", and "cuda" needs one; the
+                            weekly pipeline of the v1 configuration never reads
+                            the device (docs/decisions.md, 2026-12-02, v2-s1-m2).
 
 The numbers belong to configs/v2/runtime.yaml: the machine types, the memory
-line of each, and the folders a v2 state root may lie in. infra/operate.sh sets
-the three variables when it submits a v2 job.
+line of each, its accelerator, how many of its jobs may run at once, and the
+folders a v2 state root may lie in. infra/operate.sh sets the variables when it
+submits a v2 job.
+
+The device is recorded with the accelerator of the machine type, the torch build
+of the process (the version of the installed package, e.g. "2.15.0+cu132") and
+the CUDA version of that build (None for a CPU build). Both are read from the
+package's files, never by importing torch, so a LightGBM process can read them.
+These four columns are DEVICE_COLUMNS, apart from RUNTIME_COLUMNS: the records of
+the weekly pipeline keep the columns they have (its v2_runtime.csv), and the new
+v2 records add DEVICE_COLUMNS.
 
 The default thread count ("all"; docs/decisions.md, 2026-12-02, "the default
 thread count is the container's CPU quota"): the floor of the container's CPU
@@ -54,6 +69,7 @@ Bottom layer: this module imports only the standard library and hmrec.config
 hmrec.threads imports it before polars is imported.
 """
 
+import importlib.metadata
 import math
 import os
 import re
@@ -81,6 +97,17 @@ MACHINE_TYPE_VARIABLE = "HMREC_V2_MACHINE_TYPE"
 IMAGE_DIGEST_VARIABLE = "HMREC_IMAGE_DIGEST"
 ALL_CPUS = "all"
 IMAGE_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+DEVICE_VARIABLE = "HMREC_V2_DEVICE"
+CPU_DEVICE = "cpu"
+CUDA_DEVICE = "cuda"
+DEVICES = (CPU_DEVICE, CUDA_DEVICE)
+# The text of the accelerator column on a machine type without one, and of a torch build
+# that is not installed or has no CUDA.
+NO_ACCELERATOR = "none"
+NOT_INSTALLED = "not installed"
+NO_CUDA = "none"
+# torch/version.py holds e.g. `cuda: Optional[str] = '13.2'` (or `= None` for a CPU build).
+TORCH_CUDA_LINE = re.compile(r"^cuda\b[^=\n]*=\s*(?:'([^']*)'|\"([^\"]*)\"|None)", re.MULTILINE)
 BYTES_PER_GB = 1024**3
 
 # src/hmrec/v2_runtime.py -> parents[2] = repository root. Built by hand, like
@@ -124,6 +151,29 @@ RUNTIME_COLUMNS: tuple[str, ...] = (
     "memory_limit_gb",
     "image_digest",
 )
+# The device fields (v2-s1-m2), recorded by the v2 records next to RUNTIME_COLUMNS.
+DEVICE_COLUMNS: tuple[str, ...] = (
+    "device",
+    "accelerator",
+    "accelerator_count",
+    "torch_build",
+    "cuda_version",
+)
+
+
+@dataclass(frozen=True)
+class Accelerator:
+    """The accelerator a machine type of a v2 job carries (v2-s1-m2).
+
+    Attributes:
+        type: Vertex AI's name, e.g. "NVIDIA_TESLA_T4".
+        count: How many per machine.
+        memory_gb: Memory of one accelerator in GB (Google's number).
+    """
+
+    type: str
+    count: int
+    memory_gb: float
 
 
 @dataclass(frozen=True)
@@ -135,12 +185,31 @@ class MachineType:
         vcpus: vCPUs of the machine type (Google's number).
         memory_gb: Memory of the machine type in GB (1 GB = 1024**3 bytes).
         memory_limit_gb: The memory line of one process of a v2 job on it.
+        max_parallel_jobs: How many v2 jobs of this machine type may run at once
+            (the region's quota; infra/operate.sh v2-submit checks it).
+        accelerator: Its accelerator, or None for a CPU machine type.
     """
 
     name: str
     vcpus: int
     memory_gb: float
     memory_limit_gb: float
+    max_parallel_jobs: int
+    accelerator: Accelerator | None
+
+
+@dataclass(frozen=True)
+class TorchBuild:
+    """The torch build of a process, read from the package's files (no import).
+
+    Attributes:
+        version: The installed version, e.g. "2.15.0+cpu" or "2.15.0+cu132", or
+            "not installed".
+        cuda: The CUDA version of the build, e.g. "13.2"; None for a CPU build.
+    """
+
+    version: str
+    cuda: str | None
 
 
 @dataclass(frozen=True)
@@ -224,6 +293,11 @@ class V2Runtime:
         thread_source: Where num_threads came from (ThreadCount.source).
         memory_limit_gb: The memory line of one process.
         image_digest: The registry digest of the image.
+        device: "cpu" or "cuda" (HMREC_V2_DEVICE; "cpu" when absent).
+        accelerator: The accelerator type of the machine type, or "none".
+        accelerator_count: How many accelerators it carries (0 without one).
+        torch_build: The torch build of the process (TorchBuild.version).
+        cuda_version: The CUDA version of that build, or "none".
     """
 
     machine_type: str
@@ -238,6 +312,11 @@ class V2Runtime:
     thread_source: str
     memory_limit_gb: float
     image_digest: str
+    device: str = CPU_DEVICE
+    accelerator: str = NO_ACCELERATOR
+    accelerator_count: int = 0
+    torch_build: str = NOT_INSTALLED
+    cuda_version: str = NO_CUDA
 
     def columns(self) -> dict[str, str]:
         """The fields as text, in the order of RUNTIME_COLUMNS (for records and tables).
@@ -248,6 +327,10 @@ class V2Runtime:
         if self.cpu_quota is None:
             columns["cpu_quota"] = NO_QUOTA
         return columns
+
+    def device_columns(self) -> dict[str, str]:
+        """The device fields as text, in the order of DEVICE_COLUMNS (v2-s1-m2)."""
+        return {name: str(getattr(self, name)) for name in DEVICE_COLUMNS}
 
 
 # ---------------------------------------------------------------- the config file
@@ -261,14 +344,25 @@ def parse_machine_type(name: str, raw: Mapping[str, Any]) -> MachineType:
             the memory line is not below the machine's memory.
     """
     where = f"v2 runtime.machine_types.{name}"
-    check_keys(raw, {"vcpus", "memory_gb", "memory_limit_gb"}, where)
+    # "accelerator" is the one key a machine type may leave out (a CPU machine type).
+    keys = {"vcpus", "memory_gb", "memory_limit_gb", "max_parallel_jobs"}
+    accelerator = None
+    if "accelerator" in raw:
+        keys.add("accelerator")
+        accelerator = parse_accelerator(
+            get_mapping(raw, "accelerator", where), f"{where}.accelerator"
+        )
+    check_keys(raw, keys, where)
     machine = MachineType(
         name=name,
         vcpus=get_int(raw, "vcpus", where),
         memory_gb=get_float(raw, "memory_gb", where),
         memory_limit_gb=get_float(raw, "memory_limit_gb", where),
+        max_parallel_jobs=get_int(raw, "max_parallel_jobs", where),
+        accelerator=accelerator,
     )
     require_positive(machine.vcpus, f"{where}.vcpus")
+    require_positive(machine.max_parallel_jobs, f"{where}.max_parallel_jobs")
     require_positive(machine.memory_limit_gb, f"{where}.memory_limit_gb")
     if machine.memory_limit_gb >= machine.memory_gb:
         raise ValueError(
@@ -276,6 +370,25 @@ def parse_machine_type(name: str, raw: Mapping[str, Any]) -> MachineType:
             f"memory_gb {machine.memory_gb}"
         )
     return machine
+
+
+def parse_accelerator(raw: Mapping[str, Any], where: str) -> Accelerator:
+    """The accelerator of a machine type (type, count, memory_gb).
+
+    Raises:
+        ValueError: If a key is missing or unknown, or a number is not positive.
+    """
+    check_keys(raw, {"type", "count", "memory_gb"}, where)
+    accelerator = Accelerator(
+        type=str(raw["type"]),
+        count=get_int(raw, "count", where),
+        memory_gb=get_float(raw, "memory_gb", where),
+    )
+    if not accelerator.type:
+        raise ValueError(f"{where}.type: give Vertex AI's name, e.g. NVIDIA_TESLA_T4")
+    require_positive(accelerator.count, f"{where}.count")
+    require_positive(accelerator.memory_gb, f"{where}.memory_gb")
+    return accelerator
 
 
 def parse_v2_runtime_config(raw: Mapping[str, Any]) -> V2RuntimeConfig:
@@ -461,8 +574,71 @@ def resolve_thread_setting(setting: str, resources: ProcessResources) -> ThreadC
     return ThreadCount(threads, SOURCE_SETTING)
 
 
+def torch_cuda_version(version_file_text: str) -> str | None:
+    """The CUDA version a torch build was made with, from the text of torch/version.py.
+
+    Returns:
+        E.g. "13.2"; None for a CPU build (the file says `cuda = None`).
+
+    Raises:
+        ValueError: If the file names no CUDA version at all.
+    """
+    match = TORCH_CUDA_LINE.search(version_file_text)
+    if match is None:
+        raise ValueError("torch/version.py has no line `cuda = ...`")
+    value = match.group(1) or match.group(2)
+    return value or None
+
+
+def read_torch_build() -> TorchBuild:
+    """The torch build installed in this environment, read from its files (no import).
+
+    torch is not imported: this is also read by LightGBM processes, and torch and
+    LightGBM never share a process (AGENTS.md §5).
+    """
+    try:
+        distribution = importlib.metadata.distribution("torch")
+    except importlib.metadata.PackageNotFoundError:
+        return TorchBuild(version=NOT_INSTALLED, cuda=None)
+    version_file = Path(str(distribution.locate_file("torch/version.py")))
+    return TorchBuild(
+        version=distribution.version,
+        cuda=torch_cuda_version(version_file.read_text(encoding="utf-8")),
+    )
+
+
+def resolve_device(environment: Mapping[str, str], machine: MachineType, build: TorchBuild) -> str:
+    """The device of a v2 process: "cpu" unless HMREC_V2_DEVICE says "cuda".
+
+    Raises:
+        ValueError: If the value is not a device; if "cuda" is asked for on a
+            machine type without an accelerator, or a machine type with one is
+            used without "cuda" (a GPU job runs on its GPU); if "cuda" meets a
+            torch build without CUDA (a GPU job runs the GPU image).
+    """
+    device = environment.get(DEVICE_VARIABLE, "") or CPU_DEVICE
+    if device not in DEVICES:
+        raise ValueError(f"{DEVICE_VARIABLE} must be one of {list(DEVICES)}, got {device!r}")
+    if device == CUDA_DEVICE and machine.accelerator is None:
+        raise ValueError(f"{DEVICE_VARIABLE}=cuda on {machine.name}, which has no accelerator")
+    if device != CUDA_DEVICE and machine.accelerator is not None:
+        raise ValueError(
+            f"{machine.name} carries {machine.accelerator.type}: a job on it sets "
+            f"{DEVICE_VARIABLE}=cuda (infra/operate.sh v2-submit does)"
+        )
+    if device == CUDA_DEVICE and build.cuda is None:
+        raise ValueError(
+            f"{DEVICE_VARIABLE}=cuda needs a CUDA build of torch, got {build.version!r}: "
+            "a GPU job runs the GPU image"
+        )
+    return device
+
+
 def runtime_from(
-    environment: Mapping[str, str], config: V2RuntimeConfig, resources: ProcessResources
+    environment: Mapping[str, str],
+    config: V2RuntimeConfig,
+    resources: ProcessResources,
+    build: TorchBuild | None = None,
 ) -> V2Runtime | None:
     """The v2 runtime the environment describes (no IO).
 
@@ -470,6 +646,8 @@ def runtime_from(
         environment: The environment of the process.
         config: configs/v2/runtime.yaml.
         resources: The CPUs and memory the process sees.
+        build: The torch build of the process (read_torch_build); None records
+            "not installed".
 
     Returns:
         None if HMREC_V2_THREADS is absent (not a v2 process); the runtime otherwise.
@@ -477,7 +655,8 @@ def runtime_from(
     Raises:
         ValueError: If only some of the variables are set; if the machine type
             is not in the config; if the thread setting or the image digest is
-            malformed; if "all" meets a CPU quota below one CPU.
+            malformed; if "all" meets a CPU quota below one CPU; see also
+            resolve_device.
     """
     setting = environment.get(THREADS_VARIABLE, "")
     machine_name = environment.get(MACHINE_TYPE_VARIABLE, "")
@@ -498,6 +677,9 @@ def runtime_from(
         )
     machine = config.machine_types[machine_name]
     threads = resolve_thread_setting(setting, resources)
+    build = TorchBuild(version=NOT_INSTALLED, cuda=None) if build is None else build
+    device = resolve_device(environment, machine, build)
+    accelerator = machine.accelerator
     return V2Runtime(
         machine_type=machine.name,
         machine_vcpus=machine.vcpus,
@@ -511,6 +693,11 @@ def runtime_from(
         thread_source=threads.source,
         memory_limit_gb=machine.memory_limit_gb,
         image_digest=digest,
+        device=device,
+        accelerator=NO_ACCELERATOR if accelerator is None else accelerator.type,
+        accelerator_count=0 if accelerator is None else accelerator.count,
+        torch_build=build.version,
+        cuda_version=NO_CUDA if build.cuda is None else build.cuda,
     )
 
 
@@ -532,7 +719,12 @@ def read_v2_runtime(
         and environment.get(MACHINE_TYPE_VARIABLE, "") == ""
     ):
         return None
-    return runtime_from(environment, load_v2_runtime_config(config_file), read_process_resources())
+    return runtime_from(
+        environment,
+        load_v2_runtime_config(config_file),
+        read_process_resources(),
+        read_torch_build(),
+    )
 
 
 # ---------------------------------------------------------------- applying it
