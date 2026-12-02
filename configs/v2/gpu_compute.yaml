@@ -1,0 +1,51 @@
+# The GPU profile and compute optimisation of v2-s1-m2 (docs/proposal.md §5.2, §7.8).
+# Read only by hmrec.gpu_compute.settings. Every value is fixed before any benchmark ran.
+
+# The device rule (the user's decision 4 of 2026-12-02). A step moves to the GPU in v2
+# only if both hold:
+#   equivalence: on the same inputs, the recall of the channel at every cutoff of its
+#     depth ladder (configs/v2/recall_diagnosis.yaml) is within max_relative_difference
+#     of the CPU result (for scoring alone, the share of queries whose list differs is
+#     reported too);
+#   cost: the computed cost of the step on the GPU profile is not above the CPU
+#     profile's, or its run time is at most half_time_ratio of the CPU's at no more
+#     than max_cost_ratio_at_half_time times its cost.
+device_rule:
+  max_relative_difference: 0.01
+  half_time_ratio: 0.5
+  max_cost_ratio_at_half_time: 1.5
+
+# The two profiles of the comparison (configs/v2/runtime.yaml): the CPU profile is the
+# machine type of v2-s1-m1, the GPU profile the one with an accelerator.
+profiles:
+  cpu: c4-highcpu-16
+  gpu: n1-standard-8
+
+# Which D weeks each benchmark uses. Scoring and the R5 fit run on all four D weeks;
+# one weekly R6 fine-tune and the end-to-end job use one week each.
+#   fine_tune: start from the chain model v1 predicted fine_tune_week with
+#     (configs/v2/recall_diagnosis.yaml, r6_models), fine-tune on that week's purchases
+#     as the weekly pipeline does (hmrec.recall.twotower.chain), and predict the next D
+#     week (evaluate_week) with the new model: its recall is the equivalence.
+# r5_fit_on_gpu: whether the GPU job fits R5 with implicit's GPU model. implicit 0.7.3
+#   imports `rmm` before its CUDA extension, so its GPU model needs the package rmm-cu13
+#   (implicit's extra "gpu"), which the gpu extra of pyproject.toml brings since the
+#   user's decision of 2026-12-03. The smoke test reports whether the module runs; if it
+#   does not, a job is started with --without-gpu-fit and the R5 fit stays on the CPU.
+benchmarks:
+  r5_fit_on_gpu: true
+  folds: [D1, D2, D3, D4]
+  fine_tune_week: D3
+  evaluate_week: D4
+  end_to_end_week: D3
+
+# The frozen outputs of v2-s1-m1 the benchmarks read and never write: the query list of
+# each D week (every benchmark scores the same queries) and the R5 / R6 files at the
+# maximum cutoffs (a sanity row of the equivalence table).
+reference_state: states/s1m1-d-recall
+
+# Inputs on the machine's local disk (part C): the batch path copies the files a job
+# needs from the mount into this folder at its start, checks each against its manifest
+# (sha256), and reads them there. A folder of the container, never below /gcs.
+local_inputs:
+  folder: /tmp/hmrec-v2-inputs

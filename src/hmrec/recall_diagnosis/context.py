@@ -18,8 +18,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from hmrec.config import BaseConfig, load_base_config
+from hmrec.local_inputs import CopyReport, copy_inputs, needed_inputs
 from hmrec.logging_utils import get_logger
-from hmrec.paths import ProjectPaths, RecallDiagnosisPaths, recall_diagnosis_paths
+from hmrec.paths import (
+    ProjectPaths,
+    RecallDiagnosisPaths,
+    recall_diagnosis_paths,
+    with_inputs_root,
+)
 from hmrec.run_records import RunStamp
 from hmrec.v2_runtime import (
     V2Runtime,
@@ -61,6 +67,38 @@ def load_v2_process(project: ProjectPaths, environment: Mapping[str, str]) -> V2
     return V2Process(paths=paths, runtime=runtime, base=base)
 
 
+def use_local_inputs(
+    paths: RecallDiagnosisPaths, folder: Path
+) -> tuple[RecallDiagnosisPaths, CopyReport]:
+    """Copy the inputs of the job to the local disk, check them, and read them there.
+
+    v2-s1-m2, part C: every file of the inputs manifests is copied from the mounted
+    inputs root into `folder` and checked by size and sha256 (hmrec.local_inputs).
+
+    Args:
+        paths: The paths of the job, with the mounted inputs root.
+        folder: The local folder (configs/v2/gpu_compute.yaml, local_inputs.folder).
+
+    Returns:
+        (the same paths with the inputs read from `folder`, what the copy did).
+
+    Raises:
+        ValueError: If a copied file differs from its manifest.
+    """
+    entries = needed_inputs(paths.data_manifest_file, paths.r6_chain_manifest_file)
+    report = copy_inputs(paths.inputs_root, folder, entries)
+    LOGGER.info(
+        "inputs on the local disk %s: %d files, %d bytes, %d copied in %.1f s, checked in %.1f s",
+        folder,
+        report.files,
+        report.bytes,
+        report.copied,
+        report.copy_seconds,
+        report.verify_seconds,
+    )
+    return with_inputs_root(paths, folder), report
+
+
 def require_committed(stamp: RunStamp) -> None:
     """Fail on uncommitted code: a result must belong to one commit (AGENTS.md §3.4).
 
@@ -79,12 +117,17 @@ def new_run_id(part: str) -> str:
 
 
 def run_steps_in_processes(
-    script: Path, run_id: str, folds: Sequence[str], steps: Sequence[str]
+    script: Path,
+    run_id: str,
+    folds: Sequence[str],
+    steps: Sequence[str],
+    environment: Mapping[str, str] | None = None,
 ) -> bool:
     """Run every (fold, step) as `python script --one FOLD STEP --run-id RUN`, in order.
 
     A step whose record exists is skipped by the step process itself, so the same
-    command resumes a run that stopped.
+    command resumes a run that stopped. `environment` is the environment of the step
+    processes (None: this process's), e.g. with the inputs root of the local copy.
 
     Returns:
         True if every step ended without an error; False at the first that did not
@@ -94,7 +137,7 @@ def run_steps_in_processes(
         for step in steps:
             command = [sys.executable, str(script), "--one", fold, step, "--run-id", run_id]
             LOGGER.info("%s %s: starting (%s)", fold, step, run_id)
-            completed = subprocess.run(command, check=False)
+            completed = subprocess.run(command, check=False, env=environment)
             if completed.returncode != 0:
                 LOGGER.error("%s %s: exit code %d; the run stops", fold, step, completed.returncode)
                 return False

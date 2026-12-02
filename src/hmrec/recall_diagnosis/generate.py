@@ -81,7 +81,7 @@ from hmrec.recall_diagnosis.records import (
 )
 from hmrec.recall_diagnosis.settings import RecallDiagnosisSettings
 from hmrec.run_records import RunStamp
-from hmrec.v2_runtime import RUNTIME_COLUMNS, V2Runtime
+from hmrec.v2_runtime import DEVICE_COLUMNS, RUNTIME_COLUMNS, V2Runtime
 
 LOGGER = get_logger("recall_diagnosis.generate")
 
@@ -98,6 +98,7 @@ GENERATION_COLUMNS = (
     "process_max_rss_gb",
     "model",
     *RUNTIME_COLUMNS,
+    *DEVICE_COLUMNS,
     "git_commit",
     "finished_at_utc",
 )
@@ -195,13 +196,16 @@ def write_week_queries(run: GenerationRun, fold: Fold) -> StepOutput:
 
 
 def twotower_for_week(
-    run: GenerationRun, locked: LockedRecall, fold: Fold
+    run: GenerationRun, locked: LockedRecall, fold: Fold, device: str | None = None
 ) -> tuple[TwoTowerChannel, str]:
     """R6 at its maximum cutoff with the model v1's chain predicted `fold` with.
 
     The locked base model is checked and loaded first (every chain model started
     from it); for D2-D4 its weights are then replaced by the chain model of the
     manifest, whose sha256 is checked before the weights are read.
+
+    `device` (v2-s1-m2) puts the model and its tables on another torch device, e.g.
+    "cuda"; None keeps the lock's device (the CPU), as part B ran.
 
     Returns:
         (the channel, a description of the model for the record).
@@ -211,6 +215,8 @@ def twotower_for_week(
     config = replace(
         parse_twotower_config(lock.channel.config), quota=settings.max_cutoffs[R6_CHANNEL]
     )
+    if device is not None:
+        config = replace(config, training=replace(config.training, device=device))
     base_file = locked_checkpoint_file(paths, lock, BASE_CHECKPOINT)
     check_file_sha256(base_file, lock.checkpoints[BASE_CHECKPOINT].sha256)
     resources = load_twotower_resources(paths, run.preprocess, config)
@@ -277,6 +283,7 @@ def write_step_record(
         "process_max_rss_gb": repr(peak_gb),
         "model": output.model,
         **run.runtime.columns(),
+        **run.runtime.device_columns(),
         "git_commit": run.stamp.git_commit,
         "finished_at_utc": datetime.now(UTC).replace(microsecond=0).isoformat(),
     }

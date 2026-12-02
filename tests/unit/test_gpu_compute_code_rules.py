@@ -1,0 +1,98 @@
+"""The import rules of hmrec.gpu_compute and hmrec.local_inputs (v2-s1-m2; AGENTS.md §5, §13).
+
+    - Only device, scoring, smoke and bench load torch; no module loads lightgbm or the
+      Ranker, the weekly pipeline, the label entries of M6-M9 or a module that tunes.
+    - Only compare reads labels (hmrec.eval.d_week_labels, D weeks only).
+    - plan, the parent of a benchmark job, loads no torch.
+    - hmrec.local_inputs is a bottom-layer module: the standard library and
+      hmrec.data_manifest only.
+    - Only the scripts of the milestone and the batch path of v2-s1-m1 import the package.
+A new module of the package must be added to one of the two lists below.
+"""
+
+from pathlib import Path
+
+from test_weekly_code_rules import LIGHTGBM_MODULES, imported_modules, uses
+
+REPO = Path(__file__).resolve().parents[2]
+SRC = REPO / "src" / "hmrec"
+PACKAGE = SRC / "gpu_compute"
+PLAIN_MODULES = (
+    "__init__.py",
+    "compare.py",
+    "equivalence.py",
+    "inputs_bench.py",
+    "plan.py",
+    "records.py",
+    "rule.py",
+    "settings.py",
+)
+TORCH_SIDE_MODULES = ("bench.py", "device.py", "scoring.py", "smoke.py")
+FORBIDDEN = (
+    *LIGHTGBM_MODULES,
+    "hmrec.ranker",
+    "hmrec.weekly",
+    "hmrec.hpo",
+    "hmrec.final",
+    "hmrec.diagnostics",
+    "hmrec.t_eval",
+    "hmrec.calibration",
+    "hmrec.tracking",
+    "hmrec.eval.final_eval",
+    "hmrec.eval.diagnostic_labels",
+    "hmrec.eval.t_eval_labels",
+    "hmrec.eval.pipeline_labels",
+    "hmrec.eval.monitor",
+    "hmrec.eval.ranker_eval",
+)
+IMPORTERS = {
+    REPO / "scripts" / "v2_gpu_smoke.py",
+    REPO / "scripts" / "v2_gpu_bench.py",
+    REPO / "scripts" / "v2_recall_generate.py",
+    REPO / "scripts" / "v2_recall_diagnosis.py",
+    SRC / "recall_diagnosis" / "context.py",
+}
+
+
+def python_files() -> list[Path]:
+    return [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]
+
+
+def test_the_module_lists_are_complete() -> None:
+    files = sorted(path.name for path in PACKAGE.glob("*.py"))
+    assert files == sorted(PLAIN_MODULES + TORCH_SIDE_MODULES)
+
+
+def test_no_module_loads_lightgbm_and_only_the_torch_side_loads_torch() -> None:
+    for name in (*PLAIN_MODULES, *TORCH_SIDE_MODULES):
+        imports = imported_modules(PACKAGE / name)
+        for module in FORBIDDEN:
+            assert not uses(imports, module), f"{name} imports {module}"
+    for name in PLAIN_MODULES:
+        imports = imported_modules(PACKAGE / name)
+        for module in ("torch", "hmrec.gpu_compute.bench", "hmrec.gpu_compute.device"):
+            assert not uses(imports, module), f"{name} imports {module}"
+    # The parent of a benchmark job starts steps; torch is imported only in a step process.
+    script = imported_modules(REPO / "scripts" / "v2_gpu_bench.py", top_level_only=True)
+    assert not uses(script, "torch") and not uses(script, "hmrec.gpu_compute.bench")
+
+
+def test_only_compare_reads_labels() -> None:
+    for name in (*PLAIN_MODULES, *TORCH_SIDE_MODULES):
+        reads = uses(imported_modules(PACKAGE / name), "hmrec.eval.d_week_labels")
+        assert reads == (name == "compare.py"), name
+
+
+def test_local_inputs_is_a_bottom_layer_module() -> None:
+    imports = imported_modules(SRC / "local_inputs.py")
+    project = {module for module in imports if module.startswith("hmrec")}
+    assert project and all(uses({module}, "hmrec.data_manifest") for module in project)
+    for module in ("polars", "torch", "lightgbm", "numpy"):
+        assert not uses(imports, module)
+
+
+def test_only_the_milestones_scripts_and_the_batch_path_import_the_package() -> None:
+    for path in python_files():
+        if path in IMPORTERS or PACKAGE in path.parents:
+            continue
+        assert not uses(imported_modules(path), "hmrec.gpu_compute"), path

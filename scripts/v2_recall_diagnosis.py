@@ -26,9 +26,15 @@ from pathlib import Path  # noqa: E402
 from hmrec.config import load_preprocess_config  # noqa: E402
 from hmrec.data.folds import load_fold_manifest  # noqa: E402
 from hmrec.git_state import git_state  # noqa: E402
+from hmrec.gpu_compute.settings import load_gpu_compute_settings  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
 from hmrec.paths import get_paths  # noqa: E402
-from hmrec.recall_diagnosis.context import load_v2_process, new_run_id, require_committed  # noqa: E402
+from hmrec.recall_diagnosis.context import (  # noqa: E402
+    load_v2_process,
+    new_run_id,
+    require_committed,
+    use_local_inputs,
+)
 from hmrec.recall_diagnosis.evaluate import DiagnosisRun, run_diagnosis  # noqa: E402
 from hmrec.recall_diagnosis.settings import load_recall_diagnosis_settings  # noqa: E402
 from hmrec.run_records import RunStamp  # noqa: E402
@@ -44,7 +50,9 @@ def main() -> None:
     commit, dirty = git_state(project.project_root, project.results_root)
     stamp = RunStamp(commit, dirty)
     require_committed(stamp)
-    paths = process.paths
+    # v2-s1-m2, part C: the inputs are copied to the local disk, checked, and read there.
+    folder = load_gpu_compute_settings(project.gpu_compute_config_file).local_inputs_folder
+    paths, _ = use_local_inputs(process.paths, folder)
     run = DiagnosisRun(
         paths=paths,
         runtime=process.runtime,

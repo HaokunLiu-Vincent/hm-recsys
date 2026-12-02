@@ -33,13 +33,15 @@ from pathlib import Path  # noqa: E402
 from hmrec.config import load_preprocess_config  # noqa: E402
 from hmrec.data.folds import load_fold_manifest  # noqa: E402
 from hmrec.git_state import git_state  # noqa: E402
+from hmrec.gpu_compute.settings import load_gpu_compute_settings  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
-from hmrec.paths import get_paths  # noqa: E402
+from hmrec.paths import PIPELINE_INPUTS_ROOT_VARIABLE, get_paths  # noqa: E402
 from hmrec.recall_diagnosis.context import (  # noqa: E402
     load_v2_process,
     new_run_id,
     require_committed,
     run_steps_in_processes,
+    use_local_inputs,
 )
 from hmrec.recall_diagnosis.records import STEPS  # noqa: E402
 from hmrec.recall_diagnosis.settings import load_recall_diagnosis_settings  # noqa: E402
@@ -103,7 +105,13 @@ def main() -> None:
     steps = args.steps or list(STEPS)
     run_id = new_run_id("generate")
     LOGGER.info("run %s: %s x %s; runtime %s", run_id, folds, steps, process.runtime.columns())
-    if not run_steps_in_processes(Path(__file__).resolve(), run_id, folds, steps):
+    # v2-s1-m2, part C: the inputs are copied to the local disk once, checked, and the
+    # step processes read them there.
+    folder = load_gpu_compute_settings(project.gpu_compute_config_file).local_inputs_folder
+    local, _ = use_local_inputs(process.paths, folder)
+    environment = {**os.environ, PIPELINE_INPUTS_ROOT_VARIABLE: str(local.inputs_root)}
+    script = Path(__file__).resolve()
+    if not run_steps_in_processes(script, run_id, folds, steps, environment):
         sys.exit(1)
     LOGGER.info("run %s: every step finished; state %s", run_id, process.paths.state_root)
 

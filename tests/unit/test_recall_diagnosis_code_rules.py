@@ -78,20 +78,25 @@ def test_only_generate_is_on_the_torch_side_and_nothing_loads_lightgbm() -> None
 
 
 def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
-    allowed = PACKAGE / "evaluate.py"
+    # v2-s1-m2: the equivalence table of the GPU benchmarks reads D labels too
+    # (hmrec.gpu_compute.compare, tests/unit/test_gpu_compute_code_rules.py).
+    allowed = {PACKAGE / "evaluate.py", SRC / "gpu_compute" / "compare.py"}
     for path in python_files():
-        if path == allowed:
+        if path in allowed:
             continue
         assert not uses(imported_modules(path), LABEL_ENTRY), path
-    assert uses(imported_modules(allowed), LABEL_ENTRY)
+    for path in allowed:
+        assert uses(imported_modules(path), LABEL_ENTRY), path
     for module in (LABEL_ENTRY, "hmrec.recall_diagnosis.evaluate", "hmrec.recall_diagnosis.tables"):
         assert not uses(imported_modules(PACKAGE / "generate.py"), module)
 
 
 def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
-    allowed = {REPO / "scripts" / name for name in SCRIPTS}
+    # v2-s1-m2: the GPU benchmarks run on the same batch path (hmrec.gpu_compute and
+    # its two scripts, tests/unit/test_gpu_compute_code_rules.py).
+    allowed = {REPO / "scripts" / name for name in (*SCRIPTS, "v2_gpu_bench.py", "v2_gpu_smoke.py")}
     for path in python_files():
-        if path in allowed or PACKAGE in path.parents:
+        if path in allowed or PACKAGE in path.parents or SRC / "gpu_compute" in path.parents:
             continue
         assert not uses(imported_modules(path), "hmrec.recall_diagnosis"), path
     for name in ("slices.py", "label_access.py", "d_week_labels.py"):

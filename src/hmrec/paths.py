@@ -1017,6 +1017,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "recall_diagnosis.yaml"
 
     @property
+    def gpu_compute_config_file(self) -> Path:
+        """configs/v2/gpu_compute.yaml: the device rule and the benchmarks of v2-s1-m2."""
+        return self.v2_configs_dir / "gpu_compute.yaml"
+
+    @property
     def r6_chain_manifest_file(self) -> Path:
         """configs/v2/r6_chain_manifest.json: the R6 chain models of the D weeks in the inputs.
 
@@ -1669,6 +1674,8 @@ def tick_root_paths(
 # ---------------------------------------------------------------- v2-s1-m1: the recall diagnosis
 
 RECALL_DIAGNOSIS_DIR = "recall"
+# The benchmarks of v2-s1-m2: {state}/gpu_bench/<output>/ (hmrec.gpu_compute).
+GPU_BENCH_DIR = "gpu_bench"
 
 
 @dataclass(frozen=True)
@@ -1731,6 +1738,41 @@ class RecallDiagnosisPaths(ProjectPaths):
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError(f"an inputs key is relative and stays below the root, got {key!r}")
         return self.inputs_root / relative
+
+    def bench_output_dir(self, name: str) -> Path:
+        """{state}/gpu_bench/{name}/: one output of a benchmark step of v2-s1-m2."""
+        if "/" in name or name in ("", ".", "..") or name.startswith("."):
+            raise ValueError(f"a benchmark output is one plain folder name, got {name!r}")
+        return self.state_root / GPU_BENCH_DIR / name
+
+    def bench_staging_dir(self, run_id: str) -> Path:
+        """{state}/gpu_bench/.staging/{run_id}/: outputs of a run until they are complete."""
+        return self.state_root / GPU_BENCH_DIR / STAGING_DIR / run_id
+
+    def other_state_root(self, key: str) -> Path:
+        """Another state root of the same bucket, e.g. "scratch/s1m2-cpu" (read only).
+
+        A benchmark of the GPU profile reads the vectors the CPU profile wrote, so
+        that every scoring arm scores the same vectors.
+
+        Raises:
+            ValueError: If the key is not "<folder>/<name>" with plain names.
+        """
+        parts = Path(key).parts
+        if len(parts) != 2 or any(part in ("", ".", "..") for part in parts):
+            raise ValueError(f"a state root is <folder>/<name>, got {key!r}")
+        return self.state_root.parent.parent / key
+
+
+def with_inputs_root(paths: RecallDiagnosisPaths, inputs_root: Path) -> RecallDiagnosisPaths:
+    """The same paths with the inputs read from another folder (the local copy, v2-s1-m2).
+
+    data_root and artifacts_root move with the inputs root, as in recall_diagnosis_paths.
+    """
+    data_root = inputs_root / "data"
+    return replace(
+        paths, inputs_root=inputs_root, data_root=data_root, artifacts_root=data_root / "bootstrap"
+    )
 
 
 def recall_diagnosis_paths(

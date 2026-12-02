@@ -67,7 +67,7 @@ from hmrec.recall_diagnosis.tables import (
     profile_rows,
 )
 from hmrec.run_records import RunStamp
-from hmrec.v2_runtime import RUNTIME_COLUMNS, V2Runtime
+from hmrec.v2_runtime import DEVICE_COLUMNS, RUNTIME_COLUMNS, V2Runtime
 
 LOGGER = get_logger("recall_diagnosis.evaluate")
 
@@ -78,6 +78,7 @@ RUN_COLUMNS = (
     "seconds",
     "process_max_rss_gb",
     *RUNTIME_COLUMNS,
+    *DEVICE_COLUMNS,
     "git_commit",
     "finished_at_utc",
 )
@@ -305,6 +306,7 @@ def record_run(run: DiagnosisRun, seconds: float) -> None:
         "seconds": repr(seconds),
         "process_max_rss_gb": repr(peak_gb),
         **run.runtime.columns(),
+        **run.runtime.device_columns(),
         "git_commit": run.stamp.git_commit,
         "finished_at_utc": datetime.now(UTC).replace(microsecond=0).isoformat(),
     }
