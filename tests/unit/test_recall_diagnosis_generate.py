@@ -11,6 +11,7 @@ the end-to-end test it is replaced by a stand-in with the same output declaratio
 choice of model is tested on its own (test_r6_predicts_each_week_with_the_chain_s_model).
 """
 
+import sys
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -43,10 +44,11 @@ from hmrec.paths import (
     RecallDiagnosisPaths,
     recall_diagnosis_paths,
 )
-from hmrec.recall.base import rank_candidates
+from hmrec.recall.base import RecallInputs, rank_candidates
 from hmrec.recall.build import build_statistical_channel
 from hmrec.recall.inputs import build_recall_inputs, load_shared_tables
 from hmrec.recall.locked import load_locked_recall
+from hmrec.recall.r5_wals import WalsChannel
 from hmrec.recall.twotower.infer import TWOTOWER_SPEC
 from hmrec.recall_diagnosis import generate
 from hmrec.recall_diagnosis.evaluate import DiagnosisRun, run_diagnosis
@@ -184,13 +186,16 @@ def test_the_query_list_is_stage_one_s_and_its_read_is_recorded(run: GenerationR
     assert len(label_rows(paths)) == 1
 
 
+QUOTAS = (1, 2, 3)
+
+
 def test_a_smaller_quota_is_a_rank_prefix_of_the_file(run: GenerationRun) -> None:
     # R1-R4 order every scored article, then cut (rank_candidates): the prefix at k IS the
     # run at quota k. R5 (and R6) first select by a float32 matrix product at the cutoff
     # (hmrec.recall.vector_scoring); in a near-tie at place k a run at quota k can keep
-    # another article than the k-th by stored score. Here, at k = 3, query 2's articles 3
-    # (0.9999964) and 6 (0.9999963) are such a near-tie: the file's prefix keeps 3, the
-    # run at quota 3 keeps 6. At most that last item differs, by less than 1e-5.
+    # another article than the k-th by stored score. At most that last item differs, by
+    # less than 1e-5. R5 has one branch per platform, because its fit repeats bit for bit
+    # only on macOS (docs/decisions.md, 2026-12-02, "two R5 fits on Linux").
     run_generation_step(run, "D1", "queries")
     paths = run.paths
     queries = pl.read_parquet(paths.diagnosis_queries_file("D1"))
@@ -207,14 +212,52 @@ def test_a_smaller_quota_is_a_rank_prefix_of_the_file(run: GenerationRun) -> Non
         assert row is not None and row["cutoff"] == str(run.settings.max_cutoffs[channel])
         written = pl.read_parquet(paths.diagnosis_candidates_file("D1", channel))
         assert written.height > 0
-        for quota in (1, 2, 3):
-            raw = {**locked.channel(channel).config, "quota": quota}
-            direct = build_statistical_channel(channel, raw, run.base).generate(queries, inputs)
-            prefix = written.filter(pl.col("rank") <= quota)
-            if channel != "r5_wals":
-                assert prefix.equals(direct), (channel, quota)
-                continue
-            assert_near_tie_at_most(prefix, direct)
+        raw = dict(locked.channel(channel).config)
+        if channel != "r5_wals":
+            for quota in QUOTAS:
+                direct = build_statistical_channel(
+                    channel, {**raw, "quota": quota}, run.base
+                ).generate(queries, inputs)
+                assert written.filter(pl.col("rank") <= quota).equals(direct), (channel, quota)
+        elif sys.platform == "darwin":
+            # macOS: implicit has no OpenMP there and fits on one thread, so a second fit
+            # is bit-identical to the file's: the file's prefix is compared with a run at
+            # each quota. Here, at k = 3, query 2's articles 3 (0.9999964) and 6 (0.9999963)
+            # are a near-tie: the file's prefix keeps 3, the run at quota 3 keeps 6.
+            for quota in QUOTAS:
+                direct = build_statistical_channel(
+                    channel, {**raw, "quota": quota}, run.base
+                ).generate(queries, inputs)
+                assert_near_tie_at_most(written.filter(pl.col("rank") <= quota), direct)
+        else:
+            # Linux: the fit runs on several OpenMP threads, and two fits with the same
+            # settings and seed are not bit-identical. R5 is fitted once; its list at the
+            # maximum cutoff and its list at each quota come from that one fit.
+            maximum = run.settings.max_cutoffs[channel]
+            assert_r5_quota_is_a_prefix_of_one_fit(raw, maximum, run, queries, inputs)
+
+
+def assert_r5_quota_is_a_prefix_of_one_fit(
+    raw: dict[str, Any],
+    maximum: int,
+    run: GenerationRun,
+    queries: pl.DataFrame,
+    inputs: RecallInputs,
+) -> None:
+    """Fit R5 once; the list at each quota is the prefix of the list at the maximum cutoff.
+
+    Both lists are selected from the same fitted vectors, so only the selection at the
+    cutoff can differ: at most the last item, by a near-tie (assert_near_tie_at_most).
+    """
+    deepest_channel = build_statistical_channel("r5_wals", {**raw, "quota": maximum}, run.base)
+    assert isinstance(deepest_channel, WalsChannel)
+    vectors = deepest_channel.fit(inputs)
+    deepest = deepest_channel.candidates_from_vectors(queries, inputs, vectors)
+    for quota in QUOTAS:
+        channel = build_statistical_channel("r5_wals", {**raw, "quota": quota}, run.base)
+        assert isinstance(channel, WalsChannel)
+        direct = channel.candidates_from_vectors(queries, inputs, vectors)
+        assert_near_tie_at_most(deepest.filter(pl.col("rank") <= quota), direct)
 
 
 def assert_near_tie_at_most(prefix: pl.DataFrame, direct: pl.DataFrame) -> None:
