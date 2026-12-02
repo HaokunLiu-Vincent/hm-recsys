@@ -418,6 +418,43 @@ accounts cost nothing; a custom job costs nothing once it has ended.
   files, not NULL; filter with `IS_NAN`. A `COUNT(*)` over an external parquet table
   processes 0 bytes.
 
+**v2-s1-m1: the inputs it adds, its jobs** (`docs/proposal.md` §5.1). Three model files are
+ADDED to the inputs, in a folder of their own: v1's R6 chain models of the D weeks
+(`D1.pt`, `D2.pt`, `D3.pt` of trial `835ef201ee4d`, 35,172,845 bytes each), described by
+`configs/v2/r6_chain_manifest.json`. `v2-upload-r6-chain` checks every local file against
+the manifest, writes only below `inputs/v1_r6_chain/`, never replaces an object
+(`--no-clobber`), and then checks the listing (size and md5). Nothing that exists below
+`inputs/` is changed; `v2-list-inputs` lists `inputs/data/` and `inputs/artifacts/` only.
+
+```bash
+bash infra/operate.sh v2-upload-r6-chain
+bash infra/operate.sh v2-check-r6-chain
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 --threads all --timeout-minutes 60 --state states/<part A> --milestone v2-s1-m1 --name s1m1-v1 -- python scripts/weekly.py --anchor 2020-07-29 --mode eval
+bash infra/operate.sh v2-copy-state <part A> <copy> results/v2_s1_m1
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 --threads all --timeout-minutes 30 --state states/<part A> --milestone v2-s1-m1 --name s1m1-close-v4 -- python scripts/weekly.py --anchor 2020-08-26 --mode eval --close-only
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 --threads all --timeout-minutes 180 --state states/<parts B and C> --milestone v2-s1-m1 --name s1m1-generate -- python scripts/v2_recall_generate.py
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 --threads all --timeout-minutes 180 --state states/<parts B and C> --milestone v2-s1-m1 --name s1m1-diagnosis -- python scripts/v2_recall_diagnosis.py
+```
+
+A close-only tick (`--close-only`, v2 `eval` ticks only) runs C1-C4 and stops: it closes
+and evaluates the week before its anchor and does not open its own week, so it reads none
+of that week's answers and publishes nothing; the state takes no later tick of that week.
+The quota of C4 training CPUs in the region is 21, so the jobs of `c4-highcpu-16` run one
+at a time.
+
+**A copy of a state** (`v2-copy-state`, from v2-s1-m1): between tick V4 and the close-only
+tick, the state of part A is copied as it is then into a state root of its own, for the
+final test to continue from (`docs/proposal.md` §5.1). Run it while no job runs on the
+source. The copy is bucket to bucket and only reads the source; a target that holds any
+object is refused and no object is replaced (`--no-clobber`). The two listings are then
+compared object by object (size, md5, crc32c), and only if they are the same the copy's
+listing is written to `results/v2_s1_m1/state_copy_<copy>.csv` and a row to
+`results/v2_s1_m1/state_copies.csv`. Before a run continues the copy:
+
+```bash
+bash infra/operate.sh v2-verify-state states/<copy> results/v2_s1_m1/state_copy_<copy>.csv
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.

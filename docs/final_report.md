@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0) exist; they are in §3. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0) exist; they are in §3. v2-s1-m1 has no result yet (§3.2). A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -103,6 +103,10 @@ Both settings are inside the threshold on every acceptance quantity. Only the la
 - **Default thread count**: `HMREC_V2_THREADS=all` now gives the floor of the container's CPU quota, 13 on `c4-highcpu-16`, instead of the 16 CPUs of the affinity mask; a number still overrides it. Each run records the quota and where its thread count came from (`cpu_quota`, `thread_source`).
   - This is a change of code only. No image was built for it in this milestone, and none of the ticks above ran with it (they gave 16 and 8 as numbers).
   - The image of v2-s1-m1 is the first to carry it, and its runs will show the timings with the new default.
+
+### 3.2 v2-s1-m1: the v1 baseline and the recall diagnosis
+
+No result exists yet. Phase 1 (code, tests and documents, no cloud action) is done; the runs are phase 2 (`docs/proposal.md` §5.1). This section will hold the comparison of V1–V4 with the stage-1 record, the recorded CPU quota and thread source with the step times next to the 16-thread benchmark of §3.1, the prefix check of the D-week files against v1's record, and the five diagnosis tables of D1–D4, from `results/v2_s1_m1/` only.
 
 ## 4. Stage 2: Recall
 
