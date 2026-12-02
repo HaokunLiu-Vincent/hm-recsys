@@ -1,0 +1,98 @@
+# The v1 recall channels on D1-D4 at maximum cutoffs, and the diagnosis tables
+# (milestone v2-s1-m1, docs/proposal.md §5; docs/decisions.md, 2026-12-02). Read only by
+# hmrec.recall_diagnosis.settings. Every value is fixed BEFORE any candidate of this
+# milestone exists; nothing here is chosen from a result.
+#
+# Part B generates each channel ONCE per D week with v1's locked hyperparameters
+# (configs/locks/, read through hmrec.recall.locked); only the output cutoff changes.
+# Every smaller quota is a rank prefix of that file: a channel's list at quota k is
+# the rows with rank <= k (hmrec.recall.base.rank_candidates orders, then cuts).
+# Part C reads only D1-D4 labels.
+
+# The weeks. Only D weeks are accepted (the recall stage of v2 selects on D1-D4,
+# docs/proposal.md §3).
+folds: [D1, D2, D3, D4]
+
+# The maximum cutoff of each channel: the candidates written per query. The pilot of the
+# reference repository used R1 200, R2 50, R3 50, R4 400, R5 400, R6 500. R2 and R3 are
+# raised to 100: both are soft quotas (never padded), so only the customers with longer
+# lists get more rows, and v1's R3 quota (50) is the pilot's maximum, so a depth curve of
+# R3 beyond v1's quota needs a larger maximum.
+max_cutoffs:
+  r1_popularity: 200
+  r2_repurchase: 100
+  r3_sibling: 100
+  r4_itemcf: 400
+  r5_wals: 400
+  r6_twotower: 500
+
+# Table 1, depth curves: each channel alone at these cutoffs. Every ladder holds v1's
+# locked quota (R1 100, R2 30, R3 50, R4-R6 100) and ends at the channel's maximum.
+depth_ladders:
+  r1_popularity: [25, 50, 100, 150, 200]
+  r2_repurchase: [10, 20, 30, 50, 100]
+  r3_sibling: [10, 25, 50, 75, 100]
+  r4_itemcf: [25, 50, 100, 200, 300, 400]
+  r5_wals: [25, 50, 100, 200, 300, 400]
+  r6_twotower: [25, 50, 100, 200, 300, 400, 500]
+
+# Table 2, union profiles: v1's locked quotas (written by the code from configs/locks/,
+# under the name "v1_quotas") come first; these deeper profiles follow. Each profile is at
+# least the one before it in every channel, and the last is every maximum cutoff.
+deeper_profiles:
+  deeper_1:
+    r1_popularity: 150
+    r2_repurchase: 50
+    r3_sibling: 75
+    r4_itemcf: 200
+    r5_wals: 200
+    r6_twotower: 200
+  deeper_2:
+    r1_popularity: 200
+    r2_repurchase: 100
+    r3_sibling: 100
+    r4_itemcf: 300
+    r5_wals: 300
+    r6_twotower: 300
+  max_cutoffs:
+    r1_popularity: 200
+    r2_repurchase: 100
+    r3_sibling: 100
+    r4_itemcf: 400
+    r5_wals: 400
+    r6_twotower: 500
+
+# The RRF order of a union (the user's decision 5 of 2026-12-02): rrf = sum over the
+# channels of 1 / (k + rank), ranks inside the profile's quotas; per query rrf DESC, then
+# the best rank, then article_idx (hmrec.fusion.rrf). Recall@top of that order.
+rrf:
+  k: 60
+  top: 300
+
+# Table 4, slices. Customers: no purchase before the anchor; a last purchase at most
+# recent_purchase_days before it (yesterday is 1 day); other. Label articles: no sale
+# before the anchor; a first sale at most new_article_days before it; established.
+slices:
+  recent_purchase_days: 30
+  new_article_days: 28
+
+# Table 5, misses: "at least one sale in 28 days" uses this window, the window of v1's
+# active pool A(a) (configs/catalog.yaml), whose own threshold is >= 3 purchase lines.
+misses:
+  sale_window_days: 28
+
+# Evaluation reads the candidate files in chunks of this many queries (memory only).
+query_chunk_size: 20000
+
+# R6 is not retrained (the user's decision 3 of 2026-12-02). Each D week is predicted
+# with the model v1's training chain predicted it with (docs/v1/proposal.md §6.4;
+# configs/locks/twotower.lock.yaml): D1 with the locked base model, D2 with the chain
+# model after the D1 fine-tune, and so on. A chain model is read from the inputs of the
+# v2 bucket and checked against configs/v2/r6_chain_manifest.json before it is loaded.
+r6_models:
+  trial_id: 835ef201ee4d
+  predicts:
+    D1: base
+    D2: D1
+    D3: D2
+    D4: D3

@@ -1,0 +1,100 @@
+"""The import rules of the recall diagnosis of v2-s1-m1 (AGENTS.md §5, §13).
+
+    - Only generate.py is on the torch side; no module loads lightgbm or the Ranker.
+    - generate.py builds channels and never imports the D-week label entry; only
+      evaluate.py imports it (hmrec.eval.d_week_labels).
+    - No module imports the label entries of M6-M9, the pipeline, or a module that
+      tunes or selects.
+    - Only the scripts of the diagnosis import hmrec.recall_diagnosis, and the modules
+      of eval/ it uses import nothing above them.
+A new module of the diagnosis must be added to one of the two lists below.
+"""
+
+from pathlib import Path
+
+from test_weekly_code_rules import LIGHTGBM_MODULES, imported_modules, uses
+
+REPO = Path(__file__).resolve().parents[2]
+SRC = REPO / "src" / "hmrec"
+PACKAGE = SRC / "recall_diagnosis"
+PLAIN_MODULES = (
+    "__init__.py",
+    "context.py",
+    "evaluate.py",
+    "measure.py",
+    "prefix_check.py",
+    "r6_models.py",
+    "records.py",
+    "settings.py",
+    "tables.py",
+)
+TORCH_SIDE_MODULES = ("generate.py",)
+SCRIPTS = (
+    "v2_recall_generate.py",
+    "v2_recall_diagnosis.py",
+    "v2_recall_prefix_check.py",
+    "v2_r6_chain.py",
+)
+LABEL_ENTRY = "hmrec.eval.d_week_labels"
+FORBIDDEN = (
+    *LIGHTGBM_MODULES,
+    "hmrec.ranker",
+    "hmrec.eval.final_eval",
+    "hmrec.eval.diagnostic_labels",
+    "hmrec.eval.t_eval_labels",
+    "hmrec.eval.pipeline_labels",
+    "hmrec.eval.monitor",
+    "hmrec.eval.ranker_eval",
+    "hmrec.diagnostics",
+    "hmrec.t_eval",
+    "hmrec.calibration",
+    "hmrec.weekly",
+    "hmrec.hpo",
+    "hmrec.tracking",
+)
+
+
+def python_files() -> list[Path]:
+    return [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]
+
+
+def test_the_module_lists_are_complete() -> None:
+    files = sorted(path.name for path in PACKAGE.glob("*.py"))
+    assert files == sorted(PLAIN_MODULES + TORCH_SIDE_MODULES)
+
+
+def test_only_generate_is_on_the_torch_side_and_nothing_loads_lightgbm() -> None:
+    for name in (*PLAIN_MODULES, *TORCH_SIDE_MODULES):
+        imports = imported_modules(PACKAGE / name)
+        for module in FORBIDDEN:
+            assert not uses(imports, module), f"{name} imports {module}"
+    for name in PLAIN_MODULES:
+        imports = imported_modules(PACKAGE / name)
+        for module in ("torch", "hmrec.recall", "hmrec.vectors"):
+            assert not uses(imports, module), f"{name} imports {module}"
+    # The scripts import the torch side only inside the step process.
+    script = imported_modules(REPO / "scripts" / "v2_recall_generate.py", top_level_only=True)
+    assert not uses(script, "hmrec.recall_diagnosis.generate") and not uses(script, "torch")
+
+
+def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
+    allowed = PACKAGE / "evaluate.py"
+    for path in python_files():
+        if path == allowed:
+            continue
+        assert not uses(imported_modules(path), LABEL_ENTRY), path
+    assert uses(imported_modules(allowed), LABEL_ENTRY)
+    for module in (LABEL_ENTRY, "hmrec.recall_diagnosis.evaluate", "hmrec.recall_diagnosis.tables"):
+        assert not uses(imported_modules(PACKAGE / "generate.py"), module)
+
+
+def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
+    allowed = {REPO / "scripts" / name for name in SCRIPTS}
+    for path in python_files():
+        if path in allowed or PACKAGE in path.parents:
+            continue
+        assert not uses(imported_modules(path), "hmrec.recall_diagnosis"), path
+    for name in ("slices.py", "label_access.py", "d_week_labels.py"):
+        imports = imported_modules(SRC / "eval" / name)
+        for module in ("hmrec.recall", "torch", "hmrec.recall_diagnosis", *FORBIDDEN):
+            assert not uses(imports, module), f"eval/{name} imports {module}"

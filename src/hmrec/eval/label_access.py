@@ -1,0 +1,50 @@
+"""The record of every read of a D week's answers in v2-s1-m1 (docs/proposal.md §5).
+
+One row per read, appended to {state}/results/label_access.csv BEFORE the answers are
+read, as the weekly pipeline does (hmrec.weekly.driver.record_label_access). Two kinds
+of read exist in the recall diagnosis:
+
+    query list   who buys in the week (hmrec.recall_diagnosis.generate): the label
+                 sets that come with it are dropped, as in the pipeline's `eval` mode
+    labels       the label sets of the week (hmrec.eval.d_week_labels), for part C
+
+This module reads no label and imports no polars.
+"""
+
+from collections.abc import Mapping
+from datetime import datetime
+from pathlib import Path
+
+from hmrec.csv_records import append_row
+
+LABEL_ACCESS_COLUMNS = (
+    "recorded_at",
+    "run_id",
+    "week",
+    "phase",
+    "purpose",
+    "script",
+    "git_commit",
+)
+QUERY_LIST_PURPOSE = "query list: WHO buys in the D week (the label sets are dropped)"
+LABELS_PURPOSE = "label sets of the D week: recall diagnosis tables (part C)"
+
+
+def record_label_access(table: Path, fields: Mapping[str, str]) -> None:
+    """Append one row to the label-access table (call it BEFORE reading the answers).
+
+    Args:
+        table: {state}/results/label_access.csv.
+        fields: run_id, week, phase, purpose, script, git_commit. recorded_at is
+            added here (local time, seconds).
+
+    Raises:
+        ValueError: If a field is missing or unknown, or the table has another header.
+    """
+    expected = set(LABEL_ACCESS_COLUMNS) - {"recorded_at"}
+    if set(fields) != expected:
+        raise ValueError(f"label access fields {sorted(fields)}, expected {sorted(expected)}")
+    row = {"recorded_at": datetime.now().isoformat(timespec="seconds"), **fields}
+    append_row(
+        table, LABEL_ACCESS_COLUMNS, {column: row[column] for column in LABEL_ACCESS_COLUMNS}
+    )
