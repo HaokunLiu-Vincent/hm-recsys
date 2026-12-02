@@ -232,3 +232,39 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
 - **What it brought** (all from PyPI, Linux wheels for x86-64 and aarch64, `uv.lock`): `rmm-cu13` 26.10.0 (cp311-abi3, 959,092 bytes for x86-64), `librmm-cu13` 26.10.0 (4,763,657 bytes), `rapids-logger` 0.3.0 (274,252 bytes). Its other requirements, `cuda-bindings` and `numpy`, were already locked by the CUDA build of torch and by the project.
 - **So**: `r5_fit_on_gpu: true` (`configs/v2/gpu_compute.yaml`): the GPU benchmark job fits R5 of each D week with `implicit.gpu.als.AlternatingLeastSquares` (the settings of `hmrec.recall.r5_wals.build_als_model`; both models use conjugate gradient with 3 steps) and scores it with the numpy path; the end-to-end GPU job fits R5 the same way. Whether the module runs on the T4 is settled by the smoke test; if it does not, the GPU jobs run with `--without-gpu-fit` (`scripts/v2_gpu_bench.py`), the report says so with the options, and the rest of phase 2 goes on.
 - **Reason**: the user's decision of 2026-12-03.
+
+## 2026-12-03 v2-s1-m2: the first GPU smoke test failed; the driver's folders, cuRAND, a build-time library check, a run-once guard
+
+- **The first smoke test, as it happened** (job 7607606516920614912, `s1m2-gpu-smoke`, `n1-standard-8` with one T4, the GPU image `<image>-gpu@sha256:b84abeea…` that the tag `image-v2-s1-m2` built from commit `afb22ee`, state `scratch/s1m2-gpu-smoke`; the job row is in `results/v2_s1_m2/jobs.csv`, the smoke table, copied from the state, in `results/v2_s1_m2/gpu_smoke_s1m2-gpu-smoke.csv`):
+  - The job was created at 16:09:04 UTC on 2026-12-02. Vertex AI gives 16:22:18 as both its start and its end, so its run time is 0 s and its computed cost 0.0 USD. Whether the 794 s from creation to end were billed is not known; at the profile's price they would be at most 0.19 USD (794 / 3600 × 0.8394977).
+  - The checks: `runtime` passed (device `cuda`, accelerator `NVIDIA_TESLA_T4`, torch `2.15.0+cu132`, CUDA 13.2). `cuda` failed: torch saw no device (`available=False, devices=0`). `kernels` and `product` failed because they had no device to run on. `driver` failed: `nvidia-smi` was not on the PATH. `implicit_gpu` (reported only) failed: `implicit.gpu.HAS_CUDA is False`, and the job log holds implicit's warning "Disabling GPU support because of 'libcurand.so.10: cannot open shared object file: No such file or directory'". `mount` passed. torch gave no warning that the driver was too old, so the driver's version stayed unknown.
+  - **The container ran five times** (run ids at 16:22:11, 16:22:20, 16:22:40, 16:23:15 and 16:24:03 UTC), and each run wrote its 7 rows, 35 in all. After each exit with an error, Vertex AI started the container again, although the job has `disableRetries` and its state was already FAILED.
+  - Phase 2 stopped there, as the user's instruction said. No benchmark ran.
+- **What was found, read-only** (the job log, the image, the lock):
+  - The GPU image is built on the plain `python:3.12-slim` image. CUDA base images set the driver's library folders (`/usr/local/nvidia/lib64`, `/usr/local/nvidia/lib`) in `LD_LIBRARY_PATH`, and set `NVIDIA_VISIBLE_DEVICES` and `NVIDIA_DRIVER_CAPABILITIES`. The plain image sets none of them. Vertex AI's documentation names neither the driver's version nor how the driver reaches a custom container.
+  - torch's `cu132` build brings 19 NVIDIA and CUDA packages, but not cuRAND. implicit's CUDA extension links against `libcurand.so.10`, which nothing in the image provided.
+- **The user's decisions of 2026-12-03**: A and B together, and two additions.
+  - **A, the driver's settings: both places.**
+    - The job spec (`infra/operate.sh v2-submit`, GPU jobs only) sets the host's side: `LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/nvidia/lib` (the `driver.library_folders` of `configs/v2/gpu_compute.yaml`), `NVIDIA_VISIBLE_DEVICES=all` and `NVIDIA_DRIVER_CAPABILITIES=compute,utility`.
+    - The GPU image sets the image's side: it registers the folders of its wheels' CUDA libraries with the dynamic linker (`/etc/ld.so.conf.d/` and `ldconfig`).
+    - Why: the image describes its own files and the job spec describes the host. The driver's folders belong to the host, so they are named where a GPU machine is named, and the CPU image stays as it was.
+    - The image cannot take a GPU-only base or stage, because `tests/unit/test_platform_records.py` and `tests/unit/test_infra_rules.py` pin the Dockerfile's `FROM` lines.
+    - The linker cache holds for every process of the image, whatever its environment, so implicit finds cuRAND without `LD_LIBRARY_PATH`.
+    - The smoke test now also looks for `nvidia-smi` in the driver's `bin` folder. Its new reported-only check `driver_files` says whether each driver folder holds `libcuda.so.1`, and gives the three variables.
+  - **B, cuRAND: `nvidia-curand` in the `gpu` extra** (Linux x86-64 only), approved on the two conditions of `rmm-cu13`. Both held:
+    - `uv lock` only added `nvidia-curand` 10.4.5.25 (its x86-64 wheel is 77,113,015 bytes);
+    - a package-by-package comparison of `uv.lock` found no other version or source changed;
+    - `uv export --frozen --no-hashes --extra cpu --group serving --no-emit-project` is identical, line for line, to the export before.
+  - **Addition 1, a build-time library check** (`hmrec.gpu_compute.image_check`, `scripts/v2_gpu_image_check.py`; the GPU image only, as a `RUN` step of the Dockerfile with `TORCH_EXTRA=gpu`):
+    - it runs `ldd` on every ELF file named `*.so*` below `torch`, `implicit/gpu` and `rmm` in site-packages (`gpu_image` of `configs/v2/gpu_compute.yaml`): the libraries of torch's CUDA build, implicit's GPU extension, and rmm, which `implicit.gpu` imports. `ldd` follows each file's dependencies, so every NVIDIA library they link is checked through them. A plugin of a wheel that none of them links (nvshmem's MPI or UCX transports, for example) is not checked, because it is never loaded here; neither is a library loaded with `dlopen`, which the smoke test loads;
+    - a library that does not resolve fails the build, unless it belongs to the driver (names starting with `libcuda.so`, `libnvidia-` or `libcudadebugger.so`);
+    - the folders it registers with the linker never include a folder named `stubs`, and a folder holding a library named like the driver's stops the build, because the linker cache would offer it in place of the host's driver;
+    - it needs no GPU, and would have found `libcurand.so.10` before a job was paid for.
+  - **Addition 2, a run-once guard** (`hmrec.job_once`, a bottom-layer module):
+    - `v2-submit` gives every job a key, `HMREC_V2_JOB_KEY`: the job's name, the UTC time of the submission and 8 random hexadecimal digits.
+    - The v2 batch entry points (`scripts/v2_gpu_smoke.py`, `v2_gpu_bench.py`, `v2_recall_generate.py`, `v2_recall_diagnosis.py`) run their work through `run_once`. It writes `{state}/jobs/{key}.started.json` before the work, and `{key}.ended.json` with the exit code after it, also when the work raised an error.
+    - A container that finds the start record runs nothing, writes nothing, and exits at once: with 0 if the earlier work ended with 0, with 1 otherwise.
+    - The step processes that an entry point starts get an environment without the key.
+    - v1 code (`scripts/weekly.py`, `hmrec.weekly`) is not changed.
+- **Then**: the tag `image-v2-s1-m2-2` builds both images again, and the smoke test runs again in a new state, `scratch/s1m2-gpu-smoke-2`.
+- **Reason**: the first smoke test, and the user's decisions of 2026-12-03.

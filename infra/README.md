@@ -465,8 +465,22 @@ workflow. A job on a machine type with an accelerator (`n1-standard-8` with one 
 above `max_parallel_jobs` of its machine type (3 of `c4-highcpu-16`, 2 GPU jobs at once).
 No change of `setup.sh` is needed: both images live in the same image repository.
 
+After the first smoke test (`docs/decisions.md`, 2026-12-03, "the first GPU smoke test
+failed"), a GPU job also gets the NVIDIA driver's folders from its spec
+(`LD_LIBRARY_PATH`, `NVIDIA_VISIBLE_DEVICES`, `NVIDIA_DRIVER_CAPABILITIES`; the folders are
+`driver.library_folders` of `configs/v2/gpu_compute.yaml`), and the GPU image fails its
+build if a library that torch's CUDA build, implicit's GPU extension or rmm links does not
+resolve (`scripts/v2_gpu_image_check.py`; look for "shared libraries checked" in the log
+of the GPU job of the image workflow).
+Every v2 job gets a key of its own (`HMREC_V2_JOB_KEY`): when Vertex AI starts a failed
+container again, the v2 batch entry points find `{state}/jobs/{key}.started.json` and exit
+at once without writing anything (`hmrec.job_once`).
+
+The first smoke test ran in `scratch/s1m2-gpu-smoke`, from the images of the tag
+`image-v2-s1-m2`; it runs again from the images of `image-v2-s1-m2-2`:
+
 ```bash
-bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 20 --state scratch/s1m2-gpu-smoke --milestone v2-s1-m2 --name s1m2-gpu-smoke -- python scripts/v2_gpu_smoke.py
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 20 --state scratch/s1m2-gpu-smoke-2 --milestone v2-s1-m2 --name s1m2-gpu-smoke-2 -- python scripts/v2_gpu_smoke.py
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 120 --state scratch/s1m2-cpu --milestone v2-s1-m2 --name s1m2-bench-cpu -- python scripts/v2_gpu_bench.py --plan cpu --measure-inputs
 bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 120 --state scratch/s1m2-gpu --milestone v2-s1-m2 --name s1m2-bench-gpu -- python scripts/v2_gpu_bench.py --plan gpu --vectors-state scratch/s1m2-cpu
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 60 --state scratch/s1m2-e2e-cpu --milestone v2-s1-m2 --name s1m2-e2e-cpu -- python scripts/v2_gpu_bench.py --plan e2e
