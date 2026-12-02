@@ -33,6 +33,7 @@ from pathlib import Path
 import yaml
 
 from hmrec.git_state import IMAGE_COMMIT_VARIABLE
+from hmrec.recall_diagnosis.r6_models import CHAIN_INPUTS_PREFIX
 from hmrec.structured_logs import ALERT_FIELD, ALERT_KINDS
 from hmrec.v2_runtime import load_v2_runtime_config
 
@@ -531,3 +532,59 @@ def test_teardown_keeps_the_v2_bucket_and_its_objects() -> None:
         'iam roles delete "$V2_JOB_OPERATOR_ROLE"',
     ):
         assert removed in code, removed
+
+
+def test_the_only_upload_of_v2_adds_the_r6_chain_models_below_their_own_folder() -> None:
+    # v2-s1-m1: the R6 chain models of the D weeks are uploaded from this machine to
+    # inputs/v1_r6_chain/ (hmrec.recall_diagnosis.r6_models), never replacing an object;
+    # nothing else below inputs/ is written, and the check of the copy of v2-s1-m0 lists
+    # its own folders only.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
+    copies = [line.strip() for line in v2.splitlines() if "storage cp" in line]
+    assert copies == [
+        'g storage cp --no-clobber "$file" "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${key}"'
+    ]
+    upload = v2[v2.index("  v2-upload-r6-chain)") : v2.index("  v2-list-r6-chain)")]
+    assert '"${V2_R6_CHAIN_FOLDER}"/*.pt) ;;' in upload
+    assert "scripts/v2_r6_chain.py sources" in upload and 'bash "$0" v2-check-r6-chain' in upload
+    folder = re.search(
+        r"^V2_R6_CHAIN_FOLDER=(\w+)$",
+        "\n".join(_code_lines(INFRA / "operate.sh")),
+        flags=re.MULTILINE,
+    )
+    assert folder is not None and folder.group(1) == CHAIN_INPUTS_PREFIX
+    listing = v2[v2.index("  v2-list-inputs)") : v2.index("  v2-check-inputs)")]
+    assert "for folder in data artifacts; do" in listing
+
+
+def test_a_state_is_copied_only_into_a_new_state_root_and_then_checked() -> None:
+    # v2-s1-m1: the state of the v1 baseline after tick V4 is kept as a copy for the final
+    # test (docs/proposal.md §5.1). The copy goes bucket to bucket into a NEW folder below
+    # states/ (a target with any object is refused, no object is replaced), and is then
+    # compared with its source and recorded (scripts/v2_state_copy.py).
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
+    syncs = [line.strip() for line in v2.splitlines() if "storage rsync" in line]
+    # The copy of the inputs (v2-s1-m0), the copy of a state, and the download of a
+    # state's small records to the laptop (v2-download-records).
+    assert syncs == [
+        'g storage rsync --recursive "gs://${BUCKET}/${INPUTS_PREFIX}" \\',
+        "g storage rsync --recursive --no-clobber \\",
+        "g storage rsync --recursive \\",
+    ]
+    copy = v2[v2.index("  v2-copy-state)") : v2.index("  v2-check-state-copy)")]
+    assert 'require_v2_state "${V2_STATES_FOLDER}/${source_name}"' in copy
+    assert 'require_v2_state "${V2_STATES_FOLDER}/${target_name}"' in copy
+    assert '"gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/${target_name}"' in copy
+    assert 'if [ -n "$target_objects" ]; then' in copy
+    assert copy.index('if [ -n "$target_objects" ]; then') < copy.index("storage rsync")
+    assert 'bash "$0" v2-check-state-copy "$source_name" "$target_name" "$records"' in copy
+    check = v2[v2.index("  v2-check-state-copy)") : v2.index("  v2-verify-state)")]
+    assert "scripts/v2_state_copy.py check" in check
+    verify = v2[v2.index("  v2-verify-state)") : v2.index("  v2-submit)")]
+    assert "scripts/v2_state_copy.py verify" in verify

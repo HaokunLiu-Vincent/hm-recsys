@@ -92,6 +92,21 @@
 #                                                       bucket into the v2 bucket (bucket to bucket)
 #     bash infra/operate.sh v2-list-inputs              name, size and md5 of every copied input
 #     bash infra/operate.sh v2-check-inputs             the copy against configs/data_manifest.json
+#     bash infra/operate.sh v2-upload-r6-chain          upload the R6 chain models of the D weeks
+#                                                       (v2-s1-m1) from this machine's artifacts/
+#                                                       to inputs/v1_r6_chain/ only, never replacing
+#                                                       an object, then check them
+#     bash infra/operate.sh v2-list-r6-chain            name, size and md5 of those models
+#     bash infra/operate.sh v2-check-r6-chain           them against configs/v2/r6_chain_manifest.json
+#     bash infra/operate.sh v2-copy-state <source> <target> results/v2_s<n>_m<n>
+#                                                       copy states/<source> into a NEW state
+#                                                       states/<target> (bucket to bucket, no
+#                                                       object replaced), check it and record its
+#                                                       listing (v2-s1-m1)
+#     bash infra/operate.sh v2-check-state-copy <source> <target> results/v2_s<n>_m<n>
+#                                                       the same check and record on their own
+#     bash infra/operate.sh v2-verify-state states/<name> <listing record>
+#                                                       a state now against its recorded listing
 #     bash infra/operate.sh v2-submit --digest sha256:<digest> --machine <machine type>
 #             --threads <n|all> --timeout-minutes <n> --state <states|scratch>/<name>
 #             --milestone v2-s<n>-m<n> --name <display name> -- <command> [<argument> ...]
@@ -189,6 +204,9 @@ DRILL_TIMEOUT=30m
 # last two are state_folders of configs/v2/runtime.yaml (tests/unit/test_infra_rules.py
 # compares them). Inside a job the bucket is mounted at /gcs/<bucket> by Vertex AI.
 V2_INPUTS_FOLDER=inputs
+# The one folder below inputs/ that v2-s1-m1 adds (the R6 chain models of the D weeks;
+# hmrec.recall_diagnosis.r6_models). Nothing else below inputs/ is written.
+V2_R6_CHAIN_FOLDER=v1_r6_chain
 V2_STATES_FOLDER=states
 V2_SCRATCH_FOLDER=scratch
 # No v2 job may run longer than this; every job states its own limit below it.
@@ -288,6 +306,24 @@ require_v2_state() {
   if ! printf '%s' "${1:-}" | grep -Eq "^(${V2_STATES_FOLDER}|${V2_SCRATCH_FOLDER})/[a-z0-9][a-z0-9-]{0,40}$"; then
     echo "give the state as ${V2_STATES_FOLDER}/<name> or ${V2_SCRATCH_FOLDER}/<name> (a-z, 0-9, -)"
     exit 1
+  fi
+}
+
+# Name, size, md5 and crc32c of every object of a v2 state, one CSV line each; nothing
+# for a state without objects. Any other error of the listing stops the command.
+v2_state_listing() {
+  local errors listing status=0
+  errors="$(mktemp)"
+  listing="$(g storage objects list "gs://${EXPERIMENT_BUCKET}/${1}/**" \
+    --format 'csv[no-heading](name,size,md5_hash,crc32c_hash)' 2>"$errors")" || status=$?
+  if [ "$status" -ne 0 ] && ! grep -Eqi "matched no|no urls matched" "$errors"; then
+    cat "$errors" >&2
+    rm -f "$errors"
+    return 1
+  fi
+  rm -f "$errors"
+  if [ -n "$listing" ]; then
+    printf '%s\n' "$listing"
   fi
 }
 
@@ -729,13 +765,96 @@ for alert in answer.get("alerts", []):
     ;;
   v2-list-inputs)
     require_v2
-    g storage objects list "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/**" \
-      --format 'csv[no-heading](name,size,md5_hash)'
+    # The copy of v2-s1-m0 only (data/ and artifacts/): the folder v2-s1-m1 adds has a
+    # manifest of its own (v2-list-r6-chain).
+    for folder in data artifacts; do
+      g storage objects list "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${folder}/**" \
+        --format 'csv[no-heading](name,size,md5_hash)'
+    done
     ;;
   v2-check-inputs)
     require_v2
     bash "$0" v2-list-inputs |
       uv run python scripts/v2_check_inputs_copy.py --prefix "$V2_INPUTS_FOLDER"
+    ;;
+  v2-upload-r6-chain)
+    require_v2
+    # Every local file is first checked against configs/v2/r6_chain_manifest.json (the
+    # script stops on a difference). Each goes to inputs/v1_r6_chain/<key> only, and
+    # --no-clobber never replaces an object that exists.
+    sources="$(uv run python scripts/v2_r6_chain.py sources)"
+    printf '%s\n' "$sources" | while read -r file key; do
+      case "$key" in
+        "${V2_R6_CHAIN_FOLDER}"/*.pt) ;;
+        *) echo "refusing a key outside ${V2_R6_CHAIN_FOLDER}/: '${key}'"; exit 1 ;;
+      esac
+      g storage cp --no-clobber "$file" "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${key}"
+    done
+    bash "$0" v2-check-r6-chain
+    ;;
+  v2-list-r6-chain)
+    require_v2
+    g storage objects list "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${V2_R6_CHAIN_FOLDER}/**" \
+      --format 'csv[no-heading](name,size,md5_hash)'
+    ;;
+  v2-check-r6-chain)
+    require_v2
+    bash "$0" v2-list-r6-chain |
+      uv run python scripts/v2_r6_chain.py check --prefix "$V2_INPUTS_FOLDER"
+    ;;
+  v2-copy-state)
+    require_v2
+    source_name="${1:?give the name of the state to copy (below states/)}"
+    target_name="${2:?give the name of the copy (below states/)}"
+    records="${3:?give the folder of the records, results/v2_s<n>_m<n>}"
+    require_v2_state "${V2_STATES_FOLDER}/${source_name}"
+    require_v2_state "${V2_STATES_FOLDER}/${target_name}"
+    if [ "$source_name" = "$target_name" ]; then
+      echo "the copy needs a name of its own"
+      exit 1
+    fi
+    # Run it only while no job runs on the source (one job at a time per state root).
+    # The copy goes into a NEW state root: a target that holds any object is refused,
+    # and --no-clobber never replaces an object. Bucket to bucket: nothing is downloaded,
+    # and the source is only read.
+    source_objects="$(v2_state_listing "${V2_STATES_FOLDER}/${source_name}")"
+    target_objects="$(v2_state_listing "${V2_STATES_FOLDER}/${target_name}")"
+    if [ -z "$source_objects" ]; then
+      echo "${V2_STATES_FOLDER}/${source_name} holds no object"
+      exit 1
+    fi
+    if [ -n "$target_objects" ]; then
+      echo "${V2_STATES_FOLDER}/${target_name} exists; a copy never goes into an existing state"
+      exit 1
+    fi
+    g storage rsync --recursive --no-clobber \
+      "gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/${source_name}" \
+      "gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/${target_name}"
+    bash "$0" v2-check-state-copy "$source_name" "$target_name" "$records"
+    ;;
+  v2-check-state-copy)
+    require_v2
+    source_name="${1:?give the name of the source (below states/)}"
+    target_name="${2:?give the name of the copy (below states/)}"
+    records="${3:?give the folder of the records, results/v2_s<n>_m<n>}"
+    require_v2_state "${V2_STATES_FOLDER}/${source_name}"
+    require_v2_state "${V2_STATES_FOLDER}/${target_name}"
+    # Both listings on one stream; the script splits them by folder, compares them, and
+    # only if they are the same records the copy (scripts/v2_state_copy.py).
+    listing="$(v2_state_listing "${V2_STATES_FOLDER}/${source_name}")"
+    listing="${listing}"$'\n'"$(v2_state_listing "${V2_STATES_FOLDER}/${target_name}")"
+    printf '%s\n' "$listing" | grep -v '^$' |
+      uv run python scripts/v2_state_copy.py check \
+        --source "${V2_STATES_FOLDER}/${source_name}" \
+        --target "${V2_STATES_FOLDER}/${target_name}" --records "$records"
+    ;;
+  v2-verify-state)
+    require_v2
+    require_v2_state "${1:-}"
+    record="${2:?give the listing record of the state (results/v2_s<n>_m<n>/state_copy_<name>.csv)}"
+    listing="$(v2_state_listing "$1")"
+    printf '%s\n' "$listing" | grep -v '^$' |
+      uv run python scripts/v2_state_copy.py verify --state "$1" --listing "$record"
     ;;
   v2-submit)
     require_v2
