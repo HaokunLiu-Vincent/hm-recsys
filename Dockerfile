@@ -54,13 +54,21 @@ ENV UV_PYTHON_DOWNLOADS=never \
     UV_COMPILE_BYTECODE=1 \
     UV_NO_CACHE=1
 
+# TORCH_EXTRA: which build of torch the image gets (pyproject.toml, v2-s1-m2). "cpu" is the
+# pipeline image, built by CI, the deploy workflow and `make image-build`; "gpu" is the GPU
+# image of v2 (CUDA 13.2 and the NVIDIA libraries that build brings, and rmm-cu13 for
+# implicit's GPU model), built only by the image workflow. Both come from the same uv.lock
+# and differ in nothing else.
+ARG TORCH_EXTRA=cpu
+RUN case "${TORCH_EXTRA}" in cpu|gpu) ;; *) echo "TORCH_EXTRA must be cpu or gpu" >&2; exit 1 ;; esac
+
 # Layer 1: the dependencies, exactly as uv.lock pins them (including the dev group: ruff,
 # pyright and pytest run inside the image). Only these two files are copied first, so this
 # layer is rebuilt only when a dependency changes, not on every code change.
 # --group serving: FastAPI and uvicorn. The pipeline does not use them; the tests of the
 # recommendation service (M14) run inside this image, as every test does.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project --group serving
+RUN uv sync --frozen --no-install-project --group serving --extra "${TORCH_EXTRA}"
 
 # pyright is a Node.js program. The Python package brings pyright itself but not Node.js,
 # and downloads it on first use when it finds none. Install Node.js once here instead
@@ -75,7 +83,7 @@ ENV PYRIGHT_PYTHON_IGNORE_WARNINGS=1
 # Layer 2: the code. .dockerignore decides what "." is: only tracked source folders, never
 # data/, artifacts/, .git or .venv.
 COPY . .
-RUN uv sync --frozen --group serving
+RUN uv sync --frozen --group serving --extra "${TORCH_EXTRA}"
 
 # The hash of the code tree that was just copied (hmrec.code_tree: src/, scripts/, tests/,
 # configs/, docs/ and the top-level project files; not results/). It is stored OUTSIDE
@@ -105,6 +113,7 @@ LABEL org.opencontainers.image.revision="${GIT_COMMIT}" \
 # Thread counts are NOT set here: the Makefile sets OMP_NUM_THREADS=6 and the code sets the
 # rest from configs/base.yaml, exactly as on the laptop.
 ENV HMREC_IMAGE_GIT_COMMIT="${GIT_COMMIT}" \
+    HMREC_IMAGE_TORCH_EXTRA="${TORCH_EXTRA}" \
     UV_NO_SYNC=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     RUFF_CACHE_DIR=/tmp/ruff-cache \

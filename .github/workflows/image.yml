@@ -20,6 +20,14 @@
 # They are names, not credentials: knowing them gives no access.
 #
 # Third-party actions are pinned by commit hash; the comment gives the release.
+#
+# Two images from the same commit and the same uv.lock (v2-s1-m2, docs/proposal.md §7.8):
+#   image      the pipeline image (TORCH_EXTRA=cpu), pushed as <image>:<commit>;
+#   gpu-image  the GPU image of v2 jobs (TORCH_EXTRA=gpu: the CUDA 13.2 build of torch,
+#              the NVIDIA libraries it brings, and rmm-cu13 for implicit's GPU model),
+#              pushed as <image>-gpu:<commit>.
+# infra/operate.sh v2-submit takes the GPU image for a machine type with an accelerator
+# and the pipeline image otherwise; each digest is published as a notice of its own.
 
 name: image
 
@@ -126,3 +134,85 @@ jobs:
           echo "::notice title=image digest::$DIGEST"
           echo "::notice title=image commit::$COMMIT"
           { echo '### Image pushed (linux/amd64)'; echo "- commit: \`$COMMIT\`"; echo "- digest: \`$DIGEST\`"; } >> "$GITHUB_STEP_SUMMARY"
+
+  # The GPU image of v2 jobs (v2-s1-m2). The CUDA libraries add several GB, so the runner's
+  # unused toolchains are removed first, and this job keeps no build cache: the cache of the
+  # GitHub runner is shared and limited, and the pipeline image keeps its own.
+  gpu-image:
+    name: build and push the GPU image (linux/amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the commit of the checkout
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Mask the names of the cloud project in the log
+        env:
+          IMAGE_REPOSITORY: ${{ secrets.GCP_IMAGE_REPOSITORY }}
+          PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          test -n "$IMAGE_REPOSITORY" || { echo "::error::the secret GCP_IMAGE_REPOSITORY is not set"; exit 1; }
+          test -n "$PROVIDER" || { echo "::error::the secret GCP_WORKLOAD_IDENTITY_PROVIDER is not set"; exit 1; }
+          echo "::add-mask::$(echo "$IMAGE_REPOSITORY" | cut -d/ -f2)"
+          echo "::add-mask::$(echo "$PROVIDER" | cut -d/ -f2)"
+
+      - name: Free disk space for the CUDA libraries
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker image prune --all --force
+          df -h /
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation, no key)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+          create_credentials_file: false
+
+      - name: Log Docker in to Artifact Registry
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          IMAGE_REPOSITORY: ${{ secrets.GCP_IMAGE_REPOSITORY }}
+        run: |
+          echo "$ACCESS_TOKEN" | docker login --username oauth2accesstoken --password-stdin "https://$(echo "$IMAGE_REPOSITORY" | cut -d/ -f1)"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the GPU image (linux/amd64) and push it
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ secrets.GCP_IMAGE_REPOSITORY }}-gpu:${{ steps.commit.outputs.sha }}
+          build-args: |
+            GIT_COMMIT=${{ steps.commit.outputs.sha }}
+            TORCH_EXTRA=gpu
+
+      - name: Publish the digest and the size of the GPU image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+          IMAGE_REPOSITORY: ${{ secrets.GCP_IMAGE_REPOSITORY }}
+        run: |
+          test -n "$DIGEST"
+          # The compressed size: the sum of the layers of the pushed manifest.
+          bytes="$(docker buildx imagetools inspect --raw "${IMAGE_REPOSITORY}-gpu@${DIGEST}" | python3 -c 'import json, sys; print(sum(layer["size"] for layer in json.load(sys.stdin)["layers"]))')"
+          echo "::notice title=gpu image digest::$DIGEST"
+          echo "::notice title=gpu image commit::$COMMIT"
+          echo "::notice title=gpu image compressed bytes::$bytes"
+          df -h /
+          { echo '### GPU image pushed (linux/amd64)'; echo "- commit: \`$COMMIT\`"; echo "- digest: \`$DIGEST\`"; echo "- compressed bytes: $bytes"; } >> "$GITHUB_STEP_SUMMARY"

@@ -106,7 +106,7 @@ def test_the_serving_group_is_fastapi_uvicorn_and_numpy() -> None:
     # The tests of the service run in the development environment and in the pipeline
     # image, which install the group explicitly; it is not a default group.
     makefile = (REPO / "Makefile").read_text(encoding="utf-8")
-    assert "\nsetup:\n\tuv sync --group serving\n" in makefile
+    assert "\nsetup:\n\tuv sync --group serving --extra cpu\n" in makefile
     dockerfile = REPO / "Dockerfile"
     if dockerfile.is_file():  # a checkout; an image holds no Dockerfile
         synced = [line for line in dockerfile.read_text().splitlines() if "uv sync" in line]

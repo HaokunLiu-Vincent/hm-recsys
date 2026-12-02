@@ -15,9 +15,11 @@ export OMP_NUM_THREADS := 6
 
 ## setup: create / update .venv from uv.lock (the dev group and the serving group)
 # --group serving: FastAPI and uvicorn, for the tests of the recommendation service (M14).
+# --extra cpu: the CPU build of torch (pyproject.toml; the gpu extra is for the GPU image of
+# v2 only, v2-s1-m2).
 # `uv run` keeps packages that are installed, so the commands below need no flag.
 setup:
-	uv sync --group serving
+	uv sync --group serving --extra cpu
 
 ## format: auto-format code with ruff
 format:
