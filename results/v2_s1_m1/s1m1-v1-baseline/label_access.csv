@@ -1,0 +1,13 @@
+recorded_at,run_id,tick_anchor,mode,week,phase,step,purpose,git_commit
+2026-12-02T06:10:49,2020-07-29-eval-a1,2020-07-29,eval,V1,V,O1_queries,eval-mode query list: WHO buys in the week the tick opens (docs/v1/mlops.md 6.2),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T06:27:17,2020-08-05-eval-a1,2020-08-05,eval,V1,V,C2_evaluate,"closing: label sets of the closed week, evaluation of its predictions",d66513ab866008db506944cf1e226e8028676533
+2026-12-02T06:27:57,2020-08-05-eval-a1,2020-08-05,eval,V1,V,C3_sample,closing: Ranker training sample of the closed week (labels as training labels),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T06:29:57,2020-08-05-eval-a1,2020-08-05,eval,V2,V,O1_queries,eval-mode query list: WHO buys in the week the tick opens (docs/v1/mlops.md 6.2),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T06:47:29,2020-08-12-eval-a1,2020-08-12,eval,V2,V,C2_evaluate,"closing: label sets of the closed week, evaluation of its predictions",d66513ab866008db506944cf1e226e8028676533
+2026-12-02T06:48:08,2020-08-12-eval-a1,2020-08-12,eval,V2,V,C3_sample,closing: Ranker training sample of the closed week (labels as training labels),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T06:50:01,2020-08-12-eval-a1,2020-08-12,eval,V3,V,O1_queries,eval-mode query list: WHO buys in the week the tick opens (docs/v1/mlops.md 6.2),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:05:29,2020-08-19-eval-a1,2020-08-19,eval,V3,V,C2_evaluate,"closing: label sets of the closed week, evaluation of its predictions",d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:06:05,2020-08-19-eval-a1,2020-08-19,eval,V3,V,C3_sample,closing: Ranker training sample of the closed week (labels as training labels),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:07:46,2020-08-19-eval-a1,2020-08-19,eval,V4,V,O1_queries,eval-mode query list: WHO buys in the week the tick opens (docs/v1/mlops.md 6.2),d66513ab866008db506944cf1e226e8028676533
+2026-12-02T10:41:50,2020-08-26-eval-a1,2020-08-26,eval,V4,V,C2_evaluate,"closing: label sets of the closed week, evaluation of its predictions",d66513ab866008db506944cf1e226e8028676533
+2026-12-02T10:42:39,2020-08-26-eval-a1,2020-08-26,eval,V4,V,C3_sample,closing: Ranker training sample of the closed week (labels as training labels),d66513ab866008db506944cf1e226e8028676533

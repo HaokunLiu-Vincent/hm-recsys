@@ -1,0 +1,2 @@
+run_id,folds,seconds,process_max_rss_gb,machine_type,machine_vcpus,machine_memory_gb,logical_cpus,usable_cpus,cpu_quota,memory_total_gb,thread_setting,num_threads,thread_source,memory_limit_gb,image_digest,git_commit,finished_at_utc
+diagnosis-20261202T074431Z,D1 D2 D3 D4,788.866490371,5.385227203369141,c4-highcpu-16,16,32.0,16,16,13.0,31.34467315673828,all,13,cgroup v2 cpu.max,25.0,sha256:93458b372261f06405e3b0140e01d1e804de8a58838deed214de8b1a5b390f52,d66513ab866008db506944cf1e226e8028676533,2026-12-02T07:57:40+00:00
