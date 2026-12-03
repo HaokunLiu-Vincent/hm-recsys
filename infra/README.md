@@ -484,10 +484,20 @@ The smoke test runs again from the images of the next tag of the series:
 ```bash
 bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 20 --state scratch/s1m2-gpu-smoke-2 --milestone v2-s1-m2 --name s1m2-gpu-smoke-2 -- python scripts/v2_gpu_smoke.py
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 120 --state scratch/s1m2-cpu --milestone v2-s1-m2 --name s1m2-bench-cpu -- python scripts/v2_gpu_bench.py --plan cpu --measure-inputs
-bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 120 --state scratch/s1m2-gpu --milestone v2-s1-m2 --name s1m2-bench-gpu -- python scripts/v2_gpu_bench.py --plan gpu --vectors-state scratch/s1m2-cpu
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 120 --state scratch/s1m2-gpu --milestone v2-s1-m2 --name s1m2-bench-gpu -- python scripts/v2_gpu_bench.py --plan gpu --vectors-state scratch/s1m2-cpu --without-gpu-fit
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 60 --state scratch/s1m2-e2e-cpu --milestone v2-s1-m2 --name s1m2-e2e-cpu -- python scripts/v2_gpu_bench.py --plan e2e
-bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 60 --state scratch/s1m2-e2e-gpu --milestone v2-s1-m2 --name s1m2-e2e-gpu -- python scripts/v2_gpu_bench.py --plan e2e
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 60 --state scratch/s1m2-e2e-gpu --milestone v2-s1-m2 --name s1m2-e2e-gpu -- python scripts/v2_gpu_bench.py --plan e2e --without-gpu-fit
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 60 --state scratch/s1m2-cpu --milestone v2-s1-m2 --name s1m2-equivalence -- python scripts/v2_gpu_bench.py --plan equivalence --state cpu=scratch/s1m2-cpu --state gpu=scratch/s1m2-gpu --state e2e-cpu=scratch/s1m2-e2e-cpu --state e2e-gpu=scratch/s1m2-e2e-gpu
+```
+
+The GPU jobs ran with `--without-gpu-fit`: implicit's GPU module does not load in the GPU
+image (`docs/decisions.md`, 2026-12-03, "the results of phase 2"). After the jobs, the small
+records of each state are downloaded (`v2-download-records`), copied into
+`results/v2_s1_m2/` and checked for the project's private names; then the device rule is
+applied on the laptop:
+
+```bash
+uv run python scripts/v2_gpu_devices.py --records v2_s1_m2 --state cpu=s1m2-cpu --state gpu=s1m2-gpu --state e2e-cpu=s1m2-e2e-cpu --state e2e-gpu=s1m2-e2e-gpu
 ```
 
 Every v2 batch job now copies its inputs to the local disk at its start and checks them

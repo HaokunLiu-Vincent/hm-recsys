@@ -289,3 +289,43 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
   - The code is not changed (`hmrec.recall.vector_scoring` is v1 code). No v2 result depends on it: a quota of v2 is a prefix of one generated file (`docs/proposal.md` §4).
 - **Tags** (the user's, 2026-12-03): for this milestone the agent may push `image-v2-s1-m2-3` and further tags of the same series when another rebuild is needed. A new Python or OS package still needs the user's approval first.
 - **Reason**: the second build of the GPU image, the `ci` runs of `c4725c4`, and the user's decisions of 2026-12-03.
+
+## 2026-12-03 v2-s1-m2: the results of phase 2: the device per step, the job layout of stage 2, the GPU ALS fit open
+
+- **The runs** (all from commit `7b2efad`, the images of the tag `image-v2-s1-m2-3`; `results/v2_s1_m2/`, `docs/final_report.md` §3.3):
+  - the second smoke test, which passed;
+  - the CPU benchmark, the GPU benchmark, the two end-to-end jobs and the equivalence job, which all succeeded.
+  - The computed total of the milestone's 7 jobs is 0.6346 USD (`jobs.csv`). No memory line was passed, and the labels read were those of D1–D4 only, each read recorded first.
+- **The second smoke test**: torch sees one Tesla T4 (compute capability 7.5); the `cu132` build has sm_75 kernels; the driver is 580.178.04; the container ran once.
+- **The GPU profile has 5 CPUs**: on `n1-standard-8` with one T4, the container's CPU quota is 5 of the 8 vCPUs, so `--threads all` gives 5 threads (on `c4-highcpu-16`: 13 of 16).
+- **The device per step** (`results/v2_s1_m2/device_rule.csv`, written by `scripts/v2_gpu_devices.py`, the rule of `docs/proposal.md` §4):
+  - **scoring with top-k of R5 and R6: CPU.** It is equivalent (the same lists as numpy for every query of D1–D4), but on the T4 it takes 1.08–1.17 times numpy's step time and 1.51–1.74 times torch's on the CPU, at a cost ratio of 1.16–1.87.
+  - **one R6 fine-tune: GPU.** It is equivalent (within 4.73e-4 at every cutoff), with a time ratio of 0.703 and a cost ratio of 0.755.
+  - **end to end of D3 (R5 fit and R6 fine-tune in one job): CPU**, with a cost ratio of 1.341. The GPU job fits R5 on its 5 CPU threads.
+  - **the R5 fit and the R6 vectors: not decided, so they stay on the CPU.** The GPU fit did not run (below), and the equivalence of the R6 vectors computed on the GPU was not measured.
+- **The job layout of stage 2 that follows** (written as the proposal of this milestone, for the user's review at the start of stage 2):
+  - one CPU job per D week on `c4-highcpu-16`, for the statistical channels, the R5 fit and the scoring of every vector channel from saved vectors;
+  - a GPU job on `n1-standard-8` with one T4 only for neural training (R12 in the plan; DCNv2 in stage 4). It writes the vectors, and the CPU job of the week scores them.
+  - torch on the CPU gives the same lists as numpy in 0.65–0.75 of its step time; choosing it is a CPU choice for stage 2.
+  - R12 and DCNv2 are measured on both devices when they are ported.
+- **Two R5 fits on Linux, on the real data**:
+  - On `c4-highcpu-16` with 13 threads, the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the CPU job's R5 lists equal those of v2-s1-m1's job for every query.
+  - On `n1-standard-8` with 5 threads, the D3 fit gives other lists: 99.94% of the queries' lists differ, with the recall within 2.89e-4.
+  - This refines the limit of 2026-12-02 ("two R5 fits on Linux are not bit-identical"): on the real data, the thread count matters, and a repeat on the same machine type did not differ in recall.
+- **implicit's GPU module does not load**: `implicit/gpu/_cuda.so: undefined symbol: _ZTIN3rmm9bad_allocE`.
+  - implicit 0.7.3's CUDA wheels were uploaded on 2026-05-08. Its GPU build file names rapids-cmake 26.02 and raft `v26.02.00`, and pulls RMM through rapids-cmake, so the RMM it was compiled against is most likely the 26.02 line. That is inferred from implicit's repository, not confirmed.
+  - The lock has `rmm-cu13` 26.10.0, and the wheel does not bring `librmm.so`.
+  - **The options for a GPU ALS fit** (the user's decision; the cpu export stays unchanged in each):
+    - **A**: pin `rmm-cu13==26.2.*` in the `gpu` extra. In a scratch copy, `uv lock` changed `rmm-cu13` and `librmm-cu13` from 26.10.0 to 26.2.0 and `rapids-logger` from 0.3.0 to 0.2.3, added `cuda-python` 13.5.0 and `cuda-core` 1.2.2 (two new packages), and changed nothing else; the `cpu` export stayed identical. Then a new image tag, the smoke test, and one GPU job of the four R5 fits with an equivalence job.
+    - **B**: build implicit's GPU extension in the GPU image against rmm 26.10 (new build packages: the CUDA compiler and headers).
+    - **C**: an ALS fit of v2's own in torch on the GPU (no new package; new code, whose equivalence is measured like any other).
+    - **D**: keep the R5 fit on the CPU, at 50.6–51.4 s per D week (Table 2 of the report).
+- **Found before a commit, and fixed** (`499f36a`): the inputs benchmark wrote the mount path of the inputs, which holds the bucket's name, into the `detail` column of `local_inputs.csv`.
+  - The code now writes where the tables were loaded from in words, with a test.
+  - The copy in `results/v2_s1_m2/` writes the name as `<bucket>`.
+  - No tracked file held it.
+- **Notes on the records**:
+  - `device_rule.csv` was first computed before its code was committed. It was computed again at the clean commit `499f36a` and is identical, all 26 rows.
+  - Vertex AI gives short jobs a start time later than the work in their containers (the second smoke test: 01:22:38 against its run-once start record at 01:22:29), so their computed costs understate them.
+  - The label reads of the equivalence job carry the purpose text of v2-s1-m1's D-week label entry ("recall diagnosis tables (part C)").
+- **Reason**: the runs of phase 2.

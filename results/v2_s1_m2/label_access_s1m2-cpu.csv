@@ -1,0 +1,6 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-03T01:49:13,bench-cpu-20261203T012837Z,D3,D,training rows of the D week: one weekly R6 fine-tune (v2-s1-m2),v2_gpu_bench.py,7b2efad9be8539246523b268cf835665653bac91
+2026-12-03T02:14:02,bench-equivalence-20261203T021334Z,D1,D,label sets of the D week: recall diagnosis tables (part C),v2_gpu_bench.py,7b2efad9be8539246523b268cf835665653bac91
+2026-12-03T02:14:54,bench-equivalence-20261203T021334Z,D2,D,label sets of the D week: recall diagnosis tables (part C),v2_gpu_bench.py,7b2efad9be8539246523b268cf835665653bac91
+2026-12-03T02:15:46,bench-equivalence-20261203T021334Z,D3,D,label sets of the D week: recall diagnosis tables (part C),v2_gpu_bench.py,7b2efad9be8539246523b268cf835665653bac91
+2026-12-03T02:17:02,bench-equivalence-20261203T021334Z,D4,D,label sets of the D week: recall diagnosis tables (part C),v2_gpu_bench.py,7b2efad9be8539246523b268cf835665653bac91
