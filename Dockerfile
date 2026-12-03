@@ -57,10 +57,23 @@ ENV UV_PYTHON_DOWNLOADS=never \
 # TORCH_EXTRA: which build of torch the image gets (pyproject.toml, v2-s1-m2). "cpu" is the
 # pipeline image, built by CI, the deploy workflow and `make image-build`; "gpu" is the GPU
 # image of v2 (CUDA 13.2 and the NVIDIA libraries that build brings, and rmm-cu13 for
-# implicit's GPU model), built only by the image workflow. Both come from the same uv.lock
-# and differ in nothing else.
+# implicit's GPU model), built only by the image workflow. Both come from the same uv.lock;
+# the GPU image also gets libquadmath0, the linker cache of its CUDA libraries and the
+# library check (the two steps marked "The GPU image only" below).
 ARG TORCH_EXTRA=cpu
 RUN case "${TORCH_EXTRA}" in cpu|gpu) ;; *) echo "TORCH_EXTRA must be cpu or gpu" >&2; exit 1 ;; esac
+
+# The GPU image only (TORCH_EXTRA=gpu; v2-s1-m2, approved by the user on 2026-12-03):
+# libquadmath0, which torch/lib/libgfortran.so.5 of torch's CUDA build needs. The library
+# check below found it missing in the second build of the GPU image. It comes from the
+# same GCC 14 build as libgomp1, so it takes the same pinned version: if Debian replaces
+# that build, both change together (see LIBGOMP_VERSION above). The pipeline image does
+# not get it.
+RUN if [ "${TORCH_EXTRA}" = "gpu" ]; then \
+        apt-get update \
+        && apt-get install --yes --no-install-recommends "libquadmath0=${LIBGOMP_VERSION}" \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
 
 # Layer 1: the dependencies, exactly as uv.lock pins them (including the dev group: ruff,
 # pyright and pytest run inside the image). Only these two files are copied first, so this
