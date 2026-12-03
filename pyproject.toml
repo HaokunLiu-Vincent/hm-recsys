@@ -28,14 +28,17 @@ dependencies = [
 #        "gpu"), and nvidia-curand, the cuRAND library its CUDA extension links
 #        (libcurand.so.10), which torch's CUDA 13.2 build does not bring (the user's
 #        decisions of 2026-12-03): only the GPU image of v2 (Dockerfile,
-#        TORCH_EXTRA=gpu), on Linux x86-64.
+#        TORCH_EXTRA=gpu), on Linux x86-64. rmm-cu13 is pinned to 26.2.*: implicit
+#        0.7.3's CUDA extension does not load with rmm 26.10 (undefined symbol
+#        _ZTIN3rmm9bad_allocE) and its build names rapids-cmake 26.02 (the user's
+#        decision of 2026-12-03, option A; 26.2 brings cuda-python and cuda-core).
 # One version for both (==), so the two images differ only in the torch build. `uv run`
 # keeps what `uv sync --extra ...` installed (Makefile), so no other command names it.
 [project.optional-dependencies]
 cpu = ["torch==2.15.0"]
 gpu = [
     "torch==2.15.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-    "rmm-cu13; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "rmm-cu13==26.2.*; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "nvidia-curand; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 

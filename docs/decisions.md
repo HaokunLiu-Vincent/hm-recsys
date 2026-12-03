@@ -329,3 +329,22 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
   - Vertex AI gives short jobs a start time later than the work in their containers (the second smoke test: 01:22:38 against its run-once start record at 01:22:29), so their computed costs understate them.
   - The label reads of the equivalence job carry the purpose text of v2-s1-m1's D-week label entry ("recall diagnosis tables (part C)").
 - **Reason**: the runs of phase 2.
+
+## 2026-12-03 v2-s1-m2: option A for a GPU fit of R5: rmm-cu13 pinned to 26.2, fit-only jobs
+
+- **Decision** (the user's, 2026-12-03): option A, as one last attempt; options B and C are not pursued.
+  - `cuda-python` and `cuda-core` are approved for the `gpu` extra, with `rmm-cu13` pinned to `26.2.*`, on the same two conditions as before.
+  - If implicit's GPU module loads, the GPU fit runs with its equivalence, and the device rule is applied to it at two levels: the step, and a job that does only this fit.
+  - If the module does not load, or the rule keeps the fit on the CPU, that is recorded with the numbers, the R5 fit stays on the CPU, and nothing further is tried for it.
+- **The two conditions held**:
+  - `uv lock` resolved 215 packages.
+  - Package by package, only the five packages of option A changed: `rmm-cu13` and `librmm-cu13` went from 26.10.0 to 26.2.0, `rapids-logger` from 0.3.0 to 0.2.3, and `cuda-python` 13.5.0 and `cuda-core` 1.2.2 were added.
+  - `uv export --frozen --no-hashes --extra cpu --group serving --no-emit-project` is identical line for line to the export before.
+  - The x86-64 wheels for Python 3.12, from the `size` fields of `uv.lock`: `rmm-cu13` 1,254,995 bytes, `librmm-cu13` 3,936,163, `rapids-logger` 202,028, `cuda-core` 6,610,599. `cuda-python` is a package without a wheel of its own for the platform in the lock; it requires `cuda-bindings`, `cuda-core` and `cuda-pathfinder`.
+- **The fit-only jobs** (`hmrec.gpu_compute.plan`):
+  - `fit-gpu` runs only the four R5 fits with implicit's GPU model, on `n1-standard-8` with one T4;
+  - `fit-cpu` runs only the four fits with its CPU model, on `c4-highcpu-16`;
+  - `fit-score` runs on `c4-highcpu-16` and scores the GPU fit's vectors with numpy, read from the `fit-gpu` job's state, for the equivalence.
+  - A score step on a CPU job now reads `cuda` vectors from `--vectors-state` (`hmrec.gpu_compute.bench.vectors_state_of`). A GPU job still reads its own GPU fit from its own state.
+  - `scripts/v2_gpu_devices.py --fit` writes `device_rule_r5_fit.csv`: one row per D week from the two fit-only jobs' steps, and one row for the jobs as a whole, from their run times in `jobs.csv`.
+- **Reason**: the user's decision of 2026-12-03.

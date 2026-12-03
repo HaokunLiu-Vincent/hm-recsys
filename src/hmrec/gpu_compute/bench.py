@@ -298,11 +298,23 @@ def step_r6_vectors(run: BenchRun, item: StepItem, staged: Path) -> StepResult:
     return StepResult(seconds, week.load_seconds, rows, detail, run.device.type)
 
 
+def vectors_state_of(run: BenchRun, item: StepItem) -> str:
+    """The state whose vectors a score step reads ("" is the job's own state).
+
+    A GPU job reads the vectors of its own GPU fit ("cuda") from its own state and every
+    other source from --vectors-state. A CPU job reads every source from --vectors-state
+    when one is given: the fit-score job scores the GPU fit job's "cuda" vectors.
+    """
+    if item.source == SOURCE_CUDA and run.device.type == "cuda":
+        return ""
+    return run.vectors_state
+
+
 def step_score(run: BenchRun, item: StepItem, staged: Path) -> StepResult:
     """Score saved vectors with an arm and write the candidates."""
     week = load_week(run, item.fold)
     started = time.perf_counter()
-    state = paths_of_state(run.paths, run.vectors_state if item.source != SOURCE_CUDA else "")
+    state = paths_of_state(run.paths, vectors_state_of(run, item))
     folder = verified_output_dir(
         state.bench_output_dir(vectors_name(item.fold, item.channel, item.source))
     )

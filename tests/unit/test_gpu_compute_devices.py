@@ -16,6 +16,8 @@ from hmrec.gpu_compute.devices import (
     BenchTable,
     bench_table,
     device_rows,
+    fit_job_row,
+    fit_rows,
 )
 from hmrec.gpu_compute.settings import load_gpu_compute_settings
 
@@ -142,3 +144,59 @@ def test_a_missing_cpu_step_a_missing_table_and_a_repeated_step_are_refused() ->
         device_rows(SETTINGS, {"cpu": tables["cpu"]}, _equivalence("True"), PRICES)
     with pytest.raises(ValueError, match="appears twice"):
         bench_table([_row("e2e:D3:::", 1.0, CPU_MACHINE), _row("e2e:D3:::", 2.0, CPU_MACHINE)])
+
+
+def _fit_tables() -> dict[str, BenchTable]:
+    """The two fit-only jobs: every fit takes 50 s on the CPU and 10 s on the T4."""
+    cpu = [_row(f"r5_fit:{fold}:r5_wals:cpu:", 50.0, CPU_MACHINE) for fold in SETTINGS.folds]
+    gpu = [_row(f"r5_fit:{fold}:r5_wals:cuda:", 10.0, GPU_MACHINE) for fold in SETTINGS.folds]
+    return {"fit-cpu": bench_table(cpu), "fit-gpu": bench_table(gpu)}
+
+
+def _fit_equivalence(inside_d4: str) -> list[dict[str, str]]:
+    rows = []
+    for fold in SETTINGS.folds:
+        inside = inside_d4 if fold == "D4" else "True"
+        rows.append(
+            {"benchmark": "fit", "fold": fold, "channel": "r5_wals", "arm": "fit-cuda"}
+            | {"inside": inside}
+        )
+    return rows
+
+
+def _job(seconds: float, machine: dict[str, str]) -> dict[str, str]:
+    return {"wall_seconds": repr(seconds), **machine}
+
+
+def test_the_r5_fit_alone_per_week_and_for_the_job() -> None:
+    rows = fit_rows(SETTINGS, _fit_tables(), _fit_equivalence("True"), PRICES)
+    assert [row["fold"] for row in rows] == list(SETTINGS.folds)
+    # 10 s at 0.8394977 USD/h against 50 s at 0.7824784: cost ratio 0.2146.
+    expected = (10 * 0.8394977) / (50 * 0.7824784)
+    assert all(float(row["cost_ratio"]) == pytest.approx(expected) for row in rows)
+    assert all(row["device"] == "gpu" and row["cpu_arm"] == "implicit" for row in rows)
+    # The job: 200 s on the GPU profile against 300 s on the CPU profile.
+    job = fit_job_row(
+        SETTINGS,
+        _job(300.0, CPU_MACHINE),
+        _job(200.0, GPU_MACHINE),
+        _fit_equivalence("True"),
+        PRICES,
+    )
+    assert (job["step"], job["fold"], job["device"]) == ("r5_fit_job", "D1-D2-D3-D4", "gpu")
+    assert float(job["cost_ratio"]) == pytest.approx((200 * 0.8394977) / (300 * 0.7824784))
+
+
+def test_the_fit_job_stays_on_the_cpu_if_one_week_is_not_equivalent() -> None:
+    equivalence = _fit_equivalence("False")
+    rows = fit_rows(SETTINGS, _fit_tables(), equivalence, PRICES)
+    assert [row["device"] for row in rows] == ["gpu", "gpu", "gpu", "cpu"]
+    job = fit_job_row(
+        SETTINGS, _job(300.0, CPU_MACHINE), _job(200.0, GPU_MACHINE), equivalence, PRICES
+    )
+    assert (job["equivalent"], job["device"]) == ("False", "cpu")
+    # Without the fit rows of the equivalence table nothing is decided.
+    job = fit_job_row(SETTINGS, _job(300.0, CPU_MACHINE), _job(200.0, GPU_MACHINE), [], PRICES)
+    assert (job["equivalent"], job["device"]) == (NOT_MEASURED, "cpu")
+    with pytest.raises(ValueError, match="bench tables"):
+        fit_rows(SETTINGS, {"fit-cpu": _fit_tables()["fit-cpu"]}, equivalence, PRICES)

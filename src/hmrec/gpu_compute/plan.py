@@ -34,6 +34,13 @@ ARM_TORCH = "torch"
 PLAN_CPU = "cpu"
 PLAN_GPU = "gpu"
 PLAN_E2E = "e2e"
+# The R5 fit alone (the user's decision of 2026-12-03, option A): a job that does only the
+# fit, on either profile, and a CPU job that scores the GPU fit's vectors with numpy for
+# the equivalence.
+PLAN_FIT_CPU = "fit-cpu"
+PLAN_FIT_GPU = "fit-gpu"
+PLAN_FIT_SCORE = "fit-score"
+STEP_PLANS = (PLAN_CPU, PLAN_GPU, PLAN_E2E, PLAN_FIT_CPU, PLAN_FIT_GPU, PLAN_FIT_SCORE)
 CANDIDATES_FILE = "candidates.parquet"
 MODEL_FILE = "model.pt"
 
@@ -82,10 +89,18 @@ def plan_items(plan: str, settings: GpuComputeSettings) -> list[StepItem]:
          numpy scoring, the R6 vectors on CUDA, torch scoring on CUDA of the CPU job's
          vectors; one fine-tune on CUDA.
     e2e  (either profile): R5 and R6 of end_to_end_week end to end.
+    fit-cpu, fit-gpu: per D week, only the R5 fit, with implicit's CPU or GPU model.
+    fit-score (c4-highcpu-16): per D week, numpy scoring of the GPU fit's vectors, read
+         from the state of the fit-gpu job (--vectors-state).
 
     Raises:
         ValueError: For an unknown plan.
     """
+    fit_plans = {PLAN_FIT_CPU: SOURCE_CPU, PLAN_FIT_GPU: SOURCE_CUDA}
+    if plan in fit_plans:
+        return [StepItem(STEP_R5_FIT, fold, R5, fit_plans[plan]) for fold in settings.folds]
+    if plan == PLAN_FIT_SCORE:
+        return [StepItem(STEP_SCORE, fold, R5, SOURCE_CUDA, ARM_NUMPY) for fold in settings.folds]
     items: list[StepItem] = []
     if plan == PLAN_CPU:
         for fold in settings.folds:
@@ -115,7 +130,7 @@ def plan_items(plan: str, settings: GpuComputeSettings) -> list[StepItem]:
         return [*items, StepItem(STEP_FINE_TUNE, "", R6, SOURCE_CUDA)]
     if plan == PLAN_E2E:
         return [StepItem(STEP_E2E, settings.end_to_end_week)]
-    raise ValueError(f"plan must be one of cpu, gpu, e2e; got {plan!r}")
+    raise ValueError(f"plan must be one of {', '.join(STEP_PLANS)}; got {plan!r}")
 
 
 # ---------------------------------------------------------------- names of the outputs

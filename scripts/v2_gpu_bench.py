@@ -13,6 +13,12 @@ A v2 job on the CPU or the GPU profile (docs/proposal.md §5.2), for example:
         --state gpu=scratch/s1m2-gpu --state e2e-cpu=scratch/s1m2-e2e-cpu \
         --state e2e-gpu=scratch/s1m2-e2e-gpu
 
+The R5 fit alone (option A of 2026-12-03): --plan fit-gpu on the GPU profile and
+--plan fit-cpu on the CPU profile (only the four fits), then --plan fit-score on the
+CPU profile with --vectors-state naming the fit-gpu job's state (numpy scoring of the
+GPU fit's vectors), then --plan equivalence with --state gpu= naming the fit-score
+state (its "fit-cuda" rows; arms that state lacks are skipped and listed).
+
 Every job runs its plan once: a container that is started again after the work ended
 exits at once (hmrec.job_once).
 
@@ -23,7 +29,7 @@ unable to run.
 Every job first copies its inputs to the local disk and checks them (part C,
 hmrec.local_inputs); --measure-inputs also times reading them through the mount and
 from the copy (hmrec.gpu_compute.inputs_bench, {state}/results/local_inputs.csv).
-cpu, gpu and e2e run each step of hmrec.gpu_compute.plan in its own process
+cpu, gpu, e2e and the fit plans run each step of hmrec.gpu_compute.plan in its own process
 (hmrec.gpu_compute.bench); a complete output is skipped, so the same command resumes.
 equivalence writes {state}/results/gpu_equivalence.csv (hmrec.gpu_compute.compare);
 it reads the D weeks' labels, each read recorded first. Runs only as a v2 job, from
@@ -50,9 +56,7 @@ from hmrec.git_state import git_state  # noqa: E402
 from hmrec.gpu_compute.compare import EquivalenceRun, run_equivalence  # noqa: E402
 from hmrec.gpu_compute.inputs_bench import local_rows, mount_rows  # noqa: E402
 from hmrec.gpu_compute.plan import (  # noqa: E402
-    PLAN_CPU,
-    PLAN_E2E,
-    PLAN_GPU,
+    STEP_PLANS,
     StepItem,
     plan_items,
     run_items_in_processes,
@@ -85,7 +89,7 @@ PLAN_EQUIVALENCE = "equivalence"
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description="The benchmarks of v2-s1-m2.")
-    parser.add_argument("--plan", choices=(PLAN_CPU, PLAN_GPU, PLAN_E2E, PLAN_EQUIVALENCE))
+    parser.add_argument("--plan", choices=(*STEP_PLANS, PLAN_EQUIVALENCE))
     parser.add_argument(
         "--vectors-state", default="", help="the state whose vectors a score step reads"
     )

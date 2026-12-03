@@ -294,3 +294,97 @@ def bench_table(rows: Sequence[Mapping[str, str]]) -> dict[str, Mapping[str, str
             raise ValueError(f"step {row['step']!r} appears twice in one bench table")
         table[row["step"]] = row
     return table
+
+
+# ---------------------------------------------------------- the R5 fit alone (option A)
+
+FIT_JOB_STEP = "r5_fit_job"
+
+
+def fit_pair(fold: str) -> StepPair:
+    """The R5 fit of one week in the fit-only jobs (plans fit-cpu and fit-gpu)."""
+    return StepPair(
+        "r5_fit",
+        fold,
+        R5,
+        "implicit",
+        "fit-cpu",
+        f"r5_fit:{fold}:{R5}:cpu:",
+        "fit-gpu",
+        f"r5_fit:{fold}:{R5}:cuda:",
+        (("fit", fold, R5, "fit-cuda"),),
+    )
+
+
+def fit_rows(
+    settings: GpuComputeSettings,
+    tables: Mapping[str, BenchTable],
+    equivalence: Sequence[Mapping[str, str]],
+    prices: V2CloudConfig,
+) -> list[dict[str, str]]:
+    """The rule for the R5 fit alone, one row per D week (the step of the fit-only jobs).
+
+    Args:
+        settings: configs/v2/gpu_compute.yaml.
+        tables: "fit-cpu" and "fit-gpu" -> the bench rows of the two fit-only jobs.
+        equivalence: The rows of the equivalence table that holds the "fit-cuda" arm.
+        prices: configs/v2/cloud.yaml.
+
+    Raises:
+        ValueError: If a table is missing, or the CPU job has no fit of a week.
+    """
+    missing = {"fit-cpu", "fit-gpu"} - set(tables)
+    if missing:
+        raise ValueError(f"the bench tables of {sorted(missing)} are missing")
+    rows: list[dict[str, str]] = []
+    for fold in settings.folds:
+        pair = fit_pair(fold)
+        cpu = tables[pair.cpu_table].get(pair.cpu_key)
+        if cpu is None:
+            raise ValueError(f"the CPU fit job has no step {pair.cpu_key!r}")
+        gpu = tables[pair.gpu_table].get(pair.gpu_key)
+        equivalent = equivalence_of(pair, equivalence)
+        if gpu is None:
+            rows.append(
+                undecided_row(pair, cpu, "not run on the GPU: the GPU job has no such step")
+            )
+        elif equivalent is None:
+            rows.append(
+                undecided_row(pair, cpu, "the equivalence of the GPU result is not measured")
+            )
+        else:
+            rows.append(decided_row(pair, cpu, gpu, equivalent, settings, prices))
+    return rows
+
+
+def as_bench_row(job: Mapping[str, str]) -> dict[str, str]:
+    """A row of jobs.csv in the form decided_row reads: its run time as step_seconds."""
+    return {
+        "step_seconds": job["wall_seconds"],
+        "machine_type": job["machine_type"],
+        "accelerator": job["accelerator"],
+        "accelerator_count": job["accelerator_count"],
+    }
+
+
+def fit_job_row(
+    settings: GpuComputeSettings,
+    cpu_job: Mapping[str, str],
+    gpu_job: Mapping[str, str],
+    equivalence: Sequence[Mapping[str, str]],
+    prices: V2CloudConfig,
+) -> dict[str, str]:
+    """The rule for a whole job that does only the four fits (rows of jobs.csv).
+
+    The time of a job is its run time from Vertex AI's start and end times; the
+    equivalence holds if every week's GPU fit is equivalent.
+    """
+    weeks = tuple(item for fold in settings.folds for item in fit_pair(fold).equivalence)
+    pair = StepPair(FIT_JOB_STEP, "-".join(settings.folds), R5, "implicit", "", "", "", "", weeks)
+    equivalent = equivalence_of(pair, equivalence)
+    if equivalent is None:
+        reason = "the equivalence of the GPU result is not measured"
+        return undecided_row(pair, as_bench_row(cpu_job), reason)
+    return decided_row(
+        pair, as_bench_row(cpu_job), as_bench_row(gpu_job), equivalent, settings, prices
+    )

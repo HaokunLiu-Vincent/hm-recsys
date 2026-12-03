@@ -10,6 +10,9 @@ from hmrec.gpu_compute.compare import comparisons
 from hmrec.gpu_compute.plan import (
     PLAN_CPU,
     PLAN_E2E,
+    PLAN_FIT_CPU,
+    PLAN_FIT_GPU,
+    PLAN_FIT_SCORE,
     PLAN_GPU,
     StepItem,
     output_name,
@@ -80,6 +83,22 @@ def test_the_settings_refuse_a_folder_outside_site_packages_and_a_relative_drive
     raw["driver"]["library_folders"] = ["usr/local/nvidia/lib64"]
     with pytest.raises(ValueError, match="absolute folders of the container"):
         parse_gpu_compute_settings(raw)
+
+
+def test_the_fit_plans_hold_only_the_r5_fit_or_its_numpy_scoring() -> None:
+    folds = SETTINGS.folds
+    assert plan_items(PLAN_FIT_CPU, SETTINGS) == [
+        StepItem("r5_fit", fold, "r5_wals", "cpu") for fold in folds
+    ]
+    assert plan_items(PLAN_FIT_GPU, SETTINGS) == [
+        StepItem("r5_fit", fold, "r5_wals", "cuda") for fold in folds
+    ]
+    # The numpy scoring of the GPU fit's vectors, on the CPU profile.
+    assert plan_items(PLAN_FIT_SCORE, SETTINGS) == [
+        StepItem("score", fold, "r5_wals", "cuda", "numpy") for fold in folds
+    ]
+    with pytest.raises(ValueError, match="fit-score"):
+        plan_items("fit", SETTINGS)
 
 
 def test_the_plans_of_the_three_jobs() -> None:
