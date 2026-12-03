@@ -268,3 +268,24 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
     - v1 code (`scripts/weekly.py`, `hmrec.weekly`) is not changed.
 - **Then**: the tag `image-v2-s1-m2-2` builds both images again, and the smoke test runs again in a new state, `scratch/s1m2-gpu-smoke-2`.
 - **Reason**: the first smoke test, and the user's decisions of 2026-12-03.
+
+## 2026-12-03 v2-s1-m2: libquadmath0 in the GPU image; the R5 prefix test corrected
+
+- **The second build of the GPU image** (tag `image-v2-s1-m2-2` on commit `c4725c4`): the image workflow built and pushed the pipeline image, and the build of the GPU image stopped at the new library check. The check went over 25 shared libraries. The only driver library it found missing was `libcuda.so.1`, which is allowed. It refused one file: `torch/lib/libgfortran.so.5 needs libquadmath.so.0, which does not resolve in this image`. None of the other 24 files reported `libquadmath.so.0` missing, so none of them links `libgfortran.so.5`. Why torch's `cu132` wheel ships it is not known.
+- **Decision 1** (the user's, 2026-12-03): the GPU image installs `libquadmath0`, pinned to `14.2.0-19`, which is `LIBGOMP_VERSION` of the Dockerfile. It comes from the same GCC 14 build as the pinned `libgomp1`, so if Debian replaces that build, both change together. The pipeline image does not get it. The library check stays exactly as it is.
+- **The R5 prefix test failed in ci** (`tests/unit/test_recall_diagnosis_generate.py::test_a_smaller_quota_is_a_rank_prefix_of_the_file`, Linux branch, from v2-s1-m1):
+  - On commit `c4725c4` it failed in the branch's first `ci` attempt, passed when the job was run again on the same commit, and failed in the tag's `ci` run.
+  - Both failures show the same values: in query 1 of the test week at quota 2, the deep list's prefix keeps article 6 at rank 1 (score 0.999997), and the run at quota 2 does not keep it.
+  - The test had passed in every `ci` run since its last change, `fa693a7`. The change of `c4725c4` does not touch this code.
+- **Cause**: R5 computes the dot products twice.
+  - It selects the top items per query with a float32 matrix product and a threshold (`select_top_items` in `hmrec.recall.vector_scoring`).
+  - It then ranks them by the stored score, from a second computation of the same dot products (`dot_pairs`).
+  - float32 rounding differs between the two computations, and between CPUs. Since the same values failed twice and the re-run on the same commit passed, the runner's CPU, which decides which OpenBLAS kernels run, is the likely difference; the logs do not name the CPU.
+  - In the test's small week, the scores are nearly 1, and three items of query 1 are tied within rounding. So the item that drops out at the cutoff need not be the last one.
+- **Decision 2** (the user's, 2026-12-03): **the test is corrected**, because its expected property was wrong. It required that at most the last item of the prefix differ. The property that holds:
+  - every query has the same list length;
+  - every item that is in one list and not in the other has a stored score within 1e-5 of the cutoff score, which is the score of the prefix's last item (`assert_differences_near_the_cutoff`).
+  - It applies to both platform branches of R5. A new test rebuilds the `ci` case, and checks that a differing item far from the cutoff, or a list of another length, is still refused.
+  - The code is not changed (`hmrec.recall.vector_scoring` is v1 code). No v2 result depends on it: a quota of v2 is a prefix of one generated file (`docs/proposal.md` §4).
+- **Tags** (the user's, 2026-12-03): for this milestone the agent may push `image-v2-s1-m2-3` and further tags of the same series when another rebuild is needed. A new Python or OS package still needs the user's approval first.
+- **Reason**: the second build of the GPU image, the `ci` runs of `c4725c4`, and the user's decisions of 2026-12-03.

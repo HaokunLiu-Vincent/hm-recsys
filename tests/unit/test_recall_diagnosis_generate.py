@@ -187,15 +187,22 @@ def test_the_query_list_is_stage_one_s_and_its_read_is_recorded(run: GenerationR
 
 
 QUOTAS = (1, 2, 3)
+# Two lists of R5 may keep different items only in a near-tie at the cutoff: every item in
+# one list and not in the other has a stored score within this of the cutoff score.
+NEAR_TIE = 1e-5
 
 
 def test_a_smaller_quota_is_a_rank_prefix_of_the_file(run: GenerationRun) -> None:
     # R1-R4 order every scored article, then cut (rank_candidates): the prefix at k IS the
     # run at quota k. R5 (and R6) first select by a float32 matrix product at the cutoff
-    # (hmrec.recall.vector_scoring); in a near-tie at place k a run at quota k can keep
-    # another article than the k-th by stored score. At most that last item differs, by
-    # less than 1e-5. R5 has one branch per platform, because its fit repeats bit for bit
-    # only on macOS (docs/decisions.md, 2026-12-02, "two R5 fits on Linux").
+    # (hmrec.recall.vector_scoring) and then rank by the stored score (dot_pairs), a second
+    # computation of the same dot products. In a near-tie at place k a run at quota k can
+    # keep other articles than the prefix, and when three or more are tied within float32
+    # rounding, the one that drops out need not be the k-th: every item that differs is
+    # within NEAR_TIE of the cutoff score (assert_differences_near_the_cutoff;
+    # docs/decisions.md, 2026-12-03, "the R5 prefix test corrected"). R5 has one branch per
+    # platform, because its fit repeats bit for bit only on macOS (docs/decisions.md,
+    # 2026-12-02, "two R5 fits on Linux").
     run_generation_step(run, "D1", "queries")
     paths = run.paths
     queries = pl.read_parquet(paths.diagnosis_queries_file("D1"))
@@ -228,7 +235,7 @@ def test_a_smaller_quota_is_a_rank_prefix_of_the_file(run: GenerationRun) -> Non
                 direct = build_statistical_channel(
                     channel, {**raw, "quota": quota}, run.base
                 ).generate(queries, inputs)
-                assert_near_tie_at_most(written.filter(pl.col("rank") <= quota), direct)
+                assert_differences_near_the_cutoff(written.filter(pl.col("rank") <= quota), direct)
         else:
             # Linux: the fit runs on several OpenMP threads, and two fits with the same
             # settings and seed are not bit-identical. R5 is fitted once; its list at the
@@ -247,7 +254,7 @@ def assert_r5_quota_is_a_prefix_of_one_fit(
     """Fit R5 once; the list at each quota is the prefix of the list at the maximum cutoff.
 
     Both lists are selected from the same fitted vectors, so only the selection at the
-    cutoff can differ: at most the last item, by a near-tie (assert_near_tie_at_most).
+    cutoff can differ, in a near-tie (assert_differences_near_the_cutoff).
     """
     deepest_channel = build_statistical_channel("r5_wals", {**raw, "quota": maximum}, run.base)
     assert isinstance(deepest_channel, WalsChannel)
@@ -257,11 +264,25 @@ def assert_r5_quota_is_a_prefix_of_one_fit(
         channel = build_statistical_channel("r5_wals", {**raw, "quota": quota}, run.base)
         assert isinstance(channel, WalsChannel)
         direct = channel.candidates_from_vectors(queries, inputs, vectors)
-        assert_near_tie_at_most(deepest.filter(pl.col("rank") <= quota), direct)
+        assert_differences_near_the_cutoff(deepest.filter(pl.col("rank") <= quota), direct)
 
 
-def assert_near_tie_at_most(prefix: pl.DataFrame, direct: pl.DataFrame) -> None:
-    """Same rows per query; per query at most the last item differs, by a near-tie score."""
+def assert_differences_near_the_cutoff(prefix: pl.DataFrame, direct: pl.DataFrame) -> None:
+    """Same list length per query; every item that differs is near the cutoff score.
+
+    The cutoff score of a query is the stored score of the prefix's last item (its k-th
+    item). R5 selects the top items by one computation of the dot products (the float32
+    matrix product of select_top_items) and ranks them by another (dot_pairs), and float32
+    rounding differs between the two, and between CPUs. So in a near-tie at the cutoff the
+    two lists can keep different items, and with three or more items tied within rounding
+    the item that drops out need not be the last one (seen in ci: at quota 2, the prefix's
+    first item, 0.999997, was not kept). The property that holds is the one checked here.
+
+    Args:
+        prefix: The first k items per query of the deeper list; query_id, article_idx,
+            rank, score.
+        direct: The list of a run at quota k; the same columns.
+    """
     assert (
         prefix["query_id"]
         .value_counts()
@@ -269,15 +290,45 @@ def assert_near_tie_at_most(prefix: pl.DataFrame, direct: pl.DataFrame) -> None:
         .equals(direct["query_id"].value_counts().sort("query_id"))
     )
     pair = ["query_id", "article_idx"]
-    only_prefix = prefix.join(direct, on=pair, how="anti")
-    only_direct = direct.join(prefix, on=pair, how="anti")
-    assert only_prefix["query_id"].is_unique().all() and only_direct.height == only_prefix.height
-    last = prefix.group_by("query_id").agg(pl.col("rank").max().alias("last"))
-    assert only_prefix.join(last, on="query_id").filter(pl.col("rank") != pl.col("last")).is_empty()
-    gaps = only_prefix.join(only_direct, on="query_id", suffix="_direct").select(
-        (pl.col("score") - pl.col("score_direct")).abs()
+    only_prefix = prefix.join(direct, on=pair, how="anti").select("query_id", "score")
+    only_direct = direct.join(prefix, on=pair, how="anti").select("query_id", "score")
+    differing = pl.concat([only_prefix, only_direct])
+    cutoff = prefix.group_by("query_id").agg(
+        pl.col("score").sort_by("rank").last().alias("cutoff_score")
     )
-    assert (gaps.to_series() < 1e-5).all()
+    gaps = differing.join(cutoff, on="query_id", how="left").select(
+        (pl.col("score") - pl.col("cutoff_score")).abs().alias("gap")
+    )
+    assert gaps["gap"].null_count() == 0
+    assert (gaps["gap"] < NEAR_TIE).all(), differing
+
+
+def _ranked(rows: list[tuple[int, int, int, float]]) -> pl.DataFrame:
+    return pl.DataFrame(
+        rows,
+        schema={
+            "query_id": pl.Int32,
+            "article_idx": pl.Int32,
+            "rank": pl.Int32,
+            "score": pl.Float32,
+        },
+        orient="row",
+    )
+
+
+def test_the_near_tie_property_takes_the_ci_case_and_refuses_a_real_difference() -> None:
+    # The ci case, rebuilt: at quota 2, articles 6, 4 and 9 of query 1 are tied within
+    # float32 rounding. The prefix keeps 6 (rank 1) and 4; the run at quota 2 keeps 4 and 9.
+    prefix = _ranked([(0, 1, 1, 0.9), (0, 2, 2, 0.8), (1, 6, 1, 0.999997), (1, 4, 2, 0.9999969)])
+    direct = _ranked([(0, 1, 1, 0.9), (0, 2, 2, 0.8), (1, 4, 1, 0.999997), (1, 9, 2, 0.9999968)])
+    assert_differences_near_the_cutoff(prefix, direct)
+    # A differing item far from the cutoff score is refused.
+    far = _ranked([(0, 1, 1, 0.9), (0, 2, 2, 0.8), (1, 4, 1, 0.999997), (1, 9, 2, 0.98)])
+    with pytest.raises(AssertionError):
+        assert_differences_near_the_cutoff(prefix, far)
+    # A list of another length is refused.
+    with pytest.raises(AssertionError):
+        assert_differences_near_the_cutoff(prefix, direct.head(3))
 
 
 def test_a_half_finished_step_and_a_peak_above_the_line_stop_the_run(

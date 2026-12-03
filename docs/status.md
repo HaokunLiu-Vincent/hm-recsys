@@ -16,7 +16,9 @@
   - Done: the branch was pushed and its `ci` run passed; the tag `image-v2-s1-m2` built both images.
   - **The first GPU smoke test failed** (job 7607606516920614912, `results/v2_s1_m2/jobs.csv`, `results/v2_s1_m2/gpu_smoke_s1m2-gpu-smoke.csv`): torch saw no CUDA device, `nvidia-smi` was not on the PATH, implicit's CUDA extension could not load `libcurand.so.10`, and Vertex AI started the failed container five times. Its computed cost is 0.0 USD (its start and end time are the same). The decision entry is `docs/decisions.md`, 2026-12-03, "the first GPU smoke test failed".
   - The fixes, decided by the user on 2026-12-03: the driver's folders in the GPU job's spec and the wheels' library folders in the GPU image; `nvidia-curand` in the `gpu` extra; a build-time library check of the GPU image; a run-once guard for the v2 batch entry points (`hmrec.job_once`).
-  - Next: the branch's `ci` run, the tag `image-v2-s1-m2-2` (both images again), the smoke test again in `scratch/s1m2-gpu-smoke-2`; then the benchmarks (side by side where the quotas allow), the equivalence job and the report.
+  - The tag `image-v2-s1-m2-2` built the pipeline image; the GPU image's build stopped at the new library check (torch's `libgfortran.so.5` needs `libquadmath.so.0`). The user approved `libquadmath0` for the GPU image (2026-12-03).
+  - The R5 prefix test of v2-s1-m1 failed in two of three `ci` runs of commit `c4725c4`; its expected property was wrong and was corrected with the user's approval (`docs/decisions.md`, 2026-12-03, "the R5 prefix test corrected").
+  - Next: the branch's `ci` run, the tag `image-v2-s1-m2-3` (both images again), the smoke test again in `scratch/s1m2-gpu-smoke-2`; then the benchmarks (side by side where the quotas allow), the equivalence job and the report.
 
 ## Done
 

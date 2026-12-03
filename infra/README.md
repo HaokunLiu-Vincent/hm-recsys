@@ -477,7 +477,9 @@ container again, the v2 batch entry points find `{state}/jobs/{key}.started.json
 at once without writing anything (`hmrec.job_once`).
 
 The first smoke test ran in `scratch/s1m2-gpu-smoke`, from the images of the tag
-`image-v2-s1-m2`; it runs again from the images of `image-v2-s1-m2-2`:
+`image-v2-s1-m2`. The build of `image-v2-s1-m2-2` stopped at the library check (torch's
+`libgfortran.so.5` needs `libquadmath.so.0`); the GPU image now installs `libquadmath0`.
+The smoke test runs again from the images of the next tag of the series:
 
 ```bash
 bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes 20 --state scratch/s1m2-gpu-smoke-2 --milestone v2-s1-m2 --name s1m2-gpu-smoke-2 -- python scripts/v2_gpu_smoke.py
