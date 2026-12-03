@@ -1,0 +1,2 @@
+stage,reference,highest,statistic,reference_statistic,difference,relative,weeks_higher,margin,min_relative,min_weeks,passes,chosen
+chain,v1_chain,v2_chain,0.10374701462213962,0.09608093885322451,0.0076660757689151066,0.07978768588664588,4,0.0019904786747570458,0.01,3,yes,v2_chain

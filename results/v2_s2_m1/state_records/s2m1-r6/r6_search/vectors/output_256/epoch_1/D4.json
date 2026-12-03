@@ -1,0 +1,13 @@
+{
+  "option": "output_256",
+  "epoch": 1,
+  "fold": "D4",
+  "run_id": "train-output_256-20261203T135436Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "95b9b198d76ce8e0a4487602dd864ce2d281675e7b6c5145ab2878562afc7db8",
+    "user_customer_idx.npy": "d5e39cb783dba8e08ec5ec042f2a209cde521ea0b783343b95e9c591984c26a6",
+    "user_vectors.npy": "3946919e303c8daf3f0273f413d7073b787ce684a9a04d4b4d18734ec0649bc2",
+    "vectors.json": "7ad989ef5dae1653e609cdb02a4b6e5f0ff47bb4b7fe210907c479de7ddfaf69"
+  }
+}

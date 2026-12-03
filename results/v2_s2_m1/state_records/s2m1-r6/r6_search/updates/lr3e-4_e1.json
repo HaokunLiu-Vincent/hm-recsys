@@ -1,0 +1,10 @@
+{
+  "option": "lr3e-4_e1",
+  "base": "history_50@2",
+  "run_id": "update-lr3e-4_e1-20261203T170208Z",
+  "files": {
+    "D1.pt": "1b5fb9a7e78ad67cc7a28e5e4ce780957d5054c2cafb57fccfeb88f42de5c7cf",
+    "D2.pt": "e971a2286e32a83b2678fe706ccb900a3e45b3756f3fea7b35369a1a5884c975",
+    "D3.pt": "9a6712ab1d45ed928c19540d12e5e1798d9373ac8c9de890a49bd4fe593fe273"
+  }
+}

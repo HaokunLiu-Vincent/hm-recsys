@@ -1,0 +1,13 @@
+{
+  "option": "temperature_003",
+  "epoch": 4,
+  "fold": "D1",
+  "run_id": "train-temperature_003-20261203T133146Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "5a0f0d2d092dcc5c5b8bb5541a2bd81ce8d2c9fc23b52c02d390ac673d8cc510",
+    "user_customer_idx.npy": "1814b69ca38b5ceb1218676b4234dc70018d663272cbc2d3d6881eff194f5863",
+    "user_vectors.npy": "dc53a48f1d68976b4ed919e278e6e10b8e5c02b348e7f5996726a425038d98c1",
+    "vectors.json": "a3755d3075743b07fd1ea8ae5efe9130735f2841ff6e4cf9ccc135573bcdac33"
+  }
+}

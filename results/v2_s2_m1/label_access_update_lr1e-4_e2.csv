@@ -1,0 +1,4 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-03T16:54:30,update-lr1e-4_e2-20261203T165408Z,D1,D,training rows of the D week: a weekly update of R6 (v2-s2-m1),v2_r6_update.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c
+2026-12-03T16:55:27,update-lr1e-4_e2-20261203T165408Z,D2,D,training rows of the D week: a weekly update of R6 (v2-s2-m1),v2_r6_update.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c
+2026-12-03T16:56:12,update-lr1e-4_e2-20261203T165408Z,D3,D,training rows of the D week: a weekly update of R6 (v2-s2-m1),v2_r6_update.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c

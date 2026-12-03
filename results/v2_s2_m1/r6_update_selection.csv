@@ -1,0 +1,2 @@
+stage,reference,highest,statistic,reference_statistic,difference,relative,weeks_higher,margin,min_relative,min_weeks,passes,chosen
+update,lr1e-4_e2,lr3e-4_e2,0.10698152064388838,0.10586827378363782,0.0011132468602505635,0.010515396354961805,3,0.0002477852927316865,0.01,2,yes,lr3e-4_e2

@@ -1,0 +1,18 @@
+{
+  "git_commit": "b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c",
+  "history_length": 50,
+  "key": "w182_h50",
+  "padding_idx": 105542,
+  "summary": {
+    "array_bytes": 1626378336,
+    "empty_history_share": 0.0902931309089941,
+    "first_day": 440,
+    "last_day": 621,
+    "mean_history_length": 29.034104079458174,
+    "n_articles": 52538,
+    "n_groups": 1960337,
+    "n_samples": 6160524,
+    "n_users": 714091
+  },
+  "window": "TrainingWindow(end_anchor=datetime.date(2020, 6, 3), window_days=182)"
+}

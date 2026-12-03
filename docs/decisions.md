@@ -593,3 +593,34 @@ The user's task of 2026-12-03 (evening): milestone v2-s2-m1, "the search of R6 o
   4. **The search's state `scratch/s2m1-r6` is deleted at the end**, once its records are in `results/v2_s2_m1/` and, if v2's R6 replaces v1's, the models and files part D needs are in the stage-2 state.
 - **Wording**: "of two temperatures, the higher one" was ambiguous. If both temperatures qualify, the combination takes the one with the higher statistic at its best epoch, which is what `hmrec.r6_search.settings.combined_changes` does. The config comment and `docs/proposal.md` §5.4 say so.
 - **Reason**: the user's answer to the phase-1 report.
+
+## 2026-12-03 v2-s2-m1: the results of the search of R6; v2's R6 replaces v1's
+
+- **Decision** (by the rules of `configs/v2/r6_search.yaml`, committed before the first run; `docs/final_report.md` §4.2, `results/v2_s2_m1/`):
+  - **Part B**: only `history_50` qualified for the combination (+9.22% over the baseline at epoch 4, higher in all four weeks, margin 0.001990), so no combination was trained. **The base of v2 is `history_50` at epoch 2**: 0.078218 against 0.071616 for the baseline at epoch 4 (`r6_base_selection.csv`).
+  - **Part C**: **the weekly update is learning rate 3e-4 with 2 epochs per week** (`lr3e-4_e2`), with v1's replay of 0.5: 0.106982 against 0.105868 for v1's update, +1.05%, higher in all three weeks, margin 0.000248 (`r6_update_selection.csv`).
+  - **Part D**: **v2's R6 replaces v1's**: 0.103747 against 0.096081, +7.98%, higher in all four weeks, margin 0.001990 (`r6_chain_selection.csv`). v1's R6 measured by this milestone's code equals v2-s2-m0's record (0.096081 pooled, 0.083152 on D1).
+- **Part D's steps**:
+  - Four week jobs wrote into `states/s2m0-recall`, under names of their own, for each D week:
+    - the model that predicts the week (`search/{fold}/r6v2_model/`) and its vectors (`r6v2_vectors/`);
+    - v2's R6 at 700 (`r6_twotower.v2.parquet`);
+    - R7's selected configuration generated again with these vectors (`r7_coldstart.r6.fresh14.r6v2.parquet`).
+
+    v1's files were not touched. Compared with the copy listing of v2-s2-m0, the only object of the state that differs is `results/label_access.csv`, which equals v2-s2-m0's copy.
+  - v2-s2-m0's evaluation ran again with v2's R6 at 500 in the base, for the default and the selected configuration of each channel only (the user's answer 3 of the entry before). **No selection changes**:
+    - R7–R10 are still selected by the rule, each higher in all four weeks;
+    - R11's `momentum_3d.global` is +2.41% but higher in 2 of 4 weeks (D2 and D4, as in v2-s2-m0), so the rule's outcome is the same as in v2-s2-m0, and it stays the user's choice. It is still the higher of the two on both of R11's slices. Nothing was changed.
+  - `configs/v2/recall_selected.yaml` names v2's R6 (`r6_twotower.model`: the base, the update, the files of the stage-2 state; written by `scripts/v2_r6_selected.py`; not a lock).
+- **A code change after the runs**: `hmrec.r6_search.stages.r6_model_entry` now also names the model and vector folders and R7's files generated again, so that the selected configurations say where everything of v2's R6 is. It changes no result; `tests/unit/test_r6_search_select.py` tests the entry.
+- **The run**:
+  - Every stop condition held: no ci run or job failed, and no memory line was passed. The highest true peak was 6.71 GB, in the D3 measurement on `c4-highcpu-16` (line 25 GB). The longest training was `window_365`: 1,773 s of training, at 294–297 s per epoch.
+  - A step on the T4 took about 10.5 ms, against the 20 ms the plan estimated.
+  - **34 jobs, 5.9971 USD computed**, against the cap of 15 USD.
+- **Labels**: D1–D4 only, each read recorded before it happened:
+  - 7 reads of label sets by the week jobs;
+  - 18 reads of the purchases of D1–D3 by the six update chains;
+  - 4 reads by part D's evaluation.
+- **The search's state** `scratch/s2m1-r6` (2,465 objects, 36,702,206,213 bytes) was deleted, as the user's answer 4 asked, after:
+  - its 653 records and tables were copied into `results/v2_s2_m1/` and compared with a fresh download;
+  - the models of v2's R6 were in the stage-2 state, with the sha256 of the search's records.
+- **Reason**: the committed rules; the user's task for v2-s2-m1 and the answers to phase 1.

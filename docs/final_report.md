@@ -1,12 +1,12 @@
 # hm-recsys v2 — report
 
-> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1). A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
 ## 1. Summary
 
-No model result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3). The five new channels R7–R11 were searched on D1–D4 by the union recall each adds to the six v1 channels. The rule replaced the defaults of R7 (+71.6%), R8 (+36.7%), R9 (+8.6%) and R10 (+26.6%), each higher in all four weeks, and kept R6's pool. R11 was left to the user, who chose its global three-day momentum (+1.8%, higher in two weeks, the best on the customers without history and on the new articles). At their maximum cutoffs the selected configurations add between 0.0080 (R9 at 200) and 0.0257 (R7 at 200) to the union recall of the six v1 channels (§4.1).
+No ranking result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3). The five new channels R7–R11 were searched on D1–D4 by the union recall each adds to the six v1 channels. The rule replaced the defaults of R7 (+71.6%), R8 (+36.7%), R9 (+8.6%) and R10 (+26.6%), each higher in all four weeks, and kept R6's pool. R11 was left to the user, who chose its global three-day momentum (+1.8%, higher in two weeks, the best on the customers without history and on the new articles). At their maximum cutoffs the selected configurations add between 0.0080 (R9 at 200) and 0.0257 (R7 at 200) to the union recall of the six v1 channels (§4.1). R6 was then searched and retrained on a T4 (§4.2): of six single changes to v1's settings, only a history of 50 purchases instead of 20 beat the baseline by more than the seed-to-seed margin (+9.22% at epoch 2, higher in all four weeks), and a weekly fine-tune at learning rate 3e-4 beat v1's 1e-4 (+1.05%, higher in all three weeks). This R6, with the age bucket as its only customer field, adds 0.103747 to the union recall of the other five v1 channels against 0.096081 for v1's R6 (+7.98%, higher in all four weeks), so it replaces v1's R6. With it in the base, every selection of R7–R10 still holds, and R11's outcome is as before. The 34 jobs of the search cost 6.00 USD (computed).
 
 ## 2. Stage 0: documents
 
@@ -609,7 +609,240 @@ The cap of the milestone was 10 USD.
 
 ### 4.2 v2-s2-m1: the search of R6 on the GPU profile
 
-No result exists yet. Phase 1 (the code, the tests, the options and rules of `configs/v2/r6_search.yaml`, the documents; no cloud action) is written; the runs are phase 2 (`docs/proposal.md` §5.4). This section will hold, from `results/v2_s2_m1/` only: every option of parts B and C with its weekly values, the margins, the ablation, the outcome of part D, R6 alone at 100, 300, 500 and 700 for v1's and v2's R6, and the costs with the training time of every run.
+Run on 2026-12-03 (UTC) from commit `b8dbb3f` (tag `image-v2-s2-m1`). The trainings and update chains ran with the GPU image `sha256:ac14390291fa…` on `n1-standard-8` with one T4: 5 threads from a CPU quota of 5, and a memory line of 24 GB. The arrays, the week measurements, the rules and part D ran with the pipeline image `sha256:a35670d77ab6…` on `c4-highcpu-16`: 13 threads from a quota of 13, and a memory line of 25 GB. Both used `--threads all` (`jobs.csv`; the runtime columns of every table). The decision entries are `docs/decisions.md`, 2026-12-03, the entries of v2-s2-m1.
+
+Labels: D1–D4 only, each read recorded before it happened:
+- the label sets read by the week jobs (`label_access_D1.csv` … `label_access_D4.csv`, 7 reads);
+- the purchases of D1–D3 that each update chain trains on (`label_access_update_*.csv`, 3 per chain, 18 in all);
+- the label sets read by part D's evaluation (`label_access_r6v2.csv`, 4).
+
+Numbers are rounded from the tables; the tables hold the full values.
+
+**Records** (`results/v2_s2_m1/`):
+
+| File | What it holds |
+|---|---|
+| `jobs.csv` | the 34 jobs, their run times and computed costs |
+| `r6_arrays.csv` | the three sets of training arrays; v1's set (`w182_h20`) equals v1's arrays file by file (`matches_v1`, `configs/v2/r6_v1_arrays_manifest.json`) |
+| `r6_training_<training>.csv` | one row per epoch of each of the 10 trainings: steps, seconds, loss, alarm loss, peaks, the checkpoint's sha256 |
+| `r6_vectors_<training>.csv` | the vectors of every epoch for D1–D4, and those of v1's locked base model (`r6_vectors_v1_base.csv`) |
+| `r6_update_<update>.csv` | one row per week of each of the 6 update chains |
+| `r6_measures_D1.csv` … `r6_measures_D4.csv` | one row per model and week: the week's sums of the statistic, R6 alone, the slices, rows per query |
+| `r6_base_qualify.csv`, `r6_base_values.csv`, `r6_base_selection.csv` | part B: the qualification of the options, the values of every training at every epoch, the base of v2 |
+| `r6_update_values.csv`, `r6_update_selection.csv` | part C |
+| `r6_chain_values.csv`, `r6_chain_selection.csv` | part D: v2's R6 against v1's |
+| `search_r6v2_configurations.csv`, `search_r6v2_selection.csv` | part D: v2-s2-m0's evaluation again, with v2's R6 in the base |
+| `label_access_*.csv` | the label reads (above) |
+| `state_records/s2m1-r6/` | the 604 small records of the search's state: one per output (with the sha256 of every file), and the run-once records of the jobs; its 49 tables are the `r6_*` and `label_access_D*`, `label_access_update_*` files above |
+| `state_records/s2m0-recall/` | the 30 records that part D added to the stage-2 state |
+
+The search's state `scratch/s2m1-r6` (2,465 objects, 36,702,206,213 bytes: the arrays, every checkpoint and every vector set) was deleted on 2026-12-03 (UTC). Before that, its records had been copied here and compared with a fresh download (653 files, no difference), and part D had copied the models of v2's R6 into the stage-2 state. Its model and vector files are gone; their sha256 are in its records.
+
+**How to read the numbers** (`docs/proposal.md` §5.4; `configs/v2/r6_search.yaml`; `hmrec.r6_search`):
+- **The statistic** is that of R6's pools in §4.1: the union recall R6 adds to the other five v1 channels at the reference quotas (R1 200, R2 and R3 whole, R4 300, R5 300). It is averaged over the ladder 50, 100, … 700 and pooled by query over D1–D4, on 391,681 queries (78,193, 77,306, 120,190 and 115,992; the `queries` column of `r6_measures_D*.csv`). In part C it is pooled over D2–D4 only.
+- **Part B** measures each training's model (the base) predicting all four weeks alone, at every epoch. **Part C** measures the base followed by its weekly updates: the model after the fine-tune on D1 predicts D2, and so on.
+- **Alone k**: R6's own recall at quota k, pooled over the weeks. **New article** and **No history**: as in §4.1.
+- **The margins** are the largest absolute difference of the statistic between seeds:
+  - part B: the baseline's seeds 42, 43 and 44 at epoch 4, 0.072508 − 0.070518 = 0.001990;
+  - part C: the default update's seeds 42, 43 and 44, 0.105868 − 0.105620 = 0.000248;
+  - part D: the larger of the two, 0.001990.
+- **The rules**, committed before the first run:
+  - an option qualifies for the combination if at its best epoch it beats the baseline at epoch 4 by more than the margin in the pooled statistic and is higher in at least 3 of the 4 weeks;
+  - the highest (setting, epoch) becomes the base if it beats the baseline at epoch 4 by more than the margin, by at least 1% and in at least 3 weeks;
+  - the highest update replaces the default by the same rule, with at least 2 of the 3 weeks;
+  - v2's R6 replaces v1's by the same rule as the base, over D1–D4.
+- The margin seeds, the ablation and "no update" are reported and select nothing.
+
+**Table 1: the outcome** (`r6_base_qualify.csv`, `r6_base_selection.csv`, `r6_update_selection.csv`, `r6_chain_selection.csv`):
+
+| Part | Reference | Highest | Statistic: reference → highest | Difference | Margin | Against the reference | Weeks higher | Chosen |
+|---|---|---|---|---|---|---|---|---|
+| B, the base | `baseline` at epoch 4 | `history_50` at epoch 2 | 0.071616 → 0.078218 | 0.006602 | 0.001990 | +9.22% | 4 of 4 | `history_50` at epoch 2 |
+| C, the update | `lr1e-4_e2` (v1's) | `lr3e-4_e2` | 0.105868 → 0.106982 | 0.001113 | 0.000248 | +1.05% | 3 of 3 | `lr3e-4_e2` |
+| D, v2's R6 against v1's | v1's R6 | v2's R6 | 0.096081 → 0.103747 | 0.007666 | 0.001990 | +7.98% | 4 of 4 | **v2's R6 replaces v1's** |
+
+- **Only `history_50` qualified** for the combination (+9.22%, higher in all four weeks). The rule needs two, so **no combination was trained** (`r6_base_qualify.csv`).
+- **v2's R6** is `history_50` at epoch 2: v1's settings with a history of 50 purchases instead of 20 and the age bucket as its only customer field, trained for 2 epochs. Each week it is fine-tuned at learning rate 3e-4 for 2 epochs, with v1's replay of 0.5. It is in `configs/v2/recall_selected.yaml` (`r6_twotower.model`; not a lock).
+- **v1's R6 measured again**: by this milestone's code it is 0.096081 pooled and 0.083152 on D1, the values v2-s2-m0 recorded (`search_configurations.csv` of v2-s2-m0: 0.0960809…, D1 0.0831522…).
+
+**Table 2: part B, every training at its best epoch** (`r6_base_values.csv`, `r6_base_qualify.csv`; "against" and "weeks higher" compare with the baseline at epoch 4):
+
+| Training | Change | Best epoch | Statistic | D1 | D2 | D3 | D4 | Against the baseline at epoch 4 | Weeks higher | Qualifies |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | v1's settings, age bucket only, seed 42 | 6 | 0.071669 | 0.081239 | 0.072345 | 0.068772 | 0.067769 | – | – | – |
+| `temperature_003` | temperature 0.03 | 4 | 0.071303 | 0.081913 | 0.072110 | 0.067841 | 0.067199 | -0.44% | 1 | no |
+| `temperature_010` | temperature 0.1 | 6 | 0.071496 | 0.081269 | 0.072211 | 0.068592 | 0.067440 | -0.17% | 1 | no |
+| `output_256` | output dimension 256 | 2 | 0.071456 | 0.083713 | 0.072391 | 0.067020 | 0.067166 | -0.22% | 1 | no |
+| `batch_2048` | batch 2,048 | 4 | 0.070749 | 0.081025 | 0.071428 | 0.067241 | 0.067003 | -1.21% | 0 | no |
+| `history_50` | history 50 | 2 | 0.078218 | 0.090779 | 0.079217 | 0.074187 | 0.073261 | +9.22% | 4 | yes |
+| `window_365` | window 365 days | 6 | 0.069704 | 0.078245 | 0.070884 | 0.066648 | 0.066326 | -2.67% | 0 | no |
+| `baseline_seed43` | the baseline, seed 43 (margin) | 6 | 0.072087 | 0.082615 | 0.073573 | 0.068858 | 0.067345 | +0.66% | 3 | – |
+| `baseline_seed44` | the baseline, seed 44 (margin) | 4 | 0.072508 | 0.082721 | 0.073361 | 0.069295 | 0.068385 | +1.25% | 4 | – |
+| `v1_profile` | v1's settings with v1's three customer fields (ablation) | 6 | 0.071982 | 0.081838 | 0.072647 | 0.069131 | 0.067849 | +0.51% | 4 | – |
+
+**Table 3: part B, the statistic at every epoch** (`r6_base_values.csv`):
+
+| Training | Epoch 1 | Epoch 2 | Epoch 3 | Epoch 4 | Epoch 5 | Epoch 6 |
+|---|---|---|---|---|---|---|
+| `baseline` | 0.069204 | 0.071532 | 0.070924 | 0.071616 | 0.068905 | 0.071669 |
+| `temperature_003` | 0.068352 | 0.070912 | 0.070379 | 0.071303 | 0.069017 | 0.070409 |
+| `temperature_010` | 0.068924 | 0.070654 | 0.070069 | 0.070864 | 0.068996 | 0.071496 |
+| `output_256` | 0.069002 | 0.071456 | 0.071044 | 0.071330 | 0.069988 | 0.070865 |
+| `batch_2048` | 0.066769 | 0.069431 | 0.069997 | 0.070749 | 0.069656 | 0.070248 |
+| `history_50` | 0.072846 | 0.078218 | 0.075988 | 0.077302 | 0.074714 | 0.078003 |
+| `window_365` | 0.064746 | 0.068301 | 0.068440 | 0.069239 | 0.068208 | 0.069704 |
+| `baseline_seed43` | 0.067980 | 0.069523 | 0.070519 | 0.070518 | 0.070575 | 0.072087 |
+| `baseline_seed44` | 0.068105 | 0.071931 | 0.071236 | 0.072508 | 0.072503 | 0.070618 |
+| `v1_profile` | 0.068506 | 0.071968 | 0.070455 | 0.071848 | 0.069311 | 0.071982 |
+
+- The statistic does not rise steadily with the epochs (the baseline: 0.071616 at epoch 4, 0.068905 at epoch 5, 0.071669 at epoch 6). Of the six options, only `history_50` is above all three seeds of the baseline at every epoch.
+- **History 50** is the highest training at every epoch from 1 to 6. **Window 365** is the lowest at every epoch, and lower on the customers without history (0.0624–0.0656 over its six epochs, against 0.0816–0.0825 for the baseline; `r6_base_values.csv`).
+- **Temperatures 0.03 and 0.1, output 256 and batch 2,048** are, at their best epoch, below the baseline at epoch 4 (by 0.17% to 1.21%).
+
+**Table 4: the ablation** (`r6_base_values.csv`; at epoch 4, the epoch of v1's locked base model):
+
+| Model | Statistic | D1 | D2 | D3 | D4 | Alone 100 | Alone 300 | Alone 500 | Alone 700 | New article | No history |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| v1's locked base model, epoch 4 (trained on the laptop) | 0.073229 | 0.083152 | 0.074274 | 0.069760 | 0.069438 | 0.1184 | 0.2178 | 0.2833 | 0.3338 | 0.0404 | 0.0832 |
+| `v1_profile` at epoch 4: v1's settings and fields, retrained on the T4 | 0.071848 | 0.081907 | 0.072765 | 0.068521 | 0.067903 | 0.1174 | 0.2161 | 0.2812 | 0.3313 | 0.0370 | 0.0815 |
+| `baseline` at epoch 4: v1's settings, age bucket only | 0.071616 | 0.081676 | 0.072540 | 0.068291 | 0.067663 | 0.1178 | 0.2163 | 0.2808 | 0.3311 | 0.0389 | 0.0816 |
+| `baseline_seed43` at epoch 4 | 0.070518 | 0.081204 | 0.071496 | 0.067339 | 0.065956 | 0.1161 | 0.2131 | 0.2774 | 0.3276 | 0.0363 | 0.0848 |
+| `baseline_seed44` at epoch 4 | 0.072508 | 0.082721 | 0.073361 | 0.069295 | 0.068385 | 0.1177 | 0.2159 | 0.2809 | 0.3303 | 0.0398 | 0.0835 |
+
+- **Retraining v1's settings on the T4** (`v1_profile`) gives 0.071848 at epoch 4, 0.001381 (1.89%) below v1's own base model (0.073229), and lower in all four weeks. The difference is less than the margin of part B (0.001990).
+- **The two export-time fields**: `v1_profile` is 0.000232 (0.32%) above `baseline` at epoch 4, about an eighth of the margin. The seed-to-seed spread at epoch 4 is larger: 0.001990.
+
+**Table 5: part C, the weekly update** (`r6_update_values.csv`; from the base `history_50` at epoch 2; D2–D4):
+
+| Update | Learning rate × epochs per week | Statistic (D2–D4) | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history |
+|---|---|---|---|---|---|---|---|---|---|
+| `lr1e-4_e2` | 1e-4 × 2 (v1's; default) | 0.105868 | 0.103367 | 0.104849 | 0.108592 | – | – | 0.0943 | 0.1035 |
+| `lr1e-4_e1` | 1e-4 × 1 | 0.103449 | 0.101546 | 0.102263 | 0.105947 | -2.28% | 0 | 0.0855 | 0.1036 |
+| `lr3e-4_e2` | 3e-4 × 2 | 0.106982 | 0.104938 | 0.106270 | 0.109081 | +1.05% | 3 | 0.1015 | 0.1035 |
+| `lr3e-4_e1` | 3e-4 × 1 | 0.106329 | 0.104148 | 0.104783 | 0.109385 | +0.44% | 2 | 0.0954 | 0.1029 |
+| `lr1e-4_e2_seed43` | 1e-4 × 2, seed 43 (margin) | 0.105802 | 0.103441 | 0.104468 | 0.108757 | -0.06% | 2 | 0.0936 | 0.1033 |
+| `lr1e-4_e2_seed44` | 1e-4 × 2, seed 44 (margin) | 0.105620 | 0.103073 | 0.104253 | 0.108736 | -0.23% | 1 | 0.0931 | 0.1034 |
+| `history_50@2` | no update: the base predicts every week (reported) | 0.075085 | 0.079217 | 0.074187 | 0.073261 | -29.08% | 0 | 0.0304 | 0.0783 |
+
+- With no update, the base alone predicts D2–D4 at 0.075085, 29.08% below the default update. Each update chain trains on the week before the one it predicts.
+- **Learning rate 3e-4 with 2 epochs** is the highest, and the only update above the default by more than the margin and by at least 1%. With 1 epoch per week, 1e-4 is 2.28% below the default and 3e-4 is 0.44% above it.
+
+**Table 6: part D, v2's R6 against v1's** (`r6_chain_values.csv`):
+
+| R6 | Statistic | D1 | D2 | D3 | D4 | Against v1's | Weeks higher | New article | No history | Rows per query outside the base |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v1's (v2-s2-m0's files: v1's base for D1, v1's chain for D2–D4) | 0.096081 | 0.083152 | 0.097141 | 0.098230 | 0.101863 | – | – | 0.0792 | 0.1053 | 453.9 |
+| v2's (`history_50` epoch 2 for D1; update `lr3e-4_e2` for D2–D4) | 0.103747 | 0.090779 | 0.104938 | 0.106270 | 0.109081 | +7.98% | 4 | 0.0929 | 0.1038 | 462.4 |
+
+**Table 7: R6 alone** (`r6_chain_values.csv`, `r6_base_values.csv`; pooled over D1–D4):
+
+| R6 | Weeks | Alone 100 | Alone 300 | Alone 500 | Alone 700 |
+|---|---|---|---|---|---|
+| v1's R6 (base and chain) | D1–D4 | 0.1463 | 0.2667 | 0.3433 | 0.4011 |
+| v2's R6 (base and update) | D1–D4 | 0.1520 | 0.2755 | 0.3536 | 0.4122 |
+| v1's base model alone | D1–D4 | 0.1184 | 0.2178 | 0.2833 | 0.3338 |
+| v2's base model alone (`history_50` epoch 2) | D1–D4 | 0.1217 | 0.2245 | 0.2919 | 0.3445 |
+
+- v2's R6 is higher than v1's in every week, at every quota of R6 alone, and on the new articles (0.0929 against 0.0792).
+- **On the customers without history, v2's R6 is lower** (0.1038 against 0.1053). The slices are reported and are not part of the rule.
+
+**Part D's steps** (v2's R6 replaced v1's):
+- **The files** (`state_records/s2m0-recall/`): one week job per D week wrote into the stage-2 state `states/s2m0-recall`, under names of their own:
+  - the model that predicts the week (`search/{fold}/r6v2_model/`: D1 `epoch_2.pt` of `history_50`, D2–D4 the update's `D1.pt`, `D2.pt` and `D3.pt`, with the sha256 of the search's records);
+  - its vectors (`r6v2_vectors/`);
+  - v2's R6 at 700 on A(a) (`r6_twotower.v2.parquet`, by the torch path);
+  - R7's selected configuration generated again with these vectors (`r7_coldstart.r6.fresh14.r6v2.parquet`).
+  v1's files were not touched. Compared with the copy listing of v2-s2-m0, the only object of the state that differs is `results/label_access.csv`, which equals v2-s2-m0's copy (`results/v2_s2_m0/label_access_s2m0-recall.csv`). The state now holds 354 objects, 10,315,954,322 bytes.
+- **v2-s2-m0's evaluation again, with v2's R6 at 500 in the base** (`search_r6v2_selection.csv`, `search_r6v2_configurations.csv`). **Only the selected configuration and the default of each channel were measured against the new base** (the user's answer of 2026-12-03). The other configurations' files were deleted with v2-s2-m0's scratch state, and R6's pool was not chosen again.
+
+**Table 8: the selections of v2-s2-m0 with v2's R6 in the base** (`search_r6v2_selection.csv`; the right column from `search_configurations.csv` of v2-s2-m0):
+
+| Channel | Default | Selected | Measured as | Statistic: default → selected | Against the default | Weeks higher | Selected by the rule now | In v2-s2-m0 (v1's R6 in the base) |
+|---|---|---|---|---|---|---|---|---|
+| r7_coldstart | `content.fresh28` | `r6.fresh14` | `r6.fresh14.r6v2` | 0.010315 → 0.018523 | +79.57% | 4 | yes | 0.010620 → 0.018227, +71.62%, 4 weeks; replaced |
+| r8_category_pop | `product_type.d180` | `department.d365` | `department.d365` | 0.008915 → 0.012017 | +34.81% | 4 | yes | 0.009290 → 0.012700, +36.72%, 4 weeks; replaced |
+| r9_content_active | `balanced.tau30` | `image_heavy.tau7` | `image_heavy.tau7` | 0.004630 → 0.005040 | +8.86% | 4 | yes | 0.004743 → 0.005151, +8.60%, 4 weeks; replaced |
+| r10_transition | `directed.d90` | `channel_directed.d180` | `channel_directed.d180` | 0.005468 → 0.006901 | +26.22% | 4 | yes | 0.005601 → 0.007091, +26.60%, 4 weeks; replaced |
+| r11_trending | `momentum_3d.index_age_global` | `momentum_3d.global` | `momentum_3d.global` | 0.011737 → 0.012020 | +2.41% | 2 | no | 0.012400 → 0.012623, +1.80%, 2 weeks; the user decides (chosen by the user) |
+
+- **No selection changes.** R7–R10's selections would still be made by the rule, each higher in all four weeks.
+- **R11's rule outcome is the same as in v2-s2-m0**. `momentum_3d.global` is now 2.41% above the default, but still higher in only 2 of the 4 weeks, again D2 and D4. So the rule would not select it, and it stays the user's choice. Nothing was changed.
+- **The reasons for the user's R11 choice still hold with the new base** (`search_r6v2_configurations.csv`):
+  - it is still the higher of the two on the customers without history (0.016316 against 0.012281) and on the new articles (0.098940 against 0.081129);
+  - its weekly values are 0.011152, 0.014449, 0.008531 and 0.014601, against the default's 0.011184, 0.012724, 0.009695 and 0.013569.
+
+**Table 9: the time of every training** (`r6_training_<training>.csv`; the T4, 5 threads):
+
+| Training | Samples | Steps per epoch | Seconds per epoch (min–max) | Training, s | GPU peak, GB |
+|---|---|---|---|---|---|
+| `baseline` | 6,100,012 | 11,915 | 124.3–124.9 | 747.3 | 1.20 |
+| `temperature_003` | 6,100,012 | 11,915 | 135.1–142.2 | 824.5 | 1.20 |
+| `temperature_010` | 6,100,012 | 11,915 | 126.9–136.2 | 772.8 | 1.20 |
+| `output_256` | 6,100,012 | 11,915 | 139.0–145.1 | 840.4 | 1.21 |
+| `batch_2048` | 6,100,012 | 2,979 | 68.9–70.2 | 415.3 | 1.33 |
+| `history_50` | 6,100,012 | 11,915 | 154.1–157.2 | 934.8 | 2.09 |
+| `window_365` | 13,663,018 | 26,686 | 294.0–296.8 | 1773.0 | 2.00 |
+| `baseline_seed43` | 6,100,012 | 11,915 | 125.0–125.8 | 752.5 | 1.20 |
+| `baseline_seed44` | 6,100,012 | 11,915 | 125.9–129.5 | 762.3 | 1.20 |
+| `v1_profile` | 6,100,012 | 11,915 | 128.3–134.6 | 777.8 | 1.21 |
+
+- The longest base training, `window_365`, trained in 1,773 s, at 294–297 s per epoch, and its job ran 2,089 s. No training came near the stop at 90 minutes.
+- A step of the baseline took about 10.5 ms (124.8 s for 11,915 steps in epoch 1; derived). The plan had estimated 20 ms from v2-s1-m2's one fine-tune.
+- 6,100,012 of the 6,160,524 samples of v1's window train; the rest belong to the 1% alarm users (7,141), which are only logged. The samples of `window_365` are 13,663,018 of 13,802,525 (`r6_arrays.csv`).
+
+**Table 10: the time of every update chain** (`r6_update_<update>.csv`; new and replay rows are equal, v1's replay of 0.5: 282,369, 271,852 and 494,868 new rows for D1, D2 and D3):
+
+| Update | Week trained → predicted: steps, seconds | Training, s |
+|---|---|---|
+| `lr1e-4_e2` | D1→D2: 2,208, 35.6; D2→D3: 2,124, 30.1; D3→D4: 3,868, 55.4 | 121.1 |
+| `lr1e-4_e1` | D1→D2: 1,104, 19.8; D2→D3: 1,062, 15.3; D3→D4: 1,934, 28.0 | 63.0 |
+| `lr3e-4_e2` | D1→D2: 2,208, 32.0; D2→D3: 2,124, 30.1; D3→D4: 3,868, 55.3 | 117.4 |
+| `lr3e-4_e1` | D1→D2: 1,104, 20.4; D2→D3: 1,062, 15.9; D3→D4: 1,934, 28.9 | 65.2 |
+| `lr1e-4_e2_seed43` | D1→D2: 2,208, 31.8; D2→D3: 2,124, 30.2; D3→D4: 3,868, 55.4 | 117.3 |
+| `lr1e-4_e2_seed44` | D1→D2: 2,208, 31.9; D2→D3: 2,124, 30.0; D3→D4: 3,868, 55.0 | 116.8 |
+
+**Table 11: the jobs and their computed costs** (`jobs.csv`; computed from run times and list prices, not the bill):
+
+| Job | Machine | Run time, s | Cost, USD (computed) |
+|---|---|---|---|
+| arrays w182_h20 (v1's, compared), w182_h50, w365_h20; c4-highcpu-16 | c4-highcpu-16 | 152 | 0.0330 |
+| part B training baseline (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 998 | 0.2327 |
+| part B training window_365 (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 2089 | 0.4871 |
+| part B training baseline_seed43 (margin; 6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1066 | 0.2486 |
+| part B training baseline_seed44 (margin; 6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1034 | 0.2411 |
+| part B training temperature_003 (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1123 | 0.2619 |
+| part B training temperature_010 (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1058 | 0.2467 |
+| part B training output_256 (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1210 | 0.2822 |
+| part B training batch_2048 (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 699 | 0.1630 |
+| part B training history_50 (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1242 | 0.2896 |
+| part B reference v1_base: v1's locked base model (epoch 4) encoding D1-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 92 | 0.0215 |
+| part B ablation v1_profile: v1's settings with v1's three customer fields (6 epochs + vectors of D1-D4), n1-standard-8 + T4 | n1-standard-8 + T4 | 1133 | 0.2642 |
+| part B measurements of D2, round 1 (62 rows), c4-highcpu-16 | c4-highcpu-16 | 2181 | 0.4741 |
+| part B measurements of D1, round 1 (62 rows), c4-highcpu-16 | c4-highcpu-16 | 2239 | 0.4867 |
+| part B measurements of D3, round 1 (62 rows), c4-highcpu-16 | c4-highcpu-16 | 3010 | 0.6542 |
+| part B measurements of D4, round 1 (62 rows), c4-highcpu-16 | c4-highcpu-16 | 3275 | 0.7118 |
+| part B stage qualify, c4-highcpu-16 | c4-highcpu-16 | 30 | 0.0065 |
+| part B stage base, c4-highcpu-16 | c4-highcpu-16 | 60 | 0.0130 |
+| part C update chain lr1e-4_e2 (default) from history_50@2: fine-tunes on D1-D3, vectors of D2-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 241 | 0.0562 |
+| part C update chain lr1e-4_e1 from history_50@2: fine-tunes on D1-D3, vectors of D2-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 181 | 0.0422 |
+| part C update chain lr3e-4_e2 from history_50@2: fine-tunes on D1-D3, vectors of D2-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 247 | 0.0576 |
+| part C update chain lr3e-4_e1 from history_50@2: fine-tunes on D1-D3, vectors of D2-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 212 | 0.0494 |
+| part C update chain lr1e-4_e2_seed43 (margin) from history_50@2: fine-tunes on D1-D3, vectors of D2-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 241 | 0.0562 |
+| part C update chain lr1e-4_e2_seed44 (margin) from history_50@2: fine-tunes on D1-D3, vectors of D2-D4, n1-standard-8 + T4 | n1-standard-8 + T4 | 242 | 0.0564 |
+| part C stage update, c4-highcpu-16 | c4-highcpu-16 | 61 | 0.0133 |
+| part C measurements of D2, round 2 (6 update rows), c4-highcpu-16 | c4-highcpu-16 | 457 | 0.0993 |
+| part C measurements of D3, round 2 (6 update rows), c4-highcpu-16 | c4-highcpu-16 | 394 | 0.0856 |
+| part C measurements of D4, round 2 (6 update rows), c4-highcpu-16 | c4-highcpu-16 | 394 | 0.0856 |
+| part D stage chain, c4-highcpu-16 | c4-highcpu-16 | 63 | 0.0137 |
+| part D generate D1 on states/s2m0-recall: v2's R6 model and vectors, R6 at 700, R7 r6.fresh14 again, c4-highcpu-16 | c4-highcpu-16 | 90 | 0.0196 |
+| part D generate D2 on states/s2m0-recall: v2's R6 model and vectors, R6 at 700, R7 r6.fresh14 again, c4-highcpu-16 | c4-highcpu-16 | 91 | 0.0198 |
+| part D generate D3 on states/s2m0-recall: v2's R6 model and vectors, R6 at 700, R7 r6.fresh14 again, c4-highcpu-16 | c4-highcpu-16 | 123 | 0.0267 |
+| part D generate D4 on states/s2m0-recall: v2's R6 model and vectors, R6 at 700, R7 r6.fresh14 again, c4-highcpu-16 | c4-highcpu-16 | 121 | 0.0263 |
+| part D evaluate on states/s2m0-recall: v2-s2-m0's evaluation again with v2's R6 in the base (default and selected of R7-R11), c4-highcpu-16 | c4-highcpu-16 | 787 | 0.1711 |
+| **All 34 jobs** (GPU 17: 13108 s, 3.0567 USD; CPU 17: 13528 s, 2.9404 USD) | | 26636 | 5.9971 |
+
+- **In all, 34 jobs and 5.9971 USD computed**, against the cap of 15 USD and the plan's estimate of about 11–14 USD.
+- The week measurements of round 1 took 36–55 minutes each: 62 models per week, 22–54 s of scoring and 7–14 s of measuring per model (v1's R6 is read from its file, not scored) (`r6_measures_D*.csv`). Their highest true peak was 6.71 GB (D3).
 
 ## 5. Stage 3: Pre-ranking
 
@@ -628,7 +861,12 @@ No result exists yet. This section will say that T1–T4 is used data (`docs/pro
 Written before any result of v2; the section grows with the results.
 
 - **R11's configuration is the user's choice on pooled slice values** (v2-s2-m0, §4.1): `momentum_3d.global` is the best of the nine on the customers without history and on the new articles, but these values are pooled over D1–D4 without a week-by-week test, and the evaluation wrote no weekly slice values. Its overlap with the other channels was not measured (the overlap table holds the default).
-- **R1–R5 keep v1's hyperparameters** (the user's decision 3 of 2026-12-03, for compute). They were selected at v1's quotas, not at the deeper cutoffs of v2; only their quotas are chosen again. R6 is searched in v2-s2-m1, one change at a time from v1's settings (`docs/proposal.md` §5.4).
+- **R1–R5 keep v1's hyperparameters** (the user's decision 3 of 2026-12-03, for compute). They were selected at v1's quotas, not at the deeper cutoffs of v2; only their quotas are chosen again.
+- **R6 was searched one change at a time from v1's settings** (v2-s2-m1, §4.2), not over a grid. Only one change qualified, so no combination was trained, and no pair of changes was measured (for example, a history of 50 with another temperature).
+- **v2's R6 was chosen on the weeks its numbers are reported on** (§4.2): the base is the highest of 42 (training, epoch) pairs on D1–D4 (the baseline and the six options, 6 epochs each), and the update the highest of four on D2–D4. Its values in §4.2 are therefore optimistic. Its value on other weeks is first seen on the F and V weeks (v2-s2-m3 and later) and at the final test. The margin of part B was measured at epoch 4 only, and the base was chosen at epoch 2.
+- **v2's R6 is lower than v1's on the customers without history** (0.1038 against 0.1053, §4.2 Table 6); the slices are reported and are not part of the rule.
+- **The selections of v2-s2-m0 were checked against v2's R6 for the selected configuration and the default of each channel only** (§4.2, Table 8; the user's answer of 2026-12-03). The other configurations of v2-s2-m0 were not measured with the new base, and R6's pool was not chosen again.
+- **The export-time customer fields** (the user's decision 4 of 2026-12-02): v1's R6 encodes `club_member_status` and `fashion_news_frequency`, which are values at export time. From v2-s2-m1 on, v2's recall uses v2's R6, which reads the age bucket only. The limit still holds for the v1 baseline (§3.2), whose R6 is v1's, and for the search of v2-s2-m0 (§4.1), whose base union held v1's R6. In the ablation the two fields changed the statistic by 0.000232, less than the seed-to-seed spread of 0.001990 (§4.2, Table 4).
 - **The windows of R8 and R10** (the user's decision 4 of 2026-12-03, evening): the selected windows of R8 (365 days) and R10 (180 days) are the longest of their grids (§4.1, Tables 3 and 5), so a longer window might be better. By the rule, the grids are not extended after the results.
 - **The content vectors of R7 and R9** (CLIP ViT-B/32, 512 dimensions; all-MiniLM-L6-v2, 384 dimensions) were made outside this project from pretrained models and cannot be regenerated from this repository (the user's decision 6 of 2026-12-03).
 - **Two R5 fits on Linux are not bit-identical** (found in v2-s1-m1, `docs/decisions.md`, 2026-12-02): with several OpenMP threads, two fits with the same settings and seed differ, so their lists can differ before the last item. One Linux fit per D week, cut to v1's quota, gives an R5 Recall@100 within 4.3e-5 (relative) of v1's laptop record and a union recall within 5.7e-5 (`results/v2_s1_m1/prefix_check.csv`, §3.2). On the real data, two fits on `c4-highcpu-16` with 13 threads did not differ: in v2-s1-m2 the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the R5 lists of one job equal those of an earlier job for every query (§3.3). A fit with another thread count differs: on `n1-standard-8` (5 threads) 99.94% of the D3 lists differ, with the recall within 2.89e-4 (§3.3). A week's candidates are generated once and then frozen, and a quota is a prefix of that one file (`docs/proposal.md` §4), so no result depends on a second fit.

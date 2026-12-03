@@ -1,0 +1,2 @@
+stage,reference,highest,statistic,reference_statistic,difference,relative,weeks_higher,margin,min_relative,min_weeks,passes,chosen
+base,baseline@4,history_50@2,0.07821793340972438,0.07161575950760923,0.006602173902115149,0.09218884149952586,4,0.0019904786747570458,0.01,3,yes,history_50@2

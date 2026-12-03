@@ -1,0 +1,72 @@
+{
+  "option": "history_50",
+  "role": "option",
+  "settings": "history_length=50",
+  "config": {
+    "history_length": 50,
+    "quota": 100,
+    "base_epoch": 4,
+    "base_window": {
+      "end_anchor": "2020-06-03",
+      "window_days": 182
+    },
+    "e_update": 2,
+    "replay": 0.5,
+    "chain_seed": 42,
+    "chain": {
+      "week_days": 7,
+      "replay_window_days": 28
+    },
+    "model": {
+      "output_dim": 128,
+      "image_projection_dim": 128,
+      "text_projection_dim": 128,
+      "article_embedding_dim": 64,
+      "product_code_embedding_dim": 32,
+      "category_embedding_dim": 16,
+      "one_hot_max_cardinality": 20,
+      "hidden_dim": 256,
+      "embedding_init_std": 0.02
+    },
+    "training": {
+      "batch_size": 512,
+      "temperature": 0.05,
+      "learning_rate": 0.001,
+      "fine_tune_learning_rate": 0.0001,
+      "adam_beta1": 0.9,
+      "adam_beta2": 0.999,
+      "adam_epsilon": 1e-08,
+      "weight_decay": 0.0,
+      "epochs": 6,
+      "seed": 42,
+      "alarm_user_share": 0.01,
+      "log_every_steps": 1000,
+      "device": "cuda"
+    },
+    "benchmark": {
+      "steps": 200,
+      "warmup_steps": 10,
+      "batch_size": 512,
+      "embedding_dim": 128,
+      "learning_rate": 0.001,
+      "temperature": 0.05,
+      "seed": 42
+    }
+  },
+  "profile": [
+    "age_bucket"
+  ],
+  "arrays": "w182_h50",
+  "alarm_seed": 42,
+  "device": "cuda",
+  "torch_version": "2.15.0+cu132",
+  "git_commit": "b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c",
+  "files": {
+    "epoch_1.pt": "24dc21478d1f4de0be4de1fb02e95365860313ba09aaef8d02baeaee27d77909",
+    "epoch_2.pt": "6ce52794f9b3f149e5dee01993c601482b6631daff6c63022089548b3f52967b",
+    "epoch_3.pt": "8a2b295da3355a0c1cf62260598bf48ac4573aeb9629cfa3bcc7085debd400d6",
+    "epoch_4.pt": "fe05d205f01bcc6037d398a73943b22fd56b0bc8938899b497d77f84ad665915",
+    "epoch_5.pt": "64702291b9af85b4c227052553b3cbe03c41739f334fef58c3636fb82f1b716b",
+    "epoch_6.pt": "50fc3a68b1fd67d259816223bd4c08721fd06d1c85cabcf606c3073ad50de1ae"
+  }
+}

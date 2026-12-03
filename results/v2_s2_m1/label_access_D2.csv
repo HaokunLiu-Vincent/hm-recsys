@@ -1,0 +1,3 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-03T14:56:55,measure-D2-20261203T145648Z,D2,D,label sets of the D week: the search of R6 (v2-s2-m1),v2_r6_measure.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c
+2026-12-03T17:19:15,measure-D2-20261203T171907Z,D2,D,label sets of the D week: the search of R6 (v2-s2-m1),v2_r6_measure.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c

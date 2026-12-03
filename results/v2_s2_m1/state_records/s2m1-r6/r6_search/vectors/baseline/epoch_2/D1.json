@@ -1,0 +1,13 @@
+{
+  "option": "baseline",
+  "epoch": 2,
+  "fold": "D1",
+  "run_id": "train-baseline-20261203T125111Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "96b3b66d26e6352f00f2e7cb2b07f720211f1d91d35df80ec788f4a0c41c18b6",
+    "user_customer_idx.npy": "1814b69ca38b5ceb1218676b4234dc70018d663272cbc2d3d6881eff194f5863",
+    "user_vectors.npy": "edc88e949054dceb57781a6a470b4736232ece6ed52431704e47fad74924128b",
+    "vectors.json": "a3755d3075743b07fd1ea8ae5efe9130735f2841ff6e4cf9ccc135573bcdac33"
+  }
+}

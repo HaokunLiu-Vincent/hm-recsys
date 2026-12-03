@@ -1,0 +1,13 @@
+{
+  "option": "batch_2048",
+  "epoch": 4,
+  "fold": "D3",
+  "run_id": "train-batch_2048-20261203T141509Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "ef17943174498593795552e69d649c62507d72754e4882915706579441d8488e",
+    "user_customer_idx.npy": "b429477d4889d9e4900c35cf66fde0d38148e1138923d95e4832a6ab28102af8",
+    "user_vectors.npy": "e808f9b8a5839968e9aad50f23c41fb5e408975bd8afd4c4e987d4babb96926c",
+    "vectors.json": "c27e457dd51cb0a5df3cfca1eea8ad26be9588ca57fc874eceb8aad2474cba14"
+  }
+}

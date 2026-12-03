@@ -1,0 +1,6 @@
+channel,default,selected,measured_as,statistic_default,statistic_selected,relative,weeks_better,still_selected
+r7_coldstart,r7_coldstart.content.fresh28,r7_coldstart.r6.fresh14,r7_coldstart.r6.fresh14.r6v2,0.0103147535294711,0.018522574897480357,0.7957360633541112,4,yes
+r8_category_pop,r8_category_pop.product_type.d180,r8_category_pop.department.d365,r8_category_pop.department.d365,0.008914648304947585,0.012017496803539456,0.3480617958725086,4,yes
+r9_content_active,r9_content_active.balanced.tau30,r9_content_active.image_heavy.tau7,r9_content_active.image_heavy.tau7,0.00462988892292168,0.005039921180720862,0.08856200756117333,4,yes
+r10_transition,r10_transition.directed.d90,r10_transition.channel_directed.d180,r10_transition.channel_directed.d180,0.005467854974371492,0.006901294896506223,0.2621576338168149,4,yes
+r11_trending,r11_trending.momentum_3d.index_age_global,r11_trending.momentum_3d.global,r11_trending.momentum_3d.global,0.011737260398911875,0.012019862701133779,0.0240773649571669,2,no

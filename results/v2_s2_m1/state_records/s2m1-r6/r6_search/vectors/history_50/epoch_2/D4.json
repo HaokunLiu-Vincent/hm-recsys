@@ -1,0 +1,13 @@
+{
+  "option": "history_50",
+  "epoch": 2,
+  "fold": "D4",
+  "run_id": "train-history_50-20261203T142024Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "05322580adde0da96242c2eb63fcdf09354e04d05403025fc3ace21627e6fdbd",
+    "user_customer_idx.npy": "d5e39cb783dba8e08ec5ec042f2a209cde521ea0b783343b95e9c591984c26a6",
+    "user_vectors.npy": "0bb83ed2cb1e8ffd7fd1e1762962761ddc3c0fbc0f980a0d3f032a8543bb14b1",
+    "vectors.json": "1805e8068eed6fdf1211ce297f207c919f7d7415079a9ebab756b66fa33cf27b"
+  }
+}

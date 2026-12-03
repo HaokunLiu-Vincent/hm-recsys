@@ -1,0 +1,10 @@
+{
+  "option": "lr1e-4_e2_seed43",
+  "base": "history_50@2",
+  "run_id": "update-lr1e-4_e2_seed43-20261203T170458Z",
+  "files": {
+    "D1.pt": "caa09356d75491b589b972f8790c32ed23d9054b9ae9f27c25abde769f656311",
+    "D2.pt": "b3b47c54ae991e8df3c8a8651bde836af733818be5a2bb3ea00f2087d977b3b7",
+    "D3.pt": "cf1665411cf09f9c419232f935253460a0becbe687dc798c317bc0c45563ddab"
+  }
+}

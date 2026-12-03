@@ -1,0 +1,74 @@
+{
+  "option": "v1_profile",
+  "role": "ablation",
+  "settings": "profile=v1_profile",
+  "config": {
+    "history_length": 20,
+    "quota": 100,
+    "base_epoch": 4,
+    "base_window": {
+      "end_anchor": "2020-06-03",
+      "window_days": 182
+    },
+    "e_update": 2,
+    "replay": 0.5,
+    "chain_seed": 42,
+    "chain": {
+      "week_days": 7,
+      "replay_window_days": 28
+    },
+    "model": {
+      "output_dim": 128,
+      "image_projection_dim": 128,
+      "text_projection_dim": 128,
+      "article_embedding_dim": 64,
+      "product_code_embedding_dim": 32,
+      "category_embedding_dim": 16,
+      "one_hot_max_cardinality": 20,
+      "hidden_dim": 256,
+      "embedding_init_std": 0.02
+    },
+    "training": {
+      "batch_size": 512,
+      "temperature": 0.05,
+      "learning_rate": 0.001,
+      "fine_tune_learning_rate": 0.0001,
+      "adam_beta1": 0.9,
+      "adam_beta2": 0.999,
+      "adam_epsilon": 1e-08,
+      "weight_decay": 0.0,
+      "epochs": 6,
+      "seed": 42,
+      "alarm_user_share": 0.01,
+      "log_every_steps": 1000,
+      "device": "cuda"
+    },
+    "benchmark": {
+      "steps": 200,
+      "warmup_steps": 10,
+      "batch_size": 512,
+      "embedding_dim": 128,
+      "learning_rate": 0.001,
+      "temperature": 0.05,
+      "seed": 42
+    }
+  },
+  "profile": [
+    "age_bucket",
+    "club_member_status",
+    "fashion_news_frequency"
+  ],
+  "arrays": "w182_h20",
+  "alarm_seed": 42,
+  "device": "cuda",
+  "torch_version": "2.15.0+cu132",
+  "git_commit": "b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c",
+  "files": {
+    "epoch_1.pt": "6d47d92f27efb9e7287ff2b536948b08141ea3956bc9ebb48e1d729e8de48ee0",
+    "epoch_2.pt": "8c3d8bd6af7c25cefc62438b670d92606477fdd58110979e3b6ddccb4972e687",
+    "epoch_3.pt": "8315fbfec4e9214d78fc395c9a128a517be0be85bffd93e2ba95c0a317824b2b",
+    "epoch_4.pt": "f694086170117b857752dfd9de88f253677267691b316e11398cf098fec9a011",
+    "epoch_5.pt": "38539c7600de4472e338367d20ebf7ed0f6c064bbee00d104dfd576144cbe407",
+    "epoch_6.pt": "cd15d9a527ebeb8d1f80fe21fb72a711ef4d50347e2f1d70befe6eecf47891dc"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "key": "w182_h20",
+  "matches_v1": "yes",
+  "run_id": "arrays-20261203T124241Z",
+  "files": {
+    "article_idx.npy": "65539d4244fb86328e7927e5043d48ea0cd3ea5d1016a4703034224e471ef3e6",
+    "customer_idx.npy": "1e8003eb98e3ba0fd92784fb80c53f03ad95920818bb4f952880ee86ff0df0f9",
+    "group_id.npy": "99f56fb808af0a21248d476e686f7a20b205669a227ef3bb5bb0b596e6bf97a7",
+    "history.npy": "15b0126e325b1f0e993f252e936ff7bf7b917f2592e3a9f59350b5148071062a",
+    "history_mask.npy": "c2be61c7bb53a4401019825c3596ce813822789130ad2ff843082ef1f6aea6af",
+    "metadata.json": "36fb0131c5ada228303da6ea7a6165ed393d1516b2fb9a0e60c0286b3b5c9732",
+    "t_dat_day.npy": "dbbdf1c5db8036a7c1da6f1e29b066c38352c5d4c87e423f95669d89ee48e5b9"
+  }
+}

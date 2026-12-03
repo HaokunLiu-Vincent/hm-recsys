@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-03T17:41:48,part-d-evaluate-20261203T174148Z,D1,D,label sets of the D week: v2-s2-m0's evaluation again with v2's R6 (v2-s2-m1),v2_r6_part_d.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c
+2026-12-03T17:44:24,part-d-evaluate-20261203T174148Z,D2,D,label sets of the D week: v2-s2-m0's evaluation again with v2's R6 (v2-s2-m1),v2_r6_part_d.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c
+2026-12-03T17:46:56,part-d-evaluate-20261203T174148Z,D3,D,label sets of the D week: v2-s2-m0's evaluation again with v2's R6 (v2-s2-m1),v2_r6_part_d.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c
+2026-12-03T17:50:52,part-d-evaluate-20261203T174148Z,D4,D,label sets of the D week: v2-s2-m0's evaluation again with v2's R6 (v2-s2-m1),v2_r6_part_d.py,b8dbb3fc131807c8f0b9c4878862c0f0e5c9171c

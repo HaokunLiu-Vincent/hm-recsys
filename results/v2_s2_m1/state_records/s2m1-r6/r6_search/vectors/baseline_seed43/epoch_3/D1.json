@@ -1,0 +1,13 @@
+{
+  "option": "baseline_seed43",
+  "epoch": 3,
+  "fold": "D1",
+  "run_id": "train-baseline_seed43-20261203T130938Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "755016fdc91c876fc1995779a8d70374b00cf3d59f681a1e9defa1c651dd6d73",
+    "user_customer_idx.npy": "1814b69ca38b5ceb1218676b4234dc70018d663272cbc2d3d6881eff194f5863",
+    "user_vectors.npy": "c277833442d3dd8e247a6103abdec3c9471944ca91d0fd544f52fa7b96bd33c8",
+    "vectors.json": "a3755d3075743b07fd1ea8ae5efe9130735f2841ff6e4cf9ccc135573bcdac33"
+  }
+}

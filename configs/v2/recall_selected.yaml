@@ -1,5 +1,6 @@
 # Written by scripts/v2_search_selected.py from results/v2_s2_m0/ (v2-s2-m0).
 # A channel chosen by the user: the decision is in docs/decisions.md.
+# R6's model: added by scripts/v2_r6_selected.py from results/v2_s2_m1/ (v2-s2-m1).
 source: results/v2_s2_m0/search_selection.csv
 channels:
   r7_coldstart:
@@ -75,3 +76,13 @@ channels:
     default: r6_twotower.active
     config:
       pool: active
+    model:
+      status: v2's R6 replaces v1's (v2-s2-m1)
+      base: history_50@2
+      update: lr3e-4_e2
+      files: search/{fold}/r6_twotower.v2.parquet of the stage-2 state
+      model_files: search/{fold}/r6v2_model/ and search/{fold}/r6v2_vectors/ of the
+        stage-2 state
+      r7_files: search/{fold}/<R7's selected configuration>.r6v2.parquet of the stage-2
+        state
+      source: results/v2_s2_m1/r6_chain_selection.csv

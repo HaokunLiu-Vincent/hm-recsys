@@ -1,0 +1,14 @@
+{
+  "key": "w365_h20",
+  "matches_v1": "not compared (no v1 arrays of this window and history)",
+  "run_id": "arrays-20261203T124241Z",
+  "files": {
+    "article_idx.npy": "7401e47eaa2858f92a57917e77c097f1205acee4aab0a8ff199340a70616ad1c",
+    "customer_idx.npy": "1b55e8f3e6c101a6b68ce8c1425f66218d89af2d0d6fc92d03430ae685119146",
+    "group_id.npy": "911bc3ea291fd7a4f646dd9010ba4afafea8eed332fe976aa1716462b4a03dc9",
+    "history.npy": "b44c4f6ea64fa798bfad5ccae6bcb21a86a39f5384e543a79d7d60b181b31521",
+    "history_mask.npy": "b7664da6d129faea2eb5df56d4ea910534cc99d5017e89d6020fb08555c9c3a1",
+    "metadata.json": "3a0af12e602304a8e7165451836aa30bc9d2fd5cb48a7d1f5a02847d57423930",
+    "t_dat_day.npy": "992026676b96b049b9024afb1f9b67f944bc4556c33e9bf04677f6b7fe43c3ad"
+  }
+}

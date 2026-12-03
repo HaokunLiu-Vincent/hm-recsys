@@ -1,0 +1,13 @@
+{
+  "option": "window_365",
+  "epoch": 1,
+  "fold": "D3",
+  "run_id": "train-window_365-20261203T125134Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "22e10418785eb55c417a32b2cab95a0d97c5b53984b3489d48cdfadc48e31838",
+    "user_customer_idx.npy": "b429477d4889d9e4900c35cf66fde0d38148e1138923d95e4832a6ab28102af8",
+    "user_vectors.npy": "a045d4f1c0f7979918c26c8432cf85df620c959e694249b3dadea9532d4074a1",
+    "vectors.json": "c27e457dd51cb0a5df3cfca1eea8ad26be9588ca57fc874eceb8aad2474cba14"
+  }
+}

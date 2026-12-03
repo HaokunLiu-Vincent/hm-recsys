@@ -1,0 +1,14 @@
+{
+  "key": "w182_h50",
+  "matches_v1": "not compared (no v1 arrays of this window and history)",
+  "run_id": "arrays-20261203T124241Z",
+  "files": {
+    "article_idx.npy": "65539d4244fb86328e7927e5043d48ea0cd3ea5d1016a4703034224e471ef3e6",
+    "customer_idx.npy": "1e8003eb98e3ba0fd92784fb80c53f03ad95920818bb4f952880ee86ff0df0f9",
+    "group_id.npy": "99f56fb808af0a21248d476e686f7a20b205669a227ef3bb5bb0b596e6bf97a7",
+    "history.npy": "f2250c6770e00900c14bbe57194051e6e6dd616b787d1bda36df4809a07b81d2",
+    "history_mask.npy": "0ae027dd82e79bc27d9a3a08624f764713a4cf6044b2375204329eb81cd04b24",
+    "metadata.json": "9c7bc628f998d0772ee4552f56a383f253bd00e76f10b1d34dd7c6856873823d",
+    "t_dat_day.npy": "dbbdf1c5db8036a7c1da6f1e29b066c38352c5d4c87e423f95669d89ee48e5b9"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "option": "v1_base",
+  "epoch": 4,
+  "fold": "D3",
+  "run_id": "train-v1_base-20261203T144613Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "8eaa141b5ba0fc9cec72e0f59af984b08ce3b2836ec337d2120d5c685f0e4ab4",
+    "user_customer_idx.npy": "b429477d4889d9e4900c35cf66fde0d38148e1138923d95e4832a6ab28102af8",
+    "user_vectors.npy": "a1c57bd85e9933056e280f121425a8cc2c750ac26ddc5a40c479d0f407a3732c",
+    "vectors.json": "c27e457dd51cb0a5df3cfca1eea8ad26be9588ca57fc874eceb8aad2474cba14"
+  }
+}
