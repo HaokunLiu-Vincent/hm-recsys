@@ -13,8 +13,10 @@ from hmrec.recall_search.measure import FileMeasures, WeekLabels, WeekMeasures
 from hmrec.recall_search.select import (
     KEPT,
     REPLACED,
+    USER_CHOSE,
     USER_DECIDES,
     ConfigurationValues,
+    apply_user_choices,
     beats,
     configuration_values,
     select_channel,
@@ -178,3 +180,25 @@ def test_a_tie_with_the_best_on_the_slice_counts_as_the_best_and_both_slices_are
     # An empty slice (NaN) is the lowest value, never the best.
     empty = ConfigurationValues(**{**vars(tied_d), "name": "r7.e", "no_history": float("nan")})
     assert select_channel([DEFAULT, empty], RULE, "no_history").best_on_slice == "r7.default"
+
+
+def test_a_user_choice_applies_only_to_a_channel_left_to_the_user() -> None:
+    rows = [
+        {"channel": "r11_trending", "status": USER_DECIDES, "selected": "",
+         "default": "r11.default", "rule_choice": "r11.default", "best_on_slice": "r11.global"},
+        {"channel": "r8_category_pop", "status": REPLACED, "selected": "r8.b",
+         "default": "r8.a", "rule_choice": "r8.b", "best_on_slice": ""},
+    ]  # fmt: skip
+    chosen = apply_user_choices(rows, {"r11_trending": "r11.global"})
+    assert (chosen[0]["selected"], chosen[0]["status"]) == ("r11.global", USER_CHOSE)
+    assert chosen[1] == rows[1]
+    # The input rows are not changed.
+    assert (rows[0]["selected"], rows[0]["status"]) == ("", USER_DECIDES)
+    # The rule's own choice may be chosen too; nothing else may.
+    assert apply_user_choices(rows, {"r11_trending": "r11.default"})[0]["selected"] == "r11.default"
+    with pytest.raises(ValueError, match="is not one of"):
+        apply_user_choices(rows, {"r11_trending": "r11.other"})
+    with pytest.raises(ValueError, match="the rule decided"):
+        apply_user_choices(rows, {"r8_category_pop": "r8.a"})
+    with pytest.raises(ValueError, match="no selection row"):
+        apply_user_choices(rows, {"r9_content_active": "r9.a"})

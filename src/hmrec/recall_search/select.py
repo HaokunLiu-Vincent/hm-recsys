@@ -24,13 +24,13 @@ min_folds_better (3) of the 4 weeks; the highest such configuration wins; otherw
 default stays. (A default of exactly 0 is beaten by any positive statistic with the week
 rule.) Ablations select nothing. For R7 and R11: if the configuration the rule selects is
 not the best on the channel's slice, both are reported and nothing is selected; the user
-decides.
+decides, and apply_user_choices writes the choice into the rows (status USER_CHOSE).
 
 This module imports neither torch nor lightgbm.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -42,6 +42,7 @@ from hmrec.recall_search.settings import ABLATION_ROLE, DEFAULT_ROLE, Configurat
 KEPT = "default kept"
 REPLACED = "replaced"
 USER_DECIDES = "the user decides"
+USER_CHOSE = "chosen by the user"
 
 
 @dataclass(frozen=True)
@@ -263,6 +264,44 @@ def select_channel(
         best_on_no_history=best_on(grid, "no_history", winner).name,
         qualifiers=tuple(value.name for value in qualifiers),
     )
+
+
+def apply_user_choices(
+    rows: Sequence[dict[str, str]], choices: Mapping[str, str]
+) -> list[dict[str, str]]:
+    """Write the user's choices into the rows of search_selection.csv (a copy; the table stays).
+
+    A choice applies only to a channel the rule left to the user (status USER_DECIDES), and
+    only to one of the two configurations the rule reported for it: its own choice
+    (rule_choice) or the best on the channel's slice (best_on_slice). The chosen row gets
+    status USER_CHOSE and the chosen name; every other row is copied unchanged.
+
+    Args:
+        rows: One row per searched channel (SELECTION_COLUMNS of the evaluation).
+        choices: channel -> the configuration the user chose (docs/decisions.md).
+
+    Raises:
+        ValueError: If a choice names a channel without a row, a channel the rule decided,
+            or a configuration the rule did not report for that channel.
+    """
+    by_channel = {row["channel"]: row for row in rows}
+    for channel, name in choices.items():
+        row = by_channel.get(channel)
+        if row is None:
+            raise ValueError(f"no selection row for channel {channel!r}")
+        if row["status"] != USER_DECIDES:
+            raise ValueError(f"{channel}: the rule decided ({row['status']}); no user choice")
+        reported = {row["rule_choice"], row["best_on_slice"]}
+        if name not in reported:
+            raise ValueError(f"{channel}: {name!r} is not one of {sorted(reported)}")
+    chosen_rows = []
+    for row in rows:
+        name = choices.get(row["channel"])
+        if name is None:
+            chosen_rows.append(dict(row))
+        else:
+            chosen_rows.append({**row, "selected": name, "status": USER_CHOSE})
+    return chosen_rows
 
 
 def selected_document(
