@@ -60,6 +60,7 @@ def load_d_week_answers(
     query_id_fold_offset: int,
     access_table: Path,
     access_fields: Mapping[str, str],
+    purpose: str = LABELS_PURPOSE,
 ) -> DWeekAnswers:
     """The queries and label sets of one D week, after the read was recorded.
 
@@ -73,12 +74,14 @@ def load_d_week_answers(
         access_table: {state}/results/label_access.csv.
         access_fields: run_id, script, git_commit of the run (week, phase and
             purpose are filled in here).
+        purpose: What the labels are read for, as recorded (the diagnosis of v2-s1-m1
+            by default).
 
     Raises:
         ValueError: If the week is not a D week (nothing is read or recorded then).
     """
     require_d_week(fold)
-    fields = {**access_fields, "week": fold.name, "phase": fold.phase, "purpose": LABELS_PURPOSE}
+    fields = {**access_fields, "week": fold.name, "phase": fold.phase, "purpose": purpose}
     record_label_access(access_table, fields)
     built = build_fold_queries(
         transactions, catalog, fold, manifest, day_zero, query_id_fold_offset

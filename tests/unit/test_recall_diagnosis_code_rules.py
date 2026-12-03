@@ -79,8 +79,13 @@ def test_only_generate_is_on_the_torch_side_and_nothing_loads_lightgbm() -> None
 
 def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
     # v2-s1-m2: the equivalence table of the GPU benchmarks reads D labels too
-    # (hmrec.gpu_compute.compare, tests/unit/test_gpu_compute_code_rules.py).
-    allowed = {PACKAGE / "evaluate.py", SRC / "gpu_compute" / "compare.py"}
+    # (hmrec.gpu_compute.compare, tests/unit/test_gpu_compute_code_rules.py); v2-s2-m0: the
+    # evaluation of the recall search (tests/unit/test_recall_search_code_rules.py).
+    allowed = {
+        PACKAGE / "evaluate.py",
+        SRC / "gpu_compute" / "compare.py",
+        SRC / "recall_search" / "evaluate.py",
+    }
     for path in python_files():
         if path in allowed:
             continue
@@ -93,10 +98,18 @@ def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
 
 def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
     # v2-s1-m2: the GPU benchmarks run on the same batch path (hmrec.gpu_compute and
-    # its two scripts, tests/unit/test_gpu_compute_code_rules.py).
-    allowed = {REPO / "scripts" / name for name in (*SCRIPTS, "v2_gpu_bench.py", "v2_gpu_smoke.py")}
+    # its two scripts, tests/unit/test_gpu_compute_code_rules.py); v2-s2-m0: the recall
+    # search too (hmrec.recall_search and its scripts, test_recall_search_code_rules.py).
+    others = (
+        "v2_gpu_bench.py",
+        "v2_gpu_smoke.py",
+        "v2_search_generate.py",
+        "v2_search_evaluate.py",
+    )
+    allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
+    packages = (PACKAGE, SRC / "gpu_compute", SRC / "recall_search")
     for path in python_files():
-        if path in allowed or PACKAGE in path.parents or SRC / "gpu_compute" in path.parents:
+        if path in allowed or any(package in path.parents for package in packages):
             continue
         assert not uses(imported_modules(path), "hmrec.recall_diagnosis"), path
     for name in ("slices.py", "label_access.py", "d_week_labels.py"):

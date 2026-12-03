@@ -1,0 +1,158 @@
+# The recall search of v2-s2-m0 on D1-D4 (docs/proposal.md §5.3; docs/decisions.md,
+# 2026-12-03, "v2-s2-m0 starts", decisions 3-5). Read only by hmrec.recall_search.settings.
+#
+# COMMITTED BEFORE THE FIRST RUN. A grid is never extended after a result is seen
+# (decision 5). The statistic and the rule: hmrec.recall_search.select; the rule's numbers
+# are configs/selection_rule.yaml (at least 1% higher, higher in at least 3 of 4 weeks).
+
+folds: [D1, D2, D3, D4]
+
+# The six v1 channels at the reference quotas: the union a configuration adds to
+# (decision 5). They are the frozen files of v2-s1-m1, read from the stage-2 state, which
+# starts as a copy of states/s1m1-d-recall (infra/operate.sh v2-copy-state). R2 and R3 are
+# taken whole: their files hold at most 100 rows per query (the cap of decision 4).
+reference_quotas:
+  r1_popularity: 200
+  r2_repurchase: 100
+  r3_sibling: 100
+  r4_itemcf: 300
+  r5_wals: 300
+  r6_twotower: 500
+
+# Quotas move in steps of 50 (decision 4): a channel's quota ladder is 50, 100, ... up to
+# its maximum cutoff, and its file is written at that maximum once per D week.
+quota_step: 50
+max_cutoffs:
+  r1_popularity: 300
+  r6_twotower: 700
+  r7_coldstart: 200
+  r8_category_pop: 300
+  r9_content_active: 200
+  r10_transition: 300
+  r11_trending: 150
+
+# The defaults: the reference repository's (its docs/proposal.md §3.2 and
+# configs/recall/r7..r11 at commit 1de8da3), with the quota set to the maximum cutoff by the
+# code. R1-R6 keep v1's locked hyperparameters (decision 3).
+defaults:
+  r7_coldstart:
+    pool: fresh
+    w_new_days: 28
+    relaxed_window_days: 28
+    scorer: content
+    history_length: 20
+    decay_tau_days: 30.0
+    image_weight: 0.5
+    text_weight: 0.5
+    no_history_window_days: 7
+    no_history_tau_days: 3.0
+  r8_category_pop:
+    taxonomy: product_type
+    price_kernel: false
+    history_days: 180
+    history_tau_days: 60.0
+    pop_days: 7
+    pop_tau_days: 3.0
+    index_group_weight: 0.5
+    price_log_sigma: 0.5
+  r9_content_active:
+    image_weight: 0.5
+    text_weight: 0.5
+    decay_tau_days: 30.0
+    history_length: 20
+  r10_transition:
+    kind: directed_next_week
+    lookback_days: 90
+    max_gap_days: 7
+    decay_tau_days: 30.0
+    neighbors_per_seed: 250
+    same_channel_boost: 1.5
+    swing_alpha: 1.0
+    swing_max_users: 32
+    swing_max_items: 64
+  r11_trending:
+    signal: momentum_3d
+    personalisation: index_age_global
+    window_days: 28
+    momentum_days: 3
+    acceleration_days: 7
+    smooth: 1.0
+
+# The grids (part C of the task): axis -> option -> the fields it sets. The FIRST option of
+# every axis is the default's; a configuration is one option per axis (every combination).
+grids:
+  r7_coldstart:
+    scorer:
+      content: {scorer: content}
+      r6: {scorer: tt_new}
+      both: {scorer: hybrid}        # the mean of the two per-query z-scores
+    pool:
+      fresh28: {pool: fresh, w_new_days: 28}   # first sale within 28 days
+      fresh14: {pool: fresh, w_new_days: 14}   # first sale within 14 days
+      sold28: {pool: relaxed}                  # at least one sale in 28 days
+  r8_category_pop:
+    taxonomy:
+      product_type: {taxonomy: product_type, price_kernel: false}
+      department: {taxonomy: department, price_kernel: false}
+      hierarchical_price: {taxonomy: hierarchical, price_kernel: true}
+    window:                         # the affinity window; the decay is a third of it
+      d180: {history_days: 180, history_tau_days: 60.0}
+      d90: {history_days: 90, history_tau_days: 30.0}
+      d365: {history_days: 365, history_tau_days: 121.66666666666667}
+  r9_content_active:
+    weights:
+      balanced: {image_weight: 0.5, text_weight: 0.5}
+      image_heavy: {image_weight: 0.7, text_weight: 0.3}
+    decay:
+      tau30: {decay_tau_days: 30.0}
+      tau7: {decay_tau_days: 7.0}
+  r10_transition:
+    kind:
+      directed: {kind: directed_next_week}
+      channel_directed: {kind: channel_directed}
+      swing: {kind: swing}
+    window:
+      d90: {lookback_days: 90}
+      d60: {lookback_days: 60}
+      d180: {lookback_days: 180}
+  r11_trending:
+    signal:
+      momentum_3d: {signal: momentum_3d}
+      accel_7d: {signal: accel_7d}
+      price_drop: {signal: price_drop}
+    personalisation:
+      index_age_global: {personalisation: index_age_global}  # index group, age bucket, global
+      age_global: {personalisation: age_global}              # age bucket, then global
+      global: {personalisation: global}                      # global only
+  r6_twotower:
+    pool:
+      active: {pool: active}        # v1's active pool A(a): at least 3 lines in 28 days
+      sold28: {pool: sold28}        # at least one sale in 28 days
+
+# The ablations: the default with these fields set. Reported; they select nothing.
+ablations:
+  r7_coldstart:
+    text_only: {image_weight: 0.0, text_weight: 1.0}
+    image_only: {image_weight: 1.0, text_weight: 0.0}   # the text cosine where a pair lacks an image
+  r8_category_pop:
+    hierarchical_no_price: {taxonomy: hierarchical, price_kernel: false}
+  r9_content_active:
+    text_only: {image_weight: 0.0, text_weight: 1.0}
+    image_only: {image_weight: 1.0, text_weight: 0.0}
+
+# The slices measured for every configuration: labels of articles first sold in
+# [a - new_article_days, a), and queries of customers without a purchase before the anchor.
+# channel_slices: the slice on which R7 and R11 are compared next to the rule (part C): if
+# the configuration the rule selects is not the best on it, both are reported and nothing
+# is selected.
+slices:
+  new_article_days: 28
+  channel_slices:
+    r7_coldstart: new_article
+    r11_trending: no_history
+
+# R10 is reported next to R4 at the same quotas (part C): R4's file of v2-s1-m1 at R10's ladder.
+r10_comparison: r4_itemcf
+
+# The evaluation reads the candidate files in chunks of this many queries (memory only).
+query_chunk_size: 20000

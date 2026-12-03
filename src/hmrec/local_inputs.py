@@ -55,10 +55,17 @@ class CopyReport:
     verify_seconds: float
 
 
-def needed_inputs(data_manifest_file: Path, r6_chain_manifest_file: Path) -> list[FileEntry]:
-    """The files a batch job of v2 reads, with their recorded size and sha256."""
+def needed_inputs(
+    data_manifest_file: Path, r6_chain_manifest_file: Path, extra_manifests: Sequence[Path] = ()
+) -> list[FileEntry]:
+    """The files a batch job of v2 reads, with their recorded size and sha256.
+
+    extra_manifests: manifests of inputs a later milestone added below their own folder
+    (v2-s2-m0: configs/v2/article_departments_manifest.json); every file of each is read.
+    """
     pipeline = select_entries(read_data_manifest(data_manifest_file), PIPELINE_INPUT_PREFIXES)
-    return [*pipeline, *read_data_manifest(r6_chain_manifest_file)]
+    extra = [entry for manifest in extra_manifests for entry in read_data_manifest(manifest)]
+    return [*pipeline, *read_data_manifest(r6_chain_manifest_file), *extra]
 
 
 def entry_problem(file: Path, entry: FileEntry) -> str | None:

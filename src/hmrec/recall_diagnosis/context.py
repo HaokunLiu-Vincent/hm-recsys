@@ -68,7 +68,7 @@ def load_v2_process(project: ProjectPaths, environment: Mapping[str, str]) -> V2
 
 
 def use_local_inputs(
-    paths: RecallDiagnosisPaths, folder: Path
+    paths: RecallDiagnosisPaths, folder: Path, extra_manifests: Sequence[Path] = ()
 ) -> tuple[RecallDiagnosisPaths, CopyReport]:
     """Copy the inputs of the job to the local disk, check them, and read them there.
 
@@ -78,6 +78,7 @@ def use_local_inputs(
     Args:
         paths: The paths of the job, with the mounted inputs root.
         folder: The local folder (configs/v2/gpu_compute.yaml, local_inputs.folder).
+        extra_manifests: Manifests of inputs added later (hmrec.local_inputs.needed_inputs).
 
     Returns:
         (the same paths with the inputs read from `folder`, what the copy did).
@@ -85,7 +86,7 @@ def use_local_inputs(
     Raises:
         ValueError: If a copied file differs from its manifest.
     """
-    entries = needed_inputs(paths.data_manifest_file, paths.r6_chain_manifest_file)
+    entries = needed_inputs(paths.data_manifest_file, paths.r6_chain_manifest_file, extra_manifests)
     report = copy_inputs(paths.inputs_root, folder, entries)
     LOGGER.info(
         "inputs on the local disk %s: %d files, %d bytes, %d copied in %.1f s, checked in %.1f s",
@@ -122,8 +123,11 @@ def run_steps_in_processes(
     folds: Sequence[str],
     steps: Sequence[str],
     environment: Mapping[str, str] | None = None,
+    extra: Sequence[str] = (),
 ) -> bool:
     """Run every (fold, step) as `python script --one FOLD STEP --run-id RUN`, in order.
+
+    `extra` is added to every step's command line (v2-s2-m0: the scratch state).
 
     A step whose record exists is skipped by the step process itself, so the same
     command resumes a run that stopped. `environment` is the environment of the step
@@ -135,7 +139,7 @@ def run_steps_in_processes(
     """
     for fold in folds:
         for step in steps:
-            command = [sys.executable, str(script), "--one", fold, step, "--run-id", run_id]
+            command = [sys.executable, str(script), "--one", fold, step, "--run-id", run_id, *extra]
             LOGGER.info("%s %s: starting (%s)", fold, step, run_id)
             completed = subprocess.run(command, check=False, env=environment)
             if completed.returncode != 0:

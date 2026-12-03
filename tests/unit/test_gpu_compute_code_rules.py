@@ -56,6 +56,11 @@ IMPORTERS = {
     REPO / "scripts" / "v2_gpu_bench.py",
     REPO / "scripts" / "v2_gpu_image_check.py",
     REPO / "scripts" / "v2_gpu_devices.py",
+    # v2-s2-m0: the recall search scores vectors by the torch path on the CPU
+    # (hmrec.gpu_compute.scoring) and copies its inputs to the local folder of the settings.
+    REPO / "scripts" / "v2_search_generate.py",
+    REPO / "scripts" / "v2_search_evaluate.py",
+    SRC / "recall_search" / "generate.py",
     REPO / "scripts" / "v2_recall_generate.py",
     REPO / "scripts" / "v2_recall_diagnosis.py",
     SRC / "recall_diagnosis" / "context.py",
