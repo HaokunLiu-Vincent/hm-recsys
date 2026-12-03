@@ -1,0 +1,2 @@
+run_id,seconds,process_max_rss_gb,machine_type,machine_vcpus,machine_memory_gb,logical_cpus,usable_cpus,cpu_quota,memory_total_gb,thread_setting,num_threads,thread_source,memory_limit_gb,image_digest,git_commit,finished_at_utc
+search-evaluate-20261203T064607Z,1788.941133691,3.7248382568359375,c4-highcpu-16,16,32.0,16,16,13.0,31.344684600830078,all,13,cgroup v2 cpu.max,25.0,sha256:2acc2c7195c36934d833ef5fa6f8082b60e6b12393b4b6a2af8d2837b9804aab,5497946d1bd49c12c578acce378d85914a052410,2026-12-03T07:15:56+00:00

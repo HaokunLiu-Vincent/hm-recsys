@@ -1,0 +1,77 @@
+# Written by scripts/v2_search_selected.py from results/v2_s2_m0/ (v2-s2-m0).
+# A channel chosen by the user: the decision is in docs/decisions.md.
+source: results/v2_s2_m0/search_selection.csv
+channels:
+  r7_coldstart:
+    status: replaced
+    selected: r7_coldstart.r6.fresh14
+    default: r7_coldstart.content.fresh28
+    config:
+      pool: fresh
+      w_new_days: 14
+      relaxed_window_days: 28
+      scorer: tt_new
+      history_length: 20
+      decay_tau_days: 30.0
+      image_weight: 0.5
+      text_weight: 0.5
+      no_history_window_days: 7
+      no_history_tau_days: 3.0
+      quota: 200
+  r8_category_pop:
+    status: replaced
+    selected: r8_category_pop.department.d365
+    default: r8_category_pop.product_type.d180
+    config:
+      taxonomy: department
+      price_kernel: false
+      history_days: 365
+      history_tau_days: 121.66666666666667
+      pop_days: 7
+      pop_tau_days: 3.0
+      index_group_weight: 0.5
+      price_log_sigma: 0.5
+      quota: 300
+  r9_content_active:
+    status: replaced
+    selected: r9_content_active.image_heavy.tau7
+    default: r9_content_active.balanced.tau30
+    config:
+      image_weight: 0.7
+      text_weight: 0.3
+      decay_tau_days: 7.0
+      history_length: 20
+      quota: 200
+  r10_transition:
+    status: replaced
+    selected: r10_transition.channel_directed.d180
+    default: r10_transition.directed.d90
+    config:
+      kind: channel_directed
+      lookback_days: 180
+      max_gap_days: 7
+      decay_tau_days: 30.0
+      neighbors_per_seed: 250
+      same_channel_boost: 1.5
+      swing_alpha: 1.0
+      swing_max_users: 32
+      swing_max_items: 64
+      quota: 300
+  r11_trending:
+    status: chosen by the user
+    selected: r11_trending.momentum_3d.global
+    default: r11_trending.momentum_3d.index_age_global
+    config:
+      signal: momentum_3d
+      personalisation: global
+      window_days: 28
+      momentum_days: 3
+      acceleration_days: 7
+      smooth: 1.0
+      quota: 150
+  r6_twotower:
+    status: default kept
+    selected: r6_twotower.active
+    default: r6_twotower.active
+    config:
+      pool: active

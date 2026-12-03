@@ -1,0 +1,13 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-02T07:27:44,generate-20261202T072733Z,D1,D,query list: WHO buys in the D week (the label sets are dropped),v2_recall_generate.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:31:08,generate-20261202T072733Z,D2,D,query list: WHO buys in the D week (the label sets are dropped),v2_recall_generate.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:33:50,generate-20261202T072733Z,D3,D,query list: WHO buys in the D week (the label sets are dropped),v2_recall_generate.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:37:17,generate-20261202T072733Z,D4,D,query list: WHO buys in the D week (the label sets are dropped),v2_recall_generate.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:44:36,diagnosis-20261202T074431Z,D1,D,label sets of the D week: recall diagnosis tables (part C),v2_recall_diagnosis.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:47:46,diagnosis-20261202T074431Z,D2,D,label sets of the D week: recall diagnosis tables (part C),v2_recall_diagnosis.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:50:15,diagnosis-20261202T074431Z,D3,D,label sets of the D week: recall diagnosis tables (part C),v2_recall_diagnosis.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-02T07:54:01,diagnosis-20261202T074431Z,D4,D,label sets of the D week: recall diagnosis tables (part C),v2_recall_diagnosis.py,d66513ab866008db506944cf1e226e8028676533
+2026-12-03T06:46:07,search-evaluate-20261203T064607Z,D1,D,label sets of the D week: the recall search of stage 2 (v2-s2-m0),v2_search_evaluate.py,5497946d1bd49c12c578acce378d85914a052410
+2026-12-03T06:50:25,search-evaluate-20261203T064607Z,D2,D,label sets of the D week: the recall search of stage 2 (v2-s2-m0),v2_search_evaluate.py,5497946d1bd49c12c578acce378d85914a052410
+2026-12-03T06:54:33,search-evaluate-20261203T064607Z,D3,D,label sets of the D week: the recall search of stage 2 (v2-s2-m0),v2_search_evaluate.py,5497946d1bd49c12c578acce378d85914a052410
+2026-12-03T07:00:44,search-evaluate-20261203T064607Z,D4,D,label sets of the D week: the recall search of stage 2 (v2-s2-m0),v2_search_evaluate.py,5497946d1bd49c12c578acce378d85914a052410

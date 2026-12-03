@@ -1,0 +1,5 @@
+week,name,sha256,kept_from
+D1,r11_trending.momentum_3d.global,318a5258d0953a90fbf6e541e953c74d9b7790b9880b37ff7beb246bad2cc723,scratch/s2m0-search/search/D1/r11_trending.momentum_3d.global.parquet
+D2,r11_trending.momentum_3d.global,5009e123ee50d6948274b8668461812587df848d818a3c72d88f08a495d22cdb,scratch/s2m0-search/search/D2/r11_trending.momentum_3d.global.parquet
+D3,r11_trending.momentum_3d.global,a04018eaceaa08193d78fa5be126cbba01278ca53107c1f04ccaf72e95631c04,scratch/s2m0-search/search/D3/r11_trending.momentum_3d.global.parquet
+D4,r11_trending.momentum_3d.global,87345130e49d32ef1b66bcd77fbdf2919ceaf03a67ee99766582fc3a52868655,scratch/s2m0-search/search/D4/r11_trending.momentum_3d.global.parquet

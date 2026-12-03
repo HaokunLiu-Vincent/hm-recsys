@@ -1,12 +1,12 @@
 # hm-recsys v2 — report
 
-> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
 ## 1. Summary
 
-No model result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3).
+No model result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3). The five new channels R7–R11 were searched on D1–D4 by the union recall each adds to the six v1 channels. The rule replaced the defaults of R7 (+71.6%), R8 (+36.7%), R9 (+8.6%) and R10 (+26.6%), each higher in all four weeks, and kept R6's pool. R11 was left to the user, who chose its global three-day momentum (+1.8%, higher in two weeks, the best on the customers without history and on the new articles). At their maximum cutoffs the selected configurations add between 0.0080 (R9 at 200) and 0.0257 (R7 at 200) to the union recall of the six v1 channels (§4.1).
 
 ## 2. Stage 0: documents
 
@@ -397,7 +397,215 @@ Stage 2 has three milestones (`docs/proposal.md` §5): m0 R7–R11 and the deepe
 
 ### 4.1 v2-s2-m0: R7–R11 ported, searched and ablated on D; deeper R1 and R6
 
-No result exists yet. Phase 1 (the port, the tests, the grids and the documents; no cloud action) is done; the runs are phase 2 (`docs/proposal.md` §5.3). This section will hold, from `results/v2_s2_m0/` only: one table per channel with every configuration and the selected one; the ablations; the depth curves of the selected configurations; the overlap of the eleven channels at the reference quotas; and the costs.
+Run on 2026-12-03 (UTC) with the image `sha256:2acc2c7195c3…` of commit `5497946` (tag `image-v2-s2-m0`), on `c4-highcpu-16` with `--threads all`: 13 threads from a CPU quota of 13, and a memory line of 25 GB (`search_generation_D*.csv`, `search_runs.csv`). The decision entries are `docs/decisions.md`, 2026-12-03, the entries of v2-s2-m0. Labels: D1–D4 only. The evaluation recorded each of its four reads before it read (`label_access_s2m0-recall.csv`, the rows of run `search-evaluate-20261203T064607Z`). Numbers are rounded from the tables; the tables hold the full values.
+
+**Records** (`results/v2_s2_m0/`):
+
+| File | What it holds |
+|---|---|
+| `jobs.csv` | the 6 jobs, their run times and computed costs |
+| `state_copies.csv`, `state_copy_s2m0-recall.csv` | the copy of `states/s1m1-d-recall` into the kept state `states/s2m0-recall`: 64 objects, 2,643,892,072 bytes, compared object by object |
+| `search_generation_D1.csv` … `search_generation_D4.csv` | the 49 steps of each week job: work time, peak memory, runtime |
+| `search_configurations.csv` | 47 rows: every configuration's statistic, its four weekly values, the two slices, rows per query, generation time and peak |
+| `search_selection.csv` | the rule's outcome per channel, as the evaluation wrote it (R11: "the user decides") |
+| `search_depth.csv` | 249 rows: added and stand-alone recall at every quota of every configuration's ladder, and of R1 and the frozen R4 |
+| `search_overlap.csv` | 275 rows: the pairs of the eleven channels, per week and pooled |
+| `search_prefix_check.csv` | the deeper R1 and R6 against the files of v2-s1-m1 |
+| `search_kept.csv`, `search_kept_r11_trending.momentum_3d.global.csv` | the files copied from the scratch state into the kept state, with their sha256 |
+| `search_runs.csv` | the evaluation's run |
+| `label_access_s2m0-recall.csv` | the label reads of the kept state (those of v2-s1-m1, copied with it, and the four of this milestone) |
+| `state_records/s2m0-recall/`, `state_records/s2m0-search/` | the 232 small records of the two states (68 of the kept state, 164 of the scratch state): one per output file, and the run-once records of the jobs |
+
+The scratch state `scratch/s2m0-search` (the 41 configurations that are not defaults, per week) was deleted on 2026-12-03, after its records were copied here and compared with the downloads. Its candidate files are gone; their sha256 are in its records.
+
+**How to read the numbers** (`docs/proposal.md` §5.3; `hmrec.recall_search.select`):
+- **The statistic** of a configuration is the union recall it adds to the six v1 channels at the reference quotas (R1 200, R2 and R3 whole, R4 300, R5 300, R6 500). It is averaged over the configuration's quota ladder (50, 100, … its maximum) and pooled by query over D1–D4, on 391,681 queries (78,193, 77,306, 120,190 and 115,992; derived from R1's rows at quota 200 in `search_prefix_check.csv`, 200 per query). For R6's pools it is the recall added to the other five channels.
+- **D1–D4** are the same statistic within each week.
+- **New article**: the added hits on the labels whose article was first sold within the 28 days before the anchor, divided by those labels, pooled over D1–D4 and averaged over the ladder.
+- **No history**: the statistic over the customers without history only.
+- **Rows per query** at the maximum cutoff, and the rows outside the base union per query.
+- **Generation**: the work time of the configuration's step, summed over the four week jobs.
+- **The rule**: a configuration replaces the default only if it is at least 1% higher (relative) and higher in at least 3 of the 4 weeks; the highest such configuration wins. Ablations select nothing. For R7 and R11, if the rule's choice is not the best on the channel's slice, nothing is selected and the user decides.
+
+**Table 1: the selection** (`search_selection.csv`; `configs/v2/recall_selected.yaml`):
+
+| Channel | Default | Selected | By | Statistic: default → selected | Against the default | Weeks higher |
+|---|---|---|---|---|---|---|
+| R7 | `content.fresh28` | `r6.fresh14` | the rule | 0.010620 → 0.018227 | +71.62% | 4 |
+| R8 | `product_type.d180` | `department.d365` | the rule | 0.009290 → 0.012700 | +36.72% | 4 |
+| R9 | `balanced.tau30` | `image_heavy.tau7` | the rule | 0.004743 → 0.005151 | +8.60% | 4 |
+| R10 | `directed.d90` | `channel_directed.d180` | the rule | 0.005601 → 0.007091 | +26.60% | 4 |
+| R11 | `momentum_3d.index_age_global` | `momentum_3d.global` | the user | 0.012400 → 0.012623 | +1.80% | 2 |
+| R6 | `active` | `active` (default kept) | the rule | 0.096081 | – | – |
+
+- **R7**: `r6.fresh14` is the rule's choice and also the best on R7's slice, the new articles (0.181458). On the customers without history the best R7 is `both.fresh28` (0.018935, against 0.016604); that slice is reported and decides nothing for R7.
+- **R11 is the user's choice** (`docs/decisions.md`, 2026-12-03, "the results of the search; R11 chosen by the user"):
+  - No R11 configuration qualified, so the rule kept the default. But `momentum_3d.global` is the best of the nine on R11's slice, the customers without history (0.016409 against 0.012349), so the rule selected nothing.
+  - The user chose `momentum_3d.global`, with three reasons: the two configurations tie on the pooled statistic (each is higher in two weeks: `global` in D2 and D4, the default in D1 and D3), and on a tie the selection rule prefers the simpler one, which is the global order; it is the best of the nine on both slices R11 is meant for (no history 0.016409 against 0.012349; new article 0.102957 against 0.084724); and personalising by index group now overlaps with R8.
+  - **The caveat**: the slice values are pooled over D1–D4, without a week-by-week test. The evaluation wrote no weekly slice values, so they are not in this report; no job was run for them.
+  - A job copied its four files from the scratch state into the kept state (`search_kept_r11_trending.momentum_3d.global.csv`). `search_selection.csv` keeps the rule's row as written; the choice enters `configs/v2/recall_selected.yaml` through `scripts/v2_search_selected.py --user-choice`.
+- **R6** keeps v1's active pool: the pool of articles sold in the last 28 days is 0.12% lower and higher in 2 weeks. It is the better of the two on the new articles (0.079654 against 0.079154).
+
+**Table 2: R7, the cold-start channel** (maximum cutoff 200; slice: new article). Selected in bold.
+
+| Configuration | Statistic | D1 | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history | Rows per query | Outside the base per query | Generation, s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `content.fresh28` (default) | 0.010620 | 0.011374 | 0.010969 | 0.008717 | 0.011853 | – | – | 0.104956 | 0.018654 | 200.0 | 180.1 | 60.5 |
+| `content.fresh14` | 0.012055 | 0.012546 | 0.013292 | 0.009918 | 0.013115 | +13.51% | 4 | 0.122176 | 0.018865 | 200.0 | 187.1 | 54.8 |
+| `content.sold28` | 0.005516 | 0.005769 | 0.005111 | 0.005193 | 0.005948 | -48.07% | 0 | 0.019851 | 0.018654 | 200.0 | 153.7 | 288.9 |
+| `r6.fresh28` | 0.017058 | 0.018354 | 0.015964 | 0.014473 | 0.019593 | +60.62% | 4 | 0.161570 | 0.016760 | 200.0 | 150.9 | 27.5 |
+| **`r6.fresh14`** | 0.018227 | 0.018269 | 0.018574 | 0.015270 | 0.021031 | +71.62% | 4 | 0.181458 | 0.016604 | 200.0 | 177.2 | 20.5 |
+| `r6.sold28` | 0.000050 | 0.000065 | 0.000075 | 0.000050 | 0.000021 | -99.53% | 0 | 0.000224 | 0.000000 | 200.0 | 0.6 | 169.8 |
+| `both.fresh28` | 0.016106 | 0.017113 | 0.016106 | 0.013419 | 0.018212 | +51.65% | 4 | 0.154746 | 0.018935 | 200.0 | 157.4 | 66.2 |
+| `both.fresh14` | 0.017428 | 0.017786 | 0.018610 | 0.014570 | 0.019360 | +64.10% | 4 | 0.174784 | 0.018550 | 200.0 | 178.5 | 58.4 |
+| `both.sold28` | 0.004454 | 0.004290 | 0.004247 | 0.004497 | 0.004659 | -58.06% | 0 | 0.007164 | 0.001321 | 200.0 | 48.3 | 312.3 |
+| `text_only` (ablation) | 0.009825 | 0.010272 | 0.010009 | 0.008353 | 0.010925 | -7.49% | 0 | 0.096652 | 0.018654 | 200.0 | 182.0 | 60.2 |
+| `image_only` (ablation) | 0.009789 | 0.010677 | 0.010096 | 0.007773 | 0.011074 | -7.83% | 0 | 0.096068 | 0.018654 | 200.0 | 182.0 | 59.5 |
+
+**Table 3: R8, category popularity** (maximum cutoff 300):
+
+| Configuration | Statistic | D1 | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history | Rows per query | Outside the base per query | Generation, s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `product_type.d180` (default) | 0.009290 | 0.011366 | 0.009097 | 0.008967 | 0.008352 | – | – | 0.018016 | 0.000000 | 242.9 | 134.7 | 143.4 |
+| `product_type.d90` | 0.007384 | 0.008328 | 0.007308 | 0.006977 | 0.007219 | -20.52% | 0 | 0.015262 | 0.000000 | 201.6 | 111.9 | 143.4 |
+| `product_type.d365` | 0.011395 | 0.014765 | 0.011072 | 0.010792 | 0.009964 | +22.67% | 4 | 0.020258 | 0.000000 | 267.9 | 149.1 | 134.6 |
+| `department.d180` | 0.009950 | 0.011589 | 0.009573 | 0.009568 | 0.009494 | +7.11% | 4 | 0.023077 | 0.000000 | 236.9 | 125.2 | 169.6 |
+| `department.d90` | 0.007705 | 0.008211 | 0.007428 | 0.007515 | 0.007746 | -17.05% | 0 | 0.018417 | 0.000000 | 195.4 | 104.1 | 152.7 |
+| **`department.d365`** | 0.012700 | 0.015998 | 0.012177 | 0.011847 | 0.011710 | +36.72% | 4 | 0.027607 | 0.000000 | 264.5 | 142.2 | 174.2 |
+| `hierarchical_price.d180` | 0.008961 | 0.010617 | 0.008566 | 0.008543 | 0.008541 | -3.54% | 1 | 0.019882 | 0.000000 | 245.6 | 113.2 | 157.8 |
+| `hierarchical_price.d90` | 0.007119 | 0.007834 | 0.007021 | 0.006588 | 0.007251 | -23.37% | 0 | 0.016553 | 0.000000 | 204.4 | 94.3 | 177.3 |
+| `hierarchical_price.d365` | 0.010864 | 0.013828 | 0.010313 | 0.010045 | 0.010080 | +16.95% | 4 | 0.022664 | 0.000000 | 269.5 | 124.6 | 146.4 |
+| `hierarchical_no_price` (ablation) | 0.008557 | 0.010333 | 0.008463 | 0.008131 | 0.007865 | -7.88% | 0 | 0.018167 | 0.000000 | 245.6 | 109.4 | 133.8 |
+
+**Table 4: R9, content similarity to active articles** (maximum cutoff 200):
+
+| Configuration | Statistic | D1 | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history | Rows per query | Outside the base per query | Generation, s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `balanced.tau30` (default) | 0.004743 | 0.005156 | 0.004298 | 0.004772 | 0.004730 | – | – | 0.007907 | 0.000000 | 184.9 | 134.4 | 190.2 |
+| `balanced.tau7` | 0.004982 | 0.005327 | 0.004580 | 0.004976 | 0.005023 | +5.04% | 4 | 0.008384 | 0.000000 | 184.9 | 134.9 | 190.3 |
+| `image_heavy.tau30` | 0.004932 | 0.005428 | 0.004535 | 0.004890 | 0.004906 | +3.99% | 4 | 0.008574 | 0.000000 | 184.9 | 134.0 | 192.7 |
+| **`image_heavy.tau7`** | 0.005151 | 0.005556 | 0.004803 | 0.005083 | 0.005179 | +8.60% | 4 | 0.008941 | 0.000000 | 184.9 | 134.4 | 193.5 |
+| `text_only` (ablation) | 0.004296 | 0.004593 | 0.003770 | 0.004431 | 0.004306 | -9.43% | 0 | 0.007229 | 0.000000 | 184.9 | 139.4 | 189.9 |
+| `image_only` (ablation) | 0.004797 | 0.005373 | 0.004395 | 0.004928 | 0.004539 | +1.14% | 3 | 0.008337 | 0.000000 | 184.9 | 148.9 | 187.3 |
+
+**Table 5: R10, transitions** (maximum cutoff 300):
+
+| Configuration | Statistic | D1 | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history | Rows per query | Outside the base per query | Generation, s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `directed.d90` (default) | 0.005601 | 0.005890 | 0.005260 | 0.005363 | 0.005879 | – | – | 0.005911 | 0.000000 | 194.5 | 112.4 | 101.1 |
+| `directed.d60` | 0.004915 | 0.005117 | 0.004615 | 0.004649 | 0.005253 | -12.25% | 0 | 0.005248 | 0.000000 | 169.3 | 98.9 | 87.4 |
+| `directed.d180` | 0.006987 | 0.007683 | 0.006486 | 0.006762 | 0.007084 | +24.74% | 4 | 0.006887 | 0.000000 | 238.4 | 139.8 | 137.6 |
+| `channel_directed.d90` | 0.005656 | 0.005905 | 0.005278 | 0.005470 | 0.005935 | +0.99% | 4 | 0.006030 | 0.000000 | 194.5 | 111.7 | 141.7 |
+| `channel_directed.d60` | 0.004991 | 0.005152 | 0.004639 | 0.004724 | 0.005394 | -10.88% | 0 | 0.005384 | 0.000000 | 169.3 | 98.5 | 123.6 |
+| **`channel_directed.d180`** | 0.007091 | 0.007813 | 0.006493 | 0.006925 | 0.007173 | +26.60% | 4 | 0.007051 | 0.000000 | 238.4 | 139.1 | 198.6 |
+| `swing.d90` | 0.004487 | 0.004268 | 0.004319 | 0.004443 | 0.004794 | -19.88% | 0 | 0.001241 | 0.000000 | 189.3 | 79.5 | 134.0 |
+| `swing.d60` | 0.003635 | 0.003252 | 0.003584 | 0.003508 | 0.004059 | -35.10% | 0 | 0.001628 | 0.000000 | 155.7 | 63.5 | 104.5 |
+| `swing.d180` | 0.005449 | 0.005657 | 0.005413 | 0.005225 | 0.005566 | -2.71% | 1 | 0.001035 | 0.000000 | 237.6 | 108.1 | 215.5 |
+
+**Table 6: R11, trending** (maximum cutoff 150; slice: no history; the selection is the user's):
+
+| Configuration | Statistic | D1 | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history | Rows per query | Outside the base per query | Generation, s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `momentum_3d.index_age_global` (default) | 0.012400 | 0.011343 | 0.013717 | 0.010631 | 0.014066 | – | – | 0.084724 | 0.012349 | 150.0 | 100.4 | 10.5 |
+| `momentum_3d.age_global` | 0.008585 | 0.007634 | 0.009056 | 0.007023 | 0.010531 | -30.76% | 0 | 0.058959 | 0.012349 | 150.0 | 67.8 | 9.8 |
+| **`momentum_3d.global`** | 0.012623 | 0.011151 | 0.015410 | 0.009309 | 0.015190 | +1.80% | 2 | 0.102957 | 0.016409 | 150.0 | 108.2 | 9.5 |
+| `accel_7d.index_age_global` | 0.008148 | 0.010118 | 0.009972 | 0.009140 | 0.004575 | -34.29% | 0 | 0.050261 | 0.006252 | 150.0 | 89.1 | 10.6 |
+| `accel_7d.age_global` | 0.004490 | 0.005736 | 0.006289 | 0.004542 | 0.002398 | -63.79% | 0 | 0.026339 | 0.006252 | 150.0 | 51.3 | 9.9 |
+| `accel_7d.global` | 0.007045 | 0.009153 | 0.009828 | 0.006881 | 0.003938 | -43.19% | 0 | 0.051035 | 0.009551 | 150.0 | 90.6 | 9.6 |
+| `price_drop.index_age_global` | 0.006547 | 0.008244 | 0.005047 | 0.008027 | 0.004869 | -47.20% | 0 | 0.000939 | 0.009039 | 150.0 | 120.5 | 10.9 |
+| `price_drop.age_global` | 0.007000 | 0.009260 | 0.006108 | 0.009228 | 0.003764 | -43.54% | 0 | 0.001661 | 0.009039 | 150.0 | 114.8 | 10.1 |
+| `price_drop.global` | 0.006622 | 0.008335 | 0.005582 | 0.008234 | 0.004489 | -46.60% | 0 | 0.000995 | 0.008343 | 150.0 | 120.8 | 9.7 |
+
+**Table 7: R6's pool** (at 700; the statistic is the recall added to the other five v1 channels):
+
+| Configuration | Statistic | D1 | D2 | D3 | D4 | Against the default | Weeks higher | New article | No history | Rows per query | Outside the base per query | Generation, s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **`active` (default)** | 0.096081 | 0.083152 | 0.097141 | 0.098230 | 0.101863 | – | – | 0.079154 | 0.105308 | 700.0 | 453.9 | 159.3 |
+| `sold28` | 0.095965 | 0.082564 | 0.097175 | 0.098205 | 0.101872 | -0.12% | 2 | 0.079654 | 0.105231 | 700.0 | 454.5 | 164.8 |
+
+What the tables show:
+- **R7**: in the two pools of new articles (first sold within 28 or 14 days), the R6 vectors score better than the content vectors, and both together lie between them; the 14-day pool beats the 28-day pool for every scorer. The pools of all articles sold within 28 days add 48–99.5% less than the default: there R7 mostly ranks articles the base already holds (153.7, 0.6 and 48.3 rows per query outside the base union, against 180.1 for the default).
+- **R8, R9, R10** add nothing on the customers without history (0 in every configuration): they start from a customer's purchases. R8 and R10 gain with the window in every taxonomy and kind: the longest of their grids (365 and 180 days) is the highest.
+- **R11**: the three-day momentum beats the 7-day acceleration and the price drop in every personalisation.
+- **No history**: among R7–R11 only R7 and R11 add recall there: R7 0.016604–0.018935 (except the pools of articles sold within 28 days), R11 at most 0.016409. R6's pools add 0.105 to the other five v1 channels.
+
+**The ablations** (they select nothing):
+- **R7**: text vectors only −7.49%, image vectors only −7.83% against the default, which uses both.
+- **R8**: without the price kernel, 0.008557 against 0.008961 for `hierarchical_price.d180`, the same configuration with it (−4.50%, derived as 0.008557 / 0.008961 − 1).
+- **R9**: text only −9.43%; image only +1.14% and higher in 3 weeks, below the selected `image_heavy.tau7` (+8.60%).
+
+**Table 8: the depth curves** (`search_depth.csv`): the union recall added to the six v1 channels at each quota, pooled over D1–D4, with the recall of the configuration alone in brackets. R1 and R4 are in the base up to 200 and 300, so they add 0 there; R10 is shown next to R4 at the same quotas.
+
+| Quota | R7 `r6.fresh14` | R8 `department.d365` | R9 `image_heavy.tau7` | R10 `channel_directed.d180` | R11 `momentum_3d.global` | R11 default | R1 | R4 (frozen) |
+|---|---|---|---|---|---|---|---|---|
+| 50 | 0.009072 (0.021424) | 0.003363 (0.048631) | 0.002248 (0.047894) | 0.001827 (0.041130) | 0.006485 (0.016427) | 0.006524 (0.018752) | 0 (0.042985) | 0 (0.067597) |
+| 100 | 0.016466 (0.030111) | 0.006995 (0.078180) | 0.004211 (0.059450) | 0.003864 (0.060671) | 0.013212 (0.029965) | 0.012613 (0.035454) | 0 (0.073883) | 0 (0.093321) |
+| 150 | 0.021719 (0.035883) | 0.010782 (0.101331) | 0.006156 (0.068345) | 0.006027 (0.076532) | 0.018171 (0.043726) | 0.018062 (0.052366) | 0 (0.099848) | 0 (0.112562) |
+| 200 | 0.025651 (0.040040) | 0.014593 (0.120445) | 0.007988 (0.075919) | 0.008209 (0.089917) | | | 0 (0.123199) | 0 (0.127594) |
+| 250 | | 0.018306 (0.137177) | | 0.010309 (0.101944) | | | 0.006659 (0.145147) | 0 (0.140462) |
+| 300 | | 0.022162 (0.151989) | | 0.012307 (0.112341) | | | 0.012960 (0.165204) | 0 (0.151549) |
+
+R6's active pool, added to the other five v1 channels (with R6 alone):
+
+| Quota | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 | 450 | 500 | 550 | 600 | 650 | 700 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| added | 0.013419 | 0.027889 | 0.042247 | 0.056283 | 0.069422 | 0.082078 | 0.094167 | 0.105818 | 0.116880 | 0.127560 | 0.137751 | 0.147776 | 0.157289 | 0.166555 |
+| alone | 0.097230 | 0.146338 | 0.184001 | 0.215529 | 0.242623 | 0.266688 | 0.288392 | 0.308282 | 0.326416 | 0.343290 | 0.358922 | 0.373858 | 0.387916 | 0.401118 |
+
+- Every curve still rises at its maximum cutoff. The quotas are chosen in v2-s2-m2 from the union of the twelve channels.
+- From R6's 500 places to 700 the added recall rises from 0.127560 to 0.166555; R1's places 201–300 add 0.012960.
+
+**Table 9: the overlap of the eleven channels** (`search_overlap.csv`, pooled over D1–D4): the share of the row channel's (query, article) pairs that the column channel also returns. The v1 channels are at the reference quotas, R7–R11 at their maxima, and R2 and R3 are whole; the rows per query of each channel are in brackets. **The R11 row and column are the default, `momentum_3d.index_age_global`**: the evaluation wrote the table before the user's choice, and the overlap of `momentum_3d.global` with the other channels was not measured.
+
+| Row channel (rows per query) | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| R1 (200.0) | – | 0.4% | 0.8% | 11.4% | 9.3% | 47.8% | 7.2% | 16.8% | 2.1% | 14.1% | 19.6% |
+| R2 (23.7) | 3.7% | – | 0.7% | 26.1% | 31.5% | 22.0% | 0.3% | 17.9% | 11.9% | 13.1% | 0.9% |
+| R3 (31.6) | 5.3% | 0.5% | – | 54.8% | 43.9% | 27.9% | 1.9% | 28.2% | 21.3% | 25.6% | 2.0% |
+| R4 (259.1) | 8.8% | 2.4% | 6.7% | – | 33.8% | 33.1% | 0.6% | 19.3% | 12.2% | 18.0% | 1.7% |
+| R5 (245.6) | 7.6% | 3.0% | 5.6% | 35.6% | – | 38.5% | 0.6% | 21.6% | 11.2% | 18.3% | 2.2% |
+| R6 (500.0) | 19.1% | 1.0% | 1.8% | 17.1% | 18.9% | – | 1.8% | 16.3% | 4.9% | 13.5% | 4.5% |
+| R7 (200.0) | 7.2% | 0.0% | 0.3% | 0.7% | 0.7% | 4.6% | – | 6.5% | 1.5% | 1.6% | 21.5% |
+| R8 (264.5) | 12.7% | 1.6% | 3.4% | 18.9% | 20.0% | 30.7% | 4.9% | – | 9.9% | 12.8% | 7.0% |
+| R9 (184.9) | 2.3% | 1.5% | 3.6% | 17.1% | 14.9% | 13.2% | 1.7% | 14.1% | – | 6.7% | 1.4% |
+| R10 (238.4) | 11.8% | 1.3% | 3.4% | 19.6% | 18.9% | 28.4% | 1.4% | 14.2% | 5.2% | – | 2.8% |
+| R11 (150.0) | 26.1% | 0.1% | 0.4% | 2.9% | 3.6% | 14.9% | 28.7% | 12.3% | 1.7% | 4.4% | – |
+
+The shares are derived from the pooled rows as `shared` divided by the row channel's pairs; the rows per query as its pairs / 391,681.
+
+- R7's candidates are the most separate: at most 7.2% of them (with R1) are in a v1 channel. 21.5% of them are also in R11.
+- R11 (the default) shares 26.1% of its pairs with R1 and 28.7% with R7. 12.3% of its pairs are also in R8.
+
+**Table 10: the deeper R1 and R6 against the files of v2-s1-m1** (`search_prefix_check.csv`): this milestone's file at its maximum cutoff, cut to v2-s1-m1's quota, against v2-s1-m1's file.
+
+| Week | R1 at 300, first 200: rows | Rows that differ | R6 at 700, first 500: rows | Rows only in the new / only in the old |
+|---|---|---|---|---|
+| D1 | 15,638,600 | 0 | 39,096,500 | 22 / 22 |
+| D2 | 15,461,200 | 0 | 38,653,000 | 18 / 18 |
+| D3 | 24,038,000 | 0 | 60,095,000 | 52 / 52 |
+| D4 | 23,198,400 | 0 | 57,996,000 | 52 / 52 |
+
+- R1's first 200 rows at 300 equal v2-s1-m1's file at 200 in every week.
+- R6 differs in at most 52 rows of 60 million per week. The cause was not checked row by row. It is the case `docs/proposal.md` §4 names: R6 selects by a float32 matrix product at its cutoff, so at a near-tie a run at 700 cut to 500 can keep another article than a run at 500. The equal counts on both sides fit a swapped article.
+
+**Time and memory** (`search_generation_D*.csv`, `search_configurations.csv`):
+- The slowest step was R7 `both.sold28` in D3, 88.4 s of work; no configuration came near the stop of 60 minutes.
+- The highest peak was 14.32 GB (R6's `sold28` pool in D3), against the line of 25 GB. Every R7–R11 step stayed at or below 7.79 GB.
+- Each week's steps took 1,168–1,574 s of work in all; the evaluation took 1,789 s and peaked at 3.72 GB.
+
+**The jobs** (`jobs.csv`; the cost is run time × 0.7824784 USD per hour, an estimate, not the bill):
+
+| Job | Run time, s | Computed cost, USD |
+|---|---|---|
+| generation D1 (alone) | 1,336 | 0.2904 |
+| generation D2 (side by side with D3 and D4) | 1,423 | 0.3093 |
+| generation D3 | 1,757 | 0.3819 |
+| generation D4 | 1,758 | 0.3821 |
+| evaluation | 1,820 | 0.3956 |
+| keep-only: R11 `momentum_3d.global` | 61 | 0.0133 |
+| **6 jobs** | **8,155** | **1.7725** |
+
+The cap of the milestone was 10 USD.
 
 ## 5. Stage 3: Pre-ranking
 
@@ -415,6 +623,7 @@ No result exists yet. This section will say that T1–T4 is used data (`docs/pro
 
 Written before any result of v2; the section grows with the results.
 
+- **R11's configuration is the user's choice on pooled slice values** (v2-s2-m0, §4.1): `momentum_3d.global` is the best of the nine on the customers without history and on the new articles, but these values are pooled over D1–D4 without a week-by-week test, and the evaluation wrote no weekly slice values. Its overlap with the other channels was not measured (the overlap table holds the default).
 - **R1–R6 keep v1's hyperparameters** (the user's decision 3 of 2026-12-03, for compute). They were selected at v1's quotas, not at the deeper cutoffs of v2; only their quotas, and R6's pool, are chosen again.
 - **The content vectors of R7 and R9** (CLIP ViT-B/32, 512 dimensions; all-MiniLM-L6-v2, 384 dimensions) were made outside this project from pretrained models and cannot be regenerated from this repository (the user's decision 6 of 2026-12-03).
 - **Two R5 fits on Linux are not bit-identical** (found in v2-s1-m1, `docs/decisions.md`, 2026-12-02): with several OpenMP threads, two fits with the same settings and seed differ, so their lists can differ before the last item. One Linux fit per D week, cut to v1's quota, gives an R5 Recall@100 within 4.3e-5 (relative) of v1's laptop record and a union recall within 5.7e-5 (`results/v2_s1_m1/prefix_check.csv`, §3.2). On the real data, two fits on `c4-highcpu-16` with 13 threads did not differ: in v2-s1-m2 the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the R5 lists of one job equal those of an earlier job for every query (§3.3). A fit with another thread count differs: on `n1-standard-8` (5 threads) 99.94% of the D3 lists differ, with the recall within 2.89e-4 (§3.3). A week's candidates are generated once and then frozen, and a quota is a prefix of that one file (`docs/proposal.md` §4), so no result depends on a second fit.

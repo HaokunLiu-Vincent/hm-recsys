@@ -477,3 +477,39 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
   - and one more: if one configuration alone takes more than 60 minutes of a week's job, its time is reported before it runs on the other weeks.
   - When all is done and ci passes, nothing is merged before the report.
 - **Reason**: the user's answer of 2026-12-03.
+
+## 2026-12-03 v2-s2-m0: the results of the search; R11 chosen by the user
+
+- **The runs** (phase 2; `docs/final_report.md` §4.1, `results/v2_s2_m0/`):
+  - All from the image of commit `5497946` (tag `image-v2-s2-m0`), on `c4-highcpu-16` with 13 threads.
+  - First the copy of `states/s1m1-d-recall` into the kept state `states/s2m0-recall` (64 objects, compared object by object).
+  - Then four week jobs (D1 alone, then D2–D4 side by side), one evaluation job and one keep-only job.
+  - All six succeeded: 8,155 s, 1.7725 USD computed, against the cap of 10 USD.
+  - The departments table was checked against its manifest on 2026-12-03 (`infra/operate.sh v2-check-departments`: 1 object listed, 1 expected, 0 differences).
+  - The labels: D1–D4 only, each of the four reads recorded first.
+  - No step passed its memory line: the highest peak was 14.32 GB, against 25 GB. No configuration came near 60 minutes: the slowest step took 88.4 s.
+- **The rule's outcome** (`search_selection.csv`):
+  - R7: `r6.fresh14` (+71.62%, 4 weeks). It is also the best on R7's slice, the new articles.
+  - R8: `department.d365` (+36.72%, 4 weeks).
+  - R9: `image_heavy.tau7` (+8.60%, 4 weeks).
+  - R10: `channel_directed.d180` (+26.60%, 4 weeks).
+  - R6: the active pool is kept; the 28-day sale pool is −0.12% and higher in 2 weeks.
+  - R11: no configuration qualified, so the rule's choice was the default, `momentum_3d.index_age_global`. That is not the best on R11's slice, the customers without history (`momentum_3d.global` is), so the rule selected nothing and the user decides.
+- **The user's decision: R11 is `momentum_3d.global`.** It is the user's decision, in the case the rule leaves to the user. The user's reasons:
+  1. The two configurations tie on the pooled statistic: `global` is +1.80%, but each is higher in two weeks (`global` in D2 and D4, the default in D1 and D3). On a tie the selection rule prefers the simpler one (`tie_breaker: prefer_simpler_cheaper`), and that is the global order.
+  2. It is the best of the nine on both slices R11 is meant for: the customers without history (0.016409 against 0.012349) and the new articles (0.102957 against 0.084724).
+  3. Personalising by index group now overlaps with R8.
+  - **The caveat**: the slice values are pooled over D1–D4 without a week-by-week test. The evaluation wrote no weekly slice values, so the report does not hold them; no job was run for them (the user's instruction).
+- **How the choice is applied**:
+  - `hmrec.recall_search.select.apply_user_choices` and `scripts/v2_search_selected.py --user-choice r11_trending=r11_trending.momentum_3d.global` write it into `configs/v2/recall_selected.yaml`, with status "chosen by the user".
+  - A choice applies only to a channel the rule left to the user, and only to one of the two configurations the rule reported for it (its own choice, or the best on the slice). `search_selection.csv` keeps the rule's row as the evaluation wrote it.
+  - The keep-only job (`v2_search_evaluate.py --keep-only`, 61 s) copied the configuration's four files from the scratch state into the kept state (`search_kept_r11_trending.momentum_3d.global.csv`).
+- **The overlap table holds R11's default**: the evaluation wrote it before the choice. The overlap of `momentum_3d.global` with the other channels was not measured; the union of the twelve channels in v2-s2-m2 includes it.
+- **The prefix check** (`search_prefix_check.csv`):
+  - R1 at 300, cut to 200, equals v2-s1-m1's file in every row of every week.
+  - R6 at 700, cut to 500, differs from v2-s1-m1's file in 22, 18, 52 and 52 rows of 39–60 million per week, with equal counts on both sides. The cause was not checked row by row. It is the case `docs/proposal.md` §4 names: R6 selects by a float32 matrix product at its cutoff, so at a near-tie a run at 700 cut to 500 can keep another article than a run at 500. It is reported, not fixed.
+- **The states**:
+  - The kept state holds R6's vectors, R1 at 300, R6 at 700 on the active pool, and the five defaults and five selected configurations of R7–R11 (14 outputs per week).
+  - The scratch state `scratch/s2m0-search` was deleted after its 164 records were copied into `results/v2_s2_m0/state_records/` and compared with the downloads.
+- `configs/v2/recall_selected.yaml` is not a lock; v2-s2-m2 writes the lock.
+- **Reason**: the search rule of decision 5 and the user's answer of 2026-12-03.

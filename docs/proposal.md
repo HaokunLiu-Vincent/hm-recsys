@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), and on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8). No model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), and on 2026-12-03 with the results of v2-s2-m0 (§5.3). No model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -136,6 +136,20 @@ The user's task and decisions of 2026-12-03 (`docs/decisions.md`, "v2-s2-m0 star
 - **The states**: the kept state `states/s2m0-recall` starts as a copy of `states/s1m1-d-recall` (`v2-copy-state`, checked file by file), so R2–R5 are v2-s1-m1's frozen files, read only after their sha256 is checked. R6's vectors, the deeper R1, the defaults and, after the evaluation, the selected configurations are written there; every other configuration goes to `scratch/s2m0-search`, which is deleted once its records are in `results/v2_s2_m0/`.
 - **The departments table** (decided by the user, 2026-12-03; it replaces the upload of decision 6): R8's department taxonomy needs `department_no`, which v1's processed articles do not have and the cloud inputs do not hold. It is built on the laptop from the raw catalog (`scripts/v2_departments.py`: 105,542 articles, 299 departments, 352,685 bytes) and uploaded to `inputs/v2_article_departments/` with its manifest (`configs/v2/article_departments_manifest.json`, `infra/operate.sh v2-upload-departments`). The content vectors are already in the inputs: the reference repository's four files are byte-identical (sha256) to `data/processed/embeddings/` of `configs/data_manifest.json`.
 - **Part D**: `docs/final_report.md` §4.1 gives one table per channel with all configurations and the selected one, the ablations, the depth curves of the selected configurations, the overlap of the eleven channels at the reference quotas (R7–R11 at their maxima), and the costs. The selected configurations go to `configs/v2/recall_selected.yaml` (`scripts/v2_search_selected.py`); the lock is written in m2.
+- **The result** (measured, `results/v2_s2_m0/search_selection.csv` and `search_configurations.csv`; `docs/decisions.md`, 2026-12-03, "the results of the search; R11 chosen by the user"):
+
+  | Channel | Selected | By | Statistic against the default | Weeks higher |
+  |---|---|---|---|---|
+  | R7 | `r6.fresh14`: the R6 vectors, articles first sold within 14 days | the rule | +71.62% | 4 |
+  | R8 | `department.d365`: departments, a 365-day affinity window | the rule | +36.72% | 4 |
+  | R9 | `image_heavy.tau7`: image 0.7, text 0.3, a 7-day decay | the rule | +8.60% | 4 |
+  | R10 | `channel_directed.d180`: channel-directed, a 180-day window | the rule | +26.60% | 4 |
+  | R11 | `momentum_3d.global`: the 3-day momentum, one global order | the user | +1.80% | 2 |
+  | R6 | `active`: v1's pool (the default kept) | the rule | – | – |
+
+  - R11 was left to the user: the rule kept the default, which is not the best on R11's slice. The user chose `momentum_3d.global`, the best of the nine on both slices (pooled over D1–D4, without a week-by-week test).
+  - The overlap table holds R11's default, because it was written before the choice; m2 measures the union with the chosen one.
+  - Six jobs, 1.7725 USD computed. The scratch state was deleted after its records were copied.
 
 ## 6. What is not decided yet
 

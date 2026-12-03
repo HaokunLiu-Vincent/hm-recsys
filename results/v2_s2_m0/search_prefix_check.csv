@@ -1,0 +1,9 @@
+week,file,frozen,quota,rows_new,rows_frozen,same_rows,only_new,only_frozen
+D1,r1_popularity,r1_popularity,200,15638600,15638600,15638600,0,0
+D1,r6_twotower.active,r6_twotower,500,39096500,39096500,39096478,22,22
+D2,r1_popularity,r1_popularity,200,15461200,15461200,15461200,0,0
+D2,r6_twotower.active,r6_twotower,500,38653000,38653000,38652982,18,18
+D3,r1_popularity,r1_popularity,200,24038000,24038000,24038000,0,0
+D3,r6_twotower.active,r6_twotower,500,60095000,60095000,60094948,52,52
+D4,r1_popularity,r1_popularity,200,23198400,23198400,23198400,0,0
+D4,r6_twotower.active,r6_twotower,500,57996000,57996000,57995948,52,52
