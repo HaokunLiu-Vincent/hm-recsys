@@ -23,6 +23,7 @@ from hmrec.r6_search.select import (
     sums_fields,
 )
 from hmrec.r6_search.settings import ChooseRule
+from hmrec.r6_search.stages import r6_model_entry
 from hmrec.recall_search.select import (
     ConfigurationValues,
     add_week,
@@ -112,3 +113,16 @@ def test_best_epoch_highest_and_choose() -> None:
     with pytest.raises(ValueError, match="no epoch"):
         best_epoch({})
     assert np.isfinite(comparison.relative)
+
+
+def test_the_model_entry_names_the_base_the_update_and_the_files_only_if_v2_replaces() -> None:
+    base = [{"chosen": "history_50@2"}]
+    update = [{"chosen": "lr3e-4_e2"}]
+    assert r6_model_entry(base, update, [{"chosen": "v1_chain"}]) is None
+    entry = r6_model_entry(base, update, [{"chosen": "v2_chain"}])
+    assert entry is not None
+    assert (entry["base"], entry["update"]) == ("history_50@2", "lr3e-4_e2")
+    # Where the stage-2 state holds v2's R6, its models and R7 generated again (part D).
+    assert entry["files"] == "search/{fold}/r6_twotower.v2.parquet of the stage-2 state"
+    assert "r6v2_model/" in entry["model_files"] and "r6v2_vectors/" in entry["model_files"]
+    assert entry["r7_files"].endswith(".r6v2.parquet of the stage-2 state")

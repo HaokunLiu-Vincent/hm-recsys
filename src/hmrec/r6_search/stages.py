@@ -476,5 +476,12 @@ def r6_model_entry(
         "base": base_rows[0]["chosen"],
         "update": update_rows[0]["chosen"],
         "files": "search/{fold}/r6_twotower.v2.parquet of the stage-2 state",
+        # Part D copies the model of each week and its vectors into the stage-2 state, and
+        # generates R7's selected configuration again with these vectors
+        # (hmrec.r6_search.part_d): the stage-2 state then holds everything v2's R6 needs.
+        "model_files": (
+            "search/{fold}/r6v2_model/ and search/{fold}/r6v2_vectors/ of the stage-2 state"
+        ),
+        "r7_files": "search/{fold}/<R7's selected configuration>.r6v2.parquet of the stage-2 state",
         "source": "results/v2_s2_m1/r6_chain_selection.csv",
     }
