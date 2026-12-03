@@ -513,3 +513,83 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
   - The scratch state `scratch/s2m0-search` was deleted after its 164 records were copied into `results/v2_s2_m0/state_records/` and compared with the downloads.
 - `configs/v2/recall_selected.yaml` is not a lock; v2-s2-m2 writes the lock.
 - **Reason**: the search rule of decision 5 and the user's answer of 2026-12-03.
+
+## 2026-12-03 v2-s2-m1 starts: the user's decisions for the search of R6
+
+The user's task of 2026-12-03 (evening): milestone v2-s2-m1, "the search of R6 on the GPU profile", on branch `v2-s2-m1-r6-search`. Cost cap 15 USD; up to 2 GPU jobs and 3 CPU jobs side by side; D1-D4 labels only, each read recorded.
+
+1. **R6 is searched and retrained in v2.** This replaces decision 3 of 2026-12-02 ("R6 is not retrained"). The user's reasons:
+   - the recall is locked at the end of stage 2, so R6 can only be improved now;
+   - R6 is the strongest channel, with by far the highest unique label recall;
+   - v1's search was narrow because training ran on a laptop CPU: it chose only the base epoch and the weekly update settings;
+   - the T4 makes a wider search affordable;
+   - R6's score is also a pre-ranking baseline and a ranking feature.
+
+   v2's R6 replaces v1's only if it passes the rule of part D; otherwise v1's R6 stays as it is.
+2. **Every model trained in this milestone uses the age bucket as its only customer field**, except one ablation with v1's two export-time fields (`club_member_status`, `fashion_news_frequency`).
+3. **The milestones of stage 2**:
+   - m0: done;
+   - m1: the search of R6;
+   - m2: R12;
+   - m3: the union, the quotas, inclusion and the lock, with the frozen candidates of the F and V weeks.
+4. **A limit from v2-s2-m0**: the selected windows of R8 (365 days) and R10 (180 days) are the longest of their grids, so a longer window might be better. By the rule, the grids are not extended after the results.
+
+- **The task**:
+  - Part A: a v2 training path for the two-tower model on the T4, built on v1's code by import and on the reference repository's v3 pieces as a source.
+  - Part B: the base model on D1-D4. The baseline is v1's locked settings with the age bucket only. Six single changes are tried, plus an ablation, two margin seeds, a combination and the choice of the base.
+  - Part C: the weekly update on D2-D4.
+  - Part D: v2's R6 against v1's R6 files.
+  - Part E: report §4.2.
+- **Phase 1** (no cloud action) ends with a report and waits for the user's answer.
+- **Stop conditions of phase 2**: a failed ci or job, a memory line passed, the cost cap, a base training that takes more than 90 minutes (its time per epoch is reported before the others start), or a decision that is the user's.
+- **Reason**: the user's task for v2-s2-m1.
+
+## 2026-12-03 v2-s2-m1 phase 1: the training path, the options and the rules
+
+- **The code** (`hmrec.r6_search`; v2 code paths only, nothing of v1 is edited):
+  - `settings`: the options and rules of `configs/v2/r6_search.yaml`.
+  - `arrays`: the base training arrays, built once by a CPU job. The set of v1's settings is compared file by file with v1's arrays (`configs/v2/r6_v1_arrays_manifest.json`, written on the laptop by `scripts/v2_r6_arrays_manifest.py`; its `customer_idx.npy` has the sha256 the R6 lock records).
+  - `train`: one option per GPU job, with a checkpoint after every epoch and the vectors of every (epoch, D week).
+  - `measure`: one CPU job per D week. It scores with the torch path on the CPU and measures in memory, and stores one row of the week's sums per model. No candidate file is written.
+  - `stages`: the rules, run by small CPU jobs.
+  - `update`: one weekly-update chain per GPU job.
+  - `part_d`: only if v2's R6 replaces v1's.
+- **Taken from v1, by import** (`hmrec.recall.twotower`, `hmrec.recall.locked`):
+  - the model, the loss and the data code;
+  - the base training loop: a new order per epoch seeded by (seed, epoch), the multi-positive LogQ loss, Adam at a constant rate;
+  - the weekly chain: a new Adam each week, replay, the alarm users kept out, deterministic algorithms on Linux;
+  - the vectors of a week, and the checked loading of a model file.
+- **Taken from the reference repository** (commit 1de8da3, read only) as design, no file copied:
+  - **The age-only profile and the chain driver** (`hmrec/recall/twotower/v3.py`): the base training with the profile as a parameter, and one weekly update from a checkpoint. The reference edits v1's `build_customer_profiles` and `load_twotower_resources` to take a profile, which v1's code here may not. v2 builds the profile with v1's `encode_table` (`hmrec.r6_search.models.customer_profiles`) and loads its models itself.
+  - **The checkpoint registry** (`hmrec/checkpoint_registry.py`): its role is taken by the records of `hmrec.r6_search.records` (the sha256 of every file, the record written last, never replaced) and by the selection tables, which name the base and the update of v2's R6.
+- **Readings and departures** (the user confirms or corrects them before phase 2):
+  1. **The alarm users** (1% kept out and only logged) are drawn with seed 42 for every training. v1 draws them with the training seed, which is the same for seed 42. A margin seed then changes only the weights and the sample order.
+  2. **The margin of part B** is the largest absolute difference of the statistic, at the reference epoch 4, between the baseline's seeds 42, 43 and 44. That of part C is the same over D2-D4 for the default update's seeds. **Part D's "the margin" is the larger of the two.**
+  3. **An option qualifies for the combination** if, at its best epoch (the highest statistic; a tie goes to the earlier epoch), it is higher than the baseline at epoch 4 by more than the margin and in at least 3 of the 4 weeks. No relative rule applies here, as the task states none.
+  4. **The base of v2** is the highest (setting, epoch) among the baseline, the six options and the combination. The rule is read as part D's: higher than the baseline at epoch 4 by more than the margin, by at least 1% (relative, pooled), and in at least 3 of the 4 weeks. The margin seeds, the combination's repeat and the ablation are reported and select nothing.
+  5. **The combination**:
+     - It takes the changes of every qualifying option in one training of 6 epochs, every epoch saved and measured. "Each at its best epoch" is read as how each option is judged.
+     - If both temperatures qualify, the one with the higher statistic at its best epoch is taken.
+     - The repeat with seed 43 is reported next to it and selects nothing.
+  6. **"No update" in part C** is the base predicting D2-D4 alone (part B's rows of the base).
+  7. **v1's R6 in part D** is v2-s2-m0's `r6_twotower.active` files at 700: v1's base for D1 and v1's chain for D2-D4, on A(a). The week jobs measure them again, so the same code measures both sides (v2-s2-m0 recorded 0.096081).
+  8. **The ablation's reference**, "v1's own base model predicting D1-D4", is v1's locked base (epoch 4, checked by its locked sha256). Its vectors are computed in the ablation's GPU job, on the T4 like every other model of part B.
+  9. **Output dimension 256** changes exactly three Linear layers: the last Linear of both towers (256 -> 256 instead of 256 -> 128), and the user tower's first Linear (its input, the pooled history, becomes 256 wide: (256 + 8) -> 256). The image and text projections (128), the ID and category embeddings and the hidden width (256) do not change. `tests/unit/test_r6_search_models.py` checks this.
+  10. **If v2's R6 replaces v1's**, v2-s2-m0's evaluation again compares, per channel, only the default and the selected configuration. The other configurations' files were deleted with v2-s2-m0's scratch state. R6's pool is not chosen again, because the 28-day sale pool is not regenerated.
+- **Jobs side by side** (needs the user's approval: it widens the rule of 2026-12-03):
+  - `v2-submit --part <key>` generalises `--week`. A part job writes only its own part's files and tables: a week, or an option.
+  - It is accepted only for the commands that write one part: the week jobs of both searches, one training, one update chain, and one week of part D.
+  - A part job is refused beside a job that is not a part job, or beside a job of the same part.
+  - Changed in `infra/operate.sh`, AGENTS.md, `docs/proposal.md` §7.7 and §7.8, and `tests/unit/test_infra_rules.py`.
+- **Refactor**: `hmrec.recall_search.select` gives the pooling of v2-s2-m0's statistic as functions of their own (`add_file_week`, `merge_sums`, `values_from_sums`), so one week's sums can be stored and pooled later without reading a label again. Its tests are unchanged and pass.
+- **Reason**: the user's task for v2-s2-m1, and the rule that the options and rules are committed before the first run.
+
+## 2026-12-03 v2-s2-m1: the user's answers to phase 1
+
+- **Decision**: the user approved phase 1 as written, with these answers:
+  1. **Jobs side by side**: jobs may run side by side on one state when each writes only its own part, a week or a training option; `v2-submit --part` as built.
+  2. **The five readings** of the entry "v2-s2-m1 phase 1" (the margin of part B at epoch 4; part D's margin, the larger of B and C; part B's final rule read as part D's; the combination's repeat reported only; the alarm users drawn with seed 42) are accepted as written.
+  3. **If v2's R6 replaces v1's**, checking each of v2-s2-m0's selections against its default is enough; the other configurations are not generated again. The report states the limit: only the selected configuration and the default of each channel were measured against the new base.
+  4. **The search's state `scratch/s2m1-r6` is deleted at the end**, once its records are in `results/v2_s2_m1/` and, if v2's R6 replaces v1's, the models and files part D needs are in the stage-2 state.
+- **Wording**: "of two temperatures, the higher one" was ambiguous. If both temperatures qualify, the combination takes the one with the higher statistic at its best epoch, which is what `hmrec.r6_search.settings.combined_changes` does. The config comment and `docs/proposal.md` §5.4 say so.
+- **Reason**: the user's answer to the phase-1 report.

@@ -388,12 +388,12 @@ The scratch states were deleted on 2026-12-03, after every table and record abov
 What follows for stage 2:
 - **One CPU job per D week on `c4-highcpu-16`** (up to 3 at once on different state roots). It generates the statistical channels, fits R5, and scores every vector channel with top-k from saved vectors (R5, R6, and later R7, R9 and R12) with the torch path on the CPU (the user's decision of 2026-12-03).
 - **A GPU job on `n1-standard-8` + T4 only for neural training** (up to 2 at once). It writes its model's vectors into the state, and the CPU job of the week scores them.
-- R6 is not retrained in v2, so in stage 2 that means R12. Its training, and that of DCNv2, is to be measured on both devices when it is ported (`docs/proposal.md` §6).
+- R6 was not to be retrained in v2 when this was written, so in stage 2 that meant R12. Its training, and that of DCNv2, is to be measured on both devices when it is ported (`docs/proposal.md` §6). (The user decided on 2026-12-03, evening, that R6 is searched and retrained in v2-s2-m1, on the GPU profile: §4.2.)
 - A GPU job should hold no CPU-heavy step, because its container has 5 CPUs.
 
 ## 4. Stage 2: Recall
 
-Stage 2 has three milestones (`docs/proposal.md` §5): m0 R7–R11 and the deeper R1 and R6, m1 R12, m2 the union of the twelve channels.
+Stage 2 has four milestones (`docs/proposal.md` §5; the user's decision 3 of 2026-12-03, evening): m0 R7–R11 and the deeper R1 and R6, m1 the search of R6, m2 R12, m3 the union of the twelve channels.
 
 ### 4.1 v2-s2-m0: R7–R11 ported, searched and ablated on D; deeper R1 and R6
 
@@ -607,6 +607,10 @@ The shares are derived from the pooled rows as `shared` divided by the row chann
 
 The cap of the milestone was 10 USD.
 
+### 4.2 v2-s2-m1: the search of R6 on the GPU profile
+
+No result exists yet. Phase 1 (the code, the tests, the options and rules of `configs/v2/r6_search.yaml`, the documents; no cloud action) is written; the runs are phase 2 (`docs/proposal.md` §5.4). This section will hold, from `results/v2_s2_m1/` only: every option of parts B and C with its weekly values, the margins, the ablation, the outcome of part D, R6 alone at 100, 300, 500 and 700 for v1's and v2's R6, and the costs with the training time of every run.
+
 ## 5. Stage 3: Pre-ranking
 
 No result exists yet.
@@ -624,7 +628,8 @@ No result exists yet. This section will say that T1–T4 is used data (`docs/pro
 Written before any result of v2; the section grows with the results.
 
 - **R11's configuration is the user's choice on pooled slice values** (v2-s2-m0, §4.1): `momentum_3d.global` is the best of the nine on the customers without history and on the new articles, but these values are pooled over D1–D4 without a week-by-week test, and the evaluation wrote no weekly slice values. Its overlap with the other channels was not measured (the overlap table holds the default).
-- **R1–R6 keep v1's hyperparameters** (the user's decision 3 of 2026-12-03, for compute). They were selected at v1's quotas, not at the deeper cutoffs of v2; only their quotas, and R6's pool, are chosen again.
+- **R1–R5 keep v1's hyperparameters** (the user's decision 3 of 2026-12-03, for compute). They were selected at v1's quotas, not at the deeper cutoffs of v2; only their quotas are chosen again. R6 is searched in v2-s2-m1, one change at a time from v1's settings (`docs/proposal.md` §5.4).
+- **The windows of R8 and R10** (the user's decision 4 of 2026-12-03, evening): the selected windows of R8 (365 days) and R10 (180 days) are the longest of their grids (§4.1, Tables 3 and 5), so a longer window might be better. By the rule, the grids are not extended after the results.
 - **The content vectors of R7 and R9** (CLIP ViT-B/32, 512 dimensions; all-MiniLM-L6-v2, 384 dimensions) were made outside this project from pretrained models and cannot be regenerated from this repository (the user's decision 6 of 2026-12-03).
 - **Two R5 fits on Linux are not bit-identical** (found in v2-s1-m1, `docs/decisions.md`, 2026-12-02): with several OpenMP threads, two fits with the same settings and seed differ, so their lists can differ before the last item. One Linux fit per D week, cut to v1's quota, gives an R5 Recall@100 within 4.3e-5 (relative) of v1's laptop record and a union recall within 5.7e-5 (`results/v2_s1_m1/prefix_check.csv`, §3.2). On the real data, two fits on `c4-highcpu-16` with 13 threads did not differ: in v2-s1-m2 the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the R5 lists of one job equal those of an earlier job for every query (§3.3). A fit with another thread count differs: on `n1-standard-8` (5 threads) 99.94% of the D3 lists differ, with the recall within 2.89e-4 (§3.3). A week's candidates are generated once and then frozen, and a quota is a prefix of that one file (`docs/proposal.md` §4), so no result depends on a second fit.
 - **The two-tower chain is validated only over the 16 weeks of this project** (D1–T4). v2 keeps v1's base model of R6 with a weekly fine-tune and does not run the challenger "a fixed sliding window trained from scratch every week" (`docs/decisions.md`, 2026-12-01). What the v1 records show of the chain: the Recall@100 of R6 rose from 14.52% (F1) to 16.01% (V4) and 20.46% (T4) (`docs/v1/final_report.md` §6.2, from `results/m6_candidates.csv` and `results/t_phase_recall.csv`); the training loss of the 11 weekly fine-tunes F1–T3 stayed between 5.503 and 5.575 (`results/m6_twotower_chain.csv`); the mean of the feature `tt_dot` fell week by week from 0.441 to 0.379 from F to T, 14% in all (`docs/v1/decisions.md`, 2026-11-18). This says nothing about a year of weekly updates: a long-running system would retrain the base model on a sliding window at intervals and continue the chain from the new base. In v2 the drift of the score scale is handled by normalising upstream scores within a query (`docs/proposal.md` §4), not by retraining.

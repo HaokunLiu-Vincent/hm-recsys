@@ -356,8 +356,9 @@ After the copy, nothing of v2 reads or writes the stage-3 bucket. Its state pref
 and the job's scheduling: the time limit given (at most 8 hours), no retry after an
 internal error (`disableRetries`), no restart of the job when a worker restarts, standard
 (not Spot) machines. Its labels name the milestone, the state, the machine type and the
-thread setting. One job at a time per state root, except week jobs (`--week`, v2-s2-m0)
-that each write only their own week's files and tables: those of different weeks may run
+thread setting. One job at a time per state root, except part jobs (`--part`; `--week` is
+the same option) that each write only their own part's files and tables: a week (v2-s2-m0,
+v2-s2-m1) or an option of the search of R6 (v2-s2-m1). Part jobs of different parts may run
 side by side on one state. Jobs of different states may run side by side.
 
 ```bash
@@ -535,6 +536,22 @@ bash infra/operate.sh v2-delete-scratch s2m0-search
 A channel the rule leaves to the user is kept after the user's choice, by one more job:
 `python scripts/v2_search_evaluate.py --scratch-state scratch/s2m0-search --keep-only <configuration>`.
 The scratch state is deleted only after its records are copied into `results/v2_s2_m0/`.
+
+**v2-s2-m1: the search of R6 on the GPU profile** (`docs/proposal.md` §5.4). Every job runs on
+the search's state `scratch/s2m1-r6` and reads the stage-2 state `states/s2m0-recall`. The
+arrays are built once (CPU); each option is trained on the T4 (GPU, `--part <option>`); each
+D week is measured on the CPU (`--part <week>`); small CPU jobs apply the rules; each update
+option runs its chain on the T4. Part D runs on the stage-2 state, only if v2's R6 replaces
+v1's. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state scratch/s2m1-r6 --milestone v2-s2-m1 --name s2m1-arrays -- python scripts/v2_r6_arrays.py
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state scratch/s2m1-r6 --milestone v2-s2-m1 --name s2m1-train-baseline --part baseline -- python scripts/v2_r6_train.py --option baseline
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state scratch/s2m1-r6 --milestone v2-s2-m1 --name s2m1-measure-d1 --part D1 -- python scripts/v2_r6_measure.py --folds D1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes 20 --state scratch/s2m1-r6 --milestone v2-s2-m1 --name s2m1-select-qualify -- python scripts/v2_r6_select.py --stage qualify
+bash infra/operate.sh v2-submit --digest sha256:<digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state scratch/s2m1-r6 --milestone v2-s2-m1 --name s2m1-update-lr1e-4-e2 --part lr1e-4_e2 -- python scripts/v2_r6_update.py --option lr1e-4_e2
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s2m0-recall --milestone v2-s2-m1 --name s2m1-part-d-d1 --part D1 -- python scripts/v2_r6_part_d.py --stage generate --folds D1 --search-state scratch/s2m1-r6
+```
 
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the

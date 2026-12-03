@@ -1,11 +1,18 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-03, at the end of v2-s2-m0.
+> Last written: 2026-12-03, at the end of phase 1 of v2-s2-m1.
 
 ## Milestone in progress
 
-None. The next one is **v2-s2-m1: R12 on the GPU profile** (`docs/proposal.md` §5): its base is retrained in the cloud, and the seed-to-seed difference is measured first. It starts with the user's prompt.
+**v2-s2-m1: the search of R6 on the GPU profile** (`docs/proposal.md` §5.4), on branch `v2-s2-m1-r6-search`. Cost cap 15 USD. The user's decisions are `docs/decisions.md`, 2026-12-03, "v2-s2-m1 starts"; the design is the entry "v2-s2-m1 phase 1".
+
+- **Phase 1 (code, tests and documents; no cloud action): written, waiting for the user's review.**
+  - `hmrec.r6_search`: the training path on the T4, built on v1's two-tower code by import; the arrays, the trainings with a checkpoint per epoch and their vectors, the week jobs, the rules, the weekly update chains, and part D.
+  - `configs/v2/r6_search.yaml`: every option and rule, committed before the first run. `configs/v2/r6_v1_arrays_manifest.json`: v1's base arrays, to check the rebuild against.
+  - `v2-submit --part`: jobs of different options or weeks side by side on one state (approved by the user on 2026-12-03).
+- **Phase 2 (in the cloud)**, after the user's answer: push, ci, the tag `image-v2-s2-m1`, the images, then parts B, C, D and the report.
+- The milestones of stage 2 are now m0 (done), m1 the search of R6, m2 R12, m3 the union, quotas, inclusion and lock (the user's decision 3).
 
 ## Done
 
@@ -26,7 +33,7 @@ None. The next one is **v2-s2-m1: R12 on the GPU profile** (`docs/proposal.md` �
 
 ## Waits for the user
 
-- The prompt of v2-s2-m1.
+- The review of phase 1 of v2-s2-m1: the readings of `docs/decisions.md` ("v2-s2-m1 phase 1"), the part rule of `v2-submit`, and the job plan.
 
 ## What exists in the cloud
 
