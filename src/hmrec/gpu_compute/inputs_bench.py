@@ -36,9 +36,14 @@ def file_rows(
 
 
 def load_tables_row(
-    what: str, paths: RecallDiagnosisPaths, preprocess: PreprocessConfig
+    what: str, paths: RecallDiagnosisPaths, preprocess: PreprocessConfig, where: str
 ) -> dict[str, str]:
-    """The time to load the shared tables of the batch path from the paths' inputs."""
+    """The time to load the shared tables of the batch path from the paths' inputs.
+
+    The detail says where they were loaded from in words, never the path: the path of
+    the mount holds the bucket's name, which no record of the repository may hold
+    (AGENTS.md §12).
+    """
     started = time.perf_counter()
     load_shared_tables(paths, preprocess)
     seconds = time.perf_counter() - started
@@ -47,7 +52,7 @@ def load_tables_row(
         "file": "",
         "bytes": "",
         "seconds": repr(seconds),
-        "detail": str(paths.inputs_root),
+        "detail": where,
     }
 
 
@@ -56,7 +61,7 @@ def mount_rows(
 ) -> list[dict[str, str]]:
     """The reads through the mount (run them BEFORE the copy)."""
     rows = file_rows("read-mount", read_seconds(paths.inputs_root, entries), entries)
-    return [*rows, load_tables_row("load-tables-mount", paths, preprocess)]
+    return [*rows, load_tables_row("load-tables-mount", paths, preprocess, "the mount")]
 
 
 def local_rows(
@@ -84,4 +89,4 @@ def local_rows(
         },
     ]
     rows += file_rows("read-local", read_seconds(paths.inputs_root, entries), entries)
-    return [*rows, load_tables_row("load-tables-local", paths, preprocess)]
+    return [*rows, load_tables_row("load-tables-local", paths, preprocess, "the local copy")]

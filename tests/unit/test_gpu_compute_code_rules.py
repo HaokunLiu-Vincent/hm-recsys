@@ -24,6 +24,7 @@ PACKAGE = SRC / "gpu_compute"
 PLAIN_MODULES = (
     "__init__.py",
     "compare.py",
+    "devices.py",
     "equivalence.py",
     "image_check.py",
     "inputs_bench.py",
@@ -54,6 +55,7 @@ IMPORTERS = {
     REPO / "scripts" / "v2_gpu_smoke.py",
     REPO / "scripts" / "v2_gpu_bench.py",
     REPO / "scripts" / "v2_gpu_image_check.py",
+    REPO / "scripts" / "v2_gpu_devices.py",
     REPO / "scripts" / "v2_recall_generate.py",
     REPO / "scripts" / "v2_recall_diagnosis.py",
     SRC / "recall_diagnosis" / "context.py",
