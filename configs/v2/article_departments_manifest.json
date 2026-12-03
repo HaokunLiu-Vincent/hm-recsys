@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "n_files": 1,
+  "total_size_bytes": 352685,
+  "files": [
+    {
+      "path": "v2_article_departments/article_departments.parquet",
+      "size_bytes": 352685,
+      "sha256": "7bd0e0b9e70390bcce75a0911a2a60c6721b395417c41c5373f88c825cecc725",
+      "md5": "abb306cb4b4146378cc00b8491a8cfc1"
+    }
+  ]
+}

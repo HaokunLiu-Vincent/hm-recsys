@@ -98,6 +98,13 @@
 #                                                       an object, then check them
 #     bash infra/operate.sh v2-list-r6-chain            name, size and md5 of those models
 #     bash infra/operate.sh v2-check-r6-chain           them against configs/v2/r6_chain_manifest.json
+#     bash infra/operate.sh v2-upload-departments       upload the departments table (v2-s2-m0)
+#                                                       from this machine's artifacts/v2_inputs/
+#                                                       to inputs/v2_article_departments/ only,
+#                                                       never replacing an object, then check it
+#     bash infra/operate.sh v2-list-departments         name, size and md5 of that table
+#     bash infra/operate.sh v2-check-departments        it against
+#                                                       configs/v2/article_departments_manifest.json
 #     bash infra/operate.sh v2-copy-state <source> <target> results/v2_s<n>_m<n>
 #                                                       copy states/<source> into a NEW state
 #                                                       states/<target> (bucket to bucket, no
@@ -112,8 +119,11 @@
 #      type run at once, configs/v2/runtime.yaml)
 #     bash infra/operate.sh v2-submit --digest sha256:<digest> --machine <machine type>
 #             --threads <n|all> --timeout-minutes <n> --state <states|scratch>/<name>
-#             --milestone v2-s<n>-m<n> --name <display name> -- <command> [<argument> ...]
-#                                                       one v2 job (prints its resource name)
+#             --milestone v2-s<n>-m<n> --name <display name> [--week <week>]
+#             -- <command> [<argument> ...]             one v2 job (prints its resource name);
+#                                                       --week: a week job of the recall search
+#                                                       (v2-s2-m0), which may run beside week
+#                                                       jobs of other weeks on the same state
 #     bash infra/operate.sh v2-describe <job> [json]    state, times, machine, labels of a job
 #     bash infra/operate.sh v2-wait <job>               wait until a job ended
 #     bash infra/operate.sh v2-list [milestone]         the v2 jobs (of one milestone)
@@ -207,9 +217,11 @@ DRILL_TIMEOUT=30m
 # last two are state_folders of configs/v2/runtime.yaml (tests/unit/test_infra_rules.py
 # compares them). Inside a job the bucket is mounted at /gcs/<bucket> by Vertex AI.
 V2_INPUTS_FOLDER=inputs
-# The one folder below inputs/ that v2-s1-m1 adds (the R6 chain models of the D weeks;
-# hmrec.recall_diagnosis.r6_models). Nothing else below inputs/ is written.
+# The folders below inputs/ that later milestones add, each with a manifest of its own:
+# v2-s1-m1 the R6 chain models of the D weeks (hmrec.recall_diagnosis.r6_models), v2-s2-m0
+# the departments table (hmrec.recall_v2.inputs). Nothing else below inputs/ is written.
 V2_R6_CHAIN_FOLDER=v1_r6_chain
+V2_DEPARTMENTS_FOLDER=v2_article_departments
 V2_STATES_FOLDER=states
 V2_SCRATCH_FOLDER=scratch
 # No v2 job may run longer than this; every job states its own limit below it.
@@ -805,6 +817,31 @@ for alert in answer.get("alerts", []):
     bash "$0" v2-list-r6-chain |
       uv run python scripts/v2_r6_chain.py check --prefix "$V2_INPUTS_FOLDER"
     ;;
+  v2-upload-departments)
+    require_v2
+    # The local table is first checked against configs/v2/article_departments_manifest.json
+    # (the script stops on a difference). It goes to inputs/v2_article_departments/ only, and
+    # --no-clobber never replaces an object that exists.
+    sources="$(uv run python scripts/v2_departments.py sources)"
+    printf '%s\n' "$sources" | while read -r file key; do
+      case "$key" in
+        "${V2_DEPARTMENTS_FOLDER}"/*.parquet) ;;
+        *) echo "refusing a key outside ${V2_DEPARTMENTS_FOLDER}/: '${key}'"; exit 1 ;;
+      esac
+      g storage cp --no-clobber "$file" "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${key}"
+    done
+    bash "$0" v2-check-departments
+    ;;
+  v2-list-departments)
+    require_v2
+    g storage objects list "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${V2_DEPARTMENTS_FOLDER}/**" \
+      --format 'csv[no-heading](name,size,md5_hash)'
+    ;;
+  v2-check-departments)
+    require_v2
+    bash "$0" v2-list-departments |
+      uv run python scripts/v2_departments.py check --prefix "$V2_INPUTS_FOLDER"
+    ;;
   v2-copy-state)
     require_v2
     source_name="${1:?give the name of the state to copy (below states/)}"
@@ -861,9 +898,10 @@ for alert in answer.get("alerts", []):
     ;;
   v2-submit)
     require_v2
-    digest="" machine="" threads="" minutes="" state="" milestone="" name=""
+    digest="" machine="" threads="" minutes="" state="" milestone="" name="" week=""
     while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
       case "$1" in
+        --week) week="${2:-}" ;;
         --digest) digest="${2:-}" ;;
         --machine) machine="${2:-}" ;;
         --threads) threads="${2:-}" ;;
@@ -933,17 +971,42 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     fi
     folder="${state%%/*}"
     state_name="${state#*/}"
+    # A week job of the recall search of stage 2 (v2-s2-m0): it writes only its own week's
+    # files and tables (docs/proposal.md §7.7), so week jobs of OTHER weeks may run beside
+    # it on the same state root. --week is accepted only for that job, generating one week.
+    week_label=""
+    if [ -n "$week" ]; then
+      if ! printf '%s' "$week" | grep -Eq '^[A-Z][0-9]+$'; then
+        echo "give --week as a week name, e.g. D1"
+        exit 1
+      fi
+      case " $* " in
+        *" scripts/v2_search_generate.py --folds ${week} --scratch-state "*) ;;
+        *) echo "--week is for the week job of the recall search: python scripts/v2_search_generate.py --folds ${week} --scratch-state ..."; exit 1 ;;
+      esac
+      week_label="$(printf '%s' "$week" | tr 'A-Z' 'a-z')"
+    fi
     # The job's own key (v2-s1-m2): the v2 batch entry points run their work once per key,
     # so a container that Vertex AI starts again after the work ended exits at once
     # (hmrec.job_once; the first smoke test ran five times).
     job_key="${name}-$(date -u +%Y%m%dt%H%M%Sz)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
-    # One job at a time per state root: the ticks of one state run in order.
+    # One job at a time per state root, so that the ticks of one state run in order;
+    # except week jobs (--week) of different weeks, which write only their own week's files
+    # and tables (docs/proposal.md §7.7).
     running="$(g ai custom-jobs list --region "$REGION" \
       --filter "labels.state=${state_name} AND labels.folder=${folder} AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
-      --format 'value(name)' 2>/dev/null || true)"
+      --format 'value(name.basename(),labels.week)' 2>/dev/null || true)"
     if [ -n "$running" ]; then
-      echo "a job of the state ${state} has not ended: ${running}. One job at a time per state."
-      exit 1
+      if [ -z "$week_label" ]; then
+        echo "a job of the state ${state} has not ended: ${running}. One job at a time per state."
+        exit 1
+      fi
+      while read -r running_job running_week; do
+        if [ -z "$running_week" ] || [ "$running_week" = "$week_label" ]; then
+          echo "a job of the state ${state} has not ended: ${running_job}. Only week jobs of other weeks run beside a week job."
+          exit 1
+        fi
+      done <<< "$running"
     fi
     # Jobs of different states may run side by side up to the region's quota of the machine
     # type (max_parallel_jobs of configs/v2/runtime.yaml; the user's decision 2, v2-s1-m2).
@@ -1015,7 +1078,7 @@ print(json.dumps(spec, indent=2))' \
       "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$@" > "$config_file"
     g ai custom-jobs create --region "$REGION" --display-name "$name" \
       --config "$config_file" --service-account "$V2_RUNTIME_SA" \
-      --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}" \
+      --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}${week_label:+,week=${week_label}}" \
       --format 'value(name)'
     rm "$config_file"
     ;;

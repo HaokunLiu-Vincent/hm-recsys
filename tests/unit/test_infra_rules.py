@@ -36,6 +36,7 @@ import yaml
 
 from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 from hmrec.recall_diagnosis.r6_models import CHAIN_INPUTS_PREFIX
+from hmrec.recall_v2.inputs import DEPARTMENTS_FOLDER
 from hmrec.structured_logs import ALERT_FIELD, ALERT_KINDS
 from hmrec.v2_runtime import load_v2_runtime_config
 
@@ -546,28 +547,38 @@ def test_teardown_keeps_the_v2_bucket_and_its_objects() -> None:
         assert removed in code, removed
 
 
-def test_the_only_upload_of_v2_adds_the_r6_chain_models_below_their_own_folder() -> None:
-    # v2-s1-m1: the R6 chain models of the D weeks are uploaded from this machine to
-    # inputs/v1_r6_chain/ (hmrec.recall_diagnosis.r6_models), never replacing an object;
-    # nothing else below inputs/ is written, and the check of the copy of v2-s1-m0 lists
-    # its own folders only.
+def test_the_uploads_of_v2_add_their_inputs_below_their_own_folders() -> None:
+    # v2-s1-m1: the R6 chain models of the D weeks go to inputs/v1_r6_chain/
+    # (hmrec.recall_diagnosis.r6_models); v2-s2-m0: the departments table goes to
+    # inputs/v2_article_departments/ (hmrec.recall_v2.inputs). Each upload checks the local
+    # file against its manifest first and never replaces an object; nothing else below
+    # inputs/ is written, and the check of the copy of v2-s1-m0 lists its own folders only.
     if _in_image():
         assert not INFRA.exists()
         return
-    v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
+    code = "\n".join(_code_lines(INFRA / "operate.sh"))
+    v2 = _v2_commands(code)
     copies = [line.strip() for line in v2.splitlines() if "storage cp" in line]
-    assert copies == [
-        'g storage cp --no-clobber "$file" "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${key}"'
-    ]
-    upload = v2[v2.index("  v2-upload-r6-chain)") : v2.index("  v2-list-r6-chain)")]
-    assert '"${V2_R6_CHAIN_FOLDER}"/*.pt) ;;' in upload
-    assert "scripts/v2_r6_chain.py sources" in upload and 'bash "$0" v2-check-r6-chain' in upload
-    folder = re.search(
-        r"^V2_R6_CHAIN_FOLDER=(\w+)$",
-        "\n".join(_code_lines(INFRA / "operate.sh")),
-        flags=re.MULTILINE,
+    assert (
+        copies
+        == [
+            'g storage cp --no-clobber "$file" "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${key}"'
+        ]
+        * 2
     )
-    assert folder is not None and folder.group(1) == CHAIN_INPUTS_PREFIX
+    chain = v2[v2.index("  v2-upload-r6-chain)") : v2.index("  v2-list-r6-chain)")]
+    assert '"${V2_R6_CHAIN_FOLDER}"/*.pt) ;;' in chain
+    assert "scripts/v2_r6_chain.py sources" in chain and 'bash "$0" v2-check-r6-chain' in chain
+    departments = v2[v2.index("  v2-upload-departments)") : v2.index("  v2-list-departments)")]
+    assert '"${V2_DEPARTMENTS_FOLDER}"/*.parquet) ;;' in departments
+    assert "scripts/v2_departments.py sources" in departments
+    assert 'bash "$0" v2-check-departments' in departments
+    for variable, expected in (
+        ("V2_R6_CHAIN_FOLDER", CHAIN_INPUTS_PREFIX),
+        ("V2_DEPARTMENTS_FOLDER", DEPARTMENTS_FOLDER),
+    ):
+        folder = re.search(rf"^{variable}=(\w+)$", code, flags=re.MULTILINE)
+        assert folder is not None and folder.group(1) == expected, variable
     listing = v2[v2.index("  v2-list-inputs)") : v2.index("  v2-check-inputs)")]
     assert "for folder in data artifacts; do" in listing
 
@@ -681,5 +692,12 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
         in submit
     )
     assert 'if [ "$running_of_type" -ge "$max_jobs" ]; then' in submit
+    # One job at a time per state root, except week jobs of the recall search of other weeks
+    # (v2-s2-m0, docs/proposal.md §7.7): --week only for the week job of one week, a week
+    # label on the job, and the running jobs of the state must all be week jobs of other weeks.
+    assert '*" scripts/v2_search_generate.py --folds ${week} --scratch-state "*) ;;' in submit
+    assert 'if [ -z "$week_label" ]; then' in submit
+    assert 'if [ -z "$running_week" ] || [ "$running_week" = "$week_label" ]; then' in submit
+    assert "${week_label:+,week=${week_label}}" in submit
     # The driver's folders come from configs/v2/gpu_compute.yaml; the key is new per job.
     assert "driver.library_folders" in submit and 'job_key="${name}-$(date -u' in submit
