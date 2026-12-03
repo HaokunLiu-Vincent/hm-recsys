@@ -83,6 +83,11 @@ def resolve_root(root: str, project_root: Path) -> Path:
     return project_root / root_path
 
 
+# Inputs that v2 adds to the bucket, built on this machine (v2-s2-m0): artifacts/v2_inputs/<key>.
+V2_LOCAL_INPUTS_DIR = "v2_inputs"
+ARTICLE_DEPARTMENTS_KEY = "v2_article_departments/article_departments.parquet"
+
+
 @dataclass(frozen=True)
 class ProjectPaths:
     """All project paths, derived from the three roots.
@@ -1031,6 +1036,30 @@ class ProjectPaths:
         return self.v2_configs_dir / "r6_chain_manifest.json"
 
     @property
+    def recall_search_config_file(self) -> Path:
+        """configs/v2/recall_search.yaml: the grids, ladders and quotas of v2-s2-m0."""
+        return self.v2_configs_dir / "recall_search.yaml"
+
+    @property
+    def recall_selected_file(self) -> Path:
+        """configs/v2/recall_selected.yaml: the configurations v2-s2-m0 selected (not a lock)."""
+        return self.v2_configs_dir / "recall_selected.yaml"
+
+    @property
+    def article_departments_manifest_file(self) -> Path:
+        """configs/v2/article_departments_manifest.json: the departments table in the inputs.
+
+        Its key below the inputs root, size, sha256 and md5 (the format of
+        configs/data_manifest.json).
+        """
+        return self.v2_configs_dir / "article_departments_manifest.json"
+
+    @property
+    def local_article_departments_file(self) -> Path:
+        """artifacts/v2_inputs/<key>: the departments table built on this machine (not in git)."""
+        return self.artifacts_root / V2_LOCAL_INPUTS_DIR / ARTICLE_DEPARTMENTS_KEY
+
+    @property
     def v1_d_week_record_file(self) -> Path:
         """results/m4_union_check_r3_active_pool.csv: v1's D-week record of its locked recall.
 
@@ -1678,6 +1707,9 @@ RECALL_DIAGNOSIS_DIR = "recall"
 GPU_BENCH_DIR = "gpu_bench"
 # The records of the v2 jobs that ran on a state (v2-s1-m2): {state}/jobs/ (hmrec.job_once).
 JOB_RECORDS_DIR = "jobs"
+# The recall search of stage 2 (v2-s2-m0): {state}/search/{fold}/<name>.parquet.
+RECALL_SEARCH_DIR = "search"
+R6_VECTORS_DIR = "r6_vectors"
 
 
 @dataclass(frozen=True)
@@ -1755,6 +1787,40 @@ class RecallDiagnosisPaths(ProjectPaths):
     def job_records_dir(self) -> Path:
         """{state}/jobs/: when each v2 job's work started and ended (hmrec.job_once)."""
         return self.state_root / JOB_RECORDS_DIR
+
+    def search_week_dir(self, fold: str) -> Path:
+        """{state}/search/{fold}/: the outputs of the recall search of one D week (v2-s2-m0)."""
+        return self.state_root / RECALL_SEARCH_DIR / fold
+
+    def search_output_file(self, fold: str, name: str) -> Path:
+        """{state}/search/{fold}/{name}.parquet: one configuration at its maximum cutoff.
+
+        Raises:
+            ValueError: If the name is not one plain file name.
+        """
+        if "/" in name or name in ("", ".", "..") or name.startswith("."):
+            raise ValueError(f"a search output is one plain name, got {name!r}")
+        return self.search_week_dir(fold) / f"{name}.parquet"
+
+    def search_record_file(self, fold: str, name: str) -> Path:
+        """{state}/search/{fold}/{name}.json: written last; the output is complete only with it."""
+        return self.search_output_file(fold, name).with_suffix(".json")
+
+    def search_vectors_dir(self, fold: str) -> Path:
+        """{state}/search/{fold}/r6_vectors/: R6's vectors of the week over the whole catalog."""
+        return self.search_week_dir(fold) / R6_VECTORS_DIR
+
+    def search_staging_dir(self, run_id: str) -> Path:
+        """{state}/search/.staging/{run_id}/: files being written by one run (moved when done)."""
+        return self.state_root / RECALL_SEARCH_DIR / STAGING_DIR / run_id
+
+    def search_week_table_file(self, table: str, fold: str) -> Path:
+        """{state}/results/{table}_{fold}.csv: a table one week's job writes alone.
+
+        Up to three jobs of different weeks run side by side on the state (docs/decisions.md
+        2026-12-03, decision 7), so no job appends to a table another job writes.
+        """
+        return self.state_root / STATE_TABLES_DIR / f"{table}_{fold}.csv"
 
     def other_state_root(self, key: str) -> Path:
         """Another state root of the same bucket, e.g. "scratch/s1m2-cpu" (read only).
