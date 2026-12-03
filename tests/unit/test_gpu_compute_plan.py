@@ -41,8 +41,9 @@ def test_the_repository_settings() -> None:
         "D4",
         "D3",
     )
-    # implicit's GPU model needs rmm-cu13, which the gpu extra brings (2026-12-03).
-    assert SETTINGS.r5_fit_on_gpu is True
+    # The R5 fit stays on the CPU: implicit 0.7.3's CUDA extension has no kernel for the
+    # T4 (the third smoke test, docs/decisions.md 2026-12-03).
+    assert SETTINGS.r5_fit_on_gpu is False
     assert SETTINGS.reference_state == "states/s1m1-d-recall"
     assert SETTINGS.local_inputs_folder == Path("/tmp/hmrec-v2-inputs")
     # The GPU image's library check and the driver's folders (after the first smoke test).
@@ -106,11 +107,12 @@ def test_the_plans_of_the_three_jobs() -> None:
     # Per D week: two fits, the R6 vectors, five scorings; then one fine-tune.
     assert len(cpu) == 4 * 8 + 1 and cpu[-1].step == "fine_tune"
     assert cpu[0] == StepItem("r5_fit", "D1", "r5_wals", "cpu")
-    gpu = plan_items(PLAN_GPU, SETTINGS)
+    gpu = plan_items(PLAN_GPU, replace(SETTINGS, r5_fit_on_gpu=True))
     # Per D week: the GPU fit and its numpy scoring, the R6 vectors, two torch scorings.
     assert len(gpu) == 4 * 5 + 1
     assert StepItem("r5_fit", "D2", "r5_wals", "cuda") in gpu
-    # Without implicit's GPU model (--without-gpu-fit): no fit on the GPU.
+    # Without implicit's GPU model (--without-gpu-fit, and the setting since 2026-12-03):
+    # no fit on the GPU.
     without_gpu_fit = plan_items(PLAN_GPU, replace(SETTINGS, r5_fit_on_gpu=False))
     assert len(without_gpu_fit) == 4 * 3 + 1
     assert not any(item.step == "r5_fit" for item in without_gpu_fit)
@@ -140,13 +142,15 @@ def test_step_items_and_output_names() -> None:
 
 
 def test_the_comparisons_name_outputs_the_plans_write() -> None:
-    found = comparisons(SETTINGS, STATES)
+    # With the GPU fit in the plan: every comparison, the fit's included, names an output.
+    with_gpu_fit = replace(SETTINGS, r5_fit_on_gpu=True)
+    found = comparisons(with_gpu_fit, STATES)
     written = {
-        (STATES["cpu"], output_name(item, SETTINGS, "cpu"))
-        for item in plan_items(PLAN_CPU, SETTINGS)
+        (STATES["cpu"], output_name(item, with_gpu_fit, "cpu"))
+        for item in plan_items(PLAN_CPU, with_gpu_fit)
     } | {
-        (STATES["gpu"], output_name(item, SETTINGS, "cuda"))
-        for item in plan_items(PLAN_GPU, SETTINGS)
+        (STATES["gpu"], output_name(item, with_gpu_fit, "cuda"))
+        for item in plan_items(PLAN_GPU, with_gpu_fit)
     }
     for comparison in found:
         for side in (comparison.arm, comparison.reference):

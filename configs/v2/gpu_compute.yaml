@@ -32,8 +32,11 @@ profiles:
 #   (implicit's extra "gpu"), which the gpu extra of pyproject.toml brings since the
 #   user's decision of 2026-12-03. The smoke test reports whether the module runs; if it
 #   does not, a job is started with --without-gpu-fit and the R5 fit stays on the CPU.
+#   false since 2026-12-03 (docs/decisions.md, "the GPU fit of R5 stays on the CPU"):
+#   with rmm 26.2 the module loads, but implicit 0.7.3's CUDA extension has no kernel
+#   for the T4 (compute capability 7.5), so the R5 fit stays on the CPU.
 benchmarks:
-  r5_fit_on_gpu: true
+  r5_fit_on_gpu: false
   folds: [D1, D2, D3, D4]
   fine_tune_week: D3
   evaluate_week: D4
