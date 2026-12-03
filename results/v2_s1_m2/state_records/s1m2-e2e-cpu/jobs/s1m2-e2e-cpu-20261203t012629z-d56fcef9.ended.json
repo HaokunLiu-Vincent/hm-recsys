@@ -1,0 +1,6 @@
+{
+  "key": "s1m2-e2e-cpu-20261203t012629z-d56fcef9",
+  "script": "v2_gpu_bench.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-03T01:31:23+00:00"
+}

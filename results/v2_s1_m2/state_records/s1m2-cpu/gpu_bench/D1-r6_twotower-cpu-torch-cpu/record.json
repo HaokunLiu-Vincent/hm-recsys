@@ -1,0 +1,7 @@
+{
+  "files": {
+    "candidates.parquet": "694ccfd63a712199b0e96df672e10614305786b958ebcda54251dd865df7ade9"
+  },
+  "run_id": "bench-cpu-20261203T012837Z",
+  "step": "score:D1:r6_twotower:cpu:torch"
+}

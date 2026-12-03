@@ -1,0 +1,6 @@
+{
+  "key": "s1m2-gpu-smoke-2-20261203t011750z-a1614b39",
+  "script": "v2_gpu_smoke.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-03T01:22:32+00:00"
+}

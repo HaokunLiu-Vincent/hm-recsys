@@ -1,0 +1,5 @@
+{
+  "key": "s1m2-gpu-smoke-3-20261203t030015z-bf95e450",
+  "script": "v2_gpu_smoke.py",
+  "started_at_utc": "2026-12-03T03:04:50+00:00"
+}

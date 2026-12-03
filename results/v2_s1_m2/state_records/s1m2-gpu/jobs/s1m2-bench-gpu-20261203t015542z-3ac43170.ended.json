@@ -1,0 +1,6 @@
+{
+  "key": "s1m2-bench-gpu-20261203t015542z-3ac43170",
+  "script": "v2_gpu_bench.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-03T02:09:32+00:00"
+}

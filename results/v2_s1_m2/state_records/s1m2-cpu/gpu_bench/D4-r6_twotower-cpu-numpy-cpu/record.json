@@ -1,0 +1,7 @@
+{
+  "files": {
+    "candidates.parquet": "d3e6b2c8a78ce92ca22872824bff7fc38c0b6eea313c54f70d101a67d3c465d4"
+  },
+  "run_id": "bench-cpu-20261203T012837Z",
+  "step": "score:D4:r6_twotower:cpu:numpy"
+}

@@ -1,0 +1,11 @@
+{
+  "files": {
+    "item_article_idx.npy": "06d48f0bbe629a80b74222284ec7b435262b4b35720e2e4a8df335bc2aef90b3",
+    "item_vectors.npy": "0b65973b766e902bdcb3f67c61df1382406bc2806bafa33a3249c97753bb8b64",
+    "user_customer_idx.npy": "7553bc60132b4307694bb04566d4a25209db85f9bbd6473544943641f39b467d",
+    "user_vectors.npy": "0690745a6693ca766d94258b389ded47f2181e3dc73164cccbda62cac927c3cf",
+    "vectors.json": "e30860a4bf236bb65333af31477d191556a8cb35090d71d04efa21d92315c548"
+  },
+  "run_id": "bench-cpu-20261203T012837Z",
+  "step": "r5_fit:D3:r5_wals:repeat:"
+}

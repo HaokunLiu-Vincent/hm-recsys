@@ -1,0 +1,8 @@
+{
+  "files": {
+    "candidates.parquet": "904b1473cd9926ace8e6b185665dfb2e7339c2d1e4d7b8ce58f96b6f4b4914c7",
+    "model.pt": "48d3d0cbd365a5dbcf7c7ae530825c3a9cdfc84379640547768af1363fb220a7"
+  },
+  "run_id": "bench-cpu-20261203T012837Z",
+  "step": "fine_tune::r6_twotower:cpu:"
+}

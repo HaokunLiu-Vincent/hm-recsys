@@ -1,0 +1,8 @@
+{
+  "files": {
+    "candidates.parquet": "ee4c0cd1da22c158be539a3c435d1ee838c7c74a79ae60420546eefdf2591641",
+    "model.pt": "7e1464e672ceb634450f9ae4f6546962f14429b984219d38d05ca46981429c74"
+  },
+  "run_id": "bench-gpu-20261203T015857Z",
+  "step": "fine_tune::r6_twotower:cuda:"
+}

@@ -1,0 +1,11 @@
+{
+  "files": {
+    "item_article_idx.npy": "97f79504c7155399f1057d2bd4f230a847cbd212c75a5ac22f4a53b7a1b35b47",
+    "item_vectors.npy": "34e79aa719e4697470876a3ff0594aefdfcb5896f49c032584f90f3a31ac1f03",
+    "user_customer_idx.npy": "0ec2c538727a5d7eda3ab209f18eeb2b39eaf45cffd3aafcdc7b1b77617fcbe6",
+    "user_vectors.npy": "68d07e90a67a7574233b626cca85c135a5cd919af46b1aa089becaeac0c9dadc",
+    "vectors.json": "91da6656ae97109b3660a685ff8b72e3180837a712d9a2c8cc6401763b14c524"
+  },
+  "run_id": "bench-gpu-20261203T015857Z",
+  "step": "r6_vectors:D2:r6_twotower:cuda:"
+}

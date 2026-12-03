@@ -1,0 +1,7 @@
+{
+  "files": {
+    "candidates.parquet": "228c96d5be97c6e75731a71c0d5ee2c749ec50feab0e4cca6f9b404429298e36"
+  },
+  "run_id": "bench-cpu-20261203T012837Z",
+  "step": "score:D1:r5_wals:cpu:numpy"
+}

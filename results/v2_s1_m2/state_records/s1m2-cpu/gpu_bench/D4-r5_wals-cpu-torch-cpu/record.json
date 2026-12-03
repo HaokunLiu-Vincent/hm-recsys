@@ -1,0 +1,7 @@
+{
+  "files": {
+    "candidates.parquet": "7d7e3bf404db2a00832b8ffdb19f5d470cf73dd2c590e713f158bced8cfc506a"
+  },
+  "run_id": "bench-cpu-20261203T012837Z",
+  "step": "score:D4:r5_wals:cpu:torch"
+}

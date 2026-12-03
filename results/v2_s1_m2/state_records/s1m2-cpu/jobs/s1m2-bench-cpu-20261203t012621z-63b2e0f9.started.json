@@ -1,0 +1,5 @@
+{
+  "key": "s1m2-bench-cpu-20261203t012621z-63b2e0f9",
+  "script": "v2_gpu_bench.py",
+  "started_at_utc": "2026-12-03T01:28:37+00:00"
+}

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "r5_wals.parquet": "86bc640a194e554b0eba073bb5a94277ed1d51ef2a81180797c4181382e327d3",
+    "r6_twotower.parquet": "038412bcf5ee7c638023fa57acd7b1aa9cd826b76d7522b41e1dd15cd71ea859"
+  },
+  "run_id": "bench-e2e-20261203T012703Z",
+  "step": "e2e:D3:::"
+}
