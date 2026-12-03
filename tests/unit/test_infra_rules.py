@@ -692,12 +692,20 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
         in submit
     )
     assert 'if [ "$running_of_type" -ge "$max_jobs" ]; then' in submit
-    # One job at a time per state root, except week jobs of the recall search of other weeks
-    # (v2-s2-m0, docs/proposal.md §7.7): --week only for the week job of one week, a week
-    # label on the job, and the running jobs of the state must all be week jobs of other weeks.
-    assert '*" scripts/v2_search_generate.py --folds ${week} --scratch-state "*) ;;' in submit
-    assert 'if [ -z "$week_label" ]; then' in submit
-    assert 'if [ -z "$running_week" ] || [ "$running_week" = "$week_label" ]; then' in submit
-    assert "${week_label:+,week=${week_label}}" in submit
+    # One job at a time per state root, except part jobs of other parts (v2-s2-m0, v2-s2-m1,
+    # docs/proposal.md §7.7): --part only for the commands that write one part (a week, an
+    # option), a part label on the job, and the running jobs of the state must all be part
+    # jobs of other parts (a week job of v2-s2-m0 carries its part as the label "week").
+    assert '*" scripts/v2_search_generate.py --folds ${part} --scratch-state "*) ;;' in submit
+    assert '*" scripts/v2_r6_measure.py --folds ${part} ") ;;' in submit
+    assert '*" scripts/v2_r6_train.py --option ${part} ") ;;' in submit
+    assert '*" scripts/v2_r6_update.py --option ${part} ") ;;' in submit
+    assert (
+        '*" scripts/v2_r6_part_d.py --stage generate --folds ${part} --search-state "*) ;;'
+        in submit
+    )
+    assert 'if [ -z "$part_label" ]; then' in submit
+    assert 'if [ -z "$running_part" ] || [ "$running_part" = "$part_label" ]; then' in submit
+    assert "${part_label:+,part=${part_label}}" in submit
     # The driver's folders come from configs/v2/gpu_compute.yaml; the key is new per job.
     assert "driver.library_folders" in submit and 'job_key="${name}-$(date -u' in submit

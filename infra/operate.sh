@@ -119,11 +119,14 @@
 #      type run at once, configs/v2/runtime.yaml)
 #     bash infra/operate.sh v2-submit --digest sha256:<digest> --machine <machine type>
 #             --threads <n|all> --timeout-minutes <n> --state <states|scratch>/<name>
-#             --milestone v2-s<n>-m<n> --name <display name> [--week <week>]
+#             --milestone v2-s<n>-m<n> --name <display name> [--part <key>]
 #             -- <command> [<argument> ...]             one v2 job (prints its resource name);
-#                                                       --week: a week job of the recall search
-#                                                       (v2-s2-m0), which may run beside week
-#                                                       jobs of other weeks on the same state
+#                                                       --part: a job that writes only its own
+#                                                       part's files and tables (a week of the
+#                                                       recall search or of the search of R6, an
+#                                                       option of the search of R6), which may
+#                                                       run beside part jobs of OTHER parts on
+#                                                       the same state; --week is the same option
 #     bash infra/operate.sh v2-describe <job> [json]    state, times, machine, labels of a job
 #     bash infra/operate.sh v2-wait <job>               wait until a job ended
 #     bash infra/operate.sh v2-list [milestone]         the v2 jobs (of one milestone)
@@ -898,10 +901,10 @@ for alert in answer.get("alerts", []):
     ;;
   v2-submit)
     require_v2
-    digest="" machine="" threads="" minutes="" state="" milestone="" name="" week=""
+    digest="" machine="" threads="" minutes="" state="" milestone="" name="" part=""
     while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
       case "$1" in
-        --week) week="${2:-}" ;;
+        --part|--week) part="${2:-}" ;;
         --digest) digest="${2:-}" ;;
         --machine) machine="${2:-}" ;;
         --threads) threads="${2:-}" ;;
@@ -971,39 +974,49 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     fi
     folder="${state%%/*}"
     state_name="${state#*/}"
-    # A week job of the recall search of stage 2 (v2-s2-m0): it writes only its own week's
-    # files and tables (docs/proposal.md §7.7), so week jobs of OTHER weeks may run beside
-    # it on the same state root. --week is accepted only for that job, generating one week.
-    week_label=""
-    if [ -n "$week" ]; then
-      if ! printf '%s' "$week" | grep -Eq '^[A-Z][0-9]+$'; then
-        echo "give --week as a week name, e.g. D1"
+    # A part job writes only its own part's files and tables (docs/proposal.md §7.7), so part
+    # jobs of OTHER parts may run beside it on the same state root. --part is accepted only for
+    # these commands, each naming its part exactly once:
+    #   a week of the recall search (v2-s2-m0)     scripts/v2_search_generate.py --folds <week> --scratch-state ...
+    #   a week of the search of R6 (v2-s2-m1)      scripts/v2_r6_measure.py --folds <week>
+    #   an option of the search of R6 (v2-s2-m1)   scripts/v2_r6_train.py --option <option>
+    #                                              scripts/v2_r6_update.py --option <option>
+    #   a week of part D (v2-s2-m1)                scripts/v2_r6_part_d.py --stage generate --folds <week> --search-state ...
+    part_label=""
+    if [ -n "$part" ]; then
+      if ! printf '%s' "$part" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'; then
+        echo "give --part as a week (D1) or an option name (a-z, 0-9, _ and -)"
         exit 1
       fi
       case " $* " in
-        *" scripts/v2_search_generate.py --folds ${week} --scratch-state "*) ;;
-        *) echo "--week is for the week job of the recall search: python scripts/v2_search_generate.py --folds ${week} --scratch-state ..."; exit 1 ;;
+        *" scripts/v2_search_generate.py --folds ${part} --scratch-state "*) ;;
+        *" scripts/v2_r6_measure.py --folds ${part} ") ;;
+        *" scripts/v2_r6_train.py --option ${part} ") ;;
+        *" scripts/v2_r6_update.py --option ${part} ") ;;
+        *" scripts/v2_r6_part_d.py --stage generate --folds ${part} --search-state "*) ;;
+        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py --folds ${part}, v2_r6_train.py --option ${part}, v2_r6_update.py --option ${part} or v2_r6_part_d.py --stage generate --folds ${part} --search-state ..."; exit 1 ;;
       esac
-      week_label="$(printf '%s' "$week" | tr 'A-Z' 'a-z')"
+      part_label="$(printf '%s' "$part" | tr 'A-Z' 'a-z')"
     fi
     # The job's own key (v2-s1-m2): the v2 batch entry points run their work once per key,
     # so a container that Vertex AI starts again after the work ended exits at once
     # (hmrec.job_once; the first smoke test ran five times).
     job_key="${name}-$(date -u +%Y%m%dt%H%M%Sz)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     # One job at a time per state root, so that the ticks of one state run in order;
-    # except week jobs (--week) of different weeks, which write only their own week's files
-    # and tables (docs/proposal.md §7.7).
+    # except part jobs (--part) of different parts, which write only their own part's files
+    # and tables (docs/proposal.md §7.7). A week job of v2-s2-m0 carries the label "week".
     running="$(g ai custom-jobs list --region "$REGION" \
       --filter "labels.state=${state_name} AND labels.folder=${folder} AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
-      --format 'value(name.basename(),labels.week)' 2>/dev/null || true)"
+      --format 'value(name.basename(),labels.part,labels.week)' 2>/dev/null || true)"
     if [ -n "$running" ]; then
-      if [ -z "$week_label" ]; then
+      if [ -z "$part_label" ]; then
         echo "a job of the state ${state} has not ended: ${running}. One job at a time per state."
         exit 1
       fi
-      while read -r running_job running_week; do
-        if [ -z "$running_week" ] || [ "$running_week" = "$week_label" ]; then
-          echo "a job of the state ${state} has not ended: ${running_job}. Only week jobs of other weeks run beside a week job."
+      while read -r running_job running_part running_week; do
+        running_part="${running_part:-$running_week}"
+        if [ -z "$running_part" ] || [ "$running_part" = "$part_label" ]; then
+          echo "a job of the state ${state} has not ended: ${running_job}. Only part jobs of other parts run beside a part job."
           exit 1
         fi
       done <<< "$running"
@@ -1078,7 +1091,7 @@ print(json.dumps(spec, indent=2))' \
       "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$@" > "$config_file"
     g ai custom-jobs create --region "$REGION" --display-name "$name" \
       --config "$config_file" --service-account "$V2_RUNTIME_SA" \
-      --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}${week_label:+,week=${week_label}}" \
+      --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}${part_label:+,part=${part_label}}" \
       --format 'value(name)'
     rm "$config_file"
     ;;
