@@ -64,6 +64,13 @@ IMPORTERS = {
     REPO / "scripts" / "v2_recall_generate.py",
     REPO / "scripts" / "v2_recall_diagnosis.py",
     SRC / "recall_diagnosis" / "context.py",
+    # v2-s2-m1: the search of R6 takes its device from the v2 runtime, measures the GPU's
+    # peak memory, scores by the torch path on the CPU and copies its inputs to local disk.
+    SRC / "r6_search" / "job.py",
+    SRC / "r6_search" / "measure.py",
+    SRC / "r6_search" / "part_d.py",
+    SRC / "r6_search" / "train.py",
+    SRC / "r6_search" / "update.py",
 }
 
 

@@ -29,6 +29,11 @@ LABEL_ACCESS_COLUMNS = (
 QUERY_LIST_PURPOSE = "query list: WHO buys in the D week (the label sets are dropped)"
 LABELS_PURPOSE = "label sets of the D week: recall diagnosis tables (part C)"
 SEARCH_LABELS_PURPOSE = "label sets of the D week: the recall search of stage 2 (v2-s2-m0)"
+R6_SEARCH_LABELS_PURPOSE = "label sets of the D week: the search of R6 (v2-s2-m1)"
+R6_UPDATE_ROWS_PURPOSE = "training rows of the D week: a weekly update of R6 (v2-s2-m1)"
+R6_PART_D_LABELS_PURPOSE = (
+    "label sets of the D week: v2-s2-m0's evaluation again with v2's R6 (v2-s2-m1)"
+)
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

@@ -1,0 +1,78 @@
+# The search of R6 on the GPU profile (v2-s2-m1; docs/proposal.md §5.4).
+# Read by hmrec.r6_search.settings. The user's task and decisions: docs/decisions.md,
+# 2026-12-03, "v2-s2-m1 starts"; the design: the entry "v2-s2-m1 phase 1".
+#
+# COMMITTED BEFORE THE FIRST RUN. No option, seed, epoch or rule is added or changed after a
+# result is seen.
+#
+# Every training starts from v1's locked R6 configuration (configs/locks/twotower.lock.yaml,
+# read through hmrec.recall.locked): 182-day window ending at D1's anchor, batch 512,
+# temperature 0.05, Adam at 1e-3, 6 epochs, history 20, output 128. An option changes only
+# what it names. The customer profile is the age bucket alone, except the ablation (the
+# user's decision 2).
+
+# The weeks the base predicts (part B) and the statistic's quota ladder: the union recall R6
+# adds to the other five v1 channels at the reference quotas (configs/v2/recall_search.yaml),
+# averaged over 50, 100, ..., 700, pooled by query (docs/proposal.md §5.3, decision 5).
+folds: [D1, D2, D3, D4]
+ladder_step: 50
+ladder_max: 700
+alone_at: [100, 300, 500, 700]   # R6 alone is reported at these quotas
+
+# Where the queries, the five v1 channels' frozen files and v1's R6 files at 700 are read
+# (read only); every output of the search goes to the job's own state (scratch/s2m1-r6).
+stage2_state: states/s2m0-recall
+
+profile: [age_bucket]                                         # every training but the ablation
+v1_profile: [age_bucket, club_member_status, fashion_news_frequency]
+# The 1% alarm users are drawn with this seed for every training, also those with another
+# training seed: the seed of an option changes the weights and the order only.
+alarm_seed: 42
+
+base:                       # part B
+  seed: 42                  # the baseline and every option
+  reference_epoch: 4        # "the baseline at epoch 4"
+  margin_seeds: [43, 44]    # the baseline again; the margin: the largest absolute difference
+                            # of the statistic at the reference epoch between the three seeds
+  options:                  # one change at a time from the baseline
+    temperature_003: {temperature: 0.03}
+    temperature_010: {temperature: 0.1}
+    output_256: {output_dim: 256}
+    batch_2048: {batch_size: 2048}
+    history_50: {history_length: 50}
+    window_365: {window_days: 365}
+  ablation:                 # reported, selects nothing: v1's settings exactly, v1's profile
+    v1_profile: {profile: v1_profile}
+  combination:             # every qualifying option's change in one training; if both
+                            # temperatures qualify, the one with the higher statistic
+                            # (at its best epoch) is taken
+    seeds: [42, 43]         # the combination, and its repeat
+    min_options: 2          # fewer qualifying options: no combination is trained
+  rules:
+    # An option qualifies for the combination if, at its best epoch, it beats the baseline
+    # at the reference epoch by more than the margin and is higher in at least this many weeks.
+    qualify_min_weeks: 3
+    # The base of v2: the highest (setting, epoch) of the baseline, the options and the
+    # combination, if it beats the baseline at the reference epoch by more than the margin,
+    # by at least this share (relative, pooled), and is higher in at least this many weeks;
+    # otherwise the baseline at the reference epoch.
+    choose_min_relative: 0.01
+    choose_min_weeks: 3
+
+update:                     # part C: the weekly update of the base of part B
+  folds: [D2, D3, D4]       # predicted after fine-tunes on the weeks of D1, D2, D3
+  replay: 0.5               # v1's replay
+  seed: 42                  # the update seed: fine-tune shuffles and replay draws
+  default: {learning_rate: 0.0001, epochs: 2}   # v1's update
+  learning_rates: [0.0001, 0.0003]
+  epochs: [2, 1]
+  margin_seeds: [43, 44]    # the default again; the margin as in part B
+  rules:
+    choose_min_relative: 0.01
+    choose_min_weeks: 2
+
+chain:                      # part D: v2's R6 (D1 by the base, D2-D4 by the update) against v1's
+  rules:
+    choose_min_relative: 0.01
+    choose_min_weeks: 3
+    # "more than the margin": the larger of the margins of parts B and C.

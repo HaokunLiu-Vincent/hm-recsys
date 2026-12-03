@@ -1046,6 +1046,21 @@ class ProjectPaths:
         return self.v2_configs_dir / "recall_selected.yaml"
 
     @property
+    def r6_search_config_file(self) -> Path:
+        """configs/v2/r6_search.yaml: the options and rules of the search of R6 (v2-s2-m1)."""
+        return self.v2_configs_dir / "r6_search.yaml"
+
+    @property
+    def r6_v1_arrays_manifest_file(self) -> Path:
+        """configs/v2/r6_v1_arrays_manifest.json: v1's base training arrays (v2-s2-m1).
+
+        Path, size, sha256 and md5 of each array of artifacts/twotower/data/base/, written
+        on the laptop (scripts/v2_r6_arrays_manifest.py); the cloud's rebuild is compared
+        with it file by file.
+        """
+        return self.v2_configs_dir / "r6_v1_arrays_manifest.json"
+
+    @property
     def article_departments_manifest_file(self) -> Path:
         """configs/v2/article_departments_manifest.json: the departments table in the inputs.
 
@@ -1710,6 +1725,7 @@ JOB_RECORDS_DIR = "jobs"
 # The recall search of stage 2 (v2-s2-m0): {state}/search/{fold}/<name>.parquet.
 RECALL_SEARCH_DIR = "search"
 R6_VECTORS_DIR = "r6_vectors"
+R6_SEARCH_DIR = "r6_search"
 
 
 @dataclass(frozen=True)
@@ -1822,6 +1838,39 @@ class RecallDiagnosisPaths(ProjectPaths):
         """
         return self.state_root / STATE_TABLES_DIR / f"{table}_{fold}.csv"
 
+    def r6_search_dir(self) -> Path:
+        """{state}/r6_search/: everything the search of R6 writes (v2-s2-m1)."""
+        return self.state_root / R6_SEARCH_DIR
+
+    def r6_arrays_dir(self, key: str) -> Path:
+        """{state}/r6_search/arrays/{key}/: one set of base training arrays, e.g. w182_h20."""
+        return self.r6_search_dir() / "arrays" / _plain_name(key)
+
+    def r6_model_dir(self, option: str) -> Path:
+        """{state}/r6_search/models/{option}/: the checkpoint of every epoch of one training."""
+        return self.r6_search_dir() / "models" / _plain_name(option)
+
+    def r6_vectors_dir(self, option: str, epoch: int, fold: str) -> Path:
+        """{state}/r6_search/vectors/{option}/epoch_{epoch}/{fold}/: R6's vectors of a week."""
+        return self.r6_search_dir() / "vectors" / _plain_name(option) / f"epoch_{epoch}" / fold
+
+    def r6_update_dir(self, option: str) -> Path:
+        """{state}/r6_search/updates/{option}/: the model after each weekly fine-tune."""
+        return self.r6_search_dir() / "updates" / _plain_name(option)
+
+    def r6_update_vectors_dir(self, option: str, fold: str) -> Path:
+        """{state}/r6_search/update_vectors/{option}/{fold}/: the vectors predicting `fold`."""
+        return self.r6_search_dir() / "update_vectors" / _plain_name(option) / fold
+
+    def r6_staging_dir(self, run_id: str) -> Path:
+        """{state}/r6_search/.staging/{run_id}/: files of one run until they are complete."""
+        return self.r6_search_dir() / STAGING_DIR / _plain_name(run_id)
+
+    @staticmethod
+    def r6_record_file(output: Path) -> Path:
+        """The record of an output folder: {folder}.json next to it, written last."""
+        return output.with_name(f"{output.name}.json")
+
     def other_state_root(self, key: str) -> Path:
         """Another state root of the same bucket, e.g. "scratch/s1m2-cpu" (read only).
 
@@ -1835,6 +1884,17 @@ class RecallDiagnosisPaths(ProjectPaths):
         if len(parts) != 2 or any(part in ("", ".", "..") for part in parts):
             raise ValueError(f"a state root is <folder>/<name>, got {key!r}")
         return self.state_root.parent.parent / key
+
+
+def _plain_name(name: str) -> str:
+    """A name that is one plain folder name.
+
+    Raises:
+        ValueError: If it holds "/", is empty, "." or "..", or starts with ".".
+    """
+    if "/" in name or name in ("", ".", "..") or name.startswith("."):
+        raise ValueError(f"expected one plain name, got {name!r}")
+    return name
 
 
 def with_inputs_root(paths: RecallDiagnosisPaths, inputs_root: Path) -> RecallDiagnosisPaths:

@@ -36,7 +36,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from hmrec.config import SelectionRule
-from hmrec.recall_search.measure import WeekMeasures
+from hmrec.recall_search.measure import FileMeasures, WeekLabels, WeekMeasures
 from hmrec.recall_search.settings import ABLATION_ROLE, DEFAULT_ROLE, Configuration
 
 KEPT = "default kept"
@@ -106,8 +106,13 @@ def add_week(
     sums: Sums, measures: WeekMeasures, name: str, ladder: Sequence[int], base: np.ndarray
 ) -> None:
     """Add one week of one configuration to its sums."""
-    labels = measures.labels
-    file = measures.files[name]
+    add_file_week(sums, measures.labels, measures.files[name], ladder, base)
+
+
+def add_file_week(
+    sums: Sums, labels: WeekLabels, file: FileMeasures, ladder: Sequence[int], base: np.ndarray
+) -> None:
+    """Add one week of one file's measures to its sums (base: bool [n_l], the base's hits)."""
     n_q = len(labels.query_ids)
     per_query_labels = labels.labels_per_query.astype(np.float64)
     added = np.zeros((n_q, len(ladder)))
@@ -135,6 +140,34 @@ def ratio(numerator: float, denominator: float) -> float:
     return numerator / denominator if denominator else math.nan
 
 
+def merge_sums(parts: Sequence[Sums]) -> Sums:
+    """The sums of several runs of weeks as one (the weeks in the order of `parts`).
+
+    Raises:
+        ValueError: If the parts have ladders of different lengths or there is none.
+    """
+    if not parts:
+        raise ValueError("no sums to merge")
+    length = len(parts[0].alone)
+    if any(len(part.alone) != length for part in parts):
+        raise ValueError("sums of different ladders cannot be merged")
+    merged = empty_sums(length)
+    for part in parts:
+        merged.weekly.extend(part.weekly)
+        merged.v_sum.extend(part.v_sum)
+        merged.queries += part.queries
+        for column in range(length):
+            merged.alone[column].extend(part.alone[column])
+            merged.added[column].extend(part.added[column])
+            merged.new_hits[column].extend(part.new_hits[column])
+        merged.new_labels += part.new_labels
+        merged.no_history_sum.extend(part.no_history_sum)
+        merged.no_history_queries += part.no_history_queries
+        merged.rows.extend(part.rows)
+        merged.unique.extend(part.unique)
+    return merged
+
+
 def configuration_values(
     configuration: Configuration,
     weeks: Sequence[WeekMeasures],
@@ -146,15 +179,26 @@ def configuration_values(
     for measures in weeks:
         base = measures.base5_hit if base_of_r6 else measures.base_hit
         add_week(sums, measures, configuration.name, ladder, base)
+    return values_from_sums(configuration.name, configuration.channel, configuration.role, sums)
+
+
+def values_from_sums(name: str, channel: str, role: str, sums: Sums) -> ConfigurationValues:
+    """The values of one configuration from its sums over the weeks (see the module docstring).
+
+    The statistic and the depth values are pooled by query; new_article is pooled by label
+    at each quota and then averaged over the ladder; no_history is pooled over the queries
+    of customers without history.
+    """
     queries = sums.queries
     new_article = [ratio(math.fsum(hits), sums.new_labels) for hits in sums.new_hits]
+    ladder_length = len(sums.alone)
     return ConfigurationValues(
-        name=configuration.name,
-        channel=configuration.channel,
-        role=configuration.role,
+        name=name,
+        channel=channel,
+        role=role,
         weekly=tuple(sums.weekly),
         pooled=math.fsum(sums.v_sum) / queries,
-        new_article=math.fsum(new_article) / len(ladder),
+        new_article=math.fsum(new_article) / ladder_length,
         no_history=ratio(math.fsum(sums.no_history_sum), sums.no_history_queries),
         rows_per_query=math.fsum(sums.rows) / queries,
         unique_per_query=math.fsum(sums.unique) / queries,

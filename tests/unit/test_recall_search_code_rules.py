@@ -102,8 +102,14 @@ def test_only_the_evaluation_reads_labels_and_the_channels_never() -> None:
 
 def test_only_the_milestones_code_imports_the_packages() -> None:
     allowed_channels = {*SCRIPTS, REPO / "tests"}
+    # v2-s2-m1: the search of R6 measures with this search's statistic and records
+    # (hmrec.recall_search.measure, .select, .records, .settings); only its part D generates
+    # R7 again (tests/unit/test_r6_search_code_rules.py).
+    r6_search = SRC / "r6_search"
     for path in python_files():
         if SEARCH in path.parents or CHANNELS in path.parents or path in SCRIPTS:
+            continue
+        if r6_search in path.parents:
             continue
         imports = imported_modules(path)
         assert not uses(imports, "hmrec.recall_search"), path

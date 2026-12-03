@@ -85,6 +85,10 @@ def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
         PACKAGE / "evaluate.py",
         SRC / "gpu_compute" / "compare.py",
         SRC / "recall_search" / "evaluate.py",
+        # v2-s2-m1: the week jobs of the search of R6 and its part D
+        # (tests/unit/test_r6_search_code_rules.py).
+        SRC / "r6_search" / "measure.py",
+        SRC / "r6_search" / "part_d.py",
     }
     for path in python_files():
         if path in allowed:
@@ -105,9 +109,16 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_gpu_smoke.py",
         "v2_search_generate.py",
         "v2_search_evaluate.py",
+        "v2_r6_arrays.py",
+        "v2_r6_train.py",
+        "v2_r6_measure.py",
+        "v2_r6_select.py",
+        "v2_r6_update.py",
+        "v2_r6_part_d.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
-    packages = (PACKAGE, SRC / "gpu_compute", SRC / "recall_search")
+    # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context).
+    packages = (PACKAGE, SRC / "gpu_compute", SRC / "recall_search", SRC / "r6_search")
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):
             continue

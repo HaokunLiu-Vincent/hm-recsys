@@ -1,0 +1,95 @@
+"""The import rules of hmrec.r6_search (v2-s2-m1; AGENTS.md §5).
+
+    - The plain modules load neither torch nor a torch-side module; no module loads lightgbm,
+      the Ranker, the weekly pipeline, a label entry of M6-M9 or a module that tunes.
+    - Only measure and part_d read label sets (hmrec.eval.d_week_labels, D weeks only);
+      update records its reads of a D week's purchases (hmrec.eval.label_access) and reads no
+      label set.
+    - Only part_d uses a channel of hmrec.recall_v2 (R7 again, with v2's R6 vectors).
+    - v1's two-tower code is used by import, never copied: no module defines a loss, a tower
+      or a training loop of its own.
+    - Only the milestone's scripts import the package.
+A new module of the package must be added to its lists below.
+"""
+
+from pathlib import Path
+
+from test_recall_search_code_rules import FORBIDDEN
+from test_weekly_code_rules import imported_modules, uses
+
+REPO = Path(__file__).resolve().parents[2]
+SRC = REPO / "src" / "hmrec"
+PACKAGE = SRC / "r6_search"
+PLAIN = ("__init__.py", "context.py", "records.py", "select.py", "settings.py", "stages.py")
+TORCH_SIDE = (
+    "arrays.py",
+    "job.py",
+    "measure.py",
+    "models.py",
+    "part_d.py",
+    "train.py",
+    "update.py",
+)
+SCRIPTS = {
+    REPO / "scripts" / name
+    for name in (
+        "v2_r6_arrays.py",
+        "v2_r6_train.py",
+        "v2_r6_measure.py",
+        "v2_r6_select.py",
+        "v2_r6_update.py",
+        "v2_r6_part_d.py",
+        "v2_r6_selected.py",
+    )
+}
+TORCH_MODULES = (
+    "torch",
+    "hmrec.recall.twotower",
+    "hmrec.recall.locked",
+    "hmrec.gpu_compute.scoring",
+    "hmrec.gpu_compute.device",
+    *(f"hmrec.r6_search.{name.removesuffix('.py')}" for name in TORCH_SIDE),
+)
+
+
+def test_the_module_lists_are_complete() -> None:
+    assert sorted(path.name for path in PACKAGE.glob("*.py")) == sorted(PLAIN + TORCH_SIDE)
+
+
+def test_no_module_loads_lightgbm_and_only_the_torch_side_loads_torch() -> None:
+    for name in (*PLAIN, *TORCH_SIDE):
+        imports = imported_modules(PACKAGE / name)
+        for module in FORBIDDEN:
+            assert not uses(imports, module), f"{name} imports {module}"
+    for name in PLAIN:
+        imports = imported_modules(PACKAGE / name)
+        for module in TORCH_MODULES:
+            assert not uses(imports, module), f"{name} imports {module}"
+
+
+def test_only_measure_and_part_d_read_label_sets() -> None:
+    for name in (*PLAIN, *TORCH_SIDE):
+        reads = uses(imported_modules(PACKAGE / name), "hmrec.eval.d_week_labels")
+        assert reads == (name in ("measure.py", "part_d.py")), name
+        assert uses(imported_modules(PACKAGE / name), "hmrec.recall_v2") == (name == "part_d.py")
+    # The weekly update trains on a D week's purchases: it records each read first.
+    update = imported_modules(PACKAGE / "update.py")
+    assert "hmrec.eval.label_access.record_label_access" in update
+
+
+def test_v1_code_is_imported_not_copied() -> None:
+    train = imported_modules(PACKAGE / "train.py")
+    assert "hmrec.recall.twotower.train.run_base_training" in train
+    update = imported_modules(PACKAGE / "update.py")
+    assert "hmrec.recall.twotower.chain.TwoTowerChainChannel" in update
+    for name in (*PLAIN, *TORCH_SIDE):
+        text = (PACKAGE / name).read_text(encoding="utf-8")
+        for definition in ("class ItemTower", "class UserTower", "def multi_positive_logq_loss"):
+            assert definition not in text, (name, definition)
+
+
+def test_only_the_milestones_scripts_import_the_package() -> None:
+    for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
+        if PACKAGE in path.parents or path in SCRIPTS:
+            continue
+        assert not uses(imported_modules(path), "hmrec.r6_search"), path
