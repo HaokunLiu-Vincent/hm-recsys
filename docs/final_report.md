@@ -1,12 +1,12 @@
 # hm-recsys v2 — report
 
-> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0) and the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1) exist; they are in §3. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No model result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
 ## 1. Summary
 
-No model result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2).
+No model result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3).
 
 ## 2. Stage 0: documents
 
@@ -256,7 +256,11 @@ A unique candidate is one no other channel returns for the query; the unique lab
 | `gpu_equivalence.csv` | 220 rows: every comparison at every cutoff of its channel's depth ladder |
 | `device_rule.csv` | 26 rows: the rule of `docs/proposal.md` §4 applied by `scripts/v2_gpu_devices.py` (commit `499f36a`) |
 | `local_inputs_s1m2-cpu.csv` | part C; the bucket's name is written `<bucket>` |
-| `label_access_s1m2-cpu.csv` | the label reads: D1–D4 only |
+| `label_access_s1m2-cpu.csv`, `label_access_s1m2-gpu.csv` | the label reads: D1–D4 only |
+| `gpu_smoke_s1m2-gpu-smoke-3.csv` | the third smoke test (rmm 26.2) |
+| `state_records/<state>/` | the 78 small records of the scratch states: output records, vector records, run-once records |
+
+The scratch states were deleted on 2026-12-03, after every table and record above was copied and compared with its original. The candidate, vector and model files are gone; their sha256 are in the bench tables and the records.
 
 **How to read the numbers:**
 - Every benchmark job ran from commit `7b2efad`, with the images of the tag `image-v2-s1-m2-3`, and the thread setting `all`.
@@ -277,10 +281,10 @@ A unique candidate is one no other channel returns for the query; the unique lab
   - a matrix product on the T4 is within 7.629e-06 of the CPU's;
   - the driver is 580.178.04 (`nvidia-smi` in `/usr/local/nvidia/bin`), with `libcuda.so.1` in `/usr/local/nvidia/lib64`;
   - the container ran once.
-- **implicit's GPU module still does not load**: `implicit/gpu/_cuda.so: undefined symbol: _ZTIN3rmm9bad_allocE` (the type information of `rmm::bad_alloc`).
-  - So no R5 fit ran on the GPU: the GPU jobs ran with `--without-gpu-fit`.
-  - The library check could not catch this: every library is there, but one symbol is missing.
-  - implicit 0.7.3's GPU build file names rapids-cmake 26.02, and the lock has rmm 26.10. So the RMM that implicit was compiled against is most likely the 26.02 line; that is inferred, not confirmed. The options are in `docs/decisions.md` (2026-12-03, "the results of phase 2").
+- **implicit's GPU model cannot fit on the T4.** So no R5 fit ran on the GPU, and the GPU jobs ran with `--without-gpu-fit`.
+  - With rmm 26.10, its module did not load: `implicit/gpu/_cuda.so: undefined symbol: _ZTIN3rmm9bad_allocE`. The library check could not catch this: every library is there, but one symbol is missing.
+  - With `rmm-cu13` pinned to 26.2 (option A, the third smoke test, job 1337839371620974592, tag `image-v2-s1-m2-4`), the module loads, but a fit fails with `cudaErrorNoKernelImageForDevice`: implicit 0.7.3's CUDA extension has no kernel for the T4's compute capability 7.5.
+  - As the user decided, the R5 fit stays on the CPU, and nothing further was tried (`docs/decisions.md`, 2026-12-03, "the GPU fit of R5 stays on the CPU").
 
 **Table 1: scoring with top-k** (R5 at cutoffs 25–400, R6 at 25–500; all three arms score the same vectors, those of the CPU job). Seconds, with the computed cost in USD in brackets.
 
@@ -298,7 +302,7 @@ A unique candidate is one no other channel returns for the query; the unique lab
 - **Equivalence**: torch on the CPU and torch on the T4 give numpy's recall at every cutoff (relative difference 0). No query's list differs at the largest cutoff (`lists_differ_share` 0.0), in every week and both channels.
 - **Why the T4 does not help**: on the T4 only the matrix product of the selection moves to the GPU. The stored score (`dot_pairs`), the ranking and the reading of the vectors stay on the CPU, which on the GPU profile has 5 threads instead of 13. Even in the timed work, the T4 arm is not faster: summed over D1–D4 (the `seconds` of the bench tables), R5 took 91.05 s on the T4, 95.20 s with numpy and 68.59 s with torch on the CPU; R6 took 137.00 s, 136.68 s and 99.86 s.
 - **Peak memory**: process memory up to 12.66 GB on `c4-highcpu-16` (R6 of D3, torch) and 10.85 GB on `n1-standard-8` (R6 of D3), against memory lines of 25 GB and 24 GB. GPU memory peaked at 0.578 GB.
-- **torch on the CPU** gives the same lists as numpy in 0.65–0.75 of numpy's step time: the ratio of the two CPU times of `device_rule.csv` per week and channel, from 0.652 (R5 of D2, 17.1 / 26.3) to 0.752 (R6 of D3 and of D4). That is a choice between two CPU paths, which the device rule does not make.
+- **torch on the CPU** gives the same lists as numpy in 0.65–0.75 of numpy's step time: the ratio of the two CPU times of `device_rule.csv` per week and channel, from 0.652 (R5 of D2, 17.1 / 26.3) to 0.752 (R6 of D3 and of D4). That is a choice between two CPU paths, which the device rule does not make. **The user decided it on 2026-12-03: vector scoring in v2 uses the torch path on the CPU**, and the numpy path stays for the v1 configuration.
 
 **Table 2: the R5 fit** (implicit; the settings of `hmrec.recall.r5_wals.build_als_model`):
 
@@ -309,7 +313,7 @@ A unique candidate is one no other channel returns for the query; the unique lab
 | D3 | 50.6 | 49.6 | 2.06 |
 | D4 | 50.9 | 51.1 | 2.08 |
 
-- The GPU fit did not run, because implicit's GPU module does not load. **The rule does not decide this step; it stays on the CPU.**
+- The GPU fit did not run: implicit 0.7.3's GPU model has no kernel for the T4. **The rule does not decide this step; it stays on the CPU.**
 - **Two Linux fits on the same machine type**: the repeat fit's recall equals the first fit's at every cutoff, in all four weeks (relative difference 0).
 - The CPU job's R5 lists also equal those of the frozen files of v2-s1-m1, an earlier job on the same machine type, for every query at the maximum cutoff (sanity rows, `lists_differ_share` 0.0). The R6 lists equal them too.
 
@@ -358,15 +362,16 @@ A unique candidate is one no other channel returns for the query; the unique lab
 |---|---|---|---|
 | first smoke test (failed) | `n1-standard-8` + T4 | 0 | 0.0 |
 | second smoke test | `n1-standard-8` + T4 | 1 | 0.0002 |
+| third smoke test (rmm 26.2) | `n1-standard-8` + T4 | 0 | 0.0 |
 | CPU benchmark | `c4-highcpu-16` | 1,454 | 0.3160 |
 | end to end, CPU | `c4-highcpu-16` | 181 | 0.0393 |
 | end to end, GPU | `n1-standard-8` + T4 | 242 | 0.0564 |
 | GPU benchmark | `n1-standard-8` + T4 | 643 | 0.1499 |
 | equivalence | `c4-highcpu-16` | 334 | 0.0726 |
-| **total** | | | **0.6346** |
+| **total, 8 jobs** | | | **0.6346** |
 
 - The total is the sum of the `cost_usd` column, within the cap of 10 USD.
-- Vertex AI gives the two smoke tests start times later than the work in their containers. For example, the second one's run-once record started at 01:22:29 and Vertex AI's start time is 01:22:38. So their computed costs understate them.
+- Vertex AI gives the smoke tests start times later than the work in their containers. For example, the second one's run-once record started at 01:22:29 and Vertex AI's start time is 01:22:38. So their computed costs understate them.
 - The first smoke test ran for 794 s from its creation to its end. If that time was billed, it would be at most 0.19 USD at the profile's price.
 
 **The device per step, and the job layout of stage 2:**
@@ -374,13 +379,13 @@ A unique candidate is one no other channel returns for the query; the unique lab
 | Step | Device | Why (`device_rule.csv`) |
 |---|---|---|
 | scoring with top-k (R5, R6) | CPU | equivalent, but on the T4 it is slower than both CPU arms and costs 1.16–1.87 times as much |
-| R5 fit | CPU | not decided: the GPU fit did not run |
+| R5 fit | CPU | not decided: implicit 0.7.3's GPU model has no kernel for the T4, so no GPU fit can run |
 | R6 user and item vectors | CPU | not decided: the GPU vectors' equivalence was not measured (1.2–2.8 s of work on either device) |
 | one R6 fine-tune (neural training) | GPU | equivalent, time ratio 0.703, cost ratio 0.755 |
 | end to end, R5 fit + R6 fine-tune in one GPU job | CPU | equivalent, cost ratio 1.341: the R5 fit runs on the GPU profile's 5 threads |
 
 What follows for stage 2:
-- **One CPU job per D week on `c4-highcpu-16`** (up to 3 at once on different state roots). It generates the statistical channels, fits R5, and scores every vector channel with top-k from saved vectors (R5, R6, and later R7, R9 and R12), as v2-s1-m1 did. torch on the CPU is the faster of the two equivalent CPU paths, which is a choice for stage 2.
+- **One CPU job per D week on `c4-highcpu-16`** (up to 3 at once on different state roots). It generates the statistical channels, fits R5, and scores every vector channel with top-k from saved vectors (R5, R6, and later R7, R9 and R12) with the torch path on the CPU (the user's decision of 2026-12-03).
 - **A GPU job on `n1-standard-8` + T4 only for neural training** (up to 2 at once). It writes its model's vectors into the state, and the CPU job of the week scores them.
 - R6 is not retrained in v2, so in stage 2 that means R12. Its training, and that of DCNv2, is to be measured on both devices when it is ported (`docs/proposal.md` §6).
 - A GPU job should hold no CPU-heavy step, because its container has 5 CPUs.

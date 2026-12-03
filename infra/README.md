@@ -500,6 +500,17 @@ applied on the laptop:
 uv run python scripts/v2_gpu_devices.py --records v2_s1_m2 --state cpu=s1m2-cpu --state gpu=s1m2-gpu --state e2e-cpu=s1m2-e2e-cpu --state e2e-gpu=s1m2-e2e-gpu
 ```
 
+With `rmm-cu13` pinned to 26.2 (the tag `image-v2-s1-m2-4`), implicit's GPU module loads, but
+it has no kernel for the T4: the third smoke test (`scratch/s1m2-gpu-smoke-3`) ended the
+attempts, and the R5 fit stays on the CPU. The plans `fit-gpu`, `fit-cpu` and `fit-score`
+of `scripts/v2_gpu_bench.py` (a job that does only the R5 fit) exist and were not run. At
+the close of the milestone, the records of its scratch states were copied into
+`results/v2_s1_m2/` and the states were deleted, one by one:
+
+```bash
+bash infra/operate.sh v2-delete-scratch s1m2-cpu
+```
+
 Every v2 batch job now copies its inputs to the local disk at its start and checks them
 (`hmrec.local_inputs`).
 

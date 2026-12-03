@@ -348,3 +348,32 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
   - A score step on a CPU job now reads `cuda` vectors from `--vectors-state` (`hmrec.gpu_compute.bench.vectors_state_of`). A GPU job still reads its own GPU fit from its own state.
   - `scripts/v2_gpu_devices.py --fit` writes `device_rule_r5_fit.csv`: one row per D week from the two fit-only jobs' steps, and one row for the jobs as a whole, from their run times in `jobs.csv`.
 - **Reason**: the user's decision of 2026-12-03.
+
+## 2026-12-03 v2-s1-m2: the GPU fit of R5 stays on the CPU
+
+- **The third smoke test** (job 1337839371620974592, the GPU image `sha256:9a595f3b…` of the tag `image-v2-s1-m2-4`, built from `ac52726` with `rmm-cu13` 26.2.0; `results/v2_s1_m2/gpu_smoke_s1m2-gpu-smoke-3.csv`):
+  - **implicit's GPU module now loads** (`HAS_CUDA`): rmm 26.2 has the symbol that rmm 26.10 lacked.
+  - **A fit fails**: `RuntimeError: transform: failed inside CUB: cudaErrorNoKernelImageForDevice: no kernel image is available for execution on the device`. implicit 0.7.3's CUDA extension has no kernel for the T4, whose compute capability is 7.5.
+  - Its GPU build file on implicit's main branch lists the architectures 80, 86, 90, 100 and 120 for CUDA 13. That was read from implicit's repository, not from the tag v0.7.3.
+  - Every other check passed as in the second smoke test. The library check of the image went over 26 shared libraries.
+  - Vertex AI's start and end times of the job are the same, so its computed cost is 0.0 USD.
+- **So, as the user decided**:
+  - the R5 fit stays on the CPU (`r5_fit_on_gpu: false` in `configs/v2/gpu_compute.yaml`), and nothing further is tried for it;
+  - the fit-only jobs (`fit-gpu`, `fit-cpu`, `fit-score`) were not run, because no GPU fit can run on this profile. Their plans stay in the code, tested and unused;
+  - no device-rule row exists for a GPU fit, and the rows of `device_rule.csv` for `r5_fit` say "not run on the GPU".
+- **The pin stays** (`rmm-cu13==26.2.*`): with it, implicit's module loads in the GPU image, and changing it again would be a new decision.
+- **Reason**: the third smoke test and the user's decision of 2026-12-03.
+
+## 2026-12-03 v2-s1-m2 closes: torch scoring on the CPU in v2; the scratch states deleted
+
+- **Decision** (the user's, 2026-12-03): **in v2, vector scoring with top-k uses the torch path on the CPU.**
+  - The torch path gives the same lists as numpy for every query of D1–D4, for R5 and R6, in 0.65–0.75 of numpy's step time on `c4-highcpu-16` (`results/v2_s1_m2/device_rule.csv`, `gpu_equivalence.csv`).
+  - The numpy path stays for the v1 configuration: the weekly pipeline and its records.
+  - The torch path is `hmrec.gpu_compute.scoring`. It replaces only the selection; the stored score and the order are the numpy path's own functions. The scoring code of stage 2 uses it.
+- **The scratch states of the milestone are deleted** (the user's instruction of 2026-12-03), with `infra/operate.sh v2-delete-scratch`: `s1m2-gpu-smoke`, `s1m2-gpu-smoke-2`, `s1m2-gpu-smoke-3`, `s1m2-cpu`, `s1m2-gpu`, `s1m2-e2e-cpu`, `s1m2-e2e-gpu`.
+  - First, every results table of each state and every small record were copied into `results/v2_s1_m2/` and compared with the downloaded originals: 10 tables byte for byte, the inputs table except the masked bucket name, and 78 records under `state_records/` (commit `3a029d9`).
+  - The candidate, vector and model files were not kept; their sha256 are in the bench tables and the records.
+  - After the deletion, `v2-state-size` reports 0 objects for each of the seven, and `v2-bucket-size` gives `scratch/` 0 bytes. Before it, the six states measured on 2026-12-03 held 11,304,016,841 bytes; the third smoke test's state was not measured.
+- **The milestone's cloud cost**: 8 jobs, 0.6346 USD computed (`results/v2_s1_m2/jobs.csv`), within the cap of 10 USD.
+- **The images of the series** `image-v2-s1-m2`, `-2`, `-3` and `-4` stay in the image repository. The GPU build of `-2` was not pushed. The repository's size was not measured.
+- **Reason**: the user's decisions of 2026-12-03, at the close of v2-s1-m2.
