@@ -377,3 +377,103 @@ No cloud action in phase 1. What was decided in the code, open to the user's rev
 - **The milestone's cloud cost**: 8 jobs, 0.6346 USD computed (`results/v2_s1_m2/jobs.csv`), within the cap of 10 USD.
 - **The images of the series** `image-v2-s1-m2`, `-2`, `-3` and `-4` stay in the image repository. The GPU build of `-2` was not pushed. The repository's size was not measured.
 - **Reason**: the user's decisions of 2026-12-03, at the close of v2-s1-m2.
+
+## 2026-12-03 v2-s2-m0 starts: the user's decisions for stage 2
+
+- **The milestone** (the user's): v2-s2-m0, "R7-R11 ported, searched and ablated on D; deeper R1 and R6", on branch `v2-s2-m0-recall-channels`. Cost cap 10 USD. Labels: D1-D4 only, each read recorded; no F, V or T label. The reference repository is read-only.
+- **Decision 1, the R5 fit stays on the CPU.** The user's reasons: it takes about 51 s per week there and uses little memory, so a GPU fit is not needed unless the CPU is very slow; and it was tried, and implicit's GPU build does not support the T4 (v2-s1-m2).
+- **Decision 2, stage 2 has three milestones** (`docs/proposal.md` §5):
+  - m0: R7-R11 ported, searched and ablated on D; deeper R1 and R6;
+  - m1: R12 on the GPU profile. Its base is retrained in the cloud (the reference repository's models are not used), then its architecture and its weekly update settings are chosen, with the seed-to-seed difference measured first;
+  - m2: the union of the twelve channels: budget curve, quotas, inclusion and lock; then the frozen candidates of the F and V weeks.
+- **Decision 3, R1-R6 keep v1's hyperparameters** and are not searched again; the reason is compute. The limit (`docs/proposal.md` §8): they were selected at v1's quotas, not at v2's deeper cutoffs. Only their quotas are chosen again, and for R6 also its pool: v1's active pool, or the articles with at least one sale in 28 days.
+- **Decision 4, the quotas** (the plan of m2, recorded now):
+  - R2 and R3 are taken whole, up to a cap of 100.
+  - Maximum cutoffs: R1 300, R4 400, R5 400, R6 700, R7 200, R8 300, R9 200, R10 300, R11 150, R12 400.
+  - Quotas move in steps of 50. The allocation starts from shallow quotas; each step gives the next 50 places to the channel that raises union recall most.
+  - The user chooses the budget from the curve, read at 800, 1,000, 1,200 and 1,500 candidates per query, with union recall and RRF Recall@300 side by side.
+  - A new channel is kept if the union with it beats, by the selection rule, the union without it with its places given back to the others. R7 and R11 are also kept if they are clearly better on their slice.
+- **Decision 5, the search rule of a channel**:
+  - The statistic of a configuration is the union recall it adds to the six v1 channels at the reference quotas (R1 200, R2 and R3 whole, R4 300, R5 300, R6 500), averaged over the channel's quota ladder, pooled by query over D1-D4.
+  - A configuration replaces the default only if it is at least 1% higher and higher in at least 3 of the 4 weeks (`configs/selection_rule.yaml`). The highest such configuration wins; otherwise the default stays.
+  - The grids are written in a config file and committed before the first run, and are not extended after a result is seen.
+  - Ablation rows are reported and select nothing.
+- **Decision 6, the content vectors** (the CLIP vectors, 512 dimensions, and MiniLM vectors, 384 dimensions, of the articles) come from the reference repository and are uploaded to `inputs/` in a folder of their own, with a manifest of sizes and sha256. The limit to state: they were made outside this project from pretrained models and cannot be regenerated from this repository.
+- **Decision 7, the jobs of v2**: one CPU job per D week generates and scores, with up to 3 jobs side by side, and vector scoring uses the torch path on the CPU. This milestone needs no GPU job.
+- **Reason**: the user's task for v2-s2-m0, 2026-12-03.
+
+## 2026-12-03 v2-s2-m0 phase 1: the port of R7-R11, the search path, the grids
+
+No cloud action in phase 1. What was decided in the code, open to the user's review (`docs/proposal.md` §5.3).
+
+- **Files taken from the reference repository** (`../hm_recsys_v2`, commit `1de8da3`, read only), as v2 code under this repository's rules:
+  - `src/hmrec/recall/content.py` → `src/hmrec/recall_v2/content.py`;
+  - `src/hmrec/recall/r7_coldstart.py`, `r8_category_pop.py`, `r9_content_active.py`, `r10_transition.py`, `r11_trending.py` → `src/hmrec/recall_v2/` under the same names;
+  - from its `src/hmrec/recall/r4_itemcf.py`, the sparse helpers `catalog_size`, `active_pool_mask` and `score_query_chunk` → `recall_v2/r10_transition.py` (this repository's v1 R4 has no such helpers, and v1's R4 is not edited);
+  - from its `src/hmrec/data/histories.py`, `recent_purchase_history_days` with `_histories_with_days` and `purchase_history_bounds` → `recall_v2/histories.py` (v1's `data/histories.py` is not edited; the new module calls its public functions);
+  - from its `src/hmrec/recall/inputs.py`, the recovery of `department_no` from the raw catalog → `recall_v2/inputs.py` (`build_departments`);
+  - its R7-R11 config classes of `src/hmrec/config.py` → `recall_v2/settings.py`, rewritten;
+  - its tests `tests/unit/test_r7_coldstart.py`, `test_r8_category_pop.py`, `test_r9_content_active.py`, `test_r10_transition.py`, `test_r11_trending.py` and `test_content.py` → `tests/unit/test_recall_v2_*.py`, adapted.
+- **Departures from the reference code, and why**:
+  - **All channels**: the configs are this repository's dataclasses (`hmrec.recall_v2.settings`), with renamed fields: R7 `pool_type` becomes `pool`, R8 `mode` becomes `taxonomy` plus `price_kernel`, R10 `mode` becomes `kind`, and R11 `mode` becomes `signal`. There is no `device` field: v2 runs on the CPU (decision 7), and a device is passed in. The quota is the channel's maximum cutoff. The MPS tests are dropped.
+  - **R7**: the pools without any prior sale (`unsold_sibling`, `fresh_plus_unsold_sibling`) are not ported, as the user instructed.
+  - **R8**:
+    - The hierarchical taxonomy without the price kernel is new (the user's ablation). For it, mixing the two levels is separated from the kernel; the reference mixed them only inside its price branch, which is the same for its three modes.
+    - The affinity window is a grid with the decay a third of the window; the reference's 180 days with tau 60 is that rule.
+    - `department_no` comes from the added departments table, not from the raw CSV.
+  - **R9**: the pool is A(a) only, and the reference's three fixed variants (one on the relaxed pool) are replaced by the user's 2x2 grid (weights x decay).
+  - **R10**: the window is a grid (60, 90, 180 days). The neighbour graph also accepts an empty seed list; that case cannot occur once there are seeds, which the channel checks first.
+  - **R11**: the personalisation is a setting (index group, age bucket, global; age bucket, global; global only). The reference always used the first; the others skip the dominant group.
+  - **The content encoder**: a loader of the four arrays is added, checked against the widths of `configs/preprocess.yaml`. The ablation "image only" is the weights 1/0, which keeps the text cosine for a pair without both images (the definition's fallback).
+  - **Customer fields**: the age bucket only.
+- **The search path** (`hmrec.recall_search`; the agent's design, for review):
+  - **The statistic**:
+    - Each label's rank in a configuration's file (0 when absent) is joined with whether the six v1 channels at the reference quotas hold the label.
+    - added(q, k) is the labels of q with no base hit and 0 < rank <= k, divided by the labels of q; the statistic is the mean over the ladder, pooled by query over D1-D4.
+    - For R6's pools, the base is the other five.
+    - A default with a statistic of exactly 0 is beaten by any positive statistic that is higher in 3 of the 4 weeks (the relative rule cannot divide by 0).
+    - The slices: the added recall on labels of articles first sold in [a - 28, a) is pooled over those labels; on customers without history it is pooled over those queries; each is a mean over the ladder.
+    - "Candidates outside the base" counts a configuration's rows at its maximum cutoff that the base union does not hold.
+  - **The ablations** are the default with the listed fields set.
+  - **R10 next to R4**: R4's frozen file at R10's ladder (alone recall).
+  - **The overlap of the eleven channels**: the six v1 channels at the reference quotas (R6 on its selected pool), and R7-R11 selected (or default) at their maxima.
+  - **The prefix checks**: the new R1 at 200 and R6 on A(a) at 500 against v2-s1-m1's files, row by row (query, article, rank). R6 at 700 is scored by the torch path (decision 7), whose lists equalled numpy's for every query in v2-s1-m2.
+  - **The states**:
+    - The kept state is a copy of `states/s1m1-d-recall` (R2-R5 not generated again; every frozen file is read after its sha256 is checked against its record). It also holds R6's vectors, the deeper R1, the defaults and, after the evaluation, the selected configurations (copied from scratch, checked by sha256, recorded in `search_kept.csv`).
+    - Every other configuration goes to a scratch state (`--scratch-state`), deleted once its records are in `results/v2_s2_m0/`.
+    - A configuration the rule leaves to the user is kept later with `scripts/v2_search_evaluate.py --keep-only`.
+  - **Week jobs side by side**: each writes only its week's files and its week's tables (`search_generation_{fold}.csv`), so up to three can run at once on the kept state (decision 7). This departs from the rule "one job at a time per state root" of AGENTS.md §13; the user's decision 7 governs here.
+  - **The label reads** are recorded with their own purpose ("the recall search of stage 2"): `hmrec.eval.d_week_labels` takes an optional purpose, and the diagnosis of v2-s1-m1 keeps its own.
+- **The content vectors are already in the inputs.** The reference repository's four files (`image_by_article_idx.npy`, `image_mask.npy`, `text_by_article_idx.npy`, `text_mask.npy`) are byte-identical, by sha256, to `data/processed/embeddings/` of this repository's `configs/data_manifest.json`. That folder was in the inputs copy of v2-s1-m0, because R6's item tower reads it. So decision 6's upload is not needed; the user decides.
+- **The departments table** (proposed, for the user's decision): R8's department taxonomy needs `department_no`, which the processed articles do not have and the cloud inputs do not hold.
+  - `scripts/v2_departments.py write` built it on the laptop from `data/raw/articles.csv` and the article id map: 105,542 articles, 299 departments, 352,685 bytes.
+  - Its manifest is `configs/v2/article_departments_manifest.json`.
+  - `infra/operate.sh v2-upload-departments` would copy it to `inputs/v2_article_departments/` only, never replacing an object, then check it. `infra/setup.sh` needs no change.
+- **Reason**: the user's task for v2-s2-m0, 2026-12-03.
+
+## 2026-12-03 v2-s2-m0 phase 1 review: the user's answer
+
+- **Approved as written** (the user, 2026-12-03): the five points of phase 1.
+  1. The departments table replaces the content-vector upload; the content vectors are already in the inputs.
+  2. The slices: R7 is compared on the labels of articles first sold within 28 days, R11 on the customers without history.
+  3. The week jobs run side by side on one state.
+  4. D1 runs alone first, then D2-D4 side by side, with their time limits taken from D1's run.
+  5. The definitions of the statistic and of the reported values, as written in the entry "v2-s2-m0 phase 1".
+- **Addition to point 2**:
+  - Both slices are reported for both R7 and R11; the selection table holds the best configuration on each slice for every channel.
+  - A configuration that ties with the best on its slice counts as the best.
+  - Done in `hmrec.recall_search.select` (`best_on`): an empty slice (NaN) is the lowest value.
+- **Addition to point 3, the rule is rewritten** rather than left in conflict: **jobs on one state root may run side by side only when each writes only its own week's files and tables, as the week jobs of stage 2 do; otherwise one job at a time per state root.** Changed in AGENTS.md, `docs/proposal.md` §7.7 and §7.8, and `infra/README.md`.
+  - `infra/operate.sh v2-submit --week <week>` enforces it. `--week` is accepted only for the week job of the recall search generating that one week (`scripts/v2_search_generate.py --folds <week> --scratch-state ...`), and the job gets a week label.
+  - Such a job is refused if any job running on the state is not a week job, or is a job of the same week. A job without `--week` is refused while any job runs on the state.
+- **`docs/proposal.md` brought up to date**:
+  - the status line names the updates of 2026-12-03;
+  - §3: window lengths are hyperparameters of the channels v2 searches (R7-R12), while R1-R6 keep v1's windows;
+  - §4: the ALS fit is no longer a candidate for the GPU, with the user's two reasons;
+  - §6: whether DCNv2 is the main ranker and whether a blend is allowed is discussed again at the start of stage 4;
+  - §5.3: the slices and the departments table are decided.
+- **Then phase 2**, without waiting: commit, push, ci, the tag `image-v2-s2-m0`, the state copy, the upload, D1 alone, D2-D4 side by side, the evaluation and the report. The stop conditions:
+  - a failed ci or job, a memory line passed, the cost cap, or a decision of part C that is the user's;
+  - and one more: if one configuration alone takes more than 60 minutes of a week's job, its time is reported before it runs on the other weeks.
+  - When all is done and ci passes, nothing is merged before the report.
+- **Reason**: the user's answer of 2026-12-03.

@@ -356,8 +356,9 @@ After the copy, nothing of v2 reads or writes the stage-3 bucket. Its state pref
 and the job's scheduling: the time limit given (at most 8 hours), no retry after an
 internal error (`disableRetries`), no restart of the job when a worker restarts, standard
 (not Spot) machines. Its labels name the milestone, the state, the machine type and the
-thread setting. One job at a time per state root; jobs of different states may run side
-by side.
+thread setting. One job at a time per state root, except week jobs (`--week`, v2-s2-m0)
+that each write only their own week's files and tables: those of different weeks may run
+side by side on one state. Jobs of different states may run side by side.
 
 ```bash
 bash infra/operate.sh v2-copy-inputs
@@ -513,6 +514,27 @@ bash infra/operate.sh v2-delete-scratch s1m2-cpu
 
 Every v2 batch job now copies its inputs to the local disk at its start and checks them
 (`hmrec.local_inputs`).
+
+**v2-s2-m0: the recall search of stage 2** (`docs/proposal.md` §5.3). The kept state starts as
+a copy of the frozen files of v2-s1-m1; the departments table is added to the inputs once;
+one CPU job per D week generates every file (non-default configurations into a scratch
+state); one job evaluates. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-copy-state s1m1-d-recall s2m0-recall results/v2_s2_m0
+uv run python scripts/v2_departments.py write
+bash infra/operate.sh v2-upload-departments
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s2m0-recall --milestone v2-s2-m0 --name s2m0-generate-d1 --week D1 -- python scripts/v2_search_generate.py --folds D1 --scratch-state scratch/s2m0-search
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s2m0-recall --milestone v2-s2-m0 --name s2m0-evaluate -- python scripts/v2_search_evaluate.py --scratch-state scratch/s2m0-search
+bash infra/operate.sh v2-download-records states/s2m0-recall
+bash infra/operate.sh v2-download-records scratch/s2m0-search
+uv run python scripts/v2_search_selected.py
+bash infra/operate.sh v2-delete-scratch s2m0-search
+```
+
+A channel the rule leaves to the user is kept after the user's choice, by one more job:
+`python scripts/v2_search_evaluate.py --scratch-state scratch/s2m0-search --keep-only <configuration>`.
+The scratch state is deleted only after its records are copied into `results/v2_s2_m0/`.
 
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the

@@ -1,11 +1,19 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-03, at the close of v2-s1-m2.
+> Last written: 2026-12-03, at the end of phase 1 of v2-s2-m0.
 
 ## Milestone in progress
 
-None. The next milestone is the first of stage 2 (`docs/proposal.md` §5); it starts with the user's prompt.
+**v2-s2-m0: R7–R11 ported, searched and ablated on D; deeper R1 and R6** (`docs/proposal.md` §5.3), on branch `v2-s2-m0-recall-channels`. Cost cap 10 USD. The user's decisions are `docs/decisions.md`, 2026-12-03, "v2-s2-m0 starts"; the design of phase 1 is the entry "v2-s2-m0 phase 1".
+
+- **Phase 1 (code, tests and documents; no cloud action): done, and approved by the user on 2026-12-03** (`docs/decisions.md`, "v2-s2-m0 phase 1 review").
+  - `hmrec.recall_v2`: R7–R11, the content history encoder and the inputs, ported from the reference repository (commit 1de8da3); each channel has a poison-row test.
+  - `hmrec.recall_search`: one generation job per D week (`v2-submit --week`), then one evaluation job.
+    - The grids are `configs/v2/recall_search.yaml`: 47 configurations, 49 steps per week.
+    - The kept state starts as a copy of `states/s1m1-d-recall`; the non-default configurations go to a scratch state.
+  - The departments table and its manifest `configs/v2/article_departments_manifest.json`.
+- **Phase 2 (in the cloud)**, started on 2026-12-03: push, ci, the tag `image-v2-s2-m0`, the state copy, the upload, D1 alone, D2–D4 side by side, the evaluation, the report.
 
 ## Done
 
@@ -21,7 +29,7 @@ None. The next milestone is the first of stage 2 (`docs/proposal.md` §5); it st
 
 ## Waits for the user
 
-- The prompt of the next milestone (stage 2), and with it the review of the job layout of stage 2 (`docs/final_report.md` §3.3).
+- Nothing while phase 2 runs. The agent stops and reports for a failed ci or job, a memory line passed, the cost cap, a decision of part C that is the user's, or one configuration that takes more than 60 minutes of a week's job.
 
 ## What exists in the cloud
 

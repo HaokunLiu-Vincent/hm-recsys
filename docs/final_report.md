@@ -285,6 +285,7 @@ The scratch states were deleted on 2026-12-03, after every table and record abov
   - With rmm 26.10, its module did not load: `implicit/gpu/_cuda.so: undefined symbol: _ZTIN3rmm9bad_allocE`. The library check could not catch this: every library is there, but one symbol is missing.
   - With `rmm-cu13` pinned to 26.2 (option A, the third smoke test, job 1337839371620974592, tag `image-v2-s1-m2-4`), the module loads, but a fit fails with `cudaErrorNoKernelImageForDevice`: implicit 0.7.3's CUDA extension has no kernel for the T4's compute capability 7.5.
   - As the user decided, the R5 fit stays on the CPU, and nothing further was tried (`docs/decisions.md`, 2026-12-03, "the GPU fit of R5 stays on the CPU").
+  - **The user's reasons** (decision 1 of v2-s2-m0, 2026-12-03): the fit takes about 51 s per week on the CPU and uses little memory (Table 2: 50.6–51.4 s and at most 2.08 GB per D week), so a GPU fit is not needed unless the CPU is very slow; and it was tried, and implicit's GPU build does not support the T4.
 
 **Table 1: scoring with top-k** (R5 at cutoffs 25–400, R6 at 25–500; all three arms score the same vectors, those of the CPU job). Seconds, with the computed cost in USD in brackets.
 
@@ -392,7 +393,11 @@ What follows for stage 2:
 
 ## 4. Stage 2: Recall
 
-No result exists yet.
+Stage 2 has three milestones (`docs/proposal.md` §5): m0 R7–R11 and the deeper R1 and R6, m1 R12, m2 the union of the twelve channels.
+
+### 4.1 v2-s2-m0: R7–R11 ported, searched and ablated on D; deeper R1 and R6
+
+No result exists yet. Phase 1 (the port, the tests, the grids and the documents; no cloud action) is done; the runs are phase 2 (`docs/proposal.md` §5.3). This section will hold, from `results/v2_s2_m0/` only: one table per channel with every configuration and the selected one; the ablations; the depth curves of the selected configurations; the overlap of the eleven channels at the reference quotas; and the costs.
 
 ## 5. Stage 3: Pre-ranking
 
@@ -410,5 +415,7 @@ No result exists yet. This section will say that T1–T4 is used data (`docs/pro
 
 Written before any result of v2; the section grows with the results.
 
+- **R1–R6 keep v1's hyperparameters** (the user's decision 3 of 2026-12-03, for compute). They were selected at v1's quotas, not at the deeper cutoffs of v2; only their quotas, and R6's pool, are chosen again.
+- **The content vectors of R7 and R9** (CLIP ViT-B/32, 512 dimensions; all-MiniLM-L6-v2, 384 dimensions) were made outside this project from pretrained models and cannot be regenerated from this repository (the user's decision 6 of 2026-12-03).
 - **Two R5 fits on Linux are not bit-identical** (found in v2-s1-m1, `docs/decisions.md`, 2026-12-02): with several OpenMP threads, two fits with the same settings and seed differ, so their lists can differ before the last item. One Linux fit per D week, cut to v1's quota, gives an R5 Recall@100 within 4.3e-5 (relative) of v1's laptop record and a union recall within 5.7e-5 (`results/v2_s1_m1/prefix_check.csv`, §3.2). On the real data, two fits on `c4-highcpu-16` with 13 threads did not differ: in v2-s1-m2 the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the R5 lists of one job equal those of an earlier job for every query (§3.3). A fit with another thread count differs: on `n1-standard-8` (5 threads) 99.94% of the D3 lists differ, with the recall within 2.89e-4 (§3.3). A week's candidates are generated once and then frozen, and a quota is a prefix of that one file (`docs/proposal.md` §4), so no result depends on a second fit.
 - **The two-tower chain is validated only over the 16 weeks of this project** (D1–T4). v2 keeps v1's base model of R6 with a weekly fine-tune and does not run the challenger "a fixed sliding window trained from scratch every week" (`docs/decisions.md`, 2026-12-01). What the v1 records show of the chain: the Recall@100 of R6 rose from 14.52% (F1) to 16.01% (V4) and 20.46% (T4) (`docs/v1/final_report.md` §6.2, from `results/m6_candidates.csv` and `results/t_phase_recall.csv`); the training loss of the 11 weekly fine-tunes F1–T3 stayed between 5.503 and 5.575 (`results/m6_twotower_chain.csv`); the mean of the feature `tt_dot` fell week by week from 0.441 to 0.379 from F to T, 14% in all (`docs/v1/decisions.md`, 2026-11-18). This says nothing about a year of weekly updates: a long-running system would retrain the base model on a sliding window at intervals and continue the chain from the new base. In v2 the drift of the score scale is handled by normalising upstream scores within a query (`docs/proposal.md` §4), not by retraining.
