@@ -80,6 +80,11 @@ IMPORTERS = {
     # v2-s2-m3: the union search scores R6 at 1,000 by the torch path and copies its inputs.
     SRC / "union_search" / "job.py",
     SRC / "union_search" / "r6_deep.py",
+    # v2-s2-m3, part C: the chains take their device from the v2 runtime and measure the
+    # GPU's peak; the week jobs score R6 and R12 by the torch path; the jobs copy their inputs.
+    SRC / "frozen_candidates" / "chains.py",
+    SRC / "frozen_candidates" / "job.py",
+    SRC / "frozen_candidates" / "week.py",
 }
 
 

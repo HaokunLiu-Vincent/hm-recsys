@@ -107,8 +107,14 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
     # R7 again (tests/unit/test_r6_search_code_rules.py).
     # v2-s2-m2: the search of R12 uses R12 (hmrec.recall_v2.sequential) and this search's
     # measurement and records (tests/unit/test_r12_search_code_rules.py).
-    # v2-s2-m3: the union search measures with this search's labels and records too.
-    searches = (SRC / "r6_search", SRC / "r12_search", SRC / "union_search")
+    # v2-s2-m3: the union search measures with this search's labels and records too, and
+    # part C generates R7-R11 with the lock's configurations and writes this search's records.
+    searches = (
+        SRC / "r6_search",
+        SRC / "r12_search",
+        SRC / "union_search",
+        SRC / "frozen_candidates",
+    )
     for path in python_files():
         if SEARCH in path.parents or CHANNELS in path.parents or path in SCRIPTS:
             continue

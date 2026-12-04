@@ -95,6 +95,10 @@ R12_SEARCH = SRC / "r12_search"
 R12_MAY_IMPORT = ("context", "measure", "records", "select", "settings", "stages")
 # v2-s2-m3: the union search checks the records of v2's R6 vectors (records only).
 UNION_SEARCH = SRC / "union_search"
+# v2-s2-m3, part C: the chains of v2's R6 are continued and scored with the search's settings,
+# its model loading and its folder records.
+FROZEN = SRC / "frozen_candidates"
+FROZEN_MAY_IMPORT = ("models", "records", "settings")
 
 
 def test_only_the_milestones_scripts_import_the_package() -> None:
@@ -105,6 +109,11 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
         if UNION_SEARCH in path.parents:
             used = {module for module in imports if module.startswith("hmrec.r6_search.")}
             assert {module.split(".")[2] for module in used} <= {"records"}, path
+            continue
+        if FROZEN in path.parents:
+            used = {module for module in imports if module.startswith("hmrec.r6_search.")}
+            modules = {module.split(".")[2] for module in used}
+            assert modules <= set(FROZEN_MAY_IMPORT), (path, modules)
             continue
         if R12_SEARCH in path.parents or path.name == "v2_r12_selected.py":
             used = {module for module in imports if module.startswith("hmrec.r6_search.")}

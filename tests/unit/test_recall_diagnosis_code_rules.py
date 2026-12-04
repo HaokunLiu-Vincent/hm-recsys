@@ -127,6 +127,10 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_r12_timing.py",
         "v2_union_r6_deep.py",
         "v2_union_curve.py",
+        "v2_frozen_chain.py",
+        "v2_frozen_week.py",
+        "v2_frozen_check.py",
+        "v2_recall_lock.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);
@@ -138,6 +142,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "r6_search",
         SRC / "r12_search",
         SRC / "union_search",
+        SRC / "frozen_candidates",
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):

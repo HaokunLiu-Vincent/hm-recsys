@@ -1,0 +1,17 @@
+# The frozen candidates of F1-F4 and V1-V4 (v2-s2-m3, part C; docs/proposal.md §5.6).
+# Read by hmrec.frozen_candidates.settings. Everything else comes from the lock
+# (configs/v2/recall.lock.yaml): the channels, their quotas and configurations, the chains.
+
+weeks: [F1, F2, F3, F4, V1, V2, V3, V4]    # generated for each week's buyers
+state: states/s2m3-candidates               # the new kept state (the user's answer of 2026-12-04)
+# R6's and R12's chains continue from the models that predict D4 (trained through D3): one
+# update on each week before a generated week, so the model that predicts week w is trained
+# only on purchases before w's anchor.
+first_update_week: D4
+
+# Where the lock (scripts/v2_recall_lock.py) reads the records of the chains' kept models: the
+# copies of their folder records in results/ (written when v2-s2-m1 and v2-s2-m2 closed). The
+# base is the model the chain began with on D1; the start is the model that predicts D4.
+chain_records:
+  r6: {milestone: v2_s2_m1, base: search/D1/r6v2_model, start: search/D4/r6v2_model}
+  r12: {milestone: v2_s2_m2, base: search/D1/r12_model, start: search/D4/r12_model}

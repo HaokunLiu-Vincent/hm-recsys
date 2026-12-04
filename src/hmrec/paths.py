@@ -1061,6 +1061,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "union_search.yaml"
 
     @property
+    def frozen_candidates_config_file(self) -> Path:
+        """configs/v2/frozen_candidates.yaml: part C of v2-s2-m3."""
+        return self.v2_configs_dir / "frozen_candidates.yaml"
+
+    @property
     def recall_lock_file(self) -> Path:
         """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
         return self.v2_configs_dir / "recall.lock.yaml"
@@ -1111,6 +1116,21 @@ class ProjectPaths:
     def v2_table_file(self, milestone: str, table: str) -> Path:
         """results/{milestone}/{table}.csv, e.g. ("v2_s1_m0", "jobs")."""
         return self.v2_records_dir(milestone) / f"{table}.csv"
+
+    def v2_state_record_copy(self, milestone: str, state: str, output: str) -> Path:
+        """results/{milestone}/state_records/{state}/{output}.json: a copy of an output's record.
+
+        E.g. ("v2_s2_m1", "s2m0-recall", "search/D4/r6v2_model"): the record of a kept model
+        folder of the stage-2 state, copied into the repository when its milestone closed.
+
+        Raises:
+            ValueError: If the state or the output is not a plain relative name.
+        """
+        if "/" in state or not state or ".." in output.split("/") or output.startswith("/"):
+            raise ValueError(
+                f"a record copy needs a state name and a relative output: {state!r}, {output!r}"
+            )
+        return self.v2_records_dir(milestone) / "state_records" / state / f"{output}.json"
 
     @property
     def serving_results_dir(self) -> Path:
@@ -1905,6 +1925,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def r12_staging_dir(self, run_id: str) -> Path:
         """{state}/r12_search/.staging/{run_id}/: files of one run until they are complete."""
         return self.r12_search_dir() / STAGING_DIR / _plain_name(run_id)
+
+    def chain_model_dir(self, chain: str, week: str) -> Path:
+        """{state}/chains/{chain}/{week}/: a chain's model after its update on `week`."""
+        return self.state_root / "chains" / _plain_name(chain) / _plain_name(week)
+
+    def chains_staging_dir(self, run_id: str) -> Path:
+        """{state}/chains/.staging/{run_id}/: a chain job's models until they are committed."""
+        return self.state_root / "chains" / STAGING_DIR / _plain_name(run_id)
 
     @staticmethod
     def r6_record_file(output: Path) -> Path:

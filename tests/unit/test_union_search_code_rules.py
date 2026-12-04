@@ -17,6 +17,7 @@ from test_weekly_code_rules import imported_modules, uses
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src" / "hmrec"
 PACKAGE = SRC / "union_search"
+FROZEN = SRC / "frozen_candidates"  # v2-s2-m3, parts B and C
 PLAIN = (
     "__init__.py", "allocate.py", "context.py", "inclusion.py", "pairs.py", "settings.py",
     "tables.py",
@@ -65,4 +66,14 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
-        assert not uses(imported_modules(path), "hmrec.union_search"), path
+        imports = imported_modules(path)
+        if FROZEN in path.parents:
+            # Part B reads the channels' order and files of the union's settings, nothing else.
+            used = {
+                module.split(".")[2]
+                for module in imports
+                if module.startswith("hmrec.union_search.")
+            }
+            assert used <= {"settings"}, (path, used)
+            continue
+        assert not uses(imports, "hmrec.union_search"), path

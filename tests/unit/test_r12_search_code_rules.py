@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src" / "hmrec"
 CHANNEL = SRC / "recall_v2" / "sequential"
 SEARCH = SRC / "r12_search"
+FROZEN = SRC / "frozen_candidates"  # v2-s2-m3, part C
 CHANNEL_PLAIN = ("__init__.py", "settings.py")
 CHANNEL_TORCH = ("chain.py", "data.py", "infer.py", "model.py", "train.py")
 SEARCH_PLAIN = ("__init__.py", "context.py", "records.py", "select.py", "settings.py", "stages.py")
@@ -117,5 +118,13 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
         if SEARCH in path.parents or CHANNEL in path.parents or path in SCRIPTS:
             continue
         imports = imported_modules(path)
+        if FROZEN in path.parents:
+            # v2-s2-m3, part C: R12's chain is continued and scored with R12 itself and the
+            # search's settings (the configuration of the lock's base and update) only.
+            used = {
+                module.split(".")[2] for module in imports if module.startswith("hmrec.r12_search.")
+            }
+            assert used <= {"settings"}, (path, used)
+            continue
         assert not uses(imports, "hmrec.r12_search"), path
         assert not uses(imports, "hmrec.recall_v2.sequential"), path
