@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-04T06:05:32,union-curve-20261204T060532Z,D1,D,label sets of the D week: the union of the twelve channels (v2-s2-m3),v2_union_curve.py,84a4877ad17a0630417a42a7c8ed80cddc9982d9
+2026-12-04T06:06:46,union-curve-20261204T060532Z,D2,D,label sets of the D week: the union of the twelve channels (v2-s2-m3),v2_union_curve.py,84a4877ad17a0630417a42a7c8ed80cddc9982d9
+2026-12-04T06:07:58,union-curve-20261204T060532Z,D3,D,label sets of the D week: the union of the twelve channels (v2-s2-m3),v2_union_curve.py,84a4877ad17a0630417a42a7c8ed80cddc9982d9
+2026-12-04T06:10:16,union-curve-20261204T060532Z,D4,D,label sets of the D week: the union of the twelve channels (v2-s2-m3),v2_union_curve.py,84a4877ad17a0630417a42a7c8ed80cddc9982d9

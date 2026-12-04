@@ -255,6 +255,11 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
   - The candidates go into a new kept state, `states/s2m3-candidates` (the user's answer). The D weeks need nothing new: a locked quota is a prefix of their files.
   - Checks per week: rows and candidates per query of the union against the D weeks' values, and that every file's record names the model or statistics window it used.
 - **The job plan** (estimates, **planned**; `results/v2_s2_m3/job_plan.csv`, written before any job): part A 2 CPU jobs, 0.76–1.50 USD (the curve job 50–100 minutes, most of it the RRF pass); part C 2 GPU jobs and 9 CPU jobs, 1.60–2.72 USD; in all 13 jobs, 2.36–4.22 USD of the cap of 12.
+- **Part A's result** (2026-12-04; `docs/final_report.md` §4.4, `docs/decisions.md` "v2-s2-m3: part A's results"):
+  - The reference equals v2-s1-m1's record.
+  - The curve's union recall at 800, 1,000, 1,200 and 1,500 candidates per query is 0.4414, 0.4871, 0.5265 and 0.5616.
+  - By the rule, R7 stays at every budget and R8–R12 fail at every budget, so the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5230 and 0.5548. With R12, the RRF Recall@300 is higher at every budget; it is reported, not part of the rule.
+  - The user chooses the budget. Part C's chains then run only for the chains whose channels are in the lock.
 
 ## 6. What is not decided yet
 

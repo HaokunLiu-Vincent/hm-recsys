@@ -1,14 +1,21 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-04, at the end of phase 1 of v2-s2-m3.
+> Last written: 2026-12-04, at the stop of v2-s2-m3 for the user's choice of the budget.
 
 ## Milestone in progress
 
-**v2-s2-m3: the union of the twelve channels: budget curve, quotas, inclusion, lock; frozen candidates of the F and V weeks** (`docs/proposal.md` §5.6), on branch `v2-s2-m3-union`. Phase 1 was approved on 2026-12-04; phase 2a (part A) runs, then the user chooses the budget.
+**v2-s2-m3: the union of the twelve channels: budget curve, quotas, inclusion, lock; frozen candidates of the F and V weeks** (`docs/proposal.md` §5.6), on branch `v2-s2-m3-union`. Phase 1 was approved on 2026-12-04. Phase 2a is done: part A ran, and part C's code is committed. It stops here for the user's choice of the budget.
 
-- **The code**: `hmrec.union_search` (the week's pairs, the greedy allocation over band signatures, leave one out, add one in, the RRF pass by one sort key per pair) and v2's R6 at 1,000. The options and rules: `configs/v2/union_search.yaml`.
-- **The plan**: part A 2 CPU jobs (R6 at 1,000; the curve), then the user chooses the budget; part B the lock (laptop); part C 2 GPU and 9 CPU jobs (the chains and the eight F and V weeks): 13 jobs, 2.36–4.22 USD of the cap of 12 (`results/v2_s2_m3/job_plan.csv`). Part C's code is written while part A runs, for the F and V weeks' buyers, into `states/s2m3-candidates`.
+- **Part A** (`docs/final_report.md` §4.4; `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results"):
+  - v2's R6 at 1,000 is in the stage-2 state.
+  - The reference equals v2-s1-m1's record.
+  - The curve read at 800, 1,000, 1,200 and 1,500 candidates per query gives union recall 0.4414, 0.4871, 0.5265 and 0.5616.
+  - By the committed inclusion rule, R7 stays at every budget and R8–R12 fail at every budget. So the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5230 and 0.5548.
+  - With R12, the RRF Recall@300 is higher at every budget; it is reported and is not part of the rule.
+- **Part C's code** (`hmrec.frozen_candidates`, commit `64870fb`): the lock's writer, the chains, the week jobs and the check. It runs from a second image of the series, built after the lock is committed.
+- **Cost so far**: 2 jobs, 1.0368 USD computed, against 0.7564–1.4997 planned for part A. The cap is 12 USD.
+- **Next, after the choice**: part B writes `configs/v2/recall.lock.yaml` on the laptop. Then the image `image-v2-s2-m3-2` is built. Part C runs the chains on the T4 (R12's only if R12 is in the union), the eight F and V weeks on `c4-highcpu-16` (3 at a time) and the check. Part D writes the documents. After that the scratch state `scratch/s2m3-union` is deleted, and `main` is fast-forwarded.
 
 ## Done
 
@@ -37,22 +44,23 @@
 
 ## Waits for the user
 
-- The choice of the budget, from part A's tables.
+- The choice of the budget, from part A's tables (`docs/final_report.md` §4.4), and of the union's form: the proposed union, by the rule, or the twelve-channel curve.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-04, after the deletion of `scratch/s2m2-r12`: `inputs/` 2,539,357,104 bytes, `states/` 49,683,490,460 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-04, after part A of v2-s2-m3: `inputs/` 2,539,357,104 bytes, `states/` 51,755,816,637 bytes, `scratch/` 127,658 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
   - `states/s1m1-v1-after-v4/`: the copy of part A after V4; the final test continues from it after `v2-verify-state`;
   - `states/s1m1-d-recall/`: parts B and C of v2-s1-m1;
-  - `states/s2m0-recall/`: the stage-2 state (426 objects, 11,630,495,308 bytes, `v2-state-size` on 2026-12-04): v1's frozen files, R1 at 300, v1's R6 vectors and files at 700, the defaults and selected configurations of R7–R11, since v2-s2-m1 v2's R6 for D1–D4, and since v2-s2-m2 R12 for D1–D4. It is what v2-s2-m3 builds the union from;
+  - `states/s2m0-recall/`: the stage-2 state (442 objects, 13,702,821,485 bytes, `v2-state-size` on 2026-12-04, after part A): v1's frozen files, R1 at 300, v1's R6 vectors and files at 700, the defaults and selected configurations of R7–R11, since v2-s2-m1 v2's R6 for D1–D4, since v2-s2-m2 R12 for D1–D4, and since v2-s2-m3 v2's R6 at 1,000 (`r6_twotower.v2_1000`). It is what v2-s2-m3 builds the union from;
+  - `scratch/s2m3-union/`: the state of part A's curve job (14 objects, 127,658 bytes: its tables and job records); deleted once part C has run;
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1` and `image-v2-s2-m2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2` and `image-v2-s2-m3`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 89 jobs, 15.4978 USD of the budget of 100 USD (`docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 0.97 USD a month: 48.64 GiB (the sum of `v2-bucket-size` on 2026-12-04, 52,222,847,564 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 91 jobs, 16.5346 USD of the budget of 100 USD (the sum of the `jobs.csv` tables; to the end of v2-s2-m2, 89 jobs and 15.4978 USD, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 1.01 USD a month: 50.57 GiB (the sum of `v2-bucket-size` on 2026-12-04, 54,295,301,399 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 

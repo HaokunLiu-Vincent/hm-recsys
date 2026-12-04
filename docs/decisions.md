@@ -767,3 +767,42 @@ The user approved phase 1 as written, with these answers:
 
 - Phase 2a runs without waiting: commit, push, ci, the tag `image-v2-s2-m3`, part A, then a stop for the user's choice of the budget.
 - **Reason**: the user's answer.
+
+## 2026-12-04 v2-s2-m3: part C's code (written while part A ran)
+
+Committed in `64870fb` before part A's curve job ended, as the user's answer 3 asked; ci passed on it. It runs from a second image of the series, built after the lock is committed, because every job reads the lock from the image's `configs/`.
+
+- **The code** (`hmrec.frozen_candidates`, v2 code only; `docs/proposal.md` §5.6; AGENTS.md §5 lists its rules):
+  - Part B: `lock` and `lock_inputs` (`scripts/v2_recall_lock.py`, on the laptop, on a clean tree). They write `configs/v2/recall.lock.yaml` once from committed files only: part A's row of the chosen budget, from `union_budgets.csv` (the twelve-channel curve) or `union_proposed.csv` (the allocation without the channels that failed inclusion); R7–R11's configurations from `configs/v2/recall_selected.yaml`; R6's and R12's base and update; and the sha256 of their kept models from the committed record copies of v2-s2-m1 and v2-s2-m2. Only channels with a positive quota enter the lock. A chain is in the lock only if its channel is.
+  - Part C: `chains` (one GPU part job per chain, `scripts/v2_frozen_chain.py --chain r6|r12`), `week` (one CPU part job per F or V week, `scripts/v2_frozen_week.py --folds <week>`, each step in its own process) and `check` (`scripts/v2_frozen_check.py`). `infra/operate.sh` accepts the two part commands for `--part`.
+  - Checked on the tiny workspace: both chains updated on D1 and all 15 steps of D2, and the check is ok in every row.
+- **Two points where the code departs from the plan or from what the search left**:
+  1. **R6's start model.** v2-s2-m1's update checkpoints (`search/D4/r6v2_model/D3.pt`) hold no model identity; its base checkpoints do. So part C loads the base (`search/D1/r6v2_model/epoch_2.pt`) with its sha256 and its identity checked against the job's tables. Then it loads the start's weights, after the start's sha256 is checked, and the shapes must match exactly (`hmrec.frozen_candidates.models.load_r6_start`). Every checkpoint the chain saves holds the identity.
+  2. **The vectors of F1–V4 are computed by the week jobs, on the CPU**, from the committed chain model that predicts the week (its record and sha256 checked), one step per chain. The job plan put them in the chain jobs. This way the chain jobs only update, and every file of a week, its vectors included, is written by that week's own part job. The check job verifies that each week's vectors name the chain model they came from.
+- **What it reads**: no label set, and no T week. Each week's query list (who buys, label sets dropped) and each update week's purchases are recorded before they are read (`hmrec.eval.label_access`: `FV_QUERY_LIST_PURPOSE`, `CHAIN_ROWS_PURPOSE`).
+- **Reason**: the user's answer 3 of 2026-12-04; the identity check of every model loaded in v2.
+
+## 2026-12-04 v2-s2-m3: part A's results
+
+Two CPU jobs on 2026-12-04, image `image-v2-s2-m3` (commit `84a4877`). Both succeeded, and no memory line was passed. Their tables are copied into `results/v2_s2_m3/` (from `scratch/s2m3-union` and the stage-2 state's `union_r6_deep.csv`). The numbers are in `docs/final_report.md` §4.4.
+
+- **Labels**: the label sets of D1–D4, read once each by the curve job, each read recorded before it (`label_access_union.csv`). The job for R6 at 1,000 read none.
+- **v2's R6 at 1,000** (job `s2m3-r6-deep`, 272 s, 0.0591 USD computed) is in the stage-2 state as `search/{fold}/r6_twotower.v2_1000.parquet`. Its first 700 rows differ from the file at 700 in 56, 30, 55 and 68 queries, by 2 rows each: near-ties, reported and not fixed (reading 6). The process peaked at 22.84 GB on D3 and D4, of the line of 25 GB.
+- **The reference equals v2-s1-m1's record**: 0.2524, 307.1, 0.5055, 0.2431.
+- **The curve** (job `s2m3-union-curve`, 4,498 s, 0.9777 USD computed): 73 steps, from 55.2 candidates per query and a union recall of 0.0783 to 2,036.5 and 0.5962.
+  - The budgets fall at steps 22 (800), 27 (1,000), 34 (1,200) and 49 (1,500), with union recall 0.4414, 0.4871, 0.5265 and 0.5616.
+  - The job's log, per phase:
+    - the pairs of D1–D4 at true peaks of 8.34, 8.67, 13.24 and 13.44 GB, and their signatures at 15.92 GB, by 06:15:36 (the job started at 06:05:12 UTC);
+    - the four budgets' allocations, leave one out, inclusion and add one in, by 06:17:34;
+    - the RRF pass, 109 unions per week, in 732.7, 662.8, 1,143.1 and 1,120.0 s, peaking at 16.21 GB;
+    - the job ended at 07:20:10.
+- **Inclusion, by the committed rule** (at least +1% pooled and higher in at least 3 of 4 weeks; for R7 and R11 also on their slice):
+  - R7 stays at every budget: on its slice at all four, and on the whole union at 1,000 and 1,200.
+  - R8, R9, R10, R11 and R12 fail at every budget. So the proposed union at every budget is the allocation of R1–R7.
+  - R12 changes the union recall by −0.31%, −0.04%, +0.66% and +0.67% at the four budgets. With R12 the RRF Recall@300 is higher at every budget (0.2810 against 0.2746 at 800, 0.2772 against 0.2541 at 1,200). RRF Recall@300 is reported and is not part of the rule.
+- **The allocation gives some v1 channels no places**, although the rule never drops R1–R6. A channel without places is not in a locked union.
+  - R1 has none at 800 in both forms, and none at 1,000 in the curve's union.
+  - R4 has none at 800 or 1,000 in both forms, and none at 1,200 in the curve's union.
+- **A defect in a written table**: `union_overlap_channels.csv` has its columns `rows_per_query` and `unique_rows_per_query` written as `np.float64(...)`, the repr of a numpy number, not as a plain number. The values are right; the table is kept as written. The writer (`hmrec.union_search.tables.overlap_channel_rows`) now converts to float first, and a test checks that every value is a plain number. No later run of the curve is planned.
+- **The user chooses the budget** from these tables (the user's decision of 2026-12-04). Part B writes the lock from the chosen row; parts C and D follow.
+- **Reason**: the user's task for v2-s2-m3, phase 2a.

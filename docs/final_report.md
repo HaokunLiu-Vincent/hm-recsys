@@ -963,19 +963,295 @@ R12, ported from the reference repository and trained on the T4 on 2026-12-04 wi
 
 ### 4.4 v2-s2-m3: the union of the twelve channels, the lock, the frozen candidates of F and V
 
-No result exists yet: phase 1 (the code, the options and the rules, `docs/proposal.md` §5.6) is done, and no job has run. The job plan was recorded before any job (`results/v2_s2_m3/job_plan.csv`); the actual times and costs are added from `jobs.csv` when the jobs have run.
+Part A ran on 2026-12-04 as two CPU jobs. Parts B, C and D wait for the user's choice of the budget (`docs/proposal.md` §5.6). Every number below is from `results/v2_s2_m3/`: copies of the tables of `scratch/s2m3-union` and of the stage-2 state's `union_r6_deep.csv`. The job's log lines are quoted in `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results". Union recall, candidates per query, the zero-hit share, RRF Recall@300 and the two slices are pooled by query over D1–D4 (`configs/v2/union_search.yaml`). Nothing was selected here; the committed rule and the user decide.
 
-**Plan against actual** (the plan's minutes are per job; the cost is computed at the list prices of `configs/v2/cloud.yaml`):
+- **The reference** (`union_reference.csv`): v1's six channels at v1's quotas, computed by the new code from their frozen files. Union recall 0.2524, 307.1 candidates per query, zero-hit share 0.5055, RRF Recall@300 0.2431. These are v2-s1-m1's record (§3.2).
+- **v2's R6 at 1,000** (`union_r6_deep.csv`): 1,000 rows for every query of D1–D4.
+  - Its first 700 rows against the file at 700: 56, 30, 55 and 68 queries differ, by 2 rows each (112, 60, 110 and 136 rows), out of 78,193, 77,306, 120,190 and 115,992 queries. This is a difference at a near-tie; it is reported and not fixed (reading 6 of phase 1).
+  - The job's process peaked at 13.08 GB on D1 and D2 and at 22.84 GB on D3 and D4, of the line of 25 GB.
 
-| Part | Jobs | Machine | Planned minutes per job | Planned USD | Actual |
-|---|---|---|---|---|---|
-| A: v2's R6 at 1,000 for D1–D4 | 1 | C4 | 8–15 | 0.1043–0.1956 | – |
-| A: the curve (pairs, allocations, RRF pass, overlap) | 1 | C4 | 50–100 | 0.6521–1.3041 | – |
-| C: R6's chain continued over D4–V3 | 1 | T4 | 12–22 | 0.1679–0.3078 | – |
-| C: R12's chain continued over D4–V3 | 1 | T4 | 10–18 | 0.1399–0.2518 | – |
-| C: one F or V week, every channel at its locked quota | 8 | C4 | 12–20 | 1.2520–2.0866 | – |
-| C: the check of the eight weeks | 1 | C4 | 3–6 | 0.0391–0.0782 | – |
-| **total** | **13** | | | **2.3553–4.2241** | – |
+**Table 1: the four budgets.** Sources: `union_budgets.csv` (the twelve-channel curve at its last step not above the budget), `union_proposed.csv` (the allocation without the channels that failed inclusion, Table 3) and `union_reference.csv`.
+
+| Budget | Union | Step | Quotas | Candidates per query | Union recall | Zero-hit share | RRF Recall@300 | New-article recall | No-history recall |
+|---|---|---|---|---|---|---|---|---|---|
+| – | v1's six at v1's quotas | – | R1 100, R2 30, R3 50, R4 100, R5 100, R6 100 | 307.1 | 0.2524 | 0.5055 | 0.2431 | 0.1812 | 0.1300 |
+| 800 | twelve channels (the curve) | 22 | R2 100, R3 100, R5 50, R6 600, R7 50, R12 400 | 768.3 | 0.4414 | 0.2960 | 0.2810 | 0.4252 | 0.3028 |
+| 800 | proposed (without R8, R9, R10, R11, R12) | 16 | R2 100, R3 100, R5 50, R6 700, R7 50 | 784.5 | 0.4428 | 0.2957 | 0.2746 | 0.4225 | 0.3293 |
+| 1,000 | twelve channels (the curve) | 27 | R2 100, R3 100, R5 50, R6 850, R7 50, R12 400 | 977.0 | 0.4871 | 0.2568 | 0.2810 | 0.4496 | 0.3642 |
+| 1,000 | proposed (without R8, R9, R10, R11, R12) | 21 | R1 50, R2 100, R3 100, R5 50, R6 900, R7 50 | 990.2 | 0.4873 | 0.2566 | 0.2696 | 0.4508 | 0.3757 |
+| 1,200 | twelve channels (the curve) | 34 | R1 100, R2 100, R3 100, R5 100, R6 1000, R7 100, R12 400 | 1,199.5 | 0.5265 | 0.2252 | 0.2772 | 0.5518 | 0.4046 |
+| 1,200 | proposed (without R8, R9, R10, R11, R12) | 28 | R1 150, R2 100, R3 100, R4 50, R5 100, R6 1000, R7 100 | 1,194.4 | 0.5230 | 0.2280 | 0.2541 | 0.5529 | 0.4069 |
+| 1,500 | twelve channels (the curve) | 49 | R1 300, R2 100, R3 100, R4 50, R5 300, R6 1000, R7 100, R8 200, R11 100, R12 400 | 1,484.5 | 0.5616 | 0.1988 | 0.2763 | 0.6213 | 0.4223 |
+| 1,500 | proposed (without R8, R9, R10, R11, R12) | 40 | R1 300, R2 100, R3 100, R4 150, R5 400, R6 1000, R7 150 | 1,467.9 | 0.5548 | 0.2042 | 0.2622 | 0.6214 | 0.4200 |
+
+**Table 2: union recall and candidates per query by week** (the same unions):
+
+| Budget | Union | D1 | D2 | D3 | D4 | candidates D1 | D2 | D3 | D4 |
+|---|---|---|---|---|---|---|---|---|---|
+| 800 | curve | 0.4296 | 0.4618 | 0.4283 | 0.4494 | 778.2 | 759.8 | 762.9 | 773.0 |
+| 800 | proposed | 0.4306 | 0.4653 | 0.4313 | 0.4478 | 789.1 | 778.8 | 782.8 | 786.9 |
+| 1,000 | curve | 0.4732 | 0.5075 | 0.4754 | 0.4951 | 988.7 | 967.5 | 971.5 | 981.0 |
+| 1,000 | proposed | 0.4756 | 0.5084 | 0.4762 | 0.4927 | 1,001.7 | 981.1 | 985.6 | 993.2 |
+| 1,200 | curve | 0.5161 | 0.5456 | 0.5126 | 0.5350 | 1,221.3 | 1,184.5 | 1,190.3 | 1,204.4 |
+| 1,200 | proposed | 0.5144 | 0.5428 | 0.5094 | 0.5299 | 1,214.1 | 1,180.4 | 1,186.0 | 1,199.2 |
+| 1,500 | curve | 0.5600 | 0.5811 | 0.5433 | 0.5686 | 1,522.4 | 1,467.6 | 1,464.1 | 1,491.4 |
+| 1,500 | proposed | 0.5519 | 0.5736 | 0.5381 | 0.5615 | 1,488.9 | 1,452.3 | 1,458.6 | 1,473.8 |
+
+**Table 3: inclusion of R7–R12** (`union_leave_one_out.csv`).
+- The union with the channel is the curve's union at the budget. The union without it is the allocation run again without the channel, to the same budget.
+- "Relative" is the pooled union recall with the channel over the recall without it, minus 1.
+- A channel stays if that is at least +1% and higher in at least 3 of 4 weeks. R7 and R11 also stay if that holds on their slice.
+
+| Budget | Channel | Its quota in the curve | Without it: candidates, recall | Union recall with it, relative | Weeks higher | Slice | Slice relative | Slice weeks higher | Stays |
+|---|---|---|---|---|---|---|---|---|---|
+| 800 | R7 | 50 | 772.9, 0.4411 | +0.06% | 2 | new_article | +26.33% | 4 | yes |
+| 800 | R8 | 0 | 768.3, 0.4414 | +0.00% | 0 | – | – | – | no |
+| 800 | R9 | 0 | 768.3, 0.4414 | +0.00% | 0 | – | – | – | no |
+| 800 | R10 | 0 | 768.3, 0.4414 | +0.00% | 0 | – | – | – | no |
+| 800 | R11 | 0 | 768.3, 0.4414 | +0.00% | 0 | no_history | +0.00% | 0 | no |
+| 800 | R12 | 400 | 784.5, 0.4428 | -0.31% | 1 | – | – | – | no |
+| 1,000 | R7 | 50 | 960.1, 0.4818 | +1.09% | 4 | new_article | +17.91% | 4 | yes |
+| 1,000 | R8 | 0 | 977.0, 0.4871 | +0.00% | 0 | – | – | – | no |
+| 1,000 | R9 | 0 | 977.0, 0.4871 | +0.00% | 0 | – | – | – | no |
+| 1,000 | R10 | 0 | 977.0, 0.4871 | +0.00% | 0 | – | – | – | no |
+| 1,000 | R11 | 0 | 977.0, 0.4871 | +0.00% | 0 | no_history | +0.00% | 0 | no |
+| 1,000 | R12 | 400 | 990.2, 0.4873 | -0.04% | 1 | – | – | – | no |
+| 1,200 | R7 | 100 | 1,160.9, 0.5184 | +1.55% | 4 | new_article | +17.96% | 4 | yes |
+| 1,200 | R8 | 0 | 1,199.5, 0.5265 | +0.00% | 0 | – | – | – | no |
+| 1,200 | R9 | 0 | 1,199.5, 0.5265 | +0.00% | 0 | – | – | – | no |
+| 1,200 | R10 | 0 | 1,199.5, 0.5265 | +0.00% | 0 | – | – | – | no |
+| 1,200 | R11 | 0 | 1,199.5, 0.5265 | +0.00% | 0 | no_history | +0.00% | 0 | no |
+| 1,200 | R12 | 400 | 1,194.4, 0.5230 | +0.66% | 4 | – | – | – | no |
+| 1,500 | R7 | 100 | 1,487.5, 0.5593 | +0.41% | 4 | new_article | +8.59% | 4 | yes |
+| 1,500 | R8 | 200 | 1,491.6, 0.5613 | +0.06% | 2 | – | – | – | no |
+| 1,500 | R9 | 0 | 1,484.5, 0.5616 | +0.00% | 0 | – | – | – | no |
+| 1,500 | R10 | 0 | 1,484.5, 0.5616 | +0.00% | 0 | – | – | – | no |
+| 1,500 | R11 | 100 | 1,485.5, 0.5612 | +0.07% | 2 | no_history | +0.57% | 4 | no |
+| 1,500 | R12 | 400 | 1,478.6, 0.5579 | +0.67% | 4 | – | – | – | no |
+
+**Table 4: leave one out of R1–R6** (the same table; these channels are reported and never dropped):
+
+| Budget | Channel | Its quota | Without it: candidates per query | Without it: union recall | With it, relative | Weeks higher |
+|---|---|---|---|---|---|---|
+| 800 | R1 | 0 | 768.3 | 0.4414 | +0.00% | 0 |
+| 800 | R2 | 100 | 791.9 | 0.4459 | -1.01% | 0 |
+| 800 | R3 | 100 | 763.9 | 0.4394 | +0.45% | 4 |
+| 800 | R4 | 0 | 768.3 | 0.4414 | +0.00% | 0 |
+| 800 | R5 | 50 | 799.1 | 0.4486 | -1.61% | 0 |
+| 800 | R6 | 600 | 777.8 | 0.4152 | +6.31% | 4 |
+| 1,000 | R1 | 0 | 977.0 | 0.4871 | +0.00% | 0 |
+| 1,000 | R2 | 100 | 976.1 | 0.4856 | +0.31% | 4 |
+| 1,000 | R3 | 100 | 972.5 | 0.4853 | +0.38% | 4 |
+| 1,000 | R4 | 0 | 977.0 | 0.4871 | +0.00% | 0 |
+| 1,000 | R5 | 50 | 982.1 | 0.4878 | -0.13% | 0 |
+| 1,000 | R6 | 850 | 994.2 | 0.4476 | +8.82% | 4 |
+| 1,200 | R1 | 100 | 1,187.8 | 0.5241 | +0.44% | 4 |
+| 1,200 | R2 | 100 | 1,194.5 | 0.5245 | +0.37% | 4 |
+| 1,200 | R3 | 100 | 1,194.8 | 0.5248 | +0.32% | 4 |
+| 1,200 | R4 | 0 | 1,199.5 | 0.5265 | +0.00% | 0 |
+| 1,200 | R5 | 100 | 1,191.4 | 0.5250 | +0.29% | 4 |
+| 1,200 | R6 | 1000 | 1,198.4 | 0.4705 | +11.90% | 4 |
+| 1,500 | R1 | 300 | 1,495.5 | 0.5582 | +0.60% | 4 |
+| 1,500 | R2 | 100 | 1,493.1 | 0.5615 | +0.02% | 4 |
+| 1,500 | R3 | 100 | 1,494.9 | 0.5617 | -0.02% | 1 |
+| 1,500 | R4 | 50 | 1,499.2 | 0.5629 | -0.23% | 0 |
+| 1,500 | R5 | 300 | 1,488.6 | 0.5601 | +0.26% | 4 |
+| 1,500 | R6 | 1000 | 1,480.6 | 0.4924 | +14.06% | 4 |
+
+**Table 5: add one in** (`union_add_one_in.csv`). The start is R1–R6 allocated to the budget. Each row adds the channel of R7–R12 whose allocation, with the channels so far, reaches the highest union recall at the budget. A tie goes to the earlier channel.
+
+| Budget | Order | Added | Quotas | Candidates per query | Union recall | RRF Recall@300 |
+|---|---|---|---|---|---|---|
+| 800 | 0 | R1–R6 | R2 100, R3 100, R5 50, R6 750 | 797.8 | 0.4444 | 0.2815 |
+| 800 | 1 | R8 | R2 100, R3 100, R5 50, R6 750 | 797.8 | 0.4444 | 0.2815 |
+| 800 | 2 | R9 | R2 100, R3 100, R5 50, R6 750 | 797.8 | 0.4444 | 0.2815 |
+| 800 | 3 | R10 | R2 100, R3 100, R5 50, R6 750 | 797.8 | 0.4444 | 0.2815 |
+| 800 | 4 | R11 | R2 100, R3 100, R5 50, R6 750 | 797.8 | 0.4444 | 0.2815 |
+| 800 | 5 | R7 | R2 100, R3 100, R5 50, R6 700, R7 50 | 784.5 | 0.4428 | 0.2746 |
+| 800 | 6 | R12 | R2 100, R3 100, R5 50, R6 600, R7 50, R12 400 | 768.3 | 0.4414 | 0.2810 |
+| 1,000 | 0 | R1–R6 | R1 50, R2 100, R3 100, R5 50, R6 900 | 960.1 | 0.4795 | 0.2774 |
+| 1,000 | 1 | R7 | R1 50, R2 100, R3 100, R5 50, R6 900, R7 50 | 990.2 | 0.4873 | 0.2696 |
+| 1,000 | 2 | R8 | R1 50, R2 100, R3 100, R5 50, R6 900, R7 50 | 990.2 | 0.4873 | 0.2696 |
+| 1,000 | 3 | R9 | R1 50, R2 100, R3 100, R5 50, R6 900, R7 50 | 990.2 | 0.4873 | 0.2696 |
+| 1,000 | 4 | R10 | R1 50, R2 100, R3 100, R5 50, R6 900, R7 50 | 990.2 | 0.4873 | 0.2696 |
+| 1,000 | 5 | R11 | R1 50, R2 100, R3 100, R5 50, R6 900, R7 50 | 990.2 | 0.4873 | 0.2696 |
+| 1,000 | 6 | R12 | R2 100, R3 100, R5 50, R6 850, R7 50, R12 400 | 977.0 | 0.4871 | 0.2810 |
+| 1,200 | 0 | R1–R6 | R1 300, R2 100, R3 100, R4 50, R5 100, R6 1000 | 1,193.7 | 0.5204 | 0.2653 |
+| 1,200 | 1 | R7 | R1 150, R2 100, R3 100, R4 50, R5 100, R6 1000, R7 100 | 1,194.4 | 0.5230 | 0.2541 |
+| 1,200 | 2 | R12 | R1 100, R2 100, R3 100, R5 100, R6 1000, R7 100, R12 400 | 1,199.5 | 0.5265 | 0.2772 |
+| 1,200 | 3 | R8 | R1 100, R2 100, R3 100, R5 100, R6 1000, R7 100, R12 400 | 1,199.5 | 0.5265 | 0.2772 |
+| 1,200 | 4 | R9 | R1 100, R2 100, R3 100, R5 100, R6 1000, R7 100, R12 400 | 1,199.5 | 0.5265 | 0.2772 |
+| 1,200 | 5 | R10 | R1 100, R2 100, R3 100, R5 100, R6 1000, R7 100, R12 400 | 1,199.5 | 0.5265 | 0.2772 |
+| 1,200 | 6 | R11 | R1 100, R2 100, R3 100, R5 100, R6 1000, R7 100, R12 400 | 1,199.5 | 0.5265 | 0.2772 |
+| 1,500 | 0 | R1–R6 | R1 300, R2 100, R3 100, R4 400, R5 400, R6 1000 | 1,466.5 | 0.5448 | 0.2668 |
+| 1,500 | 1 | R7 | R1 300, R2 100, R3 100, R4 150, R5 400, R6 1000, R7 150 | 1,467.9 | 0.5548 | 0.2622 |
+| 1,500 | 2 | R12 | R1 300, R2 100, R3 100, R4 100, R5 400, R6 1000, R7 150, R12 400 | 1,478.9 | 0.5594 | 0.2817 |
+| 1,500 | 3 | R11 | R1 300, R2 100, R3 100, R4 50, R5 400, R6 1000, R7 100, R11 150, R12 400 | 1,491.6 | 0.5613 | 0.2757 |
+| 1,500 | 4 | R8 | R1 300, R2 100, R3 100, R4 50, R5 300, R6 1000, R7 100, R8 200, R11 100, R12 400 | 1,484.5 | 0.5616 | 0.2763 |
+| 1,500 | 5 | R9 | R1 300, R2 100, R3 100, R4 50, R5 300, R6 1000, R7 100, R8 200, R11 100, R12 400 | 1,484.5 | 0.5616 | 0.2763 |
+| 1,500 | 6 | R10 | R1 300, R2 100, R3 100, R4 50, R5 300, R6 1000, R7 100, R8 200, R11 100, R12 400 | 1,484.5 | 0.5616 | 0.2763 |
+
+**Table 6: the overlap at each budget's curve** (`union_overlap_channels.csv`). Only channels with places are shown. Values are per query, pooled over D1–D4. "Recall alone" is the channel's own recall within its quota.
+
+| Budget | Channel | Quota | Rows per query | Rows no other channel returns, per query | Recall alone | Recall of the labels only it returns |
+|---|---|---|---|---|---|---|
+| 800 | R2 | 100 | 23.7 | 16.3 | 0.0443 | 0.0052 |
+| 800 | R3 | 100 | 31.6 | 19.2 | 0.0344 | 0.0062 |
+| 800 | R5 | 50 | 40.9 | 9.4 | 0.0804 | 0.0025 |
+| 800 | R6 | 600 | 600.0 | 300.1 | 0.3848 | 0.1049 |
+| 800 | R7 | 50 | 50.0 | 36.3 | 0.0231 | 0.0103 |
+| 800 | R12 | 400 | 369.7 | 79.5 | 0.2950 | 0.0230 |
+| 1,000 | R2 | 100 | 23.7 | 15.9 | 0.0443 | 0.0046 |
+| 1,000 | R3 | 100 | 31.6 | 18.1 | 0.0344 | 0.0054 |
+| 1,000 | R5 | 50 | 40.9 | 8.0 | 0.0804 | 0.0019 |
+| 1,000 | R6 | 850 | 850.0 | 508.7 | 0.4483 | 0.1506 |
+| 1,000 | R7 | 50 | 50.0 | 31.5 | 0.0231 | 0.0083 |
+| 1,000 | R12 | 400 | 369.7 | 48.5 | 0.2950 | 0.0123 |
+| 1,200 | R1 | 100 | 100.0 | 27.4 | 0.0739 | 0.0046 |
+| 1,200 | R2 | 100 | 23.7 | 15.3 | 0.0443 | 0.0037 |
+| 1,200 | R3 | 100 | 31.6 | 16.4 | 0.0344 | 0.0042 |
+| 1,200 | R5 | 100 | 81.9 | 20.4 | 0.1081 | 0.0037 |
+| 1,200 | R6 | 1000 | 1,000.0 | 605.9 | 0.4797 | 0.1566 |
+| 1,200 | R7 | 100 | 100.0 | 73.5 | 0.0318 | 0.0140 |
+| 1,200 | R12 | 400 | 369.7 | 34.7 | 0.2950 | 0.0080 |
+| 1,500 | R1 | 300 | 300.0 | 91.3 | 0.1652 | 0.0133 |
+| 1,500 | R2 | 100 | 23.7 | 14.0 | 0.0443 | 0.0023 |
+| 1,500 | R3 | 100 | 31.6 | 12.1 | 0.0344 | 0.0021 |
+| 1,500 | R4 | 50 | 44.9 | 7.8 | 0.0676 | 0.0008 |
+| 1,500 | R5 | 300 | 245.6 | 88.2 | 0.1706 | 0.0103 |
+| 1,500 | R6 | 1000 | 1,000.0 | 500.5 | 0.4797 | 0.1160 |
+| 1,500 | R7 | 100 | 100.0 | 49.5 | 0.0318 | 0.0077 |
+| 1,500 | R8 | 200 | 177.6 | 67.8 | 0.1204 | 0.0074 |
+| 1,500 | R11 | 100 | 100.0 | 45.0 | 0.0300 | 0.0051 |
+| 1,500 | R12 | 400 | 369.7 | 28.5 | 0.2950 | 0.0059 |
+
+- The curve's union holds 768.3, 977.0, 1,199.5 and 1,484.5 pairs per query at the four budgets. On average 1.452, 1.398, 1.423 and 1.612 channels return each pair (`channels_per_pair`).
+- The columns `rows_per_query` and `unique_rows_per_query` of the table were written as `np.float64(...)`, the repr of a numpy number. The values are right. The writer is fixed for any later run (`docs/decisions.md`).
+
+**What the tables show** (descriptive; the rule and the user decide):
+
+- **The rule keeps R7 at every budget and drops R8–R12 at every budget.**
+  - R7 passes on its slice at all four budgets: +8.59% to +26.33% on the new-article labels, in 4 of 4 weeks. It also passes on the whole union at 1,000 and 1,200: +1.09% and +1.55%, in 4 weeks.
+  - R12 changes the union recall by −0.31% (800), −0.04% (1,000), +0.66% (1,200) and +0.67% (1,500). All four are below the rule's 1%.
+  - R8 and R11 have places only at 1,500, where they add +0.06% and +0.07%. R11 is +0.57% on its slice.
+  - R9 and R10 have no places at any budget.
+- **R12 takes places early but adds little at a budget.**
+  - The allocation gives R12 the second step, and R12 reaches its maximum of 400 by step 21 (Table 7).
+  - Its rows that no other channel returns fall from 79.5 per query at 800 to 28.5 at 1,500 (Table 6).
+  - At 400 it returns 369.7 rows per query, and none for a customer without history. The proposed union gives R12's places to R6, so it is higher on that slice at 800 and 1,000: 0.3293 against 0.3028, and 0.3757 against 0.3642.
+- **R12 raises the RRF Recall@300 at every budget.** RRF Recall@300 is reported next to the union recall but is not part of the inclusion rule.
+  - The curve's union against the proposed one: 0.2810 against 0.2746 (800), 0.2810 against 0.2696 (1,000), 0.2772 against 0.2541 (1,200), and 0.2763 against 0.2622 (1,500).
+  - In add one in, adding R12 raises it from 0.2541 to 0.2772 at 1,200 and from 0.2622 to 0.2817 at 1,500 (Table 5).
+- **A budget is read at a step, so two unions at one budget have different numbers of candidates per query.**
+  - At 800, the curve's union has 768.3 and the union without R12 has 784.5.
+  - The step after each budget's step adds 39.9, 43.8, 18.7 and 22.3 candidates per query. These are derived from Table 7: steps 22 to 23, 27 to 28, 34 to 35 and 49 to 50.
+- **v2's R6 carries the union.** The union with it is 6.31% (800) to 14.06% (1,500) higher than the allocation without it (Table 4). Its own recall within its quota is 0.3848–0.4797 (Table 6).
+- **R1–R6 are never dropped, but the allocation gives some of them no places** (Table 1):
+  - R1 has none at 800 in both forms, and none at 1,000 in the curve's union.
+  - R4 has none at 800 and 1,000 in both forms, and none at 1,200 in the curve's union.
+  - A channel without places is not in a locked union, because part B takes only the positive quotas.
+- From 800 to 1,500, the proposed union's recall rises from 0.4428 to 0.5548 (+0.1120) for 683.4 more candidates per query (derived from Table 1).
+
+**Table 7: the curve in steps** (`union_curve.csv`). The start is R2 and R3 whole. Each step adds 50 places to the channel with the highest gain in union recall per added candidate. The quota in brackets is the channel's quota after the step.
+
+| Step | Channel (its new quota) | Candidates per query | Union recall | Zero-hit share | RRF Recall@300 | New-article recall | No-history recall |
+|---|---|---|---|---|---|---|---|
+| 0 | start: R2, R3 whole | 55.2 | 0.0783 | 0.8365 | 0.0783 | 0.0476 | 0.0000 |
+| 1 | R6 (50) | 101.3 | 0.1504 | 0.6763 | 0.1504 | 0.0982 | 0.0563 |
+| 2 | R12 (50) | 121.2 | 0.1704 | 0.6393 | 0.1704 | 0.1120 | 0.0563 |
+| 3 | R6 (100) | 160.9 | 0.2033 | 0.5838 | 0.2033 | 0.1380 | 0.0932 |
+| 4 | R12 (100) | 187.1 | 0.2212 | 0.5555 | 0.2210 | 0.1507 | 0.0932 |
+| 5 | R6 (150) | 224.8 | 0.2453 | 0.5194 | 0.2439 | 0.1711 | 0.1237 |
+| 6 | R6 (200) | 266.8 | 0.2683 | 0.4872 | 0.2639 | 0.1895 | 0.1495 |
+| 7 | R12 (150) | 289.1 | 0.2796 | 0.4725 | 0.2721 | 0.1984 | 0.1495 |
+| 8 | R6 (250) | 329.4 | 0.2986 | 0.4479 | 0.2822 | 0.2145 | 0.1739 |
+| 9 | R12 (200) | 353.3 | 0.3089 | 0.4350 | 0.2840 | 0.2224 | 0.1739 |
+| 10 | R6 (300) | 392.4 | 0.3252 | 0.4154 | 0.2860 | 0.2366 | 0.1955 |
+| 11 | R12 (250) | 417.3 | 0.3348 | 0.4045 | 0.2867 | 0.2444 | 0.1955 |
+| 12 | R6 (350) | 455.5 | 0.3490 | 0.3886 | 0.2868 | 0.2564 | 0.2143 |
+| 13 | R6 (400) | 495.9 | 0.3630 | 0.3732 | 0.2868 | 0.2690 | 0.2313 |
+| 14 | R12 (300) | 518.6 | 0.3704 | 0.3653 | 0.2873 | 0.2757 | 0.2313 |
+| 15 | R6 (450) | 558.2 | 0.3831 | 0.3521 | 0.2872 | 0.2868 | 0.2480 |
+| 16 | R5 (50) | 569.4 | 0.3865 | 0.3487 | 0.2862 | 0.2873 | 0.2480 |
+| 17 | R7 (50) | 609.2 | 0.3984 | 0.3367 | 0.2806 | 0.4014 | 0.2599 |
+| 18 | R6 (500) | 649.0 | 0.4099 | 0.3256 | 0.2805 | 0.4074 | 0.2743 |
+| 19 | R12 (350) | 669.4 | 0.4156 | 0.3202 | 0.2808 | 0.4109 | 0.2743 |
+| 20 | R6 (550) | 708.6 | 0.4261 | 0.3102 | 0.2808 | 0.4167 | 0.2888 |
+| 21 | R12 (400) | 729.7 | 0.4317 | 0.3051 | 0.2811 | 0.4198 | 0.2888 |
+| 22 | R6 (600) | 768.3 | 0.4414 | 0.2960 | 0.2810 | 0.4252 | 0.3028 |
+| 23 | R6 (650) | 808.2 | 0.4510 | 0.2874 | 0.2811 | 0.4304 | 0.3164 |
+| 24 | R6 (700) | 849.1 | 0.4604 | 0.2792 | 0.2810 | 0.4354 | 0.3293 |
+| 25 | R6 (750) | 891.0 | 0.4697 | 0.2711 | 0.2810 | 0.4402 | 0.3414 |
+| 26 | R6 (800) | 933.6 | 0.4785 | 0.2640 | 0.2810 | 0.4450 | 0.3528 |
+| 27 | R6 (850) | 977.0 | 0.4871 | 0.2568 | 0.2810 | 0.4496 | 0.3642 |
+| 28 | R6 (900) | 1,020.8 | 0.4956 | 0.2499 | 0.2810 | 0.4544 | 0.3744 |
+| 29 | R6 (950) | 1,065.3 | 0.5039 | 0.2434 | 0.2810 | 0.4593 | 0.3845 |
+| 30 | R1 (50) | 1,077.7 | 0.5061 | 0.2410 | 0.2775 | 0.4645 | 0.3857 |
+| 31 | R6 (1000) | 1,122.3 | 0.5141 | 0.2348 | 0.2775 | 0.4693 | 0.3953 |
+| 32 | R1 (100) | 1,139.1 | 0.5168 | 0.2323 | 0.2778 | 0.4751 | 0.3965 |
+| 33 | R7 (100) | 1,186.2 | 0.5244 | 0.2269 | 0.2757 | 0.5515 | 0.4046 |
+| 34 | R5 (100) | 1,199.5 | 0.5265 | 0.2252 | 0.2772 | 0.5518 | 0.4046 |
+| 35 | R1 (150) | 1,218.2 | 0.5292 | 0.2229 | 0.2784 | 0.5576 | 0.4069 |
+| 36 | R1 (200) | 1,238.4 | 0.5321 | 0.2205 | 0.2792 | 0.5620 | 0.4088 |
+| 37 | R1 (250) | 1,260.3 | 0.5354 | 0.2176 | 0.2800 | 0.5666 | 0.4116 |
+| 38 | R4 (50) | 1,270.1 | 0.5368 | 0.2166 | 0.2789 | 0.5671 | 0.4116 |
+| 39 | R1 (300) | 1,293.2 | 0.5399 | 0.2141 | 0.2795 | 0.5708 | 0.4144 |
+| 40 | R8 (50) | 1,306.7 | 0.5417 | 0.2126 | 0.2784 | 0.5732 | 0.4144 |
+| 41 | R5 (150) | 1,322.3 | 0.5438 | 0.2112 | 0.2794 | 0.5736 | 0.4144 |
+| 42 | R5 (200) | 1,340.5 | 0.5460 | 0.2097 | 0.2800 | 0.5741 | 0.4144 |
+| 43 | R8 (100) | 1,357.6 | 0.5480 | 0.2082 | 0.2804 | 0.5768 | 0.4144 |
+| 44 | R11 (50) | 1,376.7 | 0.5502 | 0.2066 | 0.2763 | 0.5929 | 0.4176 |
+| 45 | R11 (100) | 1,403.5 | 0.5533 | 0.2043 | 0.2748 | 0.6159 | 0.4223 |
+| 46 | R5 (250) | 1,423.4 | 0.5555 | 0.2028 | 0.2752 | 0.6163 | 0.4223 |
+| 47 | R8 (150) | 1,442.4 | 0.5574 | 0.2014 | 0.2757 | 0.6184 | 0.4223 |
+| 48 | R8 (200) | 1,463.4 | 0.5596 | 0.2001 | 0.2760 | 0.6207 | 0.4223 |
+| 49 | R5 (300) | 1,484.5 | 0.5616 | 0.1988 | 0.2763 | 0.6213 | 0.4223 |
+| 50 | R8 (250) | 1,506.8 | 0.5637 | 0.1974 | 0.2764 | 0.6236 | 0.4223 |
+| 51 | R8 (300) | 1,530.5 | 0.5659 | 0.1961 | 0.2767 | 0.6257 | 0.4223 |
+| 52 | R5 (350) | 1,552.5 | 0.5679 | 0.1948 | 0.2769 | 0.6263 | 0.4223 |
+| 53 | R5 (400) | 1,575.7 | 0.5700 | 0.1934 | 0.2771 | 0.6268 | 0.4223 |
+| 54 | R11 (150) | 1,601.4 | 0.5723 | 0.1918 | 0.2767 | 0.6390 | 0.4260 |
+| 55 | R7 (150) | 1,636.7 | 0.5753 | 0.1898 | 0.2753 | 0.6692 | 0.4290 |
+| 56 | R4 (100) | 1,649.7 | 0.5762 | 0.1892 | 0.2752 | 0.6696 | 0.4290 |
+| 57 | R4 (150) | 1,665.8 | 0.5773 | 0.1885 | 0.2753 | 0.6698 | 0.4290 |
+| 58 | R7 (200) | 1,704.3 | 0.5798 | 0.1868 | 0.2745 | 0.6954 | 0.4317 |
+| 59 | R4 (200) | 1,723.2 | 0.5810 | 0.1860 | 0.2747 | 0.6958 | 0.4317 |
+| 60 | R10 (50) | 1,738.9 | 0.5819 | 0.1853 | 0.2735 | 0.6963 | 0.4317 |
+| 61 | R10 (100) | 1,756.8 | 0.5830 | 0.1846 | 0.2736 | 0.6970 | 0.4317 |
+| 62 | R10 (150) | 1,775.8 | 0.5841 | 0.1837 | 0.2736 | 0.6975 | 0.4317 |
+| 63 | R4 (250) | 1,795.7 | 0.5852 | 0.1830 | 0.2738 | 0.6977 | 0.4317 |
+| 64 | R4 (300) | 1,817.0 | 0.5865 | 0.1822 | 0.2739 | 0.6980 | 0.4317 |
+| 65 | R4 (350) | 1,839.2 | 0.5878 | 0.1814 | 0.2741 | 0.6984 | 0.4317 |
+| 66 | R10 (200) | 1,858.7 | 0.5888 | 0.1807 | 0.2741 | 0.6989 | 0.4317 |
+| 67 | R4 (400) | 1,881.4 | 0.5901 | 0.1799 | 0.2742 | 0.6992 | 0.4317 |
+| 68 | R10 (250) | 1,901.6 | 0.5911 | 0.1792 | 0.2742 | 0.6998 | 0.4317 |
+| 69 | R10 (300) | 1,921.5 | 0.5921 | 0.1785 | 0.2743 | 0.7003 | 0.4317 |
+| 70 | R9 (50) | 1,943.6 | 0.5932 | 0.1779 | 0.2730 | 0.7011 | 0.4317 |
+| 71 | R9 (100) | 1,972.7 | 0.5942 | 0.1773 | 0.2727 | 0.7019 | 0.4317 |
+| 72 | R9 (150) | 2,003.9 | 0.5952 | 0.1767 | 0.2726 | 0.7025 | 0.4317 |
+| 73 | R9 (200) | 2,036.5 | 0.5962 | 0.1761 | 0.2725 | 0.7031 | 0.4317 |
+
+**Table 8: plan against actual.** The plan is `job_plan.csv`, written before the first job, with minutes per job. The actual is `jobs.csv`. Costs are computed at the list prices of `configs/v2/cloud.yaml`.
+
+| Part | Jobs | Machine | Planned minutes per job | Planned USD | Actual run time | Actual USD |
+|---|---|---|---|---|---|---|
+| A: v2's R6 at 1,000 for D1–D4 | 1 | C4 | 8–15 | 0.1043–0.1956 | 272 s | 0.0591 |
+| A: the curve (pairs, allocations, RRF pass, overlap) | 1 | C4 | 50–100 | 0.6521–1.3041 | 4,498 s | 0.9777 |
+| C: R6's chain continued over D4–V3 | 1 | T4 | 12–22 | 0.1679–0.3078 | – | – |
+| C: R12's chain continued over D4–V3 | 1 | T4 | 10–18 | 0.1399–0.2518 | – | – |
+| C: one F or V week, every channel at its locked quota | 8 | C4 | 12–20 | 1.2520–2.0866 | – | – |
+| C: the check of the eight weeks | 1 | C4 | 3–6 | 0.0391–0.0782 | – | – |
+| **total** | **13** | | | **2.3553–4.2241** | | **1.0368 so far** |
+
+- Part A cost 1.0368 USD against 0.7564–1.4997 planned (derived: the sums of its two jobs and of their plans).
+- **Where the curve job's 75.0 minutes went** (its log):
+  - the pairs of the four weeks and their signatures: 10.4 minutes from the job's start;
+  - the allocations of the four budgets: 2.0 minutes;
+  - the RRF pass: 61.0 minutes (109 unions per week; 732.7, 662.8, 1,143.1 and 1,120.0 s);
+  - the overlap and the tables: 0.5 minutes.
+- The plan took 30–45 minutes for the RRF pass, at about 150 unions and 0.15–0.22 s per chunk of 5,000 queries and union. The job measured about 0.41 s (derived: 3,658.6 s over 109 unions and 81 chunks).
+- The curve job's process peaked at 16.21 GB, of the line of 25 GB.
+- Part C's week jobs compute the chains' vectors themselves, on the CPU (`docs/decisions.md`, "v2-s2-m3: part C's code"). The plan put them in the chain jobs.
 
 ## 5. Stage 3: Pre-ranking
 
