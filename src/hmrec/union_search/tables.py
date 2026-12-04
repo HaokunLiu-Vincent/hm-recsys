@@ -215,8 +215,9 @@ def overlap_channel_rows(
             "budget": str(budget),
             "channel": channel,
             "quota": str(quotas.get(channel, 0)),
-            "rows_per_query": repr(overlap.rows[c] / queries),
-            "unique_rows_per_query": repr(overlap.unique_rows[c] / queries),
+            # float() first: repr of a numpy scalar is "np.float64(...)", not a number.
+            "rows_per_query": repr(float(overlap.rows[c]) / queries),
+            "unique_rows_per_query": repr(float(overlap.unique_rows[c]) / queries),
             "recall_alone": repr(float(overlap.hits[c]) / queries),
             "unique_recall": repr(float(overlap.unique_hits[c]) / queries),
             "union_pairs_per_query": repr(overlap.union_pairs / queries),
