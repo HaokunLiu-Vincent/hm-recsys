@@ -1,11 +1,15 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-03, at the end of v2-s2-m1.
+> Last written: 2026-12-04, at the end of phase 1 of v2-s2-m2.
 
 ## Milestone in progress
 
-None. v2-s2-m1 is finished (below); the next milestone is **v2-s2-m2: R12 on the GPU profile** (`docs/proposal.md` §5), which waits for the user's task.
+**v2-s2-m2: R12, the sequential channel, on the GPU profile** (`docs/proposal.md` §5.5), on branch `v2-s2-m2-r12`. Phase 1 was approved on 2026-12-04 with a CPU timing job added; phase 2 runs.
+
+- **The port**: `hmrec.recall_v2.sequential` (R12 from the reference repository, commit 1de8da3: three architectures, the history as an option, R6's loss and item tower by import) and `hmrec.r12_search` (the search, reusing v2-s2-m1's records, rules and measuring). The options and rules: `configs/v2/r12_search.yaml`.
+- **The plan**: 8 base trainings and 6 update chains on the T4, 7 week jobs on the CPU, 3 rule stages, 4 part-D jobs and one CPU timing epoch: 29 jobs, 3.76–6.27 USD of the cap of 10 (`results/v2_s2_m2/job_plan.csv`).
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours and computed cost, the unit costs and what was learned about speed; from v2-s2-m2 on, every milestone records its job plan before its first job and reports plan against actual.
 
 ## Done
 
@@ -22,11 +26,11 @@ None. v2-s2-m1 is finished (below); the next milestone is **v2-s2-m2: R12 on the
   - **The stage-2 state** `states/s2m0-recall` now also holds v2's R6 for D1–D4: the models, the vectors, R6 at 700, and R7's selected configuration generated again with the new vectors. `configs/v2/recall_selected.yaml` names them (`r6_twotower.model`).
   - **v2-s2-m0's selections still hold** with v2's R6 in the base: R7–R10 by the rule, R11 the user's choice as before. Only the default and the selected configuration of each channel were measured.
   - **Cost**: 34 jobs, 5.9971 USD computed, of the cap of 15. The search's state `scratch/s2m1-r6` was deleted after its records were copied into `results/v2_s2_m1/`.
-  - Fast-forwarded into `main` once ci passes on the branch (no tag).
+  - Merged into `main` on 2026-12-03 (fast-forward, no tag).
 
 ## Waits for the user
 
-- The task of v2-s2-m2 (R12 on the GPU profile).
+- Nothing while phase 2 of v2-s2-m2 runs; the next milestone, v2-s2-m3 (the union), waits for its task.
 
 ## What exists in the cloud
 
@@ -40,7 +44,7 @@ None. v2-s2-m1 is finished (below); the next milestone is **v2-s2-m2: R12 on the
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0` and `image-v2-s2-m1`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.**
+- **No job is running.** The computed cost of v2 so far: 60 jobs, 10.3860 USD of the budget of 100 USD (`docs/final_report.md` §9).
 - **At rest**: the bucket's storage, about 0.95 USD a month: 47.41 GiB (the sum of `v2-bucket-size` on 2026-12-03, 50,908,306,578 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions

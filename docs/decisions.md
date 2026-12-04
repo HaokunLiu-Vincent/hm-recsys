@@ -624,3 +624,79 @@ The user's task of 2026-12-03 (evening): milestone v2-s2-m1, "the search of R6 o
   - its 653 records and tables were copied into `results/v2_s2_m1/` and compared with a fresh download;
   - the models of v2's R6 were in the stage-2 state, with the sha256 of the search's records.
 - **Reason**: the committed rules; the user's task for v2-s2-m1 and the answers to phase 1.
+
+## 2026-12-04 v2-s2-m2 starts: the user's decisions for R12
+
+The user's task of 2026-12-04: milestone v2-s2-m2, "R12, the sequential channel, on the GPU profile", on branch `v2-s2-m2-r12`. Cost cap 10 USD; up to 2 GPU jobs and 3 CPU jobs side by side; D1-D4 labels only, each read recorded.
+
+1. **R12 is ported from the reference repository and its base is trained in the cloud**; the reference repository's models are not used.
+2. **The base of every statistic is now the five v1 channels R1-R5 and v2's R6**, at the reference quotas: R1 200, R2 and R3 whole, R4 300, R5 300, R6 500.
+3. **The history length is an option of R12 too** (20 and 50), because it was the one setting that helped R6.
+
+- **The task**:
+  - Part A: the reference's sequential package (model, data, train, infer, chain) and its tests, as v2 code, device-agnostic and tested on the CPU in ci; the definitions of the reference proposal's §3.2 and §3.3; R6's loss and category encoding by import, nothing of v1 edited; no customer field. The base trains only on purchases before D1's anchor; an update trained through week w first predicts week w + 1. The training, measuring and rule code of v2-s2-m1 is reused wherever it fits.
+  - Part B: the base on D1-D4, the base predicting all four weeks. Options: architecture (SASRec with the article ID and the category fields; SASRec with the masked CLIP and MiniLM projections added; GRU4Rec with them) x history length (20, 50), seed 42, a checkpoint at every epoch. The default: the reference's first architecture with history 20, at its planned last epoch. The margin: the default with seeds 43 and 44, the largest absolute difference at the reference epoch. The statistic: the union recall R12 adds to the base of decision 2, averaged over its ladder 50-400, pooled by query over D1-D4; reported next to it: R12 alone and v2's R6 alone at 100-400, the share of R12's hits at 400 that v2's R6 at 500 also returns, rows and rows outside the base per query, the two slices. The base of R12: the highest (option, epoch) if it beats the default by more than the margin, by at least 1% and in at least 3 of the 4 weeks; otherwise the default.
+  - Part C: the weekly update on D2-D4 from the base: learning rate (1e-4, 3e-4) x epochs (2, 1) with the reference's replay; the default is the reference's; no update reported; the margin from update seeds 43 and 44; at least 2 of the 3 weeks.
+  - Part D: the files of the selected chain at 400 for D1-D4, with its models and vectors, in the stage-2 state under names of their own; R12 in `configs/v2/recall_selected.yaml`. Whether R12 enters the union is decided in v2-s2-m3.
+  - Part E: report §4.3, from the tables only.
+- **Rules**: as in v2-s2-m1; training on the T4, scoring on the CPU with the torch path. The scratch state is deleted at the end, once its records are in `results/` and the kept files are in the stage-2 state.
+- **Phase 1** (no cloud action) ends with a report and waits for the user's answer.
+- **Stop conditions of phase 2**: a failed ci or job, a memory line passed, the cost cap, a base training that takes more than 90 minutes, or a decision that is the user's.
+- **Reason**: the user's task for v2-s2-m2.
+
+## 2026-12-04 Compute and cost are results of v2
+
+The user's decision of 2026-12-04, carried out in phase 1 of v2-s2-m2: compute is a result of v2, not a footnote. In industry, time and money decide which experiments can be run at all, so every experiment of v2 reports its time and cost, as plan against actual.
+
+1. **`docs/final_report.md` has a section "Compute and cost"** (§9), at the end, maintained at every milestone and filled now for the milestones already done, from `results/*/jobs.csv` and the benchmark tables:
+   - one row per milestone: jobs, GPU hours, CPU machine hours, computed cost, the cost planned in its phase 1, and the wall-clock time from the creation of its first job to the end of its last;
+   - the unit costs measured so far, each with time and computed cost;
+   - what was learned about speed, each with its numbers and the table it comes from;
+   - the cumulative computed cost of v2 against **the budget of v2: 100 USD**.
+
+   The report's §1 summary has one sentence on compute.
+2. **From now on, every milestone's report section has a "plan against actual" table for time and cost**, and the job plan of its phase 1 is recorded in `results/v2_s<n>_m<n>/job_plan.csv` before its first job, so the comparison can be made.
+3. The rule is in AGENTS.md §13 and `docs/proposal.md` §4.
+
+- **What the records hold** (filled on 2026-12-04, `docs/final_report.md` §9): to the end of v2-s2-m1, 60 jobs, 3.887 GPU hours and 9.103 CPU hours, 10.3860 USD computed (10.4% of the budget). Only v2-s2-m1 recorded its planned cost (about 11-14 USD, `docs/proposal.md` §5.4); for the four milestones before it the plan named only the cap, and the table says so.
+- **Reason**: the user's decision.
+
+## 2026-12-04 v2-s2-m2 phase 1: the port of R12, the options and the rules
+
+- **The code** (v2 code paths only; nothing of v1 is edited):
+  - `hmrec.recall_v2.sequential`: R12. `settings` (the configuration), `data` (the examples and the histories), `model` (the item tower and the SASRec or GRU4Rec encoder), `train` (the fit, the item tables, the checkpoints), `infer` (a week's vectors and their files), `chain` (the base fit and one weekly update).
+  - `hmrec.r12_search`: the search. `settings`, `context`, `records`, `select`, `stages` (plain); `job`, `train` (one option per GPU job: a checkpoint after every epoch, the vectors of every (epoch, D week)), `measure` (one CPU job per D week; the only reader of label sets), `update` (one weekly-update chain per GPU job; each read of a D week's purchases recorded first), `part_d` (the kept files).
+  - Scripts `scripts/v2_r12_train.py`, `v2_r12_measure.py`, `v2_r12_select.py`, `v2_r12_update.py`, `v2_r12_part_d.py`, and `v2_r12_selected.py` (laptop). The options and rules: `configs/v2/r12_search.yaml`, committed before the first run.
+- **Taken from the reference repository** (commit 1de8da3, read only): `src/hmrec/recall/sequential/model.py`, `data.py`, `train.py`, `infer.py` and the update of `chain.py` (`_weekly_rows`, `_fit_window`); the R12 dataclasses of `src/hmrec/config.py`; the values of `configs/recall/r12_sequential.yaml`; the method `encode_history_and_targets` and the switch `use_content` it added to v1's `ItemTower`; `tests/unit/test_r12_sequential.py` (five tests with their data and expected values; its MPS test became a CUDA one). Not taken: `benchmark.py`, the variant configs, the checkpoint registry and the publication of `chain.py`.
+- **Departures from the reference code** (the user confirms or corrects them before phase 2):
+  1. **The item tower**: the reference edited v1's `ItemTower` (a switch for the content projections, a method for a batch). Here v1 is not edited: the two content architectures use v1's `ItemTower` as it is, `sasrec_id` uses `IdItemTower`, a v2 class built from v1's `CategoryEncoder` (the reference's tower without the projections, its layers in the same order), and the batch encoding is a function using v1's `scatter_history`.
+  2. **The settings** live in `hmrec.recall_v2.sequential.settings` (v1's `hmrec.config` is not edited) and in `configs/v2/r12_search.yaml`. Not taken: `quota`, `checkpoint_mode`, `inference_device`, `training.device`, and the date `base_window.end_anchor` (the window ends at D1's anchor, read from the fold manifest). The update seed is explicit (the reference fell back to the training seed).
+  3. **The device** is the v2 runtime's (cuda on the GPU profile, the CPU in tests and ci); the reference read MPS's driver memory. The process's true peak is checked after every epoch against the memory line.
+  4. **Checkpoints**: one after every epoch (the reference saved the base's last), written and loaded by the sequential package (v1's functions are typed for the two-tower model), loaded only after the sha256 of the search's record and the article codes are checked. The reference's lock, sidecar files and registry are replaced by the search's records (`hmrec.r6_search.records`).
+  5. **Scoring**: the search scores the saved vectors over A(a) with the torch path on the CPU (`hmrec.gpu_compute.scoring`); the reference scored with v1's numpy path in its channel class, which is not ported.
+  6. **Vector files**: the four arrays of `hmrec.vectors` with a `vectors.json` of their own, because v1's `save_vectors` accepts only the sources wals and twotower.
+  7. **The update** does not run under torch's deterministic algorithms: AGENTS.md §12 limits that setting to R6's fine-tune, and a fit on a GPU is not bit-reproducible anyway (the margin seeds measure it).
+  8. **Every architecture reads the whole item table**; `sasrec_id` does not use the content vectors (the reference skipped loading them).
+  9. The reference's `purchase_history_bounds` is `hmrec.recall_v2.histories.history_bounds` (ported in v2-s2-m0).
+- **Readings** (the user confirms or corrects them before phase 2):
+  1. **The default** is `sasrec_id` with history 20 at epoch 5, the reference's `training.epochs`. Every training runs 5 epochs, each saved and measured.
+  2. **The margin of part B** is the largest absolute difference of the statistic at epoch 5 between the default's seeds 42, 43 and 44. **The candidates for the base** are the six options at every epoch (30); the margin seeds select nothing. A tie goes to the earlier in the list (the default first, then the options in the order of the config, epochs ascending).
+  3. **v2's R6 in the base** is its file at 700 of the stage-2 state (`r6_twotower.v2`, v2-s2-m1), cut at 500. **R6 alone at 100-400** is that file measured as R12 is (its first 400 rows); its added recall is 0 by definition, since it is in the base.
+  4. **The share of R12's hits at 400 that v2's R6 at 500 also returns** is pooled over the labels of the weeks: (labels R12 holds within 400 and v2's R6 within 500) / (labels R12 holds within 400).
+  5. **An update** trains on every target of the week (with an earlier purchase) and as many replay rows drawn from the 28 days before it (replay 0.5), with a new Adam, the option's learning rate and epochs, and the update seed (42; 43 and 44 for the margin), which seeds the replay draw, the order and dropout.
+  6. **"No update"** is the base predicting D2-D4 alone (part B's rows of the base).
+  7. **Part D always runs**: R12 is a new channel, so there is no other R12 to replace. A table `r12_chain_values.csv` puts the selected chain next to the base alone over D1-D4; it selects nothing.
+  8. **Customers without an earlier purchase** get no R12 row; their labels count in the denominators, as for every channel.
+- **The reuse of v2-s2-m1** (by import): the outputs and their records, the rules (margin, best epoch, choose), the selection rows, the sums of a week and the measuring of a file (`hmrec.r6_search.records`, `select`, `settings`, `stages`, `measure`). `tests/unit/test_r6_search_code_rules.py` lets `hmrec.r12_search` import these modules and no other of the package; the code-rule tests of the recall search, the diagnosis and the GPU profile name the new importers. `infra/operate.sh v2-submit --part` accepts the four part commands of R12 (a week, an option), as approved for v2-s2-m1.
+- **The job plan** (`results/v2_s2_m2/job_plan.csv`, written before any job): 28 jobs, 3.63-6.07 USD computed, of the cap of 10.
+- **Reason**: the user's task for v2-s2-m2, and the rule that the options and rules are committed before the first run.
+
+## 2026-12-04 v2-s2-m2: the user's answer to phase 1
+
+The user approved phase 1 as written, with two additions; phase 2 runs without waiting.
+
+1. **A CPU timing job**: the default (`sasrec_id`, history 20, seed 42) for one epoch on `c4-highcpu-16`, so that `docs/final_report.md` §9 has R12's time per step and cost per epoch on the T4 against the CPU. It measures speed only and selects nothing; every training of the search stays on the T4. The T4's side is the first epoch of the default's own training (the same examples in the same order). Added: `hmrec.r12_search.timing`, `scripts/v2_r12_timing.py --key cpu` (a part job: it writes only `r12_timing_cpu.csv`, and saves no model or vectors), a row of `results/v2_s2_m2/job_plan.csv` (10-15 minutes, 0.13-0.20 USD). The plan is now 29 jobs and 3.76-6.27 USD of the cap of 10. This replaces, for R12, the sentence of `docs/proposal.md` §4 that it would be measured on both devices by the device rule.
+2. **The six readings** of the entry "v2-s2-m2 phase 1" are accepted as written, and so are its departures.
+3. **The earlier estimates in §9**: the four milestones before v2-s2-m1 did have estimates, given in the phase-1 reports to the user in the session, though no file recorded them: v2-s1-m0 none; v2-s1-m1 about 2.5 USD (8.2 at the time limits); v2-s1-m2 about 1.64 USD (5.93 at the time limits); v2-s2-m0 3.4-6.0 USD. Table 1 of §9 holds them, marked "from the phase-1 report in the session, not from a committed file", with actual over planned for each: 0.47, 0.39, 0.30-0.52, and 0.43-0.55 for v2-s2-m1. **The actual cost was about 30% to 55% of the plan every time.** This corrects the entry "Compute and cost are results of v2" of the same day, which said the plans before v2-s2-m1 named only the cap.
+
+- **Reason**: the user's answer.

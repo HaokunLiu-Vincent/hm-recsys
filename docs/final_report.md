@@ -1,12 +1,12 @@
 # hm-recsys v2 — report
 
-> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1). A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) has its plan in §4.3. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
 ## 1. Summary
 
-No ranking result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3). The five new channels R7–R11 were searched on D1–D4 by the union recall each adds to the six v1 channels. The rule replaced the defaults of R7 (+71.6%), R8 (+36.7%), R9 (+8.6%) and R10 (+26.6%), each higher in all four weeks, and kept R6's pool. R11 was left to the user, who chose its global three-day momentum (+1.8%, higher in two weeks, the best on the customers without history and on the new articles). At their maximum cutoffs the selected configurations add between 0.0080 (R9 at 200) and 0.0257 (R7 at 200) to the union recall of the six v1 channels (§4.1). R6 was then searched and retrained on a T4 (§4.2): of six single changes to v1's settings, only a history of 50 purchases instead of 20 beat the baseline by more than the seed-to-seed margin (+9.22% at epoch 2, higher in all four weeks), and a weekly fine-tune at learning rate 3e-4 beat v1's 1e-4 (+1.05%, higher in all three weeks). This R6, with the age bucket as its only customer field, adds 0.103747 to the union recall of the other five v1 channels against 0.096081 for v1's R6 (+7.98%, higher in all four weeks), so it replaces v1's R6. With it in the base, every selection of R7–R10 still holds, and R11's outcome is as before. The 34 jobs of the search cost 6.00 USD (computed).
+No ranking result exists yet. The cloud environment of v2 runs the v1 configuration on Vertex AI custom jobs: on `c4-highcpu-16`, a tick of the weekly pipeline took 13 to 17 minutes, and V1 equals the stage-1 record within 0.015% on every acceptance quantity (§3.1). With 13 threads, V1–V4 equal the stage-1 record within 0.45% on every acceptance quantity (MAP@12 of V3), and the six v1 channels on D1–D4, cut to v1's quotas, reproduce v1's D-week record within 0.006%. On D1–D4, the union recall rises from 0.2524 at v1's quotas (307 candidates per query) to 0.4427 at the maximum cutoffs (1,017), while the Recall@300 of an RRF order rises from 0.2431 to 0.2612 (§3.2). A GPU profile (`n1-standard-8` with one T4) was measured against `c4-highcpu-16`. By the device rule, scoring with top-k stays on the CPU, since the T4 is slower and costs 1.16–1.87 times as much. One R6 fine-tune moves to the GPU, at a cost ratio of 0.755. The R5 fit stays on the CPU, because implicit's GPU build has no kernel for the T4. Vector scoring in v2 uses torch on the CPU, which gives numpy's lists in 0.65–0.75 of the time (§3.3). The five new channels R7–R11 were searched on D1–D4 by the union recall each adds to the six v1 channels. The rule replaced the defaults of R7 (+71.6%), R8 (+36.7%), R9 (+8.6%) and R10 (+26.6%), each higher in all four weeks, and kept R6's pool. R11 was left to the user, who chose its global three-day momentum (+1.8%, higher in two weeks, the best on the customers without history and on the new articles). At their maximum cutoffs the selected configurations add between 0.0080 (R9 at 200) and 0.0257 (R7 at 200) to the union recall of the six v1 channels (§4.1). R6 was then searched and retrained on a T4 (§4.2): of six single changes to v1's settings, only a history of 50 purchases instead of 20 beat the baseline by more than the seed-to-seed margin (+9.22% at epoch 2, higher in all four weeks), and a weekly fine-tune at learning rate 3e-4 beat v1's 1e-4 (+1.05%, higher in all three weeks). This R6, with the age bucket as its only customer field, adds 0.103747 to the union recall of the other five v1 channels against 0.096081 for v1's R6 (+7.98%, higher in all four weeks), so it replaces v1's R6. With it in the base, every selection of R7–R10 still holds, and R11's outcome is as before. The 34 jobs of the search cost 6.00 USD (computed). To the end of v2-s2-m1, v2 has run 60 jobs, 3.9 GPU hours and 9.1 CPU hours, for 10.39 USD computed of its budget of 100 USD; a step on the T4 took half the time planned, and measuring on the CPU now costs about as much as training on the GPU (§9).
 
 ## 2. Stage 0: documents
 
@@ -388,7 +388,7 @@ The scratch states were deleted on 2026-12-03, after every table and record abov
 What follows for stage 2:
 - **One CPU job per D week on `c4-highcpu-16`** (up to 3 at once on different state roots). It generates the statistical channels, fits R5, and scores every vector channel with top-k from saved vectors (R5, R6, and later R7, R9 and R12) with the torch path on the CPU (the user's decision of 2026-12-03).
 - **A GPU job on `n1-standard-8` + T4 only for neural training** (up to 2 at once). It writes its model's vectors into the state, and the CPU job of the week scores them.
-- R6 was not to be retrained in v2 when this was written, so in stage 2 that meant R12. Its training, and that of DCNv2, is to be measured on both devices when it is ported (`docs/proposal.md` §6). (The user decided on 2026-12-03, evening, that R6 is searched and retrained in v2-s2-m1, on the GPU profile: §4.2.)
+- R6 was not to be retrained in v2 when this was written, so in stage 2 that meant R12. Its training, and that of DCNv2, is to be measured on both devices when it is ported (`docs/proposal.md` §6). (The user decided on 2026-12-03, evening, that R6 is searched and retrained in v2-s2-m1, on the GPU profile: §4.2.) (For v2-s2-m2 the user's rule of 2026-12-04 trains R12 on the T4 and scores it on the CPU, without a CPU training: §4.3.)
 - A GPU job should hold no CPU-heavy step, because its container has 5 CPUs.
 
 ## 4. Stage 2: Recall
@@ -844,6 +844,24 @@ The search's state `scratch/s2m1-r6` (2,465 objects, 36,702,206,213 bytes: the a
 - **In all, 34 jobs and 5.9971 USD computed**, against the cap of 15 USD and the plan's estimate of about 11–14 USD.
 - The week measurements of round 1 took 36–55 minutes each: 62 models per week, 22–54 s of scoring and 7–14 s of measuring per model (v1's R6 is read from its file, not scored) (`r6_measures_D*.csv`). Their highest true peak was 6.71 GB (D3).
 
+### 4.3 v2-s2-m2: R12, the sequential channel, on the GPU profile
+
+No result exists yet: phase 1 (the port, the options and the rules, `docs/proposal.md` §5.5) is done, and no job has run. The job plan was recorded before any job (`results/v2_s2_m2/job_plan.csv`); the actual times and costs are added from `jobs.csv` when the jobs have run.
+
+**Plan against actual** (the plan's minutes are per job; the cost is computed at the list prices of `configs/v2/cloud.yaml`):
+
+| Part | Jobs | Machine | Planned minutes per job | Planned USD | Actual |
+|---|---|---|---|---|---|
+| B: base trainings, history 20 (three architectures; the default's seeds 43, 44) | 5 | T4 | 12–22 | 0.8395–1.5391 | – |
+| B: base trainings, history 50 (three architectures) | 3 | T4 | 16–31 | 0.6716–1.3012 | – |
+| B: measuring round 1, one D week per job (41 models) | 4 | C4 | 23–37 | 1.1998–1.9301 | – |
+| B–D: the stages base, update, chain | 3 | C4 | 1–2 | 0.0391–0.0782 | – |
+| C: weekly-update chains (4 settings, 2 margin seeds) | 6 | T4 | 6–9 | 0.5037–0.7555 | – |
+| C: measuring round 2, one of D2–D4 per job (6 models) | 3 | C4 | 7–8 | 0.2739–0.3130 | – |
+| D: keep one D week of the selected chain | 4 | C4 | 2–3 | 0.1043–0.1565 | – |
+| B (speed only): the default for one epoch on the CPU | 1 | C4 | 10–15 | 0.1304–0.1956 | – |
+| **total** | **29** | | | **3.7623–6.2692** | – |
+
 ## 5. Stage 3: Pre-ranking
 
 No result exists yet.
@@ -871,3 +889,66 @@ Written before any result of v2; the section grows with the results.
 - **The content vectors of R7 and R9** (CLIP ViT-B/32, 512 dimensions; all-MiniLM-L6-v2, 384 dimensions) were made outside this project from pretrained models and cannot be regenerated from this repository (the user's decision 6 of 2026-12-03).
 - **Two R5 fits on Linux are not bit-identical** (found in v2-s1-m1, `docs/decisions.md`, 2026-12-02): with several OpenMP threads, two fits with the same settings and seed differ, so their lists can differ before the last item. One Linux fit per D week, cut to v1's quota, gives an R5 Recall@100 within 4.3e-5 (relative) of v1's laptop record and a union recall within 5.7e-5 (`results/v2_s1_m1/prefix_check.csv`, §3.2). On the real data, two fits on `c4-highcpu-16` with 13 threads did not differ: in v2-s1-m2 the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the R5 lists of one job equal those of an earlier job for every query (§3.3). A fit with another thread count differs: on `n1-standard-8` (5 threads) 99.94% of the D3 lists differ, with the recall within 2.89e-4 (§3.3). A week's candidates are generated once and then frozen, and a quota is a prefix of that one file (`docs/proposal.md` §4), so no result depends on a second fit.
 - **The two-tower chain is validated only over the 16 weeks of this project** (D1–T4). v2 keeps v1's base model of R6 with a weekly fine-tune and does not run the challenger "a fixed sliding window trained from scratch every week" (`docs/decisions.md`, 2026-12-01). What the v1 records show of the chain: the Recall@100 of R6 rose from 14.52% (F1) to 16.01% (V4) and 20.46% (T4) (`docs/v1/final_report.md` §6.2, from `results/m6_candidates.csv` and `results/t_phase_recall.csv`); the training loss of the 11 weekly fine-tunes F1–T3 stayed between 5.503 and 5.575 (`results/m6_twotower_chain.csv`); the mean of the feature `tt_dot` fell week by week from 0.441 to 0.379 from F to T, 14% in all (`docs/v1/decisions.md`, 2026-11-18). This says nothing about a year of weekly updates: a long-running system would retrain the base model on a sliding window at intervals and continue the chain from the new base. In v2 the drift of the score scale is handled by normalising upstream scores within a query (`docs/proposal.md` §4), not by retraining.
+
+## 9. Compute and cost
+
+Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `docs/decisions.md`): time and money decide which experiments can be run at all. Every number here comes from the job tables (`results/v2_s<n>_m<n>/jobs.csv`, one row per job, written by `scripts/v2_record_job.py` from Vertex AI's description of the job), the benchmark tables of v2-s1-m2 and the search tables of v2-s2-m1; a derived number says how it was derived. **A cost is computed: run time × the list price of the machine type (`configs/v2/cloud.yaml`), not the bill.** The run time is Vertex AI's start to end; the wait from a job's creation to its start (for a machine, the image) is not in it. The bucket's storage is not in these costs either (about 0.95 USD a month at rest, `docs/status.md`). From v2-s2-m2 on, each milestone records its job plan in `results/` before its first job (`job_plan.csv`), and its section of this report has a plan-against-actual table.
+
+**Table 1: the milestones.** GPU hours are run hours of jobs on the GPU profile (`n1-standard-8` with one T4, 0.8394977 USD per hour); CPU hours are run hours on `c4-highcpu-16` (0.7824784 USD per hour). The wall-clock time runs from the creation of the first job to the end of the last; it includes the waits between jobs (for an image, a review, a decision of the user).
+
+| Milestone | Jobs | GPU hours | CPU hours | Computed cost, USD | Planned in phase 1, USD | Actual / planned | Wall clock, first job to last end |
+|---|---|---|---|---|---|---|---|
+| v2-s1-m0: cloud environment | 5 | 0 | 1.018 | 0.7964 | none (cap 15) | – | 1.25 h (2026-12-01) |
+| v2-s1-m1: v1 baseline, recall diagnosis | 7 | 0 | 1.515 | 1.1855 | about 2.5 (8.2 at the time limits)* | 0.47 | 4.62 h (2026-12-02) |
+| v2-s1-m2: GPU profile | 8 (1 failed) | 0.246 | 0.547 | 0.6346 | about 1.64 (5.93 at the time limits)* | 0.39 | 10.93 h (2026-12-02 to 03) |
+| v2-s2-m0: R7–R11 search | 6 | 0 | 2.265 | 1.7725 | 3.4–6.0* | 0.30–0.52 | 3.16 h (2026-12-03) |
+| v2-s2-m1: R6 search | 34 | 3.641 | 3.758 | 5.9971 | about 11–14 (`docs/proposal.md` §5.4) | 0.43–0.55 | 5.25 h (2026-12-03) |
+| **all, to v2-s2-m1** | **60** | **3.887** | **9.103** | **10.3860** | | | |
+
+- \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
+- **The actual cost was about 30% to 55% of the plan every time.**
+
+**Table 2: v2-s2-m1, plan against actual** (the plan: `docs/proposal.md` §5.4; the actual: `results/v2_s2_m1/jobs.csv`, by the kind of job):
+
+| Part | Planned | Actual jobs | Actual run time, s | Actual, USD |
+|---|---|---|---|---|
+| base trainings on the T4 (10 trainings; v1's base for the ablation) | about 6.4 GPU hours, 5.4 USD | 11 | 11,744 | 2.7386 |
+| the combination, if any | 1.3–2.5 USD | 0 (none qualified) | 0 | 0 |
+| 6 update chains on the T4 | about 0.9 USD | 6 | 1,364 | 0.3181 |
+| week jobs (measuring, rounds 1 and 2) | about 3.9 USD | 7 | 11,950 | 2.5974 |
+| the arrays and the rules | about 0.3 USD | 5 | 366 | 0.0795 |
+| part D | about 0.7 USD | 4 + 1 | 1,212 | 0.2634 |
+| **total** | **about 11–14 USD** | **34** | | **5.9971** |
+
+- The trainings were half the plan: the plan took 20 ms per step on the T4, and a step took 10.4–10.5 ms (Table 4, line 2).
+- The combination was not trained: only one option qualified.
+
+**Table 3: unit costs measured so far** (each a job or a part of one; the cost is the job's):
+
+| Unit | Where | Time | Computed cost, USD |
+|---|---|---|---|
+| one tick of the v1 configuration (C1–C4 and O1–O5 of the weekly pipeline) | v2-s1-m1, V1–V4, `c4-highcpu-16`, 13 threads | 756–1,030 s per job | 0.1643–0.2239 |
+| one week of recall generation: the six v1 channels at their maximum cutoffs | v2-s1-m1 part B, one job for D1–D4 | 816 s for four weeks; about 204 s a week (derived: 816 / 4) | 0.1774 for four weeks |
+| one week of the recall search: R6's vectors, R1 at 300 and 47 configurations | v2-s2-m0, one job per week | 1,336–1,758 s | 0.2904–0.3821 |
+| one base training of R6 (v1's settings, the age bucket, 6 epochs) | v2-s2-m1, `baseline` on the T4 | 124.3–124.9 s per epoch of 11,915 steps, 10.4–10.5 ms per step (derived); 747 s of training; the job with 24 sets of vectors 998 s | 0.2327 |
+| one weekly update chain of R6 (3 updates of 2 epochs) | v2-s2-m1, `lr1e-4_e2` on the T4 | 2,124–3,868 steps per update at 14.2–16.1 ms per step (derived); the job 241 s | 0.0562 |
+| one week of measuring, 62 models (score top 700 on the CPU, measure) | v2-s2-m1, round 1 | 2,181–3,275 s per job; 35–53 s per model (derived) | 0.4741–0.7118 |
+| one week of measuring, 6 models | v2-s2-m1, round 2 | 394–457 s per job | 0.0856–0.0993 |
+| one evaluation job: the measurements and the rule of the recall search on D1–D4 | v2-s2-m0 | 1,820 s | 0.3956 |
+| one evaluation job: the diagnosis tables of D1–D4 | v2-s1-m1 part C | 790 s | 0.1717 |
+| one evaluation job: v2-s2-m0's evaluation again with v2's R6 | v2-s2-m1 part D | 787 s | 0.1711 |
+
+**Table 4: what was learned about speed.**
+
+| Finding | Numbers | From |
+|---|---|---|
+| Neural training is faster on the T4 than on the CPU | One R6 fine-tune (D3 to D4, 2 epochs): its training 59.35 s on the T4 against 154.58 s on `c4-highcpu-16` with 13 threads (2.6 times faster, derived); the whole step 144.88 s against 205.96 s; cost ratio 0.755, so the rule moved it to the GPU | `results/v2_s1_m2/gpu_bench_s1m2-gpu.csv`, `gpu_bench_s1m2-cpu.csv`, `device_rule.csv` |
+| The T4's time per step was planned at 20 ms and measured at 10.5 ms | The plan took it from that fine-tune, which ran under torch's deterministic algorithms (its record: "runtime setting deterministic"); a base training does not. Its 59.35 s over 3,868 steps (the steps of an update on the same week's rows in v2-s2-m1) is about 15.3 ms per step (derived), and the plan rounded up. The deterministic updates of v2-s2-m1 took 14.1–18.5 ms per step (18 updates, derived); the base trainings 10.4–10.5 ms (history 20) and about 13.0 ms (history 50, 154–157 s for 11,915 steps; derived) | `results/v2_s2_m1/r6_training_*.csv`, `r6_update_*.csv` |
+| Vector scoring stays on the CPU | Scoring R5 and R6 with top-k on the T4 took 1.08–1.17 times numpy's time on the CPU and 1.51–1.74 times the torch path's, at 1.16–1.87 times the cost; the results were equivalent | `results/v2_s1_m2/device_rule.csv` |
+| The torch path on the CPU against numpy | The same lists in 0.65–0.75 of numpy's time (R5: 17.1–26.8 s against 26.3–37.3 s per week; R6: 23.9–38.0 s against 32.7–50.6 s) | `results/v2_s1_m2/device_rule.csv` |
+| The GPU profile has 5 CPUs | The container on `n1-standard-8` has a CPU quota of 5 of 8 vCPUs, so CPU work in a GPU job runs on 5 threads. End to end (the R5 fit on the CPU and one R6 fine-tune), the GPU profile took 165.98 s against 132.76 s on `c4-highcpu-16` (cost ratio 1.341); its R5 fit on 5 threads gave other lists for 99.94% of the D3 queries | `results/v2_s1_m2/device_rule.csv`, §3.3 |
+| Jobs side by side | v2-s2-m0: the four week jobs ran 6,274 s in all within 3,353 s (up to three at once). v2-s2-m1: 34 jobs, 26,636 s of run time (7.40 machine hours) within 5.25 h, with up to 2 GPU and 3 CPU jobs at once; its 11 training jobs ran 11,744 s within 7,270 s (derived from the start and end times) | `jobs.csv` of both milestones |
+| Inputs on local disk | Reading the 38 input files (2.54 GB) through the bucket's mount took 25.12 s; the copy to the local disk 1.16 s, its check 5.51 s, and reading the copy 0.42 s. The copy followed the reads through the mount, so its bytes were most likely in the page cache | `results/v2_s1_m2/local_inputs_s1m2-cpu.csv`, §3.3 Table 5 |
+| Where the time goes now | In v2-s2-m1, measuring on the CPU cost about as much as training on the GPU: 7 week jobs 2.5974 USD (11,950 s) against 17 GPU jobs 3.0567 USD (13,108 s). A model's measuring is 22–54 s of scoring top 700 and 7–14 s of measuring per week, and every (training, epoch) of a search is a model | `results/v2_s2_m1/jobs.csv`, `r6_measures_D*.csv` |
+
+**The budget.** The computed cost of v2 to the end of v2-s2-m1 is **10.3860 USD of the budget of 100 USD** (10.4%, derived), over 60 jobs: 3.887 GPU hours and 9.103 CPU hours. v2-s2-m2 plans 29 jobs and 3.76–6.27 USD (`results/v2_s2_m2/job_plan.csv`), within its cap of 10 USD.
