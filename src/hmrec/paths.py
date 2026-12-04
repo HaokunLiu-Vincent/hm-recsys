@@ -1051,6 +1051,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "r6_search.yaml"
 
     @property
+    def r12_search_config_file(self) -> Path:
+        """configs/v2/r12_search.yaml: the options and rules of the search of R12 (v2-s2-m2)."""
+        return self.v2_configs_dir / "r12_search.yaml"
+
+    @property
     def r6_v1_arrays_manifest_file(self) -> Path:
         """configs/v2/r6_v1_arrays_manifest.json: v1's base training arrays (v2-s2-m1).
 
@@ -1726,6 +1731,7 @@ JOB_RECORDS_DIR = "jobs"
 RECALL_SEARCH_DIR = "search"
 R6_VECTORS_DIR = "r6_vectors"
 R6_SEARCH_DIR = "r6_search"
+R12_SEARCH_DIR = "r12_search"
 
 
 @dataclass(frozen=True)
@@ -1865,6 +1871,30 @@ class RecallDiagnosisPaths(ProjectPaths):
     def r6_staging_dir(self, run_id: str) -> Path:
         """{state}/r6_search/.staging/{run_id}/: files of one run until they are complete."""
         return self.r6_search_dir() / STAGING_DIR / _plain_name(run_id)
+
+    def r12_search_dir(self) -> Path:
+        """{state}/r12_search/: everything the search of R12 writes (v2-s2-m2)."""
+        return self.state_root / R12_SEARCH_DIR
+
+    def r12_model_dir(self, option: str) -> Path:
+        """{state}/r12_search/models/{option}/: the checkpoint of every epoch of one training."""
+        return self.r12_search_dir() / "models" / _plain_name(option)
+
+    def r12_vectors_dir(self, option: str, epoch: int, fold: str) -> Path:
+        """{state}/r12_search/vectors/{option}/epoch_{epoch}/{fold}/: R12's vectors of a week."""
+        return self.r12_search_dir() / "vectors" / _plain_name(option) / f"epoch_{epoch}" / fold
+
+    def r12_update_dir(self, option: str) -> Path:
+        """{state}/r12_search/updates/{option}/: the model after each weekly update."""
+        return self.r12_search_dir() / "updates" / _plain_name(option)
+
+    def r12_update_vectors_dir(self, option: str, fold: str) -> Path:
+        """{state}/r12_search/update_vectors/{option}/{fold}/: the vectors predicting `fold`."""
+        return self.r12_search_dir() / "update_vectors" / _plain_name(option) / fold
+
+    def r12_staging_dir(self, run_id: str) -> Path:
+        """{state}/r12_search/.staging/{run_id}/: files of one run until they are complete."""
+        return self.r12_search_dir() / STAGING_DIR / _plain_name(run_id)
 
     @staticmethod
     def r6_record_file(output: Path) -> Path:

@@ -700,6 +700,12 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     assert '*" scripts/v2_r6_measure.py --folds ${part} ") ;;' in submit
     assert '*" scripts/v2_r6_train.py --option ${part} ") ;;' in submit
     assert '*" scripts/v2_r6_update.py --option ${part} ") ;;' in submit
+    # v2-s2-m2: the same part jobs of the search of R12.
+    assert '*" scripts/v2_r12_measure.py --folds ${part} ") ;;' in submit
+    assert '*" scripts/v2_r12_train.py --option ${part} ") ;;' in submit
+    assert '*" scripts/v2_r12_update.py --option ${part} ") ;;' in submit
+    assert '*" scripts/v2_r12_part_d.py --folds ${part} --search-state "*) ;;' in submit
+    assert '*" scripts/v2_r12_timing.py --key ${part} ") ;;' in submit
     assert (
         '*" scripts/v2_r6_part_d.py --stage generate --folds ${part} --search-state "*) ;;'
         in submit

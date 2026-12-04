@@ -105,11 +105,13 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
     # v2-s2-m1: the search of R6 measures with this search's statistic and records
     # (hmrec.recall_search.measure, .select, .records, .settings); only its part D generates
     # R7 again (tests/unit/test_r6_search_code_rules.py).
-    r6_search = SRC / "r6_search"
+    # v2-s2-m2: the search of R12 uses R12 (hmrec.recall_v2.sequential) and this search's
+    # measurement and records (tests/unit/test_r12_search_code_rules.py).
+    searches = (SRC / "r6_search", SRC / "r12_search")
     for path in python_files():
         if SEARCH in path.parents or CHANNELS in path.parents or path in SCRIPTS:
             continue
-        if r6_search in path.parents:
+        if any(search in path.parents for search in searches):
             continue
         imports = imported_modules(path)
         assert not uses(imports, "hmrec.recall_search"), path

@@ -1,0 +1,89 @@
+# The search of R12 on the GPU profile (v2-s2-m2; docs/proposal.md §5.5).
+# Read by hmrec.r12_search.settings. The user's task and decisions: docs/decisions.md,
+# 2026-12-04, "v2-s2-m2 starts"; the design: the entry "v2-s2-m2 phase 1".
+#
+# COMMITTED BEFORE THE FIRST RUN. No option, seed, epoch or rule is added or changed after a
+# result is seen.
+
+# The weeks the base predicts (part B) and the statistic's quota ladder: the union recall R12
+# adds to the base of the user's decision 2 (R1-R5 at the reference quotas of
+# configs/v2/recall_search.yaml: R1 200, R2 and R3 whole, R4 300, R5 300; and v2's R6 at 500),
+# averaged over 50, 100, ..., 400, pooled by query (docs/proposal.md §5.3, decision 5).
+folds: [D1, D2, D3, D4]
+ladder_step: 50
+ladder_max: 400                  # R12's maximum cutoff (docs/proposal.md §5.3)
+alone_at: [100, 200, 300, 400]   # R12 alone, and v2's R6 alone, are reported at these quotas
+# "The share of R12's hits at 400 that v2's R6 at 500 also returns": pooled over the labels
+# of the weeks, (labels R12 holds within ladder_max AND v2's R6 within r6_quota) / (labels R12
+# holds within ladder_max).
+r6_quota: 500
+r6_file: r6_twotower.v2          # v2's R6 at 700 in the stage-2 state (v2-s2-m1, part D)
+
+# Where the queries, the five v1 channels' frozen files and v2's R6 files are read (read
+# only); every output of the search goes to the job's own state (scratch/s2m2-r12). Part D
+# writes R12's kept files into the stage-2 state.
+stage2_state: states/s2m0-recall
+
+# The reference repository's R12 (hm_recsys_v2, commit 1de8da3: configs/recall/
+# r12_sequential.yaml and docs/proposal.md §3.2-§3.3). Every training starts from it and
+# changes only its architecture, its history length and its seed. Not taken: quota,
+# checkpoint_mode, inference_device, training.device and the date of base_window.end_anchor
+# (the window ends at D1's anchor, read from the fold manifest).
+reference:
+  architecture: sasrec_id
+  history_length: 20
+  base_window_days: 182          # targets of [D1 - 182 days, D1)
+  chain:
+    week_days: 7
+    replay_window_days: 28
+    e_update: 2
+    replay: 0.5
+    seed: 42
+  model:
+    output_dim: 128
+    num_layers: 2
+    num_heads: 4
+    ffn_dim: 256
+    dropout: 0.1
+    article_embedding_dim: 64
+    product_code_embedding_dim: 32
+    category_embedding_dim: 16
+    one_hot_max_cardinality: 20
+    image_projection_dim: 128
+    text_projection_dim: 128
+    embedding_init_std: 0.02
+  training:
+    batch_size: 1024
+    temperature: 0.05
+    learning_rate: 0.001
+    fine_tune_learning_rate: 0.0001
+    weight_decay: 0.0
+    epochs: 5                    # the planned last epoch; a checkpoint after every epoch
+    seed: 42
+
+base:                       # part B: every model predicts D1-D4 alone
+  seed: 42                  # every option
+  architectures: [sasrec_id, sasrec_mm, gru4rec_mm]
+  history_lengths: [20, 50] # the user's decision 3: the one setting that helped R6
+  default: {architecture: sasrec_id, history_length: 20}   # the reference's first
+  reference_epoch: 5        # the default at its planned last epoch
+  margin_seeds: [43, 44]    # the default again; the margin: the largest absolute difference
+                            # of the statistic at the reference epoch between the three seeds
+  rules:
+    # The base of R12: the highest (option, epoch), if it beats the default at the reference
+    # epoch by more than the margin, by at least this share (relative, pooled), and is
+    # higher in at least this many weeks; otherwise the default at the reference epoch.
+    choose_min_relative: 0.01
+    choose_min_weeks: 3
+
+update:                     # part C: the weekly update of the base of part B
+  folds: [D2, D3, D4]       # predicted after updates on the weeks of D1, D2, D3
+  replay: 0.5               # the reference's replay (28-day window)
+  seed: 42                  # the update seed: replay draws, row order and dropout
+  default: {learning_rate: 0.0001, epochs: 2}   # the reference's update
+  learning_rates: [0.0001, 0.0003]
+  epochs: [2, 1]
+  margin_seeds: [43, 44]    # the default again; the margin as in part B
+  rules:
+    choose_min_relative: 0.01
+    choose_min_weeks: 2

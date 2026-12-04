@@ -8,7 +8,8 @@
     - Only part_d uses a channel of hmrec.recall_v2 (R7 again, with v2's R6 vectors).
     - v1's two-tower code is used by import, never copied: no module defines a loss, a tower
       or a training loop of its own.
-    - Only the milestone's scripts import the package.
+    - Only the milestone's scripts import the package, and the search of R12 its plain
+      modules and measure (v2-s2-m2).
 A new module of the package must be added to its lists below.
 """
 
@@ -88,8 +89,20 @@ def test_v1_code_is_imported_not_copied() -> None:
             assert definition not in text, (name, definition)
 
 
+# v2-s2-m2: the search of R12 reuses the records, the rules, the selection rows and the
+# measuring of this search (tests/unit/test_r12_search_code_rules.py), never its jobs.
+R12_SEARCH = SRC / "r12_search"
+R12_MAY_IMPORT = ("context", "measure", "records", "select", "settings", "stages")
+
+
 def test_only_the_milestones_scripts_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
-        assert not uses(imported_modules(path), "hmrec.r6_search"), path
+        imports = imported_modules(path)
+        if R12_SEARCH in path.parents or path.name == "v2_r12_selected.py":
+            used = {module for module in imports if module.startswith("hmrec.r6_search.")}
+            modules = {module.split(".")[2] for module in used}
+            assert modules <= set(R12_MAY_IMPORT), (path, modules)
+            continue
+        assert not uses(imports, "hmrec.r6_search"), path

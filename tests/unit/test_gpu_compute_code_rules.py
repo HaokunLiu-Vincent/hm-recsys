@@ -71,6 +71,12 @@ IMPORTERS = {
     SRC / "r6_search" / "part_d.py",
     SRC / "r6_search" / "train.py",
     SRC / "r6_search" / "update.py",
+    # v2-s2-m2: the search of R12 does the same.
+    SRC / "r12_search" / "job.py",
+    SRC / "r12_search" / "measure.py",
+    SRC / "r12_search" / "part_d.py",
+    SRC / "r12_search" / "train.py",
+    SRC / "r12_search" / "update.py",
 }
 
 
