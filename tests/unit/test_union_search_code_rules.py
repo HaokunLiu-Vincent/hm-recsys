@@ -1,0 +1,68 @@
+"""The import rules of hmrec.union_search (v2-s2-m3; AGENTS.md §5).
+
+    - The plain modules load neither torch nor a torch-side module; no module loads lightgbm,
+      the Ranker, the weekly pipeline, a label entry of M6-M9 or a module that tunes.
+    - Only run reads label sets (hmrec.eval.d_week_labels, D weeks only); r6_deep reads none.
+    - It generates no channel but R6 at 1,000 (r6_deep, from v2's R6 vectors by the torch path):
+      it imports no channel code of hmrec.recall_v2 and no training code.
+    - Only the milestone's scripts import the package.
+A new module of the package must be added to its lists below.
+"""
+
+from pathlib import Path
+
+from test_recall_search_code_rules import FORBIDDEN
+from test_weekly_code_rules import imported_modules, uses
+
+REPO = Path(__file__).resolve().parents[2]
+SRC = REPO / "src" / "hmrec"
+PACKAGE = SRC / "union_search"
+PLAIN = (
+    "__init__.py", "allocate.py", "context.py", "inclusion.py", "pairs.py", "settings.py",
+    "tables.py",
+)  # fmt: skip
+TORCH_SIDE = ("job.py", "r6_deep.py", "rrf.py", "run.py")
+SCRIPTS = {REPO / "scripts" / name for name in ("v2_union_r6_deep.py", "v2_union_curve.py")}
+TORCH_MODULES = (
+    "torch",
+    "hmrec.recall.twotower",
+    "hmrec.gpu_compute.scoring",
+    "hmrec.gpu_compute.device",
+    *(f"hmrec.union_search.{name.removesuffix('.py')}" for name in TORCH_SIDE),
+)
+
+
+def test_the_module_lists_are_complete() -> None:
+    assert sorted(path.name for path in PACKAGE.glob("*.py")) == sorted(PLAIN + TORCH_SIDE)
+
+
+def test_no_module_loads_lightgbm_and_only_the_torch_side_loads_torch() -> None:
+    for name in (*PLAIN, *TORCH_SIDE):
+        imports = imported_modules(PACKAGE / name)
+        for module in FORBIDDEN:
+            assert not uses(imports, module), f"{name} imports {module}"
+    for name in PLAIN:
+        imports = imported_modules(PACKAGE / name)
+        for module in TORCH_MODULES:
+            assert not uses(imports, module), f"{name} imports {module}"
+
+
+def test_only_run_reads_label_sets_and_nothing_trains() -> None:
+    for name in (*PLAIN, *TORCH_SIDE):
+        imports = imported_modules(PACKAGE / name)
+        assert uses(imports, "hmrec.eval.d_week_labels") == (name == "run.py"), name
+        for module in (
+            "hmrec.recall_v2",
+            "hmrec.recall.twotower.train",
+            "hmrec.recall.twotower.chain",
+            "hmrec.r6_search.train",
+            "hmrec.r12_search",
+        ):
+            assert not uses(imports, module), (name, module)
+
+
+def test_only_the_milestones_scripts_import_the_package() -> None:
+    for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
+        if PACKAGE in path.parents or path in SCRIPTS:
+            continue
+        assert not uses(imported_modules(path), "hmrec.union_search"), path

@@ -1056,6 +1056,16 @@ class ProjectPaths:
         return self.v2_configs_dir / "r12_search.yaml"
 
     @property
+    def union_search_config_file(self) -> Path:
+        """configs/v2/union_search.yaml: the union of the twelve channels (v2-s2-m3)."""
+        return self.v2_configs_dir / "union_search.yaml"
+
+    @property
+    def recall_lock_file(self) -> Path:
+        """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
+        return self.v2_configs_dir / "recall.lock.yaml"
+
+    @property
     def r6_v1_arrays_manifest_file(self) -> Path:
         """configs/v2/r6_v1_arrays_manifest.json: v1's base training arrays (v2-s2-m1).
 

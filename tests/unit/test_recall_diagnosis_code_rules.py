@@ -91,6 +91,8 @@ def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
         SRC / "r6_search" / "part_d.py",
         # v2-s2-m2: the week jobs of the search of R12 (tests/unit/test_r12_search_code_rules.py).
         SRC / "r12_search" / "measure.py",
+        # v2-s2-m3: the curve job of the union search (tests/unit/test_union_search_code_rules.py).
+        SRC / "union_search" / "run.py",
     }
     for path in python_files():
         if path in allowed:
@@ -123,6 +125,8 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_r12_update.py",
         "v2_r12_part_d.py",
         "v2_r12_timing.py",
+        "v2_union_r6_deep.py",
+        "v2_union_curve.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);
@@ -133,6 +137,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "recall_search",
         SRC / "r6_search",
         SRC / "r12_search",
+        SRC / "union_search",
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):

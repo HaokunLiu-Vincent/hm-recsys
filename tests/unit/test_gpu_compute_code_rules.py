@@ -77,6 +77,9 @@ IMPORTERS = {
     SRC / "r12_search" / "part_d.py",
     SRC / "r12_search" / "train.py",
     SRC / "r12_search" / "update.py",
+    # v2-s2-m3: the union search scores R6 at 1,000 by the torch path and copies its inputs.
+    SRC / "union_search" / "job.py",
+    SRC / "union_search" / "r6_deep.py",
 }
 
 

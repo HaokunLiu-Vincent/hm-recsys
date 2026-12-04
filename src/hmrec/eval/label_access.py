@@ -36,6 +36,7 @@ R6_PART_D_LABELS_PURPOSE = (
 )
 R12_SEARCH_LABELS_PURPOSE = "label sets of the D week: the search of R12 (v2-s2-m2)"
 R12_UPDATE_ROWS_PURPOSE = "training rows of the D week: a weekly update of R12 (v2-s2-m2)"
+UNION_LABELS_PURPOSE = "label sets of the D week: the union of the twelve channels (v2-s2-m3)"
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

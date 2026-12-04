@@ -1,0 +1,89 @@
+# The union of the twelve channels on D1-D4 (v2-s2-m3, part A; docs/proposal.md §5.6).
+# Read by hmrec.union_search.settings. The user's task and decisions: docs/decisions.md,
+# 2026-12-04, "v2-s2-m3 starts"; the design: the entry "v2-s2-m3 phase 1".
+#
+# COMMITTED BEFORE THE FIRST RUN. No channel, cutoff, budget or rule is added or changed after
+# a result is seen.
+
+folds: [D1, D2, D3, D4]
+stage2_state: states/s2m0-recall    # every file below is read from it, checked by its record
+
+# The channels of the union, in the order R1 ... R12 (also the summation order of the RRF
+# score and the tie order of the allocation). `file` is the name of the file in the stage-2
+# state: `step: <channel>` is a frozen file of v2-s1-m1 (recall/{fold}/<channel>.parquet),
+# `search: <name>` a file of the recall searches (search/{fold}/<name>.parquet). `max` is its
+# maximum cutoff; `whole: true` puts the channel in the union whole from the start.
+channels:
+  r1_popularity: {search: r1_popularity, max: 300}                         # v2-s2-m0, deeper R1
+  r2_repurchase: {step: r2_repurchase, max: 100, whole: true}             # cap 100
+  r3_sibling: {step: r3_sibling, max: 100, whole: true}                   # cap 100
+  r4_itemcf: {step: r4_itemcf, max: 400}
+  r5_wals: {step: r5_wals, max: 400}
+  r6_twotower: {search: r6_twotower.v2_1000, max: 1000}                   # v2's R6, part A's first job
+  r7_coldstart: {search: r7_coldstart.r6.fresh14.r6v2, max: 200}          # with v2's R6 vectors
+  r8_category_pop: {search: r8_category_pop.department.d365, max: 300}
+  r9_content_active: {search: r9_content_active.image_heavy.tau7, max: 200}
+  r10_transition: {search: r10_transition.channel_directed.d180, max: 300}
+  r11_trending: {search: r11_trending.momentum_3d.global, max: 150}       # the user's choice
+  r12_sequential: {search: r12_sequential, max: 400}                      # the kept chain
+
+# v2's R6 at 1,000 (part A's first job): v2's R6 vectors of each D week (search/{fold}/
+# r6v2_vectors/) scored over A(a) by the torch path on the CPU, written next to the file at
+# 700 under the name above. Its first 700 rows are compared with the file at 700.
+r6_deep:
+  vectors: r6v2_vectors
+  shallow_file: r6_twotower.v2
+  shallow_max: 700
+
+# The reference: v1's six channels at v1's quotas, from their frozen files of v2-s1-m1 (v1's R6
+# from its chain). Its union recall, candidates per query, zero-hit share and RRF Recall@300
+# must equal v2-s1-m1's record (docs/final_report.md §3.2: 0.2524, 307.1, 0.5055, 0.2431).
+reference:
+  name: v1_six_at_v1_quotas
+  files:
+    r1_popularity: {step: r1_popularity}
+    r2_repurchase: {step: r2_repurchase}
+    r3_sibling: {step: r3_sibling}
+    r4_itemcf: {step: r4_itemcf}
+    r5_wals: {step: r5_wals}
+    r6_twotower: {step: r6_twotower}
+  quotas: {r1_popularity: 100, r2_repurchase: 30, r3_sibling: 50, r4_itemcf: 100, r5_wals: 100, r6_twotower: 100}
+
+# The allocation (the user's decision 2): from R2 and R3 whole and every other channel at 0,
+# each step adds `step` places to one channel, the one with the highest gain in union recall
+# per added candidate (both pooled by query over the weeks, the candidates counted after
+# deduplication), until every channel is at its maximum.
+step: 50
+
+# The curve is read at these budgets of candidates per query (pooled by query over D1-D4):
+# the last step whose candidates per query are not above the budget.
+budgets: [800, 1000, 1200, 1500]
+
+# The RRF order (v2-s1-m1): rrf = sum over the channels, in the order above, of 1 / (k + rank),
+# in float64 and stored as float32; per query rrf DESC, best rank ASC, article_idx ASC.
+rrf: {k: 60, top: 300}
+
+# The slices (v2-s2-m0): an article first sold within new_article_days before the anchor; a
+# customer with no purchase before the anchor. recent_purchase_days only fills the other
+# customer slices of hmrec.eval.slices and changes nothing here.
+slices: {new_article_days: 28, recent_purchase_days: 30}
+
+# Inclusion (configs/selection_rule.yaml; the user's decision 3 for the slices): a channel of
+# R7-R12 stays in the union of a budget if the union with it, against the allocation without it
+# at the same budget, is at least min_relative higher (pooled) and higher in at least min_weeks
+# weeks; R7 and R11 also stay if they are that much higher on their slice. R1-R6 are reported
+# and never dropped.
+inclusion:
+  min_relative: 0.01
+  min_weeks: 3
+  candidates: [r7_coldstart, r8_category_pop, r9_content_active, r10_transition, r11_trending, r12_sequential]
+  slice_channels: {r7_coldstart: new_article, r11_trending: no_history}
+
+# Add one in: from R1-R6, the channels of R7-R12 are added one by one, each time the one whose
+# allocation to the budget has the highest union recall.
+add_one_in_base: [r1_popularity, r2_repurchase, r3_sibling, r4_itemcf, r5_wals, r6_twotower]
+
+# Memory: queries per chunk when the pairs of a week are built and scored; where the pairs of
+# the weeks are kept between the allocation and the RRF pass (the job's local disk).
+query_chunk_size: 5000
+local_folder: /tmp/hmrec-v2-union

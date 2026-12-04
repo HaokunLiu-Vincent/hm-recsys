@@ -93,6 +93,8 @@ def test_v1_code_is_imported_not_copied() -> None:
 # measuring of this search (tests/unit/test_r12_search_code_rules.py), never its jobs.
 R12_SEARCH = SRC / "r12_search"
 R12_MAY_IMPORT = ("context", "measure", "records", "select", "settings", "stages")
+# v2-s2-m3: the union search checks the records of v2's R6 vectors (records only).
+UNION_SEARCH = SRC / "union_search"
 
 
 def test_only_the_milestones_scripts_import_the_package() -> None:
@@ -100,6 +102,10 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
         imports = imported_modules(path)
+        if UNION_SEARCH in path.parents:
+            used = {module for module in imports if module.startswith("hmrec.r6_search.")}
+            assert {module.split(".")[2] for module in used} <= {"records"}, path
+            continue
         if R12_SEARCH in path.parents or path.name == "v2_r12_selected.py":
             used = {module for module in imports if module.startswith("hmrec.r6_search.")}
             modules = {module.split(".")[2] for module in used}
