@@ -1,0 +1,5 @@
+{
+  "key": "s2m2-train-gru4rec-mm-h50-20261204t011316z-219450bd",
+  "script": "v2_r12_train.py",
+  "started_at_utc": "2026-12-04T01:16:16+00:00"
+}

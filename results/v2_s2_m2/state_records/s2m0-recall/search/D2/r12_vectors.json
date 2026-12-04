@@ -1,0 +1,10 @@
+{
+  "fold": "D2",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "cf0ff18cf86f45a31c70501eab1f5c99f4f16beb587d6be8fc2b3e5c53feaf6e",
+    "user_customer_idx.npy": "779134e630dcb9048d89b21b3d64d1bc0a4c567993376897f43071f320a97f64",
+    "user_vectors.npy": "91578f48f39f031255fe3c5cf86b9ecf88ac15b35aff8a6b8d7d908d65db3e6b",
+    "vectors.json": "e5eb7ac098f2404048fbac2a3dfe72d815ac33be8d3406986eb2a1e29f28057d"
+  }
+}

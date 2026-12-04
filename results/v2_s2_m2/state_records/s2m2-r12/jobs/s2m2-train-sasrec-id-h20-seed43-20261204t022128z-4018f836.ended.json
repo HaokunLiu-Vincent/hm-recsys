@@ -1,0 +1,6 @@
+{
+  "key": "s2m2-train-sasrec-id-h20-seed43-20261204t022128z-4018f836",
+  "script": "v2_r12_train.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-04T02:46:42+00:00"
+}

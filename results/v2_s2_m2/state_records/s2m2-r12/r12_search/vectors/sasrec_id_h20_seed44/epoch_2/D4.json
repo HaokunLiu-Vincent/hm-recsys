@@ -1,0 +1,12 @@
+{
+  "option": "sasrec_id_h20_seed44",
+  "fold": "D4",
+  "run_id": "train-sasrec_id_h20_seed44-20261204T022542Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "e19f950c65a4710bbab16353bdee85792a8a574d26ab379812362a7715a4d5c2",
+    "user_customer_idx.npy": "5b244d731430a9ac702407f19bb780c30718f50ebf251db01251942e60d382a9",
+    "user_vectors.npy": "6b0b0b3b47f40dffa2a5526a92ef0909f3c27ac26b612f94a3fbd6c9ae21a10e",
+    "vectors.json": "fd847b1a9a6ec43e02426b31ad5c7febd270eada103e87b66dc4026868372e65"
+  }
+}

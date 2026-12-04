@@ -1,0 +1,11 @@
+{
+  "option": "lr1e-4_e2_seed43",
+  "base": "gru4rec_mm_h50@5",
+  "git_commit": "cc6fe786167b10aad4e27f0be383ad578301ddbb",
+  "run_id": "update-lr1e-4_e2_seed43-20261204T035509Z",
+  "files": {
+    "D1.pt": "3cde550b3c3e518ad803d29574ab16be77214b8ce069a09d9cefb32c6f2a7783",
+    "D2.pt": "65cc87a3ec201c76a40b4c3cdb63f861d519bf8a8508c54e7f12d136a7109376",
+    "D3.pt": "c640d53029879d3ad05ad65c2babe9b37231a4e6adf75fcc923ac36054d16966"
+  }
+}

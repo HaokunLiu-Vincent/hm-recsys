@@ -1,0 +1,12 @@
+{
+  "option": "lr1e-4_e2",
+  "fold": "D3",
+  "run_id": "update-lr1e-4_e2-20261204T034457Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "2420a6930a06b31f08417cadc2090af567906d20756e9b3639e71953bc070e8c",
+    "user_customer_idx.npy": "f180cfcffeaf945a60fe958c90b7c582dbe2fc1fd78d67763f3b99b5dfe0eaba",
+    "user_vectors.npy": "b82ea17b0c6fc3e67949cfa681a70e970960fc6ff9fa88c58fdf91b1127b676d",
+    "vectors.json": "b3266ed2b1cbf3b2ec94fcf1b4b753dca5ceee2e49edd2b03cf2634353bfdfd2"
+  }
+}

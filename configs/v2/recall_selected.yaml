@@ -1,6 +1,7 @@
 # Written by scripts/v2_search_selected.py from results/v2_s2_m0/ (v2-s2-m0).
 # A channel chosen by the user: the decision is in docs/decisions.md.
 # R6's model: added by scripts/v2_r6_selected.py from results/v2_s2_m1/ (v2-s2-m1).
+# R12: added by scripts/v2_r12_selected.py from results/v2_s2_m2/ (v2-s2-m2).
 source: results/v2_s2_m0/search_selection.csv
 channels:
   r7_coldstart:
@@ -86,3 +87,21 @@ channels:
       r7_files: search/{fold}/<R7's selected configuration>.r6v2.parquet of the stage-2
         state
       source: results/v2_s2_m1/r6_chain_selection.csv
+  r12_sequential:
+    status: searched in v2-s2-m2; whether it enters the union is decided in v2-s2-m3
+    base: gru4rec_mm_h50@5
+    update: lr1e-4_e1
+    config:
+      architecture: gru4rec_mm
+      history_length: 50
+      base_epoch: 5
+      base_seed: 42
+      update_learning_rate: 0.0001
+      update_epochs: 1
+      update_replay: 0.5
+      update_seed: 42
+      max_cutoff: 400
+    files: search/{fold}/r12_sequential.parquet of the stage-2 state
+    model_files: search/{fold}/r12_model/ and search/{fold}/r12_vectors/ of the stage-2
+      state
+    source: results/v2_s2_m2/r12_base_selection.csv, r12_update_selection.csv

@@ -1,0 +1,12 @@
+{
+  "option": "gru4rec_mm_h50",
+  "fold": "D4",
+  "run_id": "train-gru4rec_mm_h50-20261204T011651Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "c0c780aa866e9e54015617a6ab09ea8974e615136bf10e73fb7fad358ea0fbd2",
+    "user_customer_idx.npy": "5b244d731430a9ac702407f19bb780c30718f50ebf251db01251942e60d382a9",
+    "user_vectors.npy": "83df3368c5aae5e8ef7a37ac56c178503d36215b7eb2d4124051b843291e4b2b",
+    "vectors.json": "fd847b1a9a6ec43e02426b31ad5c7febd270eada103e87b66dc4026868372e65"
+  }
+}

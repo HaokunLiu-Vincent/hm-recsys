@@ -1,0 +1,2 @@
+stage,reference,highest,statistic,reference_statistic,difference,relative,weeks_higher,margin,min_relative,min_weeks,passes,chosen
+base,sasrec_id_h20@5,gru4rec_mm_h50@5,0.009543473037738955,0.008994511634480316,0.0005489614032586389,0.06103293047664802,4,0.00012891267354253264,0.01,3,yes,gru4rec_mm_h50@5

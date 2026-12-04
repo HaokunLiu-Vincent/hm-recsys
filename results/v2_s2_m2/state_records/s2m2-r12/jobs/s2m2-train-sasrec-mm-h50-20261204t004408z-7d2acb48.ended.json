@@ -1,0 +1,6 @@
+{
+  "key": "s2m2-train-sasrec-mm-h50-20261204t004408z-7d2acb48",
+  "script": "v2_r12_train.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-04T01:35:21+00:00"
+}

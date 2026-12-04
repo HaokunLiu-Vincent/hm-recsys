@@ -1,0 +1,50 @@
+{
+  "option": "gru4rec_mm_h50",
+  "role": "option",
+  "config": {
+    "architecture": "gru4rec_mm",
+    "history_length": 50,
+    "base_window_days": 182,
+    "chain": {
+      "week_days": 7,
+      "replay_window_days": 28,
+      "e_update": 2,
+      "replay": 0.5,
+      "seed": 42
+    },
+    "model": {
+      "output_dim": 128,
+      "num_layers": 2,
+      "num_heads": 4,
+      "ffn_dim": 256,
+      "dropout": 0.1,
+      "article_embedding_dim": 64,
+      "product_code_embedding_dim": 32,
+      "category_embedding_dim": 16,
+      "one_hot_max_cardinality": 20,
+      "image_projection_dim": 128,
+      "text_projection_dim": 128,
+      "embedding_init_std": 0.02
+    },
+    "training": {
+      "batch_size": 1024,
+      "temperature": 0.05,
+      "learning_rate": 0.001,
+      "fine_tune_learning_rate": 0.0001,
+      "weight_decay": 0.0,
+      "epochs": 5,
+      "seed": 42
+    }
+  },
+  "n_samples": 5604271,
+  "device": "cuda",
+  "torch_version": "2.15.0+cu132",
+  "git_commit": "cc6fe786167b10aad4e27f0be383ad578301ddbb",
+  "files": {
+    "epoch_1.pt": "994d8cce0bd838b5113af5b43f1d0f6c5f09cbe76c8ef8a779a1f39a48ad1b38",
+    "epoch_2.pt": "a56e0ef595482983873d1bc5d731512776f6a5b61ec07a40b5a084da513368bd",
+    "epoch_3.pt": "9021f1e5dc1ac2c3d9fff0384abea677c8ca1f17bebb2d79c7eddd9873474869",
+    "epoch_4.pt": "6d7f57af38eb0b43afa7816cce7506ef0763e7dbcdf18d9776302f370b2ebd9e",
+    "epoch_5.pt": "4270e9949cc5a76ab7a15ed739cd1c9bbcec276bbb0388651706aa7c90128cfa"
+  }
+}
