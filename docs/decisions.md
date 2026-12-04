@@ -717,3 +717,53 @@ The runs of phase 2 (images of commit `cc6fe78`, tag `image-v2-s2-m2`; its `ci` 
 - **Cost, plan against actual**: **29 jobs, 5.1118 USD computed**, within the plan of 3.76-6.27 USD (`job_plan.csv`) and the cap of 10. The trainings cost 3.0838 USD against 1.51-2.84 planned, the measuring 1.2661 against 1.47-2.24, the CPU epoch 0.3675 against 0.13-0.20.
 - **The search's state** `scratch/s2m2-r12` (1,693 objects, 20,117,400,204 bytes) was deleted after its 42 tables and 420 records were copied into `results/v2_s2_m2/` and compared with a second download (0 differences), and R12's kept files were in the stage-2 state.
 - **Reason**: the committed rules; the user's task for v2-s2-m2 and the answer to phase 1.
+
+## 2026-12-04 v2-s2-m3 starts: the user's decisions for the union
+
+The user's task of 2026-12-04: milestone v2-s2-m3, "the union of the twelve channels: budget curve, quotas, inclusion, lock; frozen candidates of the F and V weeks", on branch `v2-s2-m3-union`. Cost cap 12 USD; up to 2 GPU jobs and 3 CPU jobs side by side; labels of D1-D4 only, each read recorded, and no label of F, V or T.
+
+1. **R12 enters the union as the chain the rule selected** (the base `gru4rec_mm_h50`@5 and the update `lr1e-4_e1`). The finding that the base without updates adds more on D2-D4 stays a reported finding: D2-D4 lie one to three weeks after the base, so they cannot show how a model that is never updated ages, and the final test lies more than three months after it.
+2. **The allocation step is made precise**: each step adds 50 places to one channel, and the step taken is the one with the highest gain in union recall per added candidate, counted after deduplication. This replaces "the channel that raises union recall most" in the plan of 2026-12-03, because the budget is counted in deduplicated candidates.
+3. **The inclusion rule on a slice, for R7 and R11**: "clearly better" means at least 1% higher on the slice's recall and higher in at least 3 of the 4 weeks, the union with the channel against the union without it at the same budget.
+4. **The lock is a file**; no tag starting with "v" or "deploy-" is pushed.
+
+- **The task**:
+  - Part A: the union on D1-D4 from the stage-2 state's files at their maximum cutoffs (R1 300, R2 and R3 whole, R4 400, R5 400, v2's R6, R7 with v2's R6, R8 300, R9 200, R10 300, R11 150, R12 400); first v2's R6 at 1,000 (700 if a memory line would be passed). The allocation from R2 and R3 whole and every other channel at 0, in steps of 50 by decision 2, to every maximum, with every step's values. The curve read at 800, 1,000, 1,200 and 1,500 candidates per query: the quotas, leave one out for the twelve channels with the inclusion of R7-R12 (and decision 3 for R7 and R11; a v1 channel is never dropped), the proposed union without the failed channels, add one in from R1-R6, and the overlap. Then stop: the user chooses the budget.
+  - Part B: `configs/v2/recall.lock.yaml`; from then on nothing of recall is selected again.
+  - Part C: the frozen candidates of F1-F4 and V1-V4 from the lock: R6's and R12's chains continued one update per week on the T4; one CPU job per week generating every channel at its locked quota; no label of an F or V week read; checks against the D weeks.
+  - Part D: report §4.4 and §9, with the plan against the actual.
+- **Phases**: 1 (no cloud action, then a report); 2a (part A, then the user's choice of the budget); 2b (parts B, C and D, then main).
+- **Reason**: the user's task for v2-s2-m3.
+
+## 2026-12-04 v2-s2-m3 phase 1: the allocation, how it stays cheap, the plan
+
+- **The code** (`hmrec.union_search`; v2 code only, nothing of v1 edited):
+  - `settings`, `pairs` (a week's pairs: every channel's file read once, one int16 rank column per channel, the labels located among the pairs), `allocate` (the greedy allocation), `inclusion` (leave one out, the inclusion rules, the proposed union, add one in), `tables` (plain); `rrf` (the RRF order and the overlap, torch on the CPU), `run` (the curve job), `r6_deep` (v2's R6 at 1,000), `job` (torch side).
+  - Scripts `scripts/v2_union_r6_deep.py` (one CPU job on the stage-2 state) and `scripts/v2_union_curve.py` (one CPU job on `scratch/s2m3-union`). The options and rules: `configs/v2/union_search.yaml`, committed before the first run.
+- **How the allocation stays cheap**:
+  - A quota is a rank prefix of a file, so every union is a mask on the ranks the files already hold: nothing is generated again (as in v2-s1-m1's diagnosis).
+  - For the allocation a pair's rank matters only through its band ceil(rank / 50). The pairs of all four weeks are counted by their signature, the vector of their twelve bands (packed into 36 bits), with one count per week; the labels are kept one by one with their bands. A step on a channel touches only the signatures and labels of its next band, and the pairs and label weights it newly covers give its gain. So a whole allocation to every maximum (73 steps), and each of the dozens of leave-one-out and add-one-in allocations, runs without reading the pairs again.
+  - The RRF order needs the exact ranks. It is measured once per reported union, after the allocations, on each week's pairs kept on the job's local disk: one int64 key per pair orders it exactly as v2-s1-m1's sort (the float32 RRF score's bits, then the best rank, then article_idx), so the first 300 of a query come from one torch top-k per chunk. A laptop timing on a synthetic chunk of 13M pairs: about 0.2 s per union.
+- **Checked by the tests**: the allocation on a week computed by hand (every step's gain, the tie, the free step, the budget readings); the RRF top against a direct np.lexsort of v2-s1-m1's order with many ties; the overlap against a direct count; leave one out, the proposed union and add one in by hand. On the tiny workspace, the reference (v1's six channels at v1's quotas) computed by the new code equals v2-s1-m1's measuring code (`hmrec.recall_diagnosis.measure`) on the same files: union recall, candidates and RRF hits. On the real data the job writes it next to v2-s1-m1's record (0.2524, 307.1, 0.5055, 0.2431).
+- **Readings** (the user confirms or corrects them before phase 2a):
+  1. **Candidates per query** are pooled by query over D1-D4 (all distinct pairs over all queries), as the union recall is; the weekly values are reported next to them. A budget is read at the last step whose pooled value is not above it.
+  2. **A step that adds no pair** (its band is held by other channels already) adds no label either and is taken first, before any step with a gain; a tie of gains goes to the earlier channel (R1 ... R12).
+  3. **Leave one out** runs the allocation without the channel to the same budget from the same start (R2 and R3 whole unless one of them is the channel left out). The union "with" is the twelve-channel curve at that budget.
+  4. **Add one in** starts from R1-R6 allocated to the budget and adds, each time, the channel of R7-R12 whose allocation with the channels so far has the highest union recall at the budget.
+  5. **The overlap** is given at each budget's quotas: per channel its rows, its rows no other channel returns, its recall alone and the recall of the labels only it returns, and every pair of channels' shared pairs.
+  6. **v2's R6 at 1,000** is scored from v2's R6 vectors of each D week by the torch path on the CPU and written as `search/{fold}/r6_twotower.v2_1000.parquet`; its first 700 rows are compared with the file at 700, and a difference at a near-tie is reported, not fixed.
+- **The job plan** (`results/v2_s2_m3/job_plan.csv`, written before any job): part A 2 jobs, 0.76-1.50 USD; part C 11 jobs, 1.60-2.72 USD; in all 13 jobs, 2.36-4.22 USD of the cap of 12. Part B is written on the laptop.
+- **Part C's code** is written in phase 2b, after the user's choice of the budget, and runs from a new image of the series. Its design is in `docs/proposal.md` §5.6.
+- **Reason**: the user's task for v2-s2-m3, and the rule that the options and rules are committed before the first run.
+
+## 2026-12-04 v2-s2-m3: the user's answers to phase 1
+
+The user approved phase 1 as written, with these answers:
+
+1. **The F and V weeks are generated for each week's buyers.** The job reads the week's query list for that, records each read as "who buys, label sets dropped" (as v2-s1-m1 recorded the D weeks' query lists), and reads nothing else of an F or V week. Generation itself uses only data before the week's anchor. Why this is not a use of labels (`docs/proposal.md` §5.6): MAP@12 is defined over a week's buyers; the list only decides for whom candidates are computed, not what they are; and the full-customer run of stage 5 generates for everyone.
+2. **The frozen candidates go into a new kept state, `states/s2m3-candidates`.**
+3. **Part C's code comes with a second image tag of the series**, written while part A's jobs run, so that only the rebuild remains once the budget is chosen.
+4. **The four readings** of the entry "v2-s2-m3 phase 1" are accepted as written.
+
+- Phase 2a runs without waiting: commit, push, ci, the tag `image-v2-s2-m3`, part A, then a stop for the user's choice of the budget.
+- **Reason**: the user's answer.

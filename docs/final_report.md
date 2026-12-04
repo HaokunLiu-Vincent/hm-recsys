@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the plan of the union (v2-s2-m3) in §4.4. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -960,6 +960,22 @@ R12, ported from the reference repository and trained on the T4 on 2026-12-04 wi
 - 29 jobs, 4.018 GPU hours and 2.222 CPU hours (derived from `jobs.csv`), from 00:44 to 04:24 UTC on 2026-12-04 (3.66 h).
 
 **The run.** No ci run or job failed and no memory line was passed: the highest true peak was 9.89 GB in a week job (line 25 GB) and 5.49 GB in a GPU job (line 24 GB), with at most 1.48 GB on the T4. Labels: D1–D4 only, each read recorded before it happened: 7 reads of label sets by the week jobs and 18 reads of the purchases of D1–D3 by the six update chains; part D read none (the stage-2 state's `label_access.csv` is unchanged). **The kept files**: part D wrote 48 objects into `states/s2m0-recall`: for each D week, the model that predicts it (`search/{fold}/r12_model/`), its vectors (`r12_vectors/`) and R12 at 400 (`r12_sequential.parquet`), each with its record, and the 8 records of its jobs; nothing else of the state changed. `configs/v2/recall_selected.yaml` names R12 (`r12_sequential`; not a lock). The search's state `scratch/s2m2-r12` (1,693 objects, 20,117,400,204 bytes) was deleted after its records were copied.
+
+### 4.4 v2-s2-m3: the union of the twelve channels, the lock, the frozen candidates of F and V
+
+No result exists yet: phase 1 (the code, the options and the rules, `docs/proposal.md` §5.6) is done, and no job has run. The job plan was recorded before any job (`results/v2_s2_m3/job_plan.csv`); the actual times and costs are added from `jobs.csv` when the jobs have run.
+
+**Plan against actual** (the plan's minutes are per job; the cost is computed at the list prices of `configs/v2/cloud.yaml`):
+
+| Part | Jobs | Machine | Planned minutes per job | Planned USD | Actual |
+|---|---|---|---|---|---|
+| A: v2's R6 at 1,000 for D1–D4 | 1 | C4 | 8–15 | 0.1043–0.1956 | – |
+| A: the curve (pairs, allocations, RRF pass, overlap) | 1 | C4 | 50–100 | 0.6521–1.3041 | – |
+| C: R6's chain continued over D4–V3 | 1 | T4 | 12–22 | 0.1679–0.3078 | – |
+| C: R12's chain continued over D4–V3 | 1 | T4 | 10–18 | 0.1399–0.2518 | – |
+| C: one F or V week, every channel at its locked quota | 8 | C4 | 12–20 | 1.2520–2.0866 | – |
+| C: the check of the eight weeks | 1 | C4 | 3–6 | 0.0391–0.0782 | – |
+| **total** | **13** | | | **2.3553–4.2241** | – |
 
 ## 5. Stage 3: Pre-ranking
 

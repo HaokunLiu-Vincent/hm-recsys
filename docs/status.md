@@ -1,11 +1,14 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-04, at the end of v2-s2-m2.
+> Last written: 2026-12-04, at the end of phase 1 of v2-s2-m3.
 
 ## Milestone in progress
 
-None. v2-s2-m2 is finished (below); the next milestone is **v2-s2-m3: the union of the twelve channels** (`docs/proposal.md` §5), which waits for the user's task.
+**v2-s2-m3: the union of the twelve channels: budget curve, quotas, inclusion, lock; frozen candidates of the F and V weeks** (`docs/proposal.md` §5.6), on branch `v2-s2-m3-union`. Phase 1 was approved on 2026-12-04; phase 2a (part A) runs, then the user chooses the budget.
+
+- **The code**: `hmrec.union_search` (the week's pairs, the greedy allocation over band signatures, leave one out, add one in, the RRF pass by one sort key per pair) and v2's R6 at 1,000. The options and rules: `configs/v2/union_search.yaml`.
+- **The plan**: part A 2 CPU jobs (R6 at 1,000; the curve), then the user chooses the budget; part B the lock (laptop); part C 2 GPU and 9 CPU jobs (the chains and the eight F and V weeks): 13 jobs, 2.36–4.22 USD of the cap of 12 (`results/v2_s2_m3/job_plan.csv`). Part C's code is written while part A runs, for the F and V weeks' buyers, into `states/s2m3-candidates`.
 
 ## Done
 
@@ -29,12 +32,12 @@ None. v2-s2-m2 is finished (below); the next milestone is **v2-s2-m3: the union 
   - **The stage-2 state** `states/s2m0-recall` now also holds R12 for D1–D4 (`r12_model/`, `r12_vectors/`, `r12_sequential.parquet`); `configs/v2/recall_selected.yaml` names them (`r12_sequential`).
   - **Speed**: one epoch of the default took 237.1 s on the T4 and 1,638.9 s on `c4-highcpu-16`.
   - **Cost**: 29 jobs, 5.1118 USD computed, within the plan of 3.76–6.27 USD and the cap of 10. The search's state `scratch/s2m2-r12` was deleted after its records were copied into `results/v2_s2_m2/`.
-  - Merged into `main` once ci passes on the branch (no tag).
+  - Merged into `main` on 2026-12-04 (fast-forward, no tag).
 - **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s2-m2: 89 jobs, 15.4978 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- The task of v2-s2-m3 (the union of the twelve channels), including the form of R12 in it (with or without its weekly update).
+- The choice of the budget, from part A's tables.
 
 ## What exists in the cloud
 
