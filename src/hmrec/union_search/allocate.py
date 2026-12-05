@@ -312,7 +312,8 @@ def union_values(
     """The values of the union whose covered signatures and labels are given (bool masks)."""
     w = data.n_weeks
     queries = data.queries_per_week().astype(np.float64)
-    pairs = data.sig_counts[sig_covered].sum(axis=0).astype(np.float64)
+    # Summed in place (no copy of the covered rows: the second run has ~10^8 signatures).
+    pairs = data.sig_counts.sum(axis=0, where=sig_covered[:, None]).astype(np.float64)
     hits = np.bincount(
         data.label_week[label_covered], weights=data.label_weight[label_covered], minlength=w
     )
@@ -354,21 +355,38 @@ class BandIndex:
     """For each channel and band, the signatures and the labels in that band.
 
     Attributes:
-        signatures: [channel][band] -> int64 rows of sig_bands (band 0 unused).
-        labels: [channel][band] -> int64 rows of label_bands.
+        signatures: [channel][band] -> int32 rows of sig_bands (band 0 empty: never read).
+        labels: [channel][band] -> int32 rows of label_bands (band 0 empty).
     """
 
     signatures: tuple[tuple[np.ndarray, ...], ...]
     labels: tuple[tuple[np.ndarray, ...], ...]
 
 
+def band_rows(column: np.ndarray, max_band: int) -> tuple[np.ndarray, ...]:
+    """int32 rows of each band 1..max_band of one channel's column; band 0 empty.
+
+    Band 0 (the channel does not return the pair) is never read by an allocation, and its list
+    would hold most of the signatures of every channel: it is left empty (the second run of part
+    A has about 50-70 million signatures a week). The rows are ascending, as np.flatnonzero
+    gives them; int32 halves the index (the caller checks that the rows fit).
+    """
+    empty = np.zeros(0, dtype=np.int32)
+    return (empty, *(np.flatnonzero(column == b).astype(np.int32) for b in range(1, max_band + 1)))
+
+
 def band_index(data: UnionData) -> BandIndex:
-    """Index every (channel, band) once; a step reads only its own band's rows."""
+    """Index every (channel, band) once; a step reads only its own band's rows.
+
+    Raises:
+        ValueError: If the signatures or labels do not fit int32 rows.
+    """
+    if max(data.sig_bands.shape[0], data.label_bands.shape[0]) >= 2**31:
+        raise ValueError("the allocation's material does not fit int32 rows")
     signatures, labels = [], []
     for column, max_band in enumerate(data.bands.max_bands):
-        sig_column, label_column = data.sig_bands[:, column], data.label_bands[:, column]
-        signatures.append(tuple(np.flatnonzero(sig_column == b) for b in range(int(max_band) + 1)))
-        labels.append(tuple(np.flatnonzero(label_column == b) for b in range(int(max_band) + 1)))
+        signatures.append(band_rows(data.sig_bands[:, column], int(max_band)))
+        labels.append(band_rows(data.label_bands[:, column], int(max_band)))
     return BandIndex(tuple(signatures), tuple(labels))
 
 

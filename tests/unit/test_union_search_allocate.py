@@ -131,3 +131,18 @@ def test_each_step_has_its_gain_and_the_path_can_stop() -> None:
     middle = run_allocation(data, index, CHANNELS, [2], stop_above=2.5)
     assert [point.step for point in middle.points] == [0, 1, 2, 3]
     assert middle.at_budgets[2].step == 1
+
+
+def test_the_band_index_skips_band_0_and_keeps_the_rows() -> None:
+    # Band 0 is never read: empty. Every other band lists the same rows as a direct search, as
+    # int32, so every allocation and every value is unchanged.
+    data = build_union_data([hand_week()], BANDS)
+    index = band_index(data)
+    for column, max_band in enumerate(BANDS.max_bands):
+        assert index.signatures[column][0].size == 0 and index.labels[column][0].size == 0
+        for band in range(1, int(max_band) + 1):
+            rows = index.signatures[column][band]
+            assert rows.dtype == np.int32
+            assert rows.tolist() == np.flatnonzero(data.sig_bands[:, column] == band).tolist()
+            labels = index.labels[column][band].tolist()
+            assert labels == np.flatnonzero(data.label_bands[:, column] == band).tolist()
