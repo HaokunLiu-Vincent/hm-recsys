@@ -1008,3 +1008,61 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
   - Its two run-once job records were copied into `results/v2_s2_m3/state_records/s2m3-union/jobs/`.
 - **The deletion**: `infra/operate.sh v2-delete-scratch s2m3-union`. After it, `v2-state-size` gives 0 objects. `scratch/s2m3-ceiling` holds 1,228 objects and 24,991,905,744 bytes: its 1,223 objects of 2026-12-05 plus part B's check's three tables and two job records (32,561 bytes).
 - **Reason**: nothing of the state is needed by the lock or by stage 3, and its records are in the repository.
+
+## 2026-12-06 Stage 3 starts: the plan of the stage and the user's six decisions
+
+- **Decision**: the plan of stage 3, pre-ranking, as the user approved it on 2026-12-06 (`docs/proposal.md` §5.7):
+  - **Goal**: cut the locked union (about 1,493 candidates per query) to the top 300 per query; the cut of 300 is fixed.
+  - **Weeks**: to predict week w the pre-ranker is trained on the candidates and labels of the four weeks before w (F1 from D1–D4, F2 from D2–D4 and F1, F3 from D3, D4, F1, F2, F4 from D4 and F1–F3); selection is on F1–F4; no label of a V or T week is read in stage 3.
+  - **Arms**: RRF, the R6 order and a linear model are baselines; LightGBM and a COLD-MLP are the two learned arms, neither the main model in advance. The rule chooses; a tie goes to the cheaper arm.
+  - **Features**: lookups and dot products only, one base group and four optional groups G1–G4; candidates only from the six locked channels; R4 and R12 only score pairs that are already candidates.
+  - **Selection**: Recall@300 pooled by query over F1–F4, `configs/selection_rule.yaml` unchanged.
+  - **Slice gates, depth, queries**: as the user's decisions 3–5 below.
+  - **Milestones**: m0 the table, its sources, the samples, the untrained baselines and the unit times of the two learned arms; m1 the search config committed first, then the learned arms, the feature groups, the depth and the gates, and the user's review; m2 the lock and the top-300 panels of F1–F4.
+- **The user's six decisions of 2026-12-06**:
+  1. **All four feature groups are tested** (G1 the dense dots of R6 and R5, G2 the customer-by-category affinity, G3 R4's pair score, G4 R12's dot).
+  2. **The COLD-MLP is added** as a comparison arm, ported from the reference repository. This changes the earlier design, which left it out (`docs/decisions.md`, 2026-12-02, decision 1: "COLD-MLP" was listed among the reference's protocol differences).
+  3. **The gate at 0.8**: the new-article and the no-history retention at 300 must each be at least 0.8 times the arm's overall retention; an arm that wins and fails a gate is reported to the user.
+  4. **The depth rule**: the model scores the 1,500 union once and Recall@300 is read at the lock's four nested depths; the depth is the shallowest one that no deeper depth beats by at least 1% and in at least 3 of 4 weeks; the model is then trained again at that depth to confirm.
+  5. **All queries**: evaluation is on all queries; sampling queries is a fallback only if a plan made from m0's measured unit times exceeds the cap, and then the work stops and the user is asked.
+  6. **The cap of the stage is 20 USD** (m0: 5 USD).
+- **Reason**: the user's plan of 2026-12-06.
+
+## 2026-12-06 v2-s3-m0 phase 1: the table, the sources, the samples, the baselines and the unit times
+
+- **Decision**: m0 is built as `docs/proposal.md` §5.7 describes: `configs/v2/preranking.yaml`, `configs/v2/preranking_columns.yaml` (every column of the table with its group, type and definition), the package `hmrec.preranking`, the label entry `hmrec.eval.df_week_labels` (D and F weeks only, each read recorded first), five scripts (`v2_prerank_chain.py`, `v2_prerank_week.py`, `v2_prerank_lgb_timing.py`, `v2_prerank_cold_timing.py`, `v2_prerank_tables.py`), and four part jobs added to `infra/operate.sh v2-submit`. No new Python or OS package.
+- **Code taken from the reference repository** (`../hm_recsys_v2`, commit `1de8da3cf8034ecc3638b2070bd463e5417cded1`): `src/hmrec/neural_preranker/model.py` (`ColdMlpPreRanker`, `_ResidualLayer`, `ranking_loss`) as `hmrec.preranking.cold_mlp`; `preprocess.py` (the finite-only moments, the clipped z-scores with missing flags), `batches.py` (whole-query batches), `train.py` (AdamW, the weeks in a seeded order each epoch) and `scoring.py` (scoring in blocks) as `hmrec.preranking.cold_timing`. Departures: the number of value and category columns comes from the settings (the reference fixed 34 and 3); the moments are computed from the training rows held in memory; the model is not kept (time only).
+- **The readings I had to choose** (each open to the user's correction before phase 2):
+  1. **The state**: one new kept state, `states/s3m0-prerank`, for the sources, the F weeks' tables and every sample; **planned** at 37–73 GB (about 0.69–1.36 USD a month at rest), measured in phase 2.
+  2. **The D weeks: the sampled rows only**, with every column. Each D chunk's full pairs are built in memory, and the RRF check, the misses and the draw run on all of them; features are computed for the sampled rows only. The alternative, a full D table in a scratch state, would cost about 0.36–0.63 USD more compute and 29–59 GB more storage (0.55–1.1 USD a month while kept). So the D check is "from the table's code" on every pair, not from a stored D table.
+  3. **One physical table**: the lookups are joined onto every row, not kept as separate tables.
+  4. **Column names**: v1's name and definition wherever `configs/features.yaml` has the feature (by import of v1's functions); new names otherwise:
+     - `wals_score`, `tt_score`: the raw scores of R5 and R6;
+     - `r7_rank`, `r7_score`;
+     - `item_momentum_3d`;
+     - `icf_pair_score`: R4's score of any pair (v1's `icf_score` is R4's score only for R4's own candidates, so it is not reused);
+     - `seq_dot`.
+
+     A rank is float32 with NaN for "not returned" (v1's convention); the depth is stored as the budget (800, 1000, 1200, 1500).
+  5. **RRF at a depth** (baseline and check) uses that depth's quotas, as the lock's table did; the table's `rrf_score` is the 1,500 union's. **The R6 order** is tt_dot descending, then article_idx; a pair without a dot comes last.
+  6. **Retention and slices**: stage 2's definitions. A slice's retention is its Recall@300 over its own union recall at the same depth. New-article values are pooled by label, no-history values by query.
+  7. **Momentum** is R11's formula; it gives 0 for an article without a sale in the last 3 days.
+  8. **R4's pair score** uses R4's kept Top-100 active neighbours per seed; a pair outside them is NaN.
+  9. **The dot check**: tt_dot must equal R6's stored score within 1e-5 × max(1, |score|) on every week. The candidates were scored by the torch path, the table by `hmrec.vectors.dot_pairs`. wals_dot is checked the same way on the F weeks only: the D weeks' factors are the new fit, and `r5_refit_{week}.csv` reports its differences.
+  10. **R12**: the chain runs on the T4; the F weeks' vectors are computed on the CPU in each F week's job.
+  11. **The timing runs**:
+      - both use the base group's raw values, without normalising within a query (that is m1's choice);
+      - both use 80 negatives per positive;
+      - LightGBM gets the three codes as categorical features and its own defaults otherwise;
+      - the COLD-MLP's CPU run trains one epoch and scores nothing;
+      - `read_seconds` includes the reading of the target's table.
+  12. **The misses** add the customer's history slice as a fourth classification (the user named "customers without history").
+  13. **Order of the jobs**: R12's chain and the D weeks first, then the RRF check on the laptop (`scripts/v2_prerank_tables.py --stage check`). **The F weeks run only after the check holds.** The timing jobs run last.
+  14. **v1's union recall on F1–F4** is read from `results/m6_candidates.csv` (scope `union`, 480 places): 0.2561, 0.2589, 0.2633 and 0.2613.
+- **The job plan** (`results/v2_s3_m0/job_plan.csv`, written before any job): 12 jobs, **planned** at 1.78–3.72 USD of the cap of 5. Each line is scaled from a measured rate:
+  - the table's columns from v1's feature build on `c4-highcpu-16` (25.2 M rows of 71 features in 164.3 s);
+  - LightGBM from v1's training and scoring on the same machine;
+  - R5, R4 and R12 from their own steps of stage 2.
+
+  The COLD-MLP has no measured rate in the project; its range is wide (15–40 min on the T4) and its time limit follows the high end. Each job's limit is the lower of twice its planned high and what the cap has left.
+- **Reason**: the user's task for v2-s3-m0 of 2026-12-06.

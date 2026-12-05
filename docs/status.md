@@ -1,11 +1,26 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-06, at the close of v2-s2-m3 and of stage 2.
+> Last written: 2026-12-06, at the end of phase 1 of v2-s3-m0 (stage 3 started).
 
 ## Milestone in progress
 
-None. **v2-s2-m3 is finished**: its branch `v2-s2-m3-union` was merged into `main` on 2026-12-06 after its `ci` run passed (fast-forward to `7b09fc6`, no tag). Stage 3 has not started.
+**v2-s3-m0**: the pre-ranking table, the feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (`docs/proposal.md` §5.7), on branch `v2-s3-m0-prerank`.
+
+- **Phase 1 is done** (2026-12-06):
+  - the stage's plan and m0's design, recorded in `docs/decisions.md` with every reading chosen;
+  - the configs (`configs/v2/preranking.yaml`, `configs/v2/preranking_columns.yaml`);
+  - the package `hmrec.preranking`, the label entry `hmrec.eval.df_week_labels` and five scripts, with their tests;
+  - the job plan: 12 jobs, 1.78–3.72 USD of the cap of 5 (`results/v2_s3_m0/job_plan.csv`).
+- **No job has run.** Phase 2 waits for the user's approval:
+  1. the image tag;
+  2. R12's chain on the T4 and the four D weeks;
+  3. the RRF check on the laptop;
+  4. the four F weeks;
+  5. the three timing jobs;
+  6. the tables;
+  7. the report.
+- **v2-s2-m3 is finished**: its branch `v2-s2-m3-union` was merged into `main` on 2026-12-06 (fast-forward to `7b09fc6`, no tag).
 
 ## Done
 
@@ -40,7 +55,10 @@ None. **v2-s2-m3 is finished**: its branch `v2-s2-m3-union` was merged into `mai
 
 ## Waits for the user
 
-- **The start of stage 3** (pre-ranking): not started.
+- **The approval of v2-s3-m0's phase 2**, and any correction of the readings chosen in phase 1 (`docs/decisions.md`, "v2-s3-m0 phase 1"). The main ones:
+  - the D weeks keep only their sampled rows;
+  - the state `states/s3m0-prerank`, planned at 37–73 GB;
+  - the F weeks run only after the D weeks' RRF check holds.
 
 ## What exists in the cloud
 
@@ -56,15 +74,13 @@ None. **v2-s2-m3 is finished**: its branch `v2-s2-m3-union` was merged into `mai
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3` and `-4`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 111 jobs, 21.7669 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **No job is running.** Stage 3's state `states/s3m0-prerank` does not exist yet (phase 2 creates it). The computed cost of v2 so far: 111 jobs, 21.7669 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
 - **At rest**: the bucket's storage, about 1.67 USD a month: 83.27 GiB (the sum of `v2-bucket-size` on 2026-12-06, after the deletion: 89,410,801,772 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 
 - The machine type of each later stage: `c4-highcpu-16` is provisional (`docs/proposal.md` §6).
+- Decided on 2026-12-06 (`docs/proposal.md` §5.7): the cheap features of the pre-ranker (a base group and G1–G4), the depth rule, and the feature sources (R4 and R12 score the candidates only).
 - The other points of `docs/proposal.md` §6:
-  - the cheap features of the pre-ranker;
-  - the depth of the union the pre-ranker reads (800, 1,000, 1,200 or 1,500), decided in stage 3 on the F weeks;
-  - whether channels outside the union, or deeper rows of the union's channels, give rank and score features;
   - CPU or GPU for DCNv2;
   - whether the weekly pipeline and the service move to v2.

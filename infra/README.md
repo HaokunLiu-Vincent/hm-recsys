@@ -553,6 +553,26 @@ bash infra/operate.sh v2-submit --digest sha256:<digest> --machine n1-standard-8
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s2m0-recall --milestone v2-s2-m1 --name s2m1-part-d-d1 --part D1 -- python scripts/v2_r6_part_d.py --stage generate --folds D1 --search-state scratch/s2m1-r6
 ```
 
+**v2-s3-m0: the pre-ranking table, samples, baselines and unit times** (`docs/proposal.md`
+§5.7). Every job runs on stage 3's state `states/s3m0-prerank` (created by its first job) and
+reads the candidates' state `states/s2m3-candidates` and the stage-2 state without writing
+them. Part jobs (`--part`) write only their own part: R12's chain (`r12`, the T4) and each week
+(`D1` ... `F4`, the CPU) may run side by side; the F weeks start after R12's chain and the RRF
+check of the D weeks on the laptop; the three timing jobs (`lightgbm`, `cold_mlp_gpu`,
+`cold_mlp_cpu`) last. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s3m0-prerank --milestone v2-s3-m0 --name s3m0-chain-r12 --part r12 -- python scripts/v2_prerank_chain.py --chain r12
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m0-prerank --milestone v2-s3-m0 --name s3m0-week-d1 --part D1 -- python scripts/v2_prerank_week.py --weeks D1
+bash infra/operate.sh v2-download-records states/s3m0-prerank
+uv run python scripts/v2_prerank_tables.py --stage check
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m0-prerank --milestone v2-s3-m0 --name s3m0-week-f1 --part F1 -- python scripts/v2_prerank_week.py --weeks F1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m0-prerank --milestone v2-s3-m0 --name s3m0-timing-lightgbm --part lightgbm -- python scripts/v2_prerank_lgb_timing.py --arm lightgbm
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s3m0-prerank --milestone v2-s3-m0 --name s3m0-timing-cold-gpu --part cold_mlp_gpu -- python scripts/v2_prerank_cold_timing.py --arm cold_mlp_gpu
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m0-prerank --milestone v2-s3-m0 --name s3m0-timing-cold-cpu --part cold_mlp_cpu -- python scripts/v2_prerank_cold_timing.py --arm cold_mlp_cpu
+uv run python scripts/v2_prerank_tables.py --stage all
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.

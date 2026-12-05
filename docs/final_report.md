@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **No ranking result of v2 exists yet.** The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 started on 2026-12-06: the plan of its first milestone (v2-s3-m0) is in §5.1, and no job of it has run. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -1869,7 +1869,27 @@ Stage 2 ran four milestones from 2026-12-03 to 2026-12-05 (UTC): 91 jobs, 19.150
 
 ## 5. Stage 3: Pre-ranking
 
-No result exists yet.
+No result exists yet. The plan of the stage (the user's, 2026-12-06) is `docs/proposal.md` §5.7 and `docs/decisions.md`, "Stage 3 starts: the plan of the stage and the user's six decisions".
+
+### 5.1 v2-s3-m0: the table, the sources, the samples, the untrained baselines, the unit times
+
+Phase 1 (2026-12-06) wrote the design, the code, the tests and the job plan; no job has run. The design and the readings chosen in phase 1 are `docs/decisions.md`, "v2-s3-m0 phase 1".
+
+**Table 29: the job plan** (`results/v2_s3_m0/job_plan.csv`, written before any job; the cost is computed from the planned minutes and the list prices of `configs/v2/cloud.yaml`; the actual column is filled in phase 2):
+
+| Part | Jobs | Machine | Planned minutes per job | Planned, USD | Actual, USD |
+|---|---|---|---|---|---|
+| 1. R12's chain over D4, F1, F2, F3 | 1 | `n1-standard-8` with one T4 | 4–8 | 0.0560–0.1119 | |
+| 2. D1, D2: R5 again, R4's source, lookups, sums, misses, samples | 2 | `c4-highcpu-16` | 8–15 | 0.2086–0.3912 | |
+| 2. D3, D4: the same | 2 | `c4-highcpu-16` | 11–21 | 0.2869–0.5478 | |
+| 3. F1–F4: R12's vectors, R4's source, lookups, the table, the baselines (and F1–F3's samples) | 4 | `c4-highcpu-16` | 14–30 | 0.7304–1.5648 | |
+| 4. LightGBM timed | 1 | `c4-highcpu-16` | 15–28 | 0.1956–0.3652 | |
+| 4. COLD-MLP timed on the T4 | 1 | `n1-standard-8` with one T4 | 15–40 | 0.2099–0.5597 | |
+| 4. COLD-MLP, one epoch on the CPU | 1 | `c4-highcpu-16` | 7–14 | 0.0913–0.1826 | |
+| **total** | **12** | | | **1.7788–3.7232** (cap 5) | |
+
+- The rates come from the same operation where one was measured: v1's feature build and LightGBM training and scoring on `c4-highcpu-16`, and the steps of R5, R4, R6 and R12 in stage 2. The COLD-MLP has no measured rate in the project; its range is wide.
+- **The state's size** is **planned** at 37–73 GB (no table of this width has been written yet); the build of each week reports its rows per second and bytes, so phase 2 measures both.
 
 ## 6. Stage 4: Ranking
 
@@ -1922,6 +1942,7 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | v2-s2-m2: R12 search | 29 | 4.018 | 2.222 | 5.1118 | 3.76–6.27 (`job_plan.csv`) | 0.82–1.36 | 3.66 h (2026-12-04) |
 | v2-s2-m3: union, lock, frozen candidates | 22 | 0.109 | 7.894 | 6.2691 | 5.75–9.48 (`job_plan.csv`, by part)† | 0.66–1.09 | 33.94 h (2026-12-04 to 05)‡ |
 | **all, to v2-s2-m3** | **111** | **8.014** | **19.219** | **21.7669** | | | |
+| v2-s3-m0: table, samples, baselines, unit times (phase 1 only: no job yet) | 0 of 12 planned | | | | 1.78–3.72 (`job_plan.csv`; cap 5) | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -1985,4 +2006,4 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | Planning from the data's size works only with the same operation's rate | Part A's second run was planned from the first run's unit time (0.41 s per chunk and union of the RRF pass), measured at other depths; its tables job ran 1.90 times its planned high. Parts B and C were planned from their rows and queries times the second run's per-query rates and came at 0.23–0.36 of the plan, because those rates held work this run did not do (the prefix check, rows down to 1,500) and the plan counted fixed time (4 minutes to start, half a minute per step's process) that is mostly outside a job's run time (a generated week's steps summed 185–213 s, its job 241–272 s). The chain, planned from v2-s2-m1's time per new row on the T4, matched its rows: 0.116 ms per row against 0.112–0.113. So: scale by rows and queries from the rate of the same operation, and plan only what the run time holds | `results/v2_s2_m3/job_plan.csv`, `jobs.csv`, `frozen_generation_*.csv`, `chain_r6.csv`, §4.4 Tables 26 and 27 |
 | The allocation and the RRF pass grow with the ceiling | The first run of v2-s2-m3 (channels to 150–1,000 rows) allocated in 2.0 minutes and measured 109 unions in 61.0 minutes, 0.41 s per chunk and union. The second (every channel to 1,500) allocated in 59.5 minutes and measured 22 unions in 87.1 minutes, about 2.9 s per chunk and union (derived). Its tables job was planned at 45–80 minutes from the first run's 0.41 s and took 152.0, and the run passed its cap of 4 USD by 0.22 USD | `results/v2_s2_m3/jobs.csv`, `job_plan.csv`, §4.4 Tables 8 and 9 |
 
-**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).**
+**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** Stage 3 has a cap of 20 USD (the user's decision 6 of 2026-12-06); its first milestone, v2-s3-m0, is planned at 1.78–3.72 USD (cap 5) and has run no job yet.
