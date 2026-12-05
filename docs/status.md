@@ -1,21 +1,19 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-04, at the stop of v2-s2-m3 for the user's choice of the budget.
+> Last written: 2026-12-05, at the end of phase 1 of part A's second run of v2-s2-m3.
 
 ## Milestone in progress
 
-**v2-s2-m3: the union of the twelve channels: budget curve, quotas, inclusion, lock; frozen candidates of the F and V weeks** (`docs/proposal.md` §5.6), on branch `v2-s2-m3-union`. Phase 1 was approved on 2026-12-04. Phase 2a is done: part A ran, and part C's code is committed. It stops here for the user's choice of the budget.
+**v2-s2-m3: the union of the twelve channels: budget curve, quotas, inclusion, lock; frozen candidates of the F and V weeks** (`docs/proposal.md` §5.6), on branch `v2-s2-m3-union`.
 
-- **Part A** (`docs/final_report.md` §4.4; `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results"):
-  - v2's R6 at 1,000 is in the stage-2 state.
-  - The reference equals v2-s1-m1's record.
-  - The curve read at 800, 1,000, 1,200 and 1,500 candidates per query gives union recall 0.4414, 0.4871, 0.5265 and 0.5616.
-  - By the committed inclusion rule, R7 stays at every budget and R8–R12 fail at every budget. So the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5230 and 0.5548.
-  - With R12, the RRF Recall@300 is higher at every budget; it is reported and is not part of the rule.
-- **Part C's code** (`hmrec.frozen_candidates`, commit `64870fb`): the lock's writer, the chains, the week jobs and the check. It runs from a second image of the series, built after the lock is committed.
-- **Cost so far**: 2 jobs, 1.0368 USD computed, against 0.7564–1.4997 planned for part A. The cap is 12 USD.
-- **Next, after the choice**: part B writes `configs/v2/recall.lock.yaml` on the laptop. Then the image `image-v2-s2-m3-2` is built. Part C runs the chains on the T4 (R12's only if R12 is in the union), the eight F and V weeks on `c4-highcpu-16` (3 at a time) and the check. Part D writes the documents. After that the scratch state `scratch/s2m3-union` is deleted, and `main` is fast-forwarded.
+- **Part A runs again at a uniform ceiling** (the user's decision of 2026-12-05, a redesign after the first run's results were seen; `docs/decisions.md`, "v2-s2-m3: part A is run again at a uniform ceiling").
+  - The first run (2026-12-04) gave its channels unequal maximum cutoffs. Its tables stay in `results/v2_s2_m3/` and `docs/final_report.md` §4.4, labelled, and are not used for the decision.
+- **Phase 1 of the second run is done**: `configs/v2/union_ceiling.yaml`, the code (`hmrec.union_search`: `ceiling_*`, `parts`, `material`, `channel_table`), the scripts `scripts/v2_ceiling_week.py` and `scripts/v2_ceiling_tables.py`, the tests and the job plan.
+  - Plan: 4 week jobs and 1 tables job on `c4-highcpu-16`, 2.1518–3.5212 USD, cap 4 USD (`results/v2_s2_m3/job_plan.csv`, rows "A2").
+  - **No job of the second run has run.**
+- **Part C's code** (`hmrec.frozen_candidates`, commit `64870fb`) is unchanged and waits for the lock. No lock is written and no part C job runs before the user's choice after the second run.
+- **Cost so far**: 2 jobs of the first run, 1.0368 USD computed, of the milestone's cap of 12 USD.
 
 ## Done
 
@@ -44,7 +42,7 @@
 
 ## Waits for the user
 
-- The choice of the budget, from part A's tables (`docs/final_report.md` §4.4), and of the union's form: the proposed union, by the rule, or the twelve-channel curve.
+- The approval of phase 1 of part A's second run (its design, its readings and its job plan). Then phase 2 runs the jobs and stops for the user's choice of the budget and the union.
 
 ## What exists in the cloud
 

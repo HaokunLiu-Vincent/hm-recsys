@@ -963,7 +963,16 @@ R12, ported from the reference repository and trained on the T4 on 2026-12-04 wi
 
 ### 4.4 v2-s2-m3: the union of the twelve channels, the lock, the frozen candidates of F and V
 
-Part A ran on 2026-12-04 as two CPU jobs. Parts B, C and D wait for the user's choice of the budget (`docs/proposal.md` §5.6). Every number below is from `results/v2_s2_m3/`: copies of the tables of `scratch/s2m3-union` and of the stage-2 state's `union_r6_deep.csv`. The job's log lines are quoted in `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results". Union recall, candidates per query, the zero-hit share, RRF Recall@300 and the two slices are pooled by query over D1–D4 (`configs/v2/union_search.yaml`). Nothing was selected here; the committed rule and the user decide.
+Part A ran twice.
+
+- **The first run** (2026-12-04, below) gave its channels unequal maximum cutoffs. Its results were seen, and the user decided to run part A again at a uniform ceiling and K grid (2026-12-05, `docs/decisions.md`, "v2-s2-m3: part A is run again at a uniform ceiling"; a redesign after results were seen).
+- **The first run's tables are kept here and are not used for the decision.**
+- **The second run** is at the end of this section.
+- Parts B, C and D wait for the user's choice after the second run (`docs/proposal.md` §5.6).
+
+#### Part A, first run (2026-12-04; not used for the decision)
+
+Part A's first run ran on 2026-12-04 as two CPU jobs. Every number below is from `results/v2_s2_m3/`: copies of the tables of `scratch/s2m3-union` and of the stage-2 state's `union_r6_deep.csv`. The job's log lines are quoted in `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results". Union recall, candidates per query, the zero-hit share, RRF Recall@300 and the two slices are pooled by query over D1–D4 (`configs/v2/union_search.yaml`). Nothing was selected here; the committed rule and the user decide.
 
 - **The reference** (`union_reference.csv`): v1's six channels at v1's quotas, computed by the new code from their frozen files. Union recall 0.2524, 307.1 candidates per query, zero-hit share 0.5055, RRF Recall@300 0.2431. These are v2-s1-m1's record (§3.2).
 - **v2's R6 at 1,000** (`union_r6_deep.csv`): 1,000 rows for every query of D1–D4.
@@ -1252,6 +1261,28 @@ Part A ran on 2026-12-04 as two CPU jobs. Parts B, C and D wait for the user's c
 - The plan took 30–45 minutes for the RRF pass, at about 150 unions and 0.15–0.22 s per chunk of 5,000 queries and union. The job measured about 0.41 s (derived: 3,658.6 s over 109 unions and 81 chunks).
 - The curve job's process peaked at 16.21 GB, of the line of 25 GB.
 - Part C's week jobs compute the chains' vectors themselves, on the CPU (`docs/decisions.md`, "v2-s2-m3: part C's code"). The plan put them in the chain jobs.
+
+#### Part A, second run: a uniform ceiling (2026-12-05)
+
+Phase 1 is done: the design, the settings (`configs/v2/union_ceiling.yaml`), the code and the job plan. **No job has run, and no result exists yet.**
+
+- All twelve channels are generated up to 1,500 rows per query for every query of D1–D4.
+- Table 1 measures each channel alone at the same K grid.
+- Table 2 sets one channel against many at the same budget.
+- Table 3 is the allocation again, every channel from 0 to the same ceiling.
+
+**Table 9: plan of the second run** (`results/v2_s2_m3/job_plan.csv`, rows "A2", written before any job; minutes per job; cost at the list prices of `configs/v2/cloud.yaml`):
+
+| Job | Machine | Planned minutes | Planned USD | Actual |
+|---|---|---|---|---|
+| D1 at the ceiling (78,193 queries) | C4 | 25–40 | 0.3260–0.5217 | – |
+| D2 at the ceiling (77,306 queries) | C4 | 25–40 | 0.3260–0.5217 | – |
+| D3 at the ceiling (120,190 queries) | C4 | 35–55 | 0.4564–0.7173 | – |
+| D4 at the ceiling (115,992 queries) | C4 | 35–55 | 0.4564–0.7173 | – |
+| the tables (Tables 1–3, the RRF pass) | C4 | 45–80 | 0.5869–1.0433 | – |
+| **total** | | **165–270** | **2.1518–3.5212** | – |
+
+The cap of this run is 4 USD; the milestone's cap of 12 USD stays, with 1.0368 spent by the first run.
 
 ## 5. Stage 3: Pre-ranking
 

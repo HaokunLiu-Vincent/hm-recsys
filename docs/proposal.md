@@ -255,11 +255,25 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
   - The candidates go into a new kept state, `states/s2m3-candidates` (the user's answer). The D weeks need nothing new: a locked quota is a prefix of their files.
   - Checks per week: rows and candidates per query of the union against the D weeks' values, and that every file's record names the model or statistics window it used.
 - **The job plan** (estimates, **planned**; `results/v2_s2_m3/job_plan.csv`, written before any job): part A 2 CPU jobs, 0.76–1.50 USD (the curve job 50–100 minutes, most of it the RRF pass); part C 2 GPU jobs and 9 CPU jobs, 1.60–2.72 USD; in all 13 jobs, 2.36–4.22 USD of the cap of 12.
-- **Part A's result** (2026-12-04; `docs/final_report.md` §4.4, `docs/decisions.md` "v2-s2-m3: part A's results"):
+- **Part A's first run** (2026-12-04; `docs/final_report.md` §4.4, `docs/decisions.md` "v2-s2-m3: part A's results"). **Not used for the decision**: the second run below replaces it.
   - The reference equals v2-s1-m1's record.
   - The curve's union recall at 800, 1,000, 1,200 and 1,500 candidates per query is 0.4414, 0.4871, 0.5265 and 0.5616.
   - By the rule, R7 stays at every budget and R8–R12 fail at every budget, so the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5230 and 0.5548. With R12, the RRF Recall@300 is higher at every budget; it is reported, not part of the rule.
   - The user chooses the budget. Part C's chains then run only for the chains whose channels are in the lock.
+- **Part A's second run, at a uniform ceiling** (the user's decision of 2026-12-05, made after the first run's results were seen; `docs/decisions.md`, "v2-s2-m3: part A is run again at a uniform ceiling"; `configs/v2/union_ceiling.yaml`).
+  - **Why**:
+    - In the first run the channels had unequal maximum cutoffs. R12 reached its 400 at step 21 while its gain was still above R6's next step, so its verdicts at 1,200 and 1,500 depend on that cap.
+    - Its single-channel recalls came from three milestones at different K.
+    - Nothing showed what one channel alone gives.
+  - **Generation**: all twelve channels with their selected configurations up to 1,500 rows per query, for every query of D1–D4. Only the number of rows changes; R2 and R3 lose their cap of 100. A channel returns what exists. The limits inside the configurations (R4's 100 and R10's 250 neighbours per seed, R7's pool of fresh articles, the channels without rows for a customer without history) are reported and unchanged.
+  - **Chunks**: every channel is written one part per chunk of 5,000 queries, and the union's material is counted chunk by chunk, so no job holds a whole week of a channel. The files go to `scratch/s2m3-ceiling`.
+  - **Table 1**: each channel alone at K = 12 … 1,500 (recall, rows, fill rate, the two slices, hit share; coverage and MAP@12; the pools; check values against the first run).
+  - **Table 2**: R6 alone and R12 alone at K = B, every channel but R6 allocated to B, and all twelve, at B = 300, 500, 800, 1,000, 1,200 and 1,500.
+  - **Table 3**: the allocation from R2 and R3 whole at 100, every other channel from 0 to 1,500, in steps of 50.
+    - The curve stops at its first step above 1,500 candidates per query; every step has its gain per 100 added candidates, and each channel's step at its ceiling is recorded.
+    - At 800, 1,000, 1,200 and 1,500: leave one out, inclusion by the unchanged rule, the proposed union, add one in; the per-channel table covers both the curve's and the proposed union.
+  - **RRF Recall@300** is measured only for the unions it is reported for. The selection rule, the step, the slices, the RRF order and the reference are the first run's.
+  - **Jobs**: four week jobs and one tables job on `c4-highcpu-16`, 2.15–3.52 USD planned (`results/v2_s2_m3/job_plan.csv`, rows "A2"). Then the user chooses the budget and the union again. Until then no lock is written and no part C job runs.
 
 ## 6. What is not decided yet
 
