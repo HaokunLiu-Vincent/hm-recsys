@@ -135,6 +135,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_recall_lock.py",
         "v2_ceiling_week.py",
         "v2_ceiling_tables.py",
+        "v2_lock_check.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);

@@ -44,6 +44,9 @@ CHAIN_ROWS_PURPOSE = (
     "history of the week: its purchases train the update that predicts the next week (v2-s2-m3)"
 )
 FV_QUERY_LIST_PURPOSE = "query list: who buys in the week, label sets dropped (v2-s2-m3)"
+LOCK_CHECK_LABELS_PURPOSE = (
+    "label sets of the D week: the lock's check and the channels outside it (v2-s2-m3, part B)"
+)
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

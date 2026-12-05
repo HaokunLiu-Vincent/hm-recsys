@@ -7,7 +7,10 @@
     - The first run generates no channel but R6 at 1,000 (r6_deep, from v2's R6 vectors by the
       torch path); the second run's generation (ceiling_generate) is the only module that
       imports channel code of hmrec.recall_v2. No module imports training code.
-    - Only the milestone's scripts import the package.
+    - Part B's check (lock_check, v2-s2-m3) reads label sets only through
+      ceiling_measure.ceiling_answers and reads the lock through hmrec.frozen_candidates.lock.
+    - Only the milestone's scripts import the package; part C's modules use only its settings,
+      the second run's settings and its parts.
 A new module of the package must be added to its lists below.
 """
 
@@ -27,12 +30,16 @@ PLAIN = (
     "ceiling_context.py", "ceiling_measure.py", "ceiling_settings.py", "ceiling_tables.py",
     "channel_table.py", "material.py", "parts.py",
 )  # fmt: skip
-TORCH_SIDE = ("job.py", "r6_deep.py", "rrf.py", "run.py", "ceiling_generate.py", "ceiling_run.py")
+TORCH_SIDE = (
+    "job.py", "r6_deep.py", "rrf.py", "run.py", "ceiling_generate.py", "ceiling_run.py",
+    "lock_check.py",
+)  # fmt: skip
 LABEL_READERS = ("run.py", "ceiling_measure.py")
 SCRIPTS = {
     REPO / "scripts" / name
     for name in (
         "v2_union_r6_deep.py", "v2_union_curve.py", "v2_ceiling_week.py", "v2_ceiling_tables.py",
+        "v2_lock_check.py",
     )
 }  # fmt: skip
 TORCH_MODULES = (
@@ -73,18 +80,27 @@ def test_only_run_reads_label_sets_and_nothing_trains() -> None:
             assert not uses(imports, module), (name, module)
 
 
+def test_the_lock_check_reads_labels_only_through_the_second_runs_entry() -> None:
+    imports = imported_modules(PACKAGE / "lock_check.py")
+    assert "hmrec.union_search.ceiling_measure.ceiling_answers" in imports
+    assert "hmrec.eval.label_access.LOCK_CHECK_LABELS_PURPOSE" in imports
+    frozen = {module for module in imports if module.startswith("hmrec.frozen_candidates")}
+    assert frozen and all(module.startswith("hmrec.frozen_candidates.lock") for module in frozen)
+
+
 def test_only_the_milestones_scripts_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
         imports = imported_modules(path)
         if FROZEN in path.parents:
-            # Part B reads the channels' order and files of the union's settings, nothing else.
+            # Part B reads the channels' order of the second run's settings; part C writes and
+            # reads its parts as the second run did. Nothing else.
             used = {
                 module.split(".")[2]
                 for module in imports
                 if module.startswith("hmrec.union_search.")
             }
-            assert used <= {"settings"}, (path, used)
+            assert used <= {"settings", "ceiling_settings", "parts"}, (path, used)
             continue
         assert not uses(imports, "hmrec.union_search"), path

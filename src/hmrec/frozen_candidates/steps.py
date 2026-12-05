@@ -1,8 +1,9 @@
 """The names of part C's outputs, shared by its chain, week and check jobs (v2-s2-m3).
 
 docs/proposal.md §5.6. A chain's model after its update on week w is chains/{chain}/{w}/{w}.pt
-and predicts the week after w; a week's steps are its query list, the vectors of the chains,
-then the lock's channels in the lock's order.
+and predicts the week after w. A generated week's steps are its query list, the vectors of the
+chains, R5's factors, then the lock's channels in the lock's order; a copied D week's are its
+query list and the lock's channels.
 
 This module imports neither polars, torch nor lightgbm.
 """
@@ -18,14 +19,27 @@ from hmrec.r6_search.records import output_record
 QUERIES_STEP = "queries"
 R6_VECTORS_STEP = "r6v2_vectors"
 R12_VECTORS_STEP = "r12_vectors"
+R5_FACTORS_STEP = "r5_factors"
 VECTORS_STEPS = {"r6": R6_VECTORS_STEP, "r12": R12_VECTORS_STEP}
+R5 = "r5_wals"
 
 
-def week_steps(lock: RecallLock) -> list[str]:
-    """The steps of a week: the query list, the vectors, then the lock's channels in order."""
+def week_steps(lock: RecallLock, copied: bool = False) -> list[str]:
+    """The steps of a week, in order.
+
+    Args:
+        lock: The lock.
+        copied: True for a D week copied from part A's second run: the query list and the
+            lock's channels only. Otherwise the query list, R6's vectors (R6 and R7 read
+            them), R12's if R12 is in the union, R5's factors if R5 is, then the channels.
+    """
+    if copied:
+        return [QUERIES_STEP, *lock.quotas]
     steps = [QUERIES_STEP, R6_VECTORS_STEP]
     if R12 in lock.quotas:
         steps.append(R12_VECTORS_STEP)
+    if R5 in lock.quotas:
+        steps.append(R5_FACTORS_STEP)
     return [*steps, *lock.quotas]
 
 

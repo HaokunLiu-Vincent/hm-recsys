@@ -6,7 +6,8 @@
       included). Only week.py builds a week's query list (hmrec.data.queries, its label sets
       dropped) and records that read first; only chains.py records the reads of a week's
       purchases for an update.
-    - Only the milestone's scripts import the package.
+    - Only the milestone's scripts import the package, and part B's check
+      (hmrec.union_search.lock_check) its lock module.
 A new module of the package must be added to its lists below.
 """
 
@@ -30,8 +31,10 @@ SCRIPTS = {
         "v2_frozen_week.py",
         "v2_frozen_check.py",
         "v2_recall_lock.py",
+        "v2_lock_check.py",
     )  # fmt: skip
 }
+LOCK_READERS = {SRC / "union_search" / "lock_check.py"}
 TORCH_MODULES = (
     "torch",
     "hmrec.recall.twotower",
@@ -86,4 +89,9 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
-        assert not uses(imported_modules(path), "hmrec.frozen_candidates"), path
+        imports = imported_modules(path)
+        if path in LOCK_READERS:
+            frozen = {module for module in imports if module.startswith("hmrec.frozen_candidates")}
+            assert all(module.startswith("hmrec.frozen_candidates.lock") for module in frozen)
+            continue
+        assert not uses(imports, "hmrec.frozen_candidates"), path

@@ -4,9 +4,18 @@
 
 weeks: [F1, F2, F3, F4, V1, V2, V3, V4]    # generated for each week's buyers
 state: states/s2m3-candidates               # the new kept state (the user's answer of 2026-12-04)
-# R6's and R12's chains continue from the models that predict D4 (trained through D3): one
+# The D weeks of the union's channels, copied into the state from part A's second run (the
+# lock's ceiling_state) and cut at the locked quotas: a locked quota is a rank prefix of the
+# channel's list (the user's choice of 2026-12-06). Nothing of them is generated again.
+d_weeks: [D1, D2, D3, D4]
+# The queries of a week, sorted by query_id, in chunks of this many: every channel's file of a
+# week is one part per chunk (part-00000.parquet, ...), as in part A's second run
+# (configs/v2/union_ceiling.yaml), so a D week's parts are the second run's parts cut.
+query_chunk_size: 5000
+# The chains of the union continue from the models that predict D4 (trained through D3): one
 # update on each week before a generated week, so the model that predicts week w is trained
-# only on purchases before w's anchor.
+# only on purchases before w's anchor. Only R6's chain is in the locked union (R12's is not
+# continued: the user's choice of 2026-12-06).
 first_update_week: D4
 
 # Where the lock (scripts/v2_recall_lock.py) reads the records of the chains' kept models: the

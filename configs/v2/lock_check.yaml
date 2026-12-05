@@ -1,0 +1,18 @@
+# Part B's check of the lock, and the table of the channels outside it (v2-s2-m3, part B;
+# docs/proposal.md §5.6). Read by hmrec.union_search.lock_check; one CPU job on part A's second
+# run's state (configs/v2/union_ceiling.yaml: scratch/s2m3-ceiling), labels of D1-D4 only.
+# The user's choice and additions of 2026-12-06 (docs/decisions.md). Committed before the job.
+# The table of the channels outside the lock selects nothing.
+
+# The lock applied to the D weeks' files must give the lock's table (ceiling_proposed.csv) at
+# every depth, measure and week within this relative difference (float sums in another order).
+relative_tolerance: 1.0e-9
+
+# Each channel outside the lock (R4, R8-R12) added to the locked union at these K: its rows
+# per query, its rows not in the union, the union recall gained, the gain per 100 added
+# candidates, and the gains on the new-article and no-history slices; pooled and per week.
+outside_k: [50, 100, 200, 500]
+
+# R6's own last steps of 50 within the locked union (every other channel at its locked quota),
+# for comparison: the gains between consecutive quotas, up to the locked 1,350.
+r6_steps: [1100, 1150, 1200, 1250, 1300, 1350]

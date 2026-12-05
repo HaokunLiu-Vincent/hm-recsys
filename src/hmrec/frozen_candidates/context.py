@@ -1,7 +1,8 @@
 """What every job of part C holds (v2-s2-m3; docs/proposal.md §5.6).
 
 A job runs on the candidates' state (states/s2m3-candidates) and reads, never writes, the
-stage-2 state (the lock's stage2_state): the models where the chains start.
+stage-2 state (the lock's stage2_state: the models where the chains start, the D weeks' query
+lists) and the state of part A's second run (the lock's ceiling_state: the D weeks' files).
 
 This module imports neither polars, torch nor lightgbm.
 """
@@ -53,3 +54,14 @@ class FrozenRun:
 def stage2_paths(paths: RecallDiagnosisPaths, lock: RecallLock) -> RecallDiagnosisPaths:
     """The job's paths with the stage-2 state root of the lock (read only)."""
     return replace(paths, state_root=paths.other_state_root(lock.stage2_state))
+
+
+def ceiling_paths(run: FrozenRun) -> RecallDiagnosisPaths:
+    """The job's paths with the state root of part A's second run (read only).
+
+    Raises:
+        ValueError: If the lock names no such state.
+    """
+    if not run.lock.ceiling_state:
+        raise ValueError("the lock names no state of the D weeks' files (source.ceiling_state)")
+    return replace(run.paths, state_root=run.paths.other_state_root(run.lock.ceiling_state))

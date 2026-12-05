@@ -1,18 +1,20 @@
-"""CLI for v2-s2-m3: the frozen candidates of one F or V week, part C (a CPU v2 job).
+"""CLI for v2-s2-m3: the frozen candidates of one week, part C (a CPU v2 job).
 
     bash infra/operate.sh v2-submit --digest sha256:<digest> --machine c4-highcpu-16 \
         --threads all --timeout-minutes <limit> --state states/s2m3-candidates \
         --milestone v2-s2-m3 --name s2m3-week-f1 --part F1 -- \
         python scripts/v2_frozen_week.py --folds F1
 
-After both chains are committed. For the week: its query list (who buys; the label sets are
-dropped and the read is recorded first), R6's and R12's vectors from the chain models that
-predict it, then every channel of the lock at its locked quota from the history before the
-week's anchor (hmrec.frozen_candidates.week), each step in its own process. Up to three week
-jobs run side by side (--part): each writes only its own week's files and tables. A step whose
-record exists is skipped, so the same command resumes a run that stopped (a new job). The
-inputs are copied to the local disk and checked first. Runs once per job (hmrec.job_once),
-from committed code.
+A generated week (F1-F4, V1-V4), after R6's chain is committed: its query list (who buys; the
+label sets are dropped and the read is recorded first), R6's vectors from the chain model that
+predicts it, R5's factors, then every channel of the lock at its locked quota from the history
+before the week's anchor, one part per chunk of queries. A copied week (D1-D4): its query list
+and every channel of the lock cut from part A's second run at the locked quota
+(hmrec.frozen_candidates.week). Each step runs in its own process. Up to three week jobs run
+side by side (--part): each writes only its own week's files and tables. A step whose record
+exists is skipped, so the same command resumes a run that stopped (a new job). The inputs are
+copied to the local disk and checked first. Runs once per job (hmrec.job_once), from
+committed code.
 
 Exit code 0: every step finished. 1: a step stopped (see its log).
 """
@@ -41,8 +43,10 @@ LOGGER = get_logger("scripts.v2_frozen_week")
 
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
-    parser = argparse.ArgumentParser(description="The frozen candidates of F and V weeks.")
-    parser.add_argument("--folds", nargs="+", help="F or V weeks (default: every week)")
+    parser = argparse.ArgumentParser(description="The frozen candidates of part C's weeks.")
+    parser.add_argument(
+        "--folds", nargs="+", help="D, F or V weeks (default: every week, the D weeks first)"
+    )
     parser.add_argument("--steps", nargs="+", help="steps (default: every step of a week)")
     parser.add_argument(
         "--one", nargs=2, metavar=("FOLD", "STEP"), help="run ONE step in this process"
@@ -63,17 +67,20 @@ def run_job(args: argparse.Namespace) -> int:
     """Every step of the weeks in its own process; return 1 if a step stopped."""
     folds = args.folds or None
     run = start_frozen_job(get_paths(), os.environ, f"week-{'-'.join(folds or ['all'])}", "")
-    weeks = folds or list(run.settings.weeks)
-    steps = args.steps or week_steps(run.lock)
-    LOGGER.info("run %s: %s, steps %s; runtime %s", run.run_id, weeks, steps, run.runtime.columns())
+    weeks = folds or [*run.settings.d_weeks, *run.settings.weeks]
+    LOGGER.info("run %s: %s; runtime %s", run.run_id, weeks, run.runtime.columns())
     # The steps get no job key: only this process runs through hmrec.job_once.
     environment = {
         **without_job_key(os.environ),
         PIPELINE_INPUTS_ROOT_VARIABLE: str(run.paths.inputs_root),
     }
     script = Path(__file__).resolve()
-    if not run_steps_in_processes(script, run.run_id, weeks, steps, environment):
-        return 1
+    for week in weeks:
+        # A copied D week has its own steps (the query list and the lock's channels).
+        steps = args.steps or week_steps(run.lock, copied=week in run.settings.d_weeks)
+        LOGGER.info("%s: steps %s", week, steps)
+        if not run_steps_in_processes(script, run.run_id, [week], steps, environment):
+            return 1
     LOGGER.info("run %s: every step finished; state %s", run.run_id, run.paths.state_root)
     return 0
 

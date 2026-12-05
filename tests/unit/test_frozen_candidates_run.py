@@ -2,14 +2,16 @@
 
 The workspace of tests/unit/test_r6_search_run.py (4 customers, 8 articles, 28 days of history
 before D1's anchor, D1's label week, one line in D2's week), with the taxonomy and the
-departments table of tests/unit/test_recall_search_run.py. A lock of all twelve channels at
-small quotas, with R1-R5 from v1's lock, R7-R11 from configs/v2/recall_selected.yaml and the
-chains of R6 and R12 starting from new models of their real configurations (the start of each
-chain is written into the stage-2 state, its sha256 into the lock).
+departments table of tests/unit/test_recall_search_run.py. A lock of eleven channels at
+small quotas (every channel but R4, which part C does not generate), with R1-R3 and R5 from
+v1's lock, R7-R11 from configs/v2/recall_selected.yaml and the chains of R6 and R12 starting
+from new models of their real configurations (the start of each chain is written into the
+stage-2 state, its sha256 into the lock), and two nested depths.
 
 Part C runs with the generated week D2 and the update week D1 (the real weeks have no data
-here): both chains update on D1, then every step of D2 (the query list, the two vectors, the
-twelve channels), then the check, which must find every row ok. The new code adds no date
+here): both chains update on D1, then every step of D2 (the query list, the two vectors, R5's
+factors, the eleven channels, each written as parts), then the check, which must find every
+row ok. The new code adds no date
 filter of its own: the chains read through the stage-1 and R12 updates and the week through
 the channels, whose poison-row tests are their own (test_twotower_chain.py,
 test_recall_v2_r12.py, test_recall_v2_*.py, test_recall_r*.py).
@@ -75,7 +77,7 @@ from hmrec.v2_runtime import with_v2_runtime
 N_ARTICLES = 8
 STAGE2 = "states/s2m0-recall"
 QUOTAS = {
-    "r1_popularity": 3, "r2_repurchase": 2, "r3_sibling": 2, "r4_itemcf": 3, "r5_wals": 3,
+    "r1_popularity": 3, "r2_repurchase": 2, "r3_sibling": 2, "r5_wals": 3,
     "r6_twotower": 3, "r7_coldstart": 2, "r8_category_pop": 2, "r9_content_active": 2,
     "r10_transition": 2, "r11_trending": 2, "r12_sequential": 3,
 }  # fmt: skip
@@ -156,8 +158,11 @@ def write_test_lock(run: FrozenRun, models: dict[str, dict[str, object]]) -> Pat
             relative = str(lock_file.relative_to(run.paths.project_root))
             channels[channel] = v1_entry(quota, relative, file_sha256(lock_file))
     union = {"budget": sum(QUOTAS.values()), "form": "curve", "dropped": []}
+    shallow = {channel: quota - 1 for channel, quota in QUOTAS.items() if quota > 2}
+    depths = [{"budget": sum(shallow.values()), "quotas": shallow},
+              {"budget": sum(QUOTAS.values()), "quotas": QUOTAS}]  # fmt: skip
     path = run.paths.state_root.parent / "recall.lock.yaml"
-    write_lock(path, lock_document(union, channels, {"stage2_state": STAGE2}))
+    write_lock(path, lock_document(union, channels, {"stage2_state": STAGE2}, depths))
     return path
 
 
@@ -175,7 +180,7 @@ def run(tmp_path: Path) -> FrozenRun:
     }
     paths = recall_diagnosis_paths(repo, environment)
     write_tables(paths, bucket)
-    settings = FrozenSettings(("D2",), "states/s2m3-candidates", "D1", {})
+    settings = FrozenSettings(("D2",), "states/s2m3-candidates", "D1", {}, query_chunk_size=2)
     # The setup needs the run's paths before the lock exists: a lock without channels first.
     empty_lock = RecallLock(0, {}, {}, {}, STAGE2, {})
     first = FrozenRun(
@@ -200,7 +205,8 @@ def test_the_chains_the_week_and_the_check(run: FrozenRun) -> None:
         )
         assert [(row["week"], row["purpose"]) for row in accesses] == [("D1", CHAIN_ROWS_PURPOSE)]
     steps = week_steps(run.lock)
-    assert steps[:3] == ["queries", "r6v2_vectors", "r12_vectors"] and len(steps) == 15
+    assert steps[:4] == ["queries", "r6v2_vectors", "r12_vectors", "r5_factors"]
+    assert len(steps) == 4 + len(QUOTAS)
     for step in steps:
         row = run_week_step(run, "D2", step)
         assert row is not None and row["step"] == step
@@ -209,12 +215,19 @@ def test_the_chains_the_week_and_the_check(run: FrozenRun) -> None:
     assert [(row["week"], row["purpose"]) for row in accesses] == [("D2", FV_QUERY_LIST_PURPOSE)]
     # D2's only buyer is customer 3; every channel lists at most its quota for it.
     for channel, quota in QUOTAS.items():
-        candidates = pl.read_parquet(run.paths.search_output_file("D2", channel))
+        candidates = pl.read_parquet(
+            run.paths.search_week_dir("D2") / channel / "part-00000.parquet"
+        )
         longest = candidates.group_by("query_id").len()["len"].to_list()
         assert all(length <= quota for length in longest), channel
+    factors = run.paths.search_week_dir("D2") / "r5_factors"
+    assert (factors / "item_vectors.npy").exists()
     assert run_check(run)
     checks = pl.read_csv(run.paths.diagnosis_table_file("frozen_check"))
-    assert (checks["status"] == "ok").all() and checks.height == len(steps) + 1
+    assert (checks["status"] == "ok").all()
+    assert checks.height == len(steps) + len(run.lock.depths)
+    unions = checks.filter(pl.col("step").str.starts_with("union_"))["rows"].to_list()
+    assert len(unions) == 2 and unions[0] <= unions[1]
     chain_checks = pl.read_csv(run.paths.diagnosis_table_file("chain_check"))
     assert chain_checks["chain"].to_list() == ["r6", "r12"]
     assert (chain_checks["status"] == "ok").all()

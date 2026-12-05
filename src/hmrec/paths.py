@@ -1071,6 +1071,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "frozen_candidates.yaml"
 
     @property
+    def lock_check_config_file(self) -> Path:
+        """configs/v2/lock_check.yaml: part B's check of the lock on D1-D4 (v2-s2-m3)."""
+        return self.v2_configs_dir / "lock_check.yaml"
+
+    @property
     def recall_lock_file(self) -> Path:
         """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
         return self.v2_configs_dir / "recall.lock.yaml"

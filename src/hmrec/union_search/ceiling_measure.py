@@ -88,13 +88,16 @@ ONCE_COLUMNS = (
 )  # fmt: skip
 
 
-def ceiling_answers(run: CeilingRun, fold: str, part: str) -> WeekLabels:
+def ceiling_answers(
+    run: CeilingRun, fold: str, part: str, purpose: str = CEILING_LABELS_PURPOSE
+) -> WeekLabels:
     """The week's label sets (the read recorded first) and their slices, as arrays.
 
     Args:
         run: The run.
         fold: The D week.
-        part: The label access table's part: the week (week jobs) or "tables".
+        part: The label access table's part: the week (week jobs), "tables" or "lock_check".
+        purpose: The purpose recorded with the read (part B's check names its own).
 
     Raises:
         ValueError: If the stage-2 query list is not the week's queries.
@@ -109,7 +112,7 @@ def ceiling_answers(run: CeilingRun, fold: str, part: str) -> WeekLabels:
         load_queries_config(paths.queries_config_file).query_id_fold_offset,
         part_table_file(paths, LABEL_ACCESS, part),
         {"run_id": run.run_id, "script": run.script, "git_commit": run.stamp.git_commit},
-        purpose=CEILING_LABELS_PURPOSE,
+        purpose=purpose,
     )  # fmt: skip
     articles = article_freshness_slices(
         answers.labels, transactions, week.anchor, preprocess.day_zero,
