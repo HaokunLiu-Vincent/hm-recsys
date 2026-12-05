@@ -929,3 +929,73 @@ Five CPU jobs on `c4-highcpu-16` on 2026-12-05: the four week jobs (`scripts/v2_
 - **The job plan** was appended to `results/v2_s2_m3/job_plan.csv` before any job of parts B and C. It is scaled by rows and queries from the second run's measured rates, not by an earlier unit time, and it replaces the part C rows of 2026-12-04. Planned: 2.84–4.46 USD for 15 jobs, against the 6.74 USD the milestone's cap of 12 USD has left. Each job's time limit is the lower of twice its planned high and what the cap has left.
 - **The scratch states**: `scratch/s2m3-ceiling` is not deleted (all twelve channels at 1,500 for D1–D4, which stage 3 may use as feature sources). The files of the first run's scratch state are listed for the user, who decides whether to delete them.
 - **Reason**: the user's choice of 2026-12-06 and its two additions.
+
+## 2026-12-06 v2-s2-m3: the union is locked: the argument
+
+The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha256 `87bdb018…332e`) is the proposed union of part A's second run at 1,500: R1 100, R2 whole (cap 100), R3 whole (cap 100), R5 100, v2's R6 1,350, R7 100. **Part B's check passed**: one CPU job on `scratch/s2m3-ceiling` (image `image-v2-s2-m3-4`, commit `ded7b6d`, 1,088 s, 0.2365 USD computed) applied the lock to the D weeks' files. All 168 rows of `results/v2_s2_m3/lock_check.csv` equal `ceiling_proposed.csv`: the quotas of the four depths, and the six measures at each depth, pooled and per week. The largest relative difference is 7.8e-13. The job read the label sets of D1–D4 once each, each read recorded first (`label_access_lock_check.csv`). The argument for the choice, as the user asked it to be written (the tables are `docs/final_report.md` §4.4, Tables 10, 16, 21–23):
+
+- **a. Why six channels.**
+  - The allocation gives each step of 50 places to the channel with the highest gain in union recall per added candidate. So a channel is left out when the hits it would add are already found by the channels in the union, not because it is weak alone.
+  - In the locked union (`ceiling_channels.csv`, proposed, 1,500), per query:
+
+    | Channel | Quota | Rows | Rows no other channel returns | Recall alone | Recall only it returns | Share also in R6 |
+    |---|---|---|---|---|---|---|
+    | R1 | 100 | 100.0 | 23.1 | 0.0739 | 0.0037 | 0.737 |
+    | R2 | 100 | 23.7 | 14.9 | 0.0443 | 0.0034 | 0.335 |
+    | R3 | 100 | 31.6 | 15.3 | 0.0344 | 0.0037 | 0.455 |
+    | R5 | 100 | 81.9 | 17.3 | 0.1081 | 0.0029 | 0.756 |
+    | R6 | 1,350 | 1,350.0 | 1,183.4 | 0.5401 | 0.3566 | 1.000 |
+    | R7 | 100 | 100.0 | 66.9 | 0.0318 | 0.0121 | 0.299 |
+
+  - The worked example is R5. Alone it finds 0.1081 of the labels, more than R1, R2, R3 or R7 alone. But only 17.3 of its 81.9 rows are its own, the labels only it finds are 0.0029 of the union recall, and 0.756 of its rows are also R6's.
+- **b. Why each channel outside the lock is out** (`outside_lock.csv`, the user's addition: each channel added to the locked union at K; it selects nothing; the gain per 100 is the union recall gained over the added candidates per query, times 100):
+  - **R4: its first rows are already in the union.** Of its first 50 rows (44.9 per query), 9.2 are not in the union. They gain 0.0012 union recall, 0.0132 per 100: just below R6's last step, 0.0143. At K = 100 the gain per 100 is 0.0105, at 500 0.0068.
+  - **R12: interchangeable with deeper R6.** Of its first 100 rows (92.4) only 1.0 is not in the union, and of its first 500 (462.1) only 34.6. **These few rows gain more per added candidate than R6's last step**: 0.0274 per 100 at K = 100 and 0.0192 at 500. But their whole gain is small: 0.0003 and 0.0067. At equal budgets, with equal ceilings, the union with R12 differs from the union without it by −0.31%, +0.44%, −0.07% and +0.43% at 800, 1,000, 1,200 and 1,500, because without R12 R6 takes its places. The committed rule (at least 1% higher, and higher in 3 of 4 weeks) drops it. **It is out by the rule, not because its rows are worse.**
+  - **R8 and R11: new rows with a lower gain than R6's next step.** R8 gains 0.0130 per 100 at K = 50 and 0.0122 at 100; R11 0.0116 and 0.0117. R6's step to 1,350 gains 0.0143; its next step was not measured, and R6's gain falls step by step. R11's rows carry the new-article slice: at K = 100 they add 0.0454 new-article recall.
+  - **R9 and R10: new rows with few hits.** R9's first 50 rows hold 28.2 new rows per query at 0.0071 per 100, and R10's 17.5 at 0.0072: half of R6's last step.
+- **c. The margins are small.**
+  - R6's last five steps (1,100 to 1,350) gain 0.0161, 0.0157, 0.0151, 0.0145 and 0.0143 per 100 added candidates.
+  - The channels left out gain, at K = 50: R12 0.0274 (on 0.3 added candidates), R4 0.0132, R8 0.0130, R11 0.0116, R10 0.0072, R9 0.0071.
+  - The weeks overlap: R4 0.0125–0.0150 and R8 0.0108–0.0181, against 0.0133–0.0150 for R6's last step.
+  - **The six channels are the cheapest way to this recall on D1–D4. That is not a finding that the other channels are useless.**
+- **d. A candidate source is not a feature source.**
+  - The lock decides only which pairs are candidates.
+  - The channels' own MAP@12 (`channel_coverage.csv`): R2 0.0202, R9 0.0173, R5 0.0170, R12 0.0157, R6 0.0150, R4 0.0133. So R4, R5, R9 and R12 are precise at the top although they add few candidates.
+  - Whether their ranks and scores become features is stage 3's decision. The lock keeps their configurations (`not_candidates`), and `scratch/s2m3-ceiling` keeps all twelve channels at 1,500 for D1–D4.
+- **e. Why several channels at all.**
+  - Table 10 (`single_vs_union.csv`): all twelve are 1.02–2.66% above R6 alone in union recall at the same budget. The locked union at 1,500 is 1.5% above R6 alone at 1,500 (0.5702 against 0.5619, derived). So total recall is a weak argument.
+  - **The argument is the new-article slice**: 0.5718 against 0.4512 for R6 alone at 1,500.
+  - **And the precision at the top**: R2's MAP@12, 0.0202, is above R6's, 0.0150.
+  - The RRF order settles nothing: the locked union's RRF Recall@300 is 0.2525, below R6 alone's 0.2755, and the curve's union with R12 at 850 has 0.2757. RRF is not how the union will be ranked.
+- **f. Why 1,500 and why an upper bound.**
+  - **The curve has no knee**: the gain per 100 added candidates falls slowly from 0.0253 at step 22 (the last step not above 800) to 0.0137 at step 46 (the last not above 1,500).
+  - **The first run's drop after 1,200 came from R6's cap of 1,000**, and the recommendation of 1,200 made after the first run rested partly on it.
+  - **So the D weeks cannot choose the budget.** The proposed unions at 800, 1,000 and 1,200 are nested inside the one at 1,500, so stage 3 reads Recall@300 at each depth from one scored table and decides the depth on the F weeks.
+  - **1,500 is the ceiling the user set**; nothing above it was evaluated.
+- **g. The options and the choice.**
+  - **A: the six channels as evaluated. Chosen.**
+  - **B: A plus R4 at 50** (9.2 more candidates per query, +0.0012 union recall). Not chosen: that union was not evaluated as a whole, and the gain is negligible.
+  - **C: head quotas for R8–R12.** Not chosen: these channels failed the committed rule.
+- **h. What this decision does not show.**
+  - Every verdict is on recall, not on MAP@12.
+  - Popularity alone (R1) reaches 0.4379 recall at 1,500, so deep recall is partly popular articles.
+  - The allocation is greedy and not the best union at every budget.
+  - R4's and R10's neighbour limits (100 and 250 per seed) keep their lists at 936.7 and 939.9 rows per query on average at K = 1,500.
+  - Customers without history get nearly the same recall from R6 and R1 (0.4662 and 0.4667 at 1,500).
+- **Reason**: the user's choice of 2026-12-06 and its additions 1 and 2.
+
+## 2026-12-06 v2-s2-m3: parts C and D, the results
+
+- **Part C ran on 2026-12-05 (UTC)**: 14 jobs from the image `image-v2-s2-m3-4` (commit `ded7b6d`, the lock's commit). They were R6's chain on `n1-standard-8` with one T4; then the four D-week copies, the eight F- and V-week jobs (up to three at once) and the check, all on `c4-highcpu-16`. All succeeded, and no memory line was passed (a step's true peak at most 2.71 GB). Records: `results/v2_s2_m3/` (`chain_r6.csv`, `frozen_generation_*.csv`, `frozen_check.csv`, `chain_check.csv`, the label-access tables, `state_records/s2m3-candidates/`). Numbers: `docs/final_report.md` §4.4, Tables 24–27.
+  - **R6's chain**: from the lock's model that predicts D4 (`f617b301…`), the update `lr3e-4_e2` on D4, F1–F4 and V1–V3: 2,357,740 new rows, 273.7 s of updates. Its F1–V3 rows equal v1's chain's (`results/m6_twotower_chain.csv`). R12's chain was not continued.
+  - **The D weeks** were copied from `scratch/s2m3-ceiling`, each folder checked against its record and cut at the locked quotas. **The eight generated weeks** got each week's buyers' candidates at the locked quotas, one part per chunk of 5,000 queries, with R5's factors kept.
+  - **The check**: all 148 rows are ok. For every D week the union at each depth equals the second run's candidates per query. At 1,500 the generated weeks hold 1,474.9–1,499.5 candidates per query.
+  - **Labels**: no label set of an F or V week was read and no T week was touched. The reads were the eight weeks' query lists (who buys) and the chain's eight reads of a week's purchases, each recorded first.
+- **The plan against actual**:
+  - Parts B and C: planned 2.84–4.46 USD for 15 jobs (scaled by rows and queries, written before the jobs); they cost 1.0122 USD computed (0.23–0.36 of the plan). The plan's rates held work this run did not do (the prefix checks, rows down to 1,500), and its fixed time was mostly outside a job's run time.
+  - **The milestone**: 22 jobs, 28,814 s, 6.2691 USD computed of its cap of 12; its parts' plans summed to 5.75–9.48 USD.
+  - **Stage 2**: 91 jobs, 19.1505 USD. **v2 so far**: 111 jobs, 21.7669 USD of the budget of 100 USD.
+- **Part D**: `docs/proposal.md` §5.6 is closed and §6 updated: "the candidate budget" is removed, and two open points are added (the depth the pre-ranker reads, decided in stage 3 on the F weeks; whether channels outside the union, or deeper rows of its channels, give features). `docs/final_report.md` §4.4 has the choice and its argument (Tables 21–23), parts B and C and the plan against actual (Tables 24–27), and §4.5 the close of stage 2 (Table 28). §8 adds six limits, and §9 adds the milestone, its unit costs and the lesson on planning from data size. `docs/status.md` is rewritten.
+- **The scratch states**: `scratch/s2m3-ceiling` stays (the user's instruction: all twelve channels at 1,500 for D1–D4, which stage 3 may use as feature sources). The first run's state, `scratch/s2m3-union`, holds 14 objects (127,658 bytes, `v2-state-size`): its nine tables, all copied into `results/v2_s2_m3/union_*.csv` and `label_access_union.csv`, and its job's two run-once records. Nothing of it is deleted unless the user says so.
+- **Next**: the merge of `v2-s2-m3-union` into `main` (fast-forward, no tag), after its `ci` run passes. Stage 3 does not start.
+- **Reason**: the user's choice of 2026-12-06.

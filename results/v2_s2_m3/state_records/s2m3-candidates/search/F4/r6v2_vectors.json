@@ -1,0 +1,14 @@
+{
+  "fold": "F4",
+  "model": "F3.pt",
+  "model_sha256": "f65b60e25cc78dab396e6b1758a39d1f24a77573214b4d838723f7f820d7111d",
+  "model_folder": "F3",
+  "run_id": "week-F4-20261205T153631Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "9aaafad19dfe94b87016e170e0bad98c52eb57d51c3d461214e706bea025c3cd",
+    "user_customer_idx.npy": "36729ab98600a3c03214471f97aa9a535eb8019cfcca6ebaa025f94949ba591f",
+    "user_vectors.npy": "4a978249fb8c3f2fa2b8ace221d9ebf111828198072aae062dc05a65e540e4ac",
+    "vectors.json": "d66970186b1fbd08472fcd1e7934a6d8662be662754192b6f6683a32d6dd1824"
+  }
+}

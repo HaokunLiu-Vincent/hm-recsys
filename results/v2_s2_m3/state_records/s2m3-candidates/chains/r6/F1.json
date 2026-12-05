@@ -1,0 +1,16 @@
+{
+  "base": "history_50@2",
+  "base_arrays": {
+    "n_samples": 6160524,
+    "n_users": 714091,
+    "n_alarm_users": 7141
+  },
+  "chain": "r6",
+  "week": "F1",
+  "predicts": "F2",
+  "parent_sha256": "1d293e507cf61dce05684187fdeacbbe1b7a00f1ca68012f6f9b92d6d00b65ac",
+  "run_id": "chain-r6-20261205T152108Z",
+  "files": {
+    "F1.pt": "08efb3c982775f7f17c883eab6ff29e52fb9e790a3a7c3f1413c80663694c5bc"
+  }
+}

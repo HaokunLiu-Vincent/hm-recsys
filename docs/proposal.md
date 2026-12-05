@@ -238,7 +238,7 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m2 star
   - **Speed**: a step on the T4 took 20–92 ms (GRU4Rec 20–34, SASRec 43–92), against 15–50 ms planned; one epoch of the default took 237.1 s on the T4 and 1,638.9 s on `c4-highcpu-16` (6.9 times; 6.4 times the cost per epoch).
   - **Cost**: 29 jobs, 5.1118 USD computed, within the plan of 3.76–6.27 USD and the cap of 10. The search's state `scratch/s2m2-r12` was deleted after its records were copied.
 
-### 5.6 v2-s2-m3: the union of the twelve channels, the lock, the frozen candidates of F and V
+### 5.6 v2-s2-m3: the union of the twelve channels, the lock, the frozen candidates of F and V (closed)
 
 The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 starts"); the design and its readings: the entry "v2-s2-m3 phase 1". Cost cap 12 USD; up to 2 GPU jobs and 3 CPU jobs side by side. Labels: D1–D4 only, each read recorded; no label of an F, V or T week.
 
@@ -247,13 +247,17 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
 - **The budgets**: the curve is read at 800, 1,000, 1,200 and 1,500 candidates per query (the last step not above each). For each: the quotas; leave one out, the allocation without each of the twelve channels to the same budget; the inclusion of R7–R12 (at least 1% higher union recall and higher in at least 3 of 4 weeks; R7 and R11 also if they are that much better on their slice, the user's decision 3; R1–R6 are reported and never dropped); the allocation without the failed channels as the proposed union; add one in from R1–R6; the overlap of the channels. **The user chooses the budget** from these tables.
 - **Next to them**: v1's six channels at v1's quotas from their frozen files, which must equal v2-s1-m1's record (union recall 0.2524, 307.1 candidates per query, zero-hit share 0.5055, RRF Recall@300 0.2431).
 - **How it stays cheap**: a quota is a rank prefix of a file, so every union is a mask on the ranks the files hold; the allocations read counts of pairs by their twelve rank bands and the labels one by one, never the pairs; the RRF order is measured afterwards for each reported union, with one int64 sort key per pair and a torch top-k per chunk on the CPU.
-- **Part B, the lock**: `configs/v2/recall.lock.yaml` names every channel of the chosen union with its configuration and quota, R6's and R12's models (with their sha256) and update settings, the budget, the commit and the tables it comes from. From then on nothing of recall is selected again. The lock is a file (the user's decision 4).
+- **Part B, the lock**: `configs/v2/recall.lock.yaml` names every channel of the chosen union with its configuration and quota, R6's model (with its sha256) and update setting, the budget, the commit and the tables it comes from. From then on nothing of recall is selected again. The lock is a file (the user's decision 4).
+  - **The user's choice** (2026-12-06; `docs/decisions.md`, "v2-s2-m3: the user's choice of the union, and what parts B and C do with it" and "v2-s2-m3: the union is locked: the argument"): the proposed union of the second run at 1,500, that is R1 100, R2 and R3 whole (cap 100), R5 100, v2's R6 1,350 and R7 100.
+  - **The lock is an upper bound with four nested depths** (800, 1,000, 1,200, 1,500): each quota is at most the next depth's, and a quota is a rank prefix, so stage 3 reads every depth from one scored table and decides the depth on the F weeks (§6).
+  - **A section `not_candidates`** lists R4 and R8–R12 with their selected configurations and R12's chain: not candidates, kept for stage 3's decision on feature sources.
+  - **Part B's check** (`hmrec.union_search.lock_check`, `configs/v2/lock_check.yaml`): the lock applied to the D weeks' files of `scratch/s2m3-ceiling` must reproduce `ceiling_proposed.csv` at every depth, measure and week, or part C does not start. The same job writes the table of the channels outside the lock (the user's addition; it selects nothing).
 - **Part C, the frozen candidates of F1–F4 and V1–V4** (its code written while part A runs, built into a second image of the series, and run after the user's choice of the budget):
-  - R6's and R12's chains continue with their selected updates, one per week on the T4, from the models that predict D4: updates on D4, F1–F4 and V1–V3, so that the model that predicts week w is trained only on purchases before w's anchor.
-  - One CPU job per week generates every channel of the union at its locked quota from the history before the week's anchor, each file written once with its record.
+  - The chain of each channel of the union continues with its selected update, one per week on the T4, from the model that predicts D4: updates on D4, F1–F4 and V1–V3, so that the model that predicts week w is trained only on purchases before w's anchor. Only R6's chain is in the lock; R12's is not continued (the user's choice of 2026-12-06).
+  - One CPU job per week generates every channel of the union at its locked quota from the history before the week's anchor, one part per chunk of 5,000 queries (as part A's second run), each folder written once with its record. Each week's R5 factors are kept, so deeper rows of R5 can be read later from the same fit.
   - **For whom** (the user's answer of 2026-12-04): each week's buyers. The job reads the week's query list for that and records each read as "who buys, label sets dropped", as v2-s1-m1 did for the D weeks; it reads nothing else of an F or V week, and the generation itself uses only data before the week's anchor. This is not a use of labels: MAP@12 is defined over a week's buyers; the list decides only for whom candidates are computed, not what they are; and the full-customer run of stage 5 generates for everyone.
-  - The candidates go into a new kept state, `states/s2m3-candidates` (the user's answer). The D weeks need nothing new: a locked quota is a prefix of their files.
-  - Checks per week: rows and candidates per query of the union against the D weeks' values, and that every file's record names the model or statistics window it used.
+  - The candidates go into a new kept state, `states/s2m3-candidates` (the user's answer). The D weeks' files of the union's channels go there too, cut at the locked quotas from part A's second run: a locked quota is a prefix of their files.
+  - Checks per week: every output against its record, each channel's lists against the week's queries and its quota, the union's candidates per query at the four depths (a D week's equal to the second run's), and R6's chain against its records and the weeks' vectors.
 - **The job plan** (estimates, **planned**; `results/v2_s2_m3/job_plan.csv`, written before any job): part A 2 CPU jobs, 0.76–1.50 USD (the curve job 50–100 minutes, most of it the RRF pass); part C 2 GPU jobs and 9 CPU jobs, 1.60–2.72 USD; in all 13 jobs, 2.36–4.22 USD of the cap of 12.
 - **Part A's first run** (2026-12-04; `docs/final_report.md` §4.4, `docs/decisions.md` "v2-s2-m3: part A's results"). **Not used for the decision**: the second run below replaces it.
   - The reference equals v2-s1-m1's record.
@@ -280,12 +284,19 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
     - the curve's union recall at 800, 1,000, 1,200 and 1,500 candidates per query is 0.4414, 0.4895, 0.5245 and 0.5727;
     - by the rule R7 stays and R8–R12 fail at every budget, so the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5249 and 0.5702;
     - at the same budget the twelve channels are 1.02–2.66% above R6 alone, and R12 alone is 6.97–8.00% below R6 alone.
+- **The close** (2026-12-06; `docs/final_report.md` §4.4–4.5; `docs/decisions.md`, "v2-s2-m3: the union is locked: the argument" and "v2-s2-m3: parts C and D, the results"):
+  - **Part B**: the lock was written once from commit `3adce9e`. Its check passed: all 168 rows equal the table (the largest relative difference 7.8e-13).
+  - **The channels outside the lock** add few new candidates, or gain less per candidate than R6's last step (0.0143 per 100). R12's few new rows gain more (0.0192–0.0274), but its whole effect at equal budgets is under the rule's 1%.
+  - **Part C**: R6's chain over D4–V3, the D weeks copied, and the eight F and V weeks generated for their buyers; the check's 148 rows are all ok. At 1,500 the generated weeks hold 1,474.9–1,499.5 candidates per query.
+  - **Jobs**: parts B and C planned 2.84–4.46 USD for 15 jobs (`job_plan.csv`, written before them, scaled by rows and queries) and cost 1.0122 USD computed. The milestone ran 22 jobs, 6.2691 USD of its cap of 12.
+  - **The scratch states**: `scratch/s2m3-ceiling` stays (all twelve channels at 1,500 for D1–D4, possible feature sources). Whether to delete `scratch/s2m3-union` (14 objects, its tables copied into `results/v2_s2_m3/`) is the user's decision.
 
 ## 6. What is not decided yet
 
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - The list of cheap features of the pre-ranker.
-- The candidate budget.
+- The depth of the union the pre-ranker reads (800, 1,000, 1,200 or 1,500 candidates per query): the four nested depths of the lock (`configs/v2/recall.lock.yaml`), decided in stage 3 on the F weeks.
+- Whether channels outside the union (R4, R8–R12, kept in the lock as `not_candidates`), or deeper rows of the union's channels (R5's factors of each week, the second run's files at 1,500 rows per query for D1–D4), give rank and score features.
 - CPU or GPU for DCNv2 (measured on both devices when it is ported; v2-s1-m2 measured one R6 fine-tune, which the rule moves to the GPU; R12 trains on the T4 by the user's rule of 2026-12-04).
 - Whether the weekly pipeline and the service of v1 move to v2.
 - Whether DCNv2 is the main ranker and whether a blend is allowed: discussed again at the start of stage 4.

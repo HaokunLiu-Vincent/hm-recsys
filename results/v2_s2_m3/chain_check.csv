@@ -1,0 +1,9 @@
+chain,week,predicts,model_sha256,parent,file,vectors,status
+r6,D4,F1,1d293e507cf61dce05684187fdeacbbe1b7a00f1ca68012f6f9b92d6d00b65ac,ok,ok,ok,ok
+r6,F1,F2,08efb3c982775f7f17c883eab6ff29e52fb9e790a3a7c3f1413c80663694c5bc,ok,ok,ok,ok
+r6,F2,F3,2ef5ef7792e39dae9146cae581cbb0bf263c9957ae1bf3ceb2920f09d5a17353,ok,ok,ok,ok
+r6,F3,F4,f65b60e25cc78dab396e6b1758a39d1f24a77573214b4d838723f7f820d7111d,ok,ok,ok,ok
+r6,F4,V1,940352d463fb3021b3945d0204c4b526b79d92d1bf20b89b897a3cdf13cf702e,ok,ok,ok,ok
+r6,V1,V2,cdbe796cbe30260a667e7b43035a11f44018ac5db38a62c0aa87ced965aa54cc,ok,ok,ok,ok
+r6,V2,V3,311cd3c200dad53861a36a84d84f27bbe66bf691500216b71ae36458bfe3798c,ok,ok,ok,ok
+r6,V3,V4,cc16b46cc3ed299b3083adfcd1dd763833f5cb4134c48df09b18ce9a097e8ed6,ok,ok,ok,ok

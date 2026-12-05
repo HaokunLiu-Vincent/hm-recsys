@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-05T14:56:44,lock-check-20261205T145644Z,D1,D,"label sets of the D week: the lock's check and the channels outside it (v2-s2-m3, part B)",v2_lock_check.py,ded7b6d920bb55eea10e4adeb094513a4ac8e453
+2026-12-05T15:00:09,lock-check-20261205T145644Z,D2,D,"label sets of the D week: the lock's check and the channels outside it (v2-s2-m3, part B)",v2_lock_check.py,ded7b6d920bb55eea10e4adeb094513a4ac8e453
+2026-12-05T15:03:31,lock-check-20261205T145644Z,D3,D,"label sets of the D week: the lock's check and the channels outside it (v2-s2-m3, part B)",v2_lock_check.py,ded7b6d920bb55eea10e4adeb094513a4ac8e453
+2026-12-05T15:08:48,lock-check-20261205T145644Z,D4,D,"label sets of the D week: the lock's check and the channels outside it (v2-s2-m3, part B)",v2_lock_check.py,ded7b6d920bb55eea10e4adeb094513a4ac8e453
