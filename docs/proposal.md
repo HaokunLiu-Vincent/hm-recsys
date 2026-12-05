@@ -289,7 +289,7 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
   - **The channels outside the lock** add few new candidates, or gain less per candidate than R6's last step (0.0143 per 100). R12's few new rows gain more (0.0192–0.0274), but its whole effect at equal budgets is under the rule's 1%.
   - **Part C**: R6's chain over D4–V3, the D weeks copied, and the eight F and V weeks generated for their buyers; the check's 148 rows are all ok. At 1,500 the generated weeks hold 1,474.9–1,499.5 candidates per query.
   - **Jobs**: parts B and C planned 2.84–4.46 USD for 15 jobs (`job_plan.csv`, written before them, scaled by rows and queries) and cost 1.0122 USD computed. The milestone ran 22 jobs, 6.2691 USD of its cap of 12.
-  - **The scratch states**: `scratch/s2m3-ceiling` stays (all twelve channels at 1,500 for D1–D4, possible feature sources). Whether to delete `scratch/s2m3-union` (14 objects, its tables copied into `results/v2_s2_m3/`) is the user's decision.
+  - **The scratch states**: `scratch/s2m3-ceiling` stays (all twelve channels at 1,500 for D1–D4, possible feature sources). `scratch/s2m3-union`, the first run's state, was deleted on 2026-12-06 (the user's answer), after its nine tables were found byte-identical to their copies in `results/v2_s2_m3/` and its two job records were copied there.
 
 ## 6. What is not decided yet
 

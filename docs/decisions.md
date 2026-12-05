@@ -999,3 +999,12 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
 - **The scratch states**: `scratch/s2m3-ceiling` stays (the user's instruction: all twelve channels at 1,500 for D1–D4, which stage 3 may use as feature sources). The first run's state, `scratch/s2m3-union`, holds 14 objects (127,658 bytes, `v2-state-size`): its nine tables, all copied into `results/v2_s2_m3/union_*.csv` and `label_access_union.csv`, and its job's two run-once records. Nothing of it is deleted unless the user says so.
 - **Next**: the merge of `v2-s2-m3-union` into `main` (fast-forward, no tag), after its `ci` run passes. Stage 3 does not start.
 - **Reason**: the user's choice of 2026-12-06.
+
+## 2026-12-06 v2-s2-m3: the first run's scratch state deleted
+
+- **Decision**: `scratch/s2m3-union`, the state of part A's first run, is deleted (the user's answer of 2026-12-06 to the question asked at the close). `scratch/s2m3-ceiling` stays.
+- **Before the deletion**: the state's small records were downloaded again (`v2-download-records`). They are 11 files and 127,658 bytes: all the bytes of its 14 objects, the other three being empty folder markers.
+  - Its nine tables are byte-identical to `results/v2_s2_m3/union_*.csv` and `label_access_union.csv`.
+  - Its two run-once job records were copied into `results/v2_s2_m3/state_records/s2m3-union/jobs/`.
+- **The deletion**: `infra/operate.sh v2-delete-scratch s2m3-union`. After it, `v2-state-size` gives 0 objects. `scratch/s2m3-ceiling` holds 1,228 objects and 24,991,905,744 bytes: its 1,223 objects of 2026-12-05 plus part B's check's three tables and two job records (32,561 bytes).
+- **Reason**: nothing of the state is needed by the lock or by stage 3, and its records are in the repository.

@@ -5,7 +5,7 @@
 
 ## Milestone in progress
 
-None. **v2-s2-m3 is finished** and its branch `v2-s2-m3-union` is merged into `main` after its `ci` run passes (fast-forward, no tag). Stage 3 has not started.
+None. **v2-s2-m3 is finished**: its branch `v2-s2-m3-union` was merged into `main` on 2026-12-06 after its `ci` run passed (fast-forward to `7b09fc6`, no tag). Stage 3 has not started.
 
 ## Done
 
@@ -34,18 +34,17 @@ None. **v2-s2-m3 is finished** and its branch `v2-s2-m3-union` is merged into `m
   - **Part A ran twice**; the second run, every channel up to 1,500 rows per query, is the one for the decision. By the committed rule R7 stays and R8–R12 fail at every budget.
   - **The lock** `configs/v2/recall.lock.yaml` (the user's choice of 2026-12-06): the proposed union at 1,500, that is R1, R2, R3, R5 and R7 at 100 and v2's R6 at 1,350. It has 1,493.5 candidates per query, union recall 0.5702 and new-article recall 0.5718 on D1–D4. Its four nested depths (800, 1,000, 1,200, 1,500) are for stage 3 to choose from on the F weeks. R4 and R8–R12 are listed as not candidates, kept for stage 3's decision on feature sources. Part B's check reproduced the table at every depth.
   - **The frozen candidates** of D1–D4, F1–F4 and V1–V4 are in `states/s2m3-candidates`, with R6's chain over D4–V3 and R5's factors of every generated week; the check's 148 rows are all ok.
-  - **Cost**: 22 jobs, 6.2691 USD computed of the cap of 12. Part A's second run (4.2202 USD) passed its own cap of 4 USD; parts B and C cost 1.0122 USD against 2.84–4.46 planned.
+  - **Cost**: 22 jobs, 6.2691 USD computed of the cap of 12. Part A's second run (4.2202 USD) passed its own cap of 4 USD; parts B and C cost 1.0122 USD against 2.84–4.46 planned. The first run's state `scratch/s2m3-union` was deleted after its records were copied into `results/v2_s2_m3/`; `scratch/s2m3-ceiling` stays.
 - **Stage 2 is closed** (`docs/final_report.md` §4.5): 91 jobs, 19.1505 USD.
 - **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s2-m3: 111 jobs, 21.7669 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- **Whether to delete `scratch/s2m3-union`**, the state of part A's first run: 14 objects, 127,658 bytes (`v2-state-size`). It holds its nine tables, all copied into `results/v2_s2_m3/` (`union_*.csv`, `label_access_union.csv`), and its job's two run-once records. Nothing of it is needed by the lock. `scratch/s2m3-ceiling` stays (the user's instruction).
 - **The start of stage 3** (pre-ranking): not started.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-06, at the close of v2-s2-m3: `inputs/` 2,539,357,104 bytes, `states/` 61,879,538,924 bytes, `scratch/` 24,992,033,402 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-06, after the deletion of `scratch/s2m3-union`: `inputs/` 2,539,357,104 bytes, `states/` 61,879,538,924 bytes, `scratch/` 24,991,905,744 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -53,13 +52,12 @@ None. **v2-s2-m3 is finished** and its branch `v2-s2-m3-union` is merged into `m
   - `states/s1m1-d-recall/`: parts B and C of v2-s1-m1;
   - `states/s2m0-recall/`: the stage-2 state (442 objects, 13,702,821,485 bytes, `v2-state-size` on 2026-12-04, after part A): v1's frozen files, R1 at 300, v1's R6 vectors and files at 700, the defaults and selected configurations of R7–R11, since v2-s2-m1 v2's R6 for D1–D4, since v2-s2-m2 R12 for D1–D4, and since v2-s2-m3 v2's R6 at 1,000 (`r6_twotower.v2_1000`). It is what v2-s2-m3 builds the union from;
   - `states/s2m3-candidates/`: the frozen candidates of v2-s2-m3 (1,870 objects, 10,123,722,287 bytes, `v2-state-size` on 2026-12-06): the six channels of the lock at their locked quotas for D1–D4 (copied) and F1–F4, V1–V4 (generated), one part per chunk of 5,000 queries; the query lists; R6's chain models of D4–V3 and its vectors of F1–V4; R5's factors of F1–V4; the tables. It is what stage 3 reads;
-  - `scratch/s2m3-union/`: the state of part A's first curve job (14 objects, 127,658 bytes: its tables and job records). Whether to delete it is the user's decision;
-  - `scratch/s2m3-ceiling/`: the state of part A's second run: every channel of D1–D4 at 1,500 rows per query, one part per chunk of 5,000 queries, the weeks' material and the tables of the second run and of part B's check (24,991,873,183 bytes on 2026-12-05 before part B's check, which added three tables and its job records). It stays: stage 3 may use its channels as feature sources;
+  - `scratch/s2m3-ceiling/`: the state of part A's second run: every channel of D1–D4 at 1,500 rows per query, one part per chunk of 5,000 queries, the weeks' material and the tables of the second run and of part B's check (1,228 objects, 24,991,905,744 bytes, `v2-state-size` on 2026-12-06; 1,223 objects before part B's check, which added three tables and its two job records). It stays: stage 3 may use its channels as feature sources;
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3` and `-4`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
 - **No job is running.** The computed cost of v2 so far: 111 jobs, 21.7669 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 1.67 USD a month: 83.27 GiB (the sum of `v2-bucket-size` on 2026-12-06, 89,410,929,430 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **At rest**: the bucket's storage, about 1.67 USD a month: 83.27 GiB (the sum of `v2-bucket-size` on 2026-12-06, after the deletion: 89,410,801,772 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 

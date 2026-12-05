@@ -972,7 +972,7 @@ Part A ran twice.
 
 #### Part A, first run (2026-12-04; not used for the decision)
 
-Part A's first run ran on 2026-12-04 as two CPU jobs. Every number below is from `results/v2_s2_m3/`: copies of the tables of `scratch/s2m3-union` and of the stage-2 state's `union_r6_deep.csv`. The job's log lines are quoted in `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results". Union recall, candidates per query, the zero-hit share, RRF Recall@300 and the two slices are pooled by query over D1–D4 (`configs/v2/union_search.yaml`). Nothing was selected here; the committed rule and the user decide.
+Part A's first run ran on 2026-12-04 as two CPU jobs. Every number below is from `results/v2_s2_m3/`: copies of the tables of `scratch/s2m3-union` (deleted on 2026-12-06, after the copies were compared with it) and of the stage-2 state's `union_r6_deep.csv`. The job's log lines are quoted in `docs/decisions.md`, 2026-12-04, "v2-s2-m3: part A's results". Union recall, candidates per query, the zero-hit share, RRF Recall@300 and the two slices are pooled by query over D1–D4 (`configs/v2/union_search.yaml`). Nothing was selected here; the committed rule and the user decide.
 
 - **The reference** (`union_reference.csv`): v1's six channels at v1's quotas, computed by the new code from their frozen files. Union recall 0.2524, 307.1 candidates per query, zero-hit share 0.5055, RRF Recall@300 0.2431. These are v2-s1-m1's record (§3.2).
 - **v2's R6 at 1,000** (`union_r6_deep.csv`): 1,000 rows for every query of D1–D4.
