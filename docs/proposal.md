@@ -273,7 +273,13 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
     - The curve stops at its first step above 1,500 candidates per query; every step has its gain per 100 added candidates, and each channel's step at its ceiling is recorded.
     - At 800, 1,000, 1,200 and 1,500: leave one out, inclusion by the unchanged rule, the proposed union, add one in; the per-channel table covers both the curve's and the proposed union.
   - **RRF Recall@300** is measured only for the unions it is reported for. The selection rule, the step, the slices, the RRF order and the reference are the first run's.
-  - **Jobs**: four week jobs and one tables job on `c4-highcpu-16`, 2.15–3.52 USD planned (`results/v2_s2_m3/job_plan.csv`, rows "A2"). Then the user chooses the budget and the union again. Until then no lock is written and no part C job runs.
+  - **Jobs**: four week jobs and one tables job on `c4-highcpu-16`, 2.15–3.52 USD planned (`results/v2_s2_m3/job_plan.csv`, rows "A2"); they ran on 2026-12-05 and cost 4.22 USD computed, above the run's cap of 4 USD (the tables job ran 152 minutes against 45–80 planned; `docs/decisions.md`, "v2-s2-m3: part A's second run, the results"). Then the user chooses the budget and the union again. Until then no lock is written and no part C job runs.
+  - **The results** (`docs/final_report.md` §4.4, Tables 9–20):
+    - the reference equals v2-s1-m1's record, the seven check values equal the first run's, and R5's refit gives the same recall at 100 and 400. The prefix checks differ only by near-ties at the old files' cuts (R5, R6, R12);
+    - no channel reaches 1,500 places in the curve: R6 at most 1,200, R12 900, R1 and R7 100, R5 50; R4 and R8–R11 none;
+    - the curve's union recall at 800, 1,000, 1,200 and 1,500 candidates per query is 0.4414, 0.4895, 0.5245 and 0.5727;
+    - by the rule R7 stays and R8–R12 fail at every budget, so the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5249 and 0.5702;
+    - at the same budget the twelve channels are 1.02–2.66% above R6 alone, and R12 alone is 6.97–8.00% below R6 alone.
 
 ## 6. What is not decided yet
 

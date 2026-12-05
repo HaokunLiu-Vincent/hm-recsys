@@ -892,3 +892,25 @@ The user approved phase 2 as designed and accepted the twelve readings of phase 
 
 - The stop rules stand: a job above twice its planned high stops the run (each job's time limit is set to twice its planned high); no lock; no part C job; no label outside D1–D4.
 - **Reason**: the user's approval of 2026-12-05.
+
+## 2026-12-05 v2-s2-m3: part A's second run, the results
+
+Five CPU jobs on `c4-highcpu-16` on 2026-12-05: the four week jobs (`scripts/v2_ceiling_week.py`, image `image-v2-s2-m3-2`, commit `cf5b536`; D4 started when D1 and D2 had ended, the user's addition 3) and the tables job (`scripts/v2_ceiling_tables.py`, image `image-v2-s2-m3-3`, commit `4da3432`). All five succeeded, and no memory line was passed. Their tables are copied into `results/v2_s2_m3/` from `scratch/s2m3-ceiling`; the numbers are in `docs/final_report.md` §4.4 (Tables 9–20).
+
+- **Labels**: the label sets of D1–D4, read once by each week job and once by the tables job, each read recorded before it (`label_access_D1.csv` … `_D4.csv`, `label_access_tables.csv`). No other label was read.
+- **A change before the tables job, for memory only** (commit `4da3432`). After the week jobs the four weeks held 49,031,380, 52,067,777, 72,571,657 and 71,367,183 signatures. The allocation's band index (`hmrec.union_search.allocate`) listed, for every channel, its band 0 too: the signatures without a row of that channel, which no step reads. At that size this was about 8 GB (the commit's estimate). Band 0 now holds no list, the rows are int32 (the index refuses 2^31 signatures or more), and the pairs a union covers are summed with a mask instead of a copy of the covered rows. The allocations and values are unchanged by construction (the same rows in the same order; integer sums); a test compares every band with a direct search. The tables job's true peak was 16.82 GB after the merged material (197,058,632 signatures, 1,506,571 labels) and the allocations, and 18.64 GB at most, in the RRF pass of D4.
+- **The gates passed**: the seven check values equal the first run's to four decimals; R5's refit gives the same recall at 100 and at 400, pooled and in every week (relative difference 0).
+- **The prefix checks**: R1–R4 and R7–R11 have no differing row in any week. R6 (at 1,000) differs in 53, 39, 52 and 77 queries, R12 (at 400) in 17, 27, 33 and 39, R5 (at 400) in 1, 7, 6 and 3. Every differing query differs by one article at the old file's last rank: 2 differing rows, and one old row fewer kept per differing query. These are near-ties at the old file's cut, reported and not fixed, as in the first run.
+- **The results**:
+  - **No channel reached 1,500 in the curve.** The curve stopped at step 47 (1,508.8 candidates per query), with R6 at 1,200, R12 at 900 (850 at step 46), R1 and R7 at 100, R5 at 50, R2 and R3 whole at 100, and R4 and R8–R11 at 0.
+  - The curve equals the first run's to step 23. At step 24 it gives R12 its 450th place, which the first run's cap did not allow.
+  - At 800, 1,000, 1,200 and 1,500 its union recall is 0.4414, 0.4895, 0.5245 and 0.5727.
+  - **Inclusion, by the committed rule**: R7 stays at every budget; R8, R9, R10, R11 and R12 fail at every budget, as in the first run. R12 changes the union recall by −0.31%, +0.44%, −0.07% and +0.43%. So the proposed union is the allocation of R1–R7: 0.4428, 0.4873, 0.5249 and 0.5702.
+  - **One channel against many** (Table 2): at every budget the twelve channels are 1.02–2.66% above R6 alone at K = B; R12 alone is 6.97–8.00% below R6 alone; every channel but R6 is 1.21–5.28% below R6 alone. The RRF Recall@300 of the twelve channels is 0.2721–0.2868, against R6 alone's 0.2755.
+  - R2's and R3's gains beyond 100 (0.00013 and 0.00043) are below the flag of 0.001.
+- **Two departures from the plan**:
+  1. **The tables job ran 152.0 minutes, 1.90 times its planned high of 80.** This is under the stop rule of twice the planned high. The allocations took 59.5 minutes, against 2.0 in the first run, and the log does not split them further. The RRF pass took 87.1 minutes for 22 unions, about 2.9 s per chunk and union against the first run's 0.41 s, on which the plan was built.
+  2. **The run's computed cost, 4.2202 USD, passed its cap of 4 USD by 0.2202 USD.** The tables job's time limit was set to twice its planned high (160 minutes), as the stop rule says. After the week jobs (2.2375 USD) the cap left 1.7625 USD, 135 minutes. The planned total was 3.2808 USD, under the cap, but the limit allowed more than the cap had left. **From now on a job's time limit is the lower of twice its planned high and what the cap has left.** The milestone's cap of 12 USD holds: 5.2570 USD for seven jobs.
+- **The scratch state** `scratch/s2m3-ceiling`: 1,223 objects, 24,991,873,183 bytes (`v2-state-size`). It stays until the user has accepted the result. Then the files the lock does not need are listed, and they are deleted only on the user's word.
+- **Next**: the user chooses the budget and the union. No lock is written and no part C job runs before that.
+- **Reason**: the user's approval of phase 2 (2026-12-05).

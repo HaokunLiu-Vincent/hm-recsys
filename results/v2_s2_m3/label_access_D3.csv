@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-05T07:33:32,ceiling-D3-20261205T065007Z,D3,D,"label sets of the D week: the union at a uniform ceiling (v2-s2-m3, part A's second run)",v2_ceiling_week.py,cf5b5369e0a32618cbbcb8d523dc2736efcf2b3c

@@ -1,0 +1,13 @@
+channel,ceiling,reached,step,gain_per_100,last_quota
+r1_popularity,1500,no,,,100
+r2_repurchase,100,yes,0,,100
+r3_sibling,100,yes,0,,100
+r4_itemcf,1500,no,,,0
+r5_wals,1500,no,,,50
+r6_twotower,1500,no,,,1200
+r7_coldstart,1500,no,,,100
+r8_category_pop,1500,no,,,0
+r9_content_active,1500,no,,,0
+r10_transition,1500,no,,,0
+r11_trending,1500,no,,,0
+r12_sequential,1500,no,,,900
