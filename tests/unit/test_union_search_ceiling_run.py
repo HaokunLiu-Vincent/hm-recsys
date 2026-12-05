@@ -19,6 +19,7 @@ filter: the channels read the history through their own code, whose poison-row t
 own (test_recall_r*.py, test_recall_v2_*.py).
 """
 
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -95,7 +96,7 @@ def tiny_ceiling(loaded, local: Path):  # noqa: ANN001, ANN201  (CeilingSettings
         loaded, folds=FOLDS, ceiling=CEILING, query_chunk_size=CHUNK, k_grid=K_GRID, map_k=2,
         channels=channels, whole={"r2_repurchase": 2, "r3_sibling": 2}, stop_above=10,
         budgets=(4, 6, 8, 10), decided_budgets=(6, 8), single_budgets=(4, 6),
-        check_values={"r6_twotower": (4, 0.0)}, local_folder=str(local),
+        check_values={"r6_twotower": (4, 0.0)}, refit_depths=(4, 8), local_folder=str(local),
     )  # fmt: skip
 
 
@@ -168,8 +169,29 @@ def test_generation_measures_and_tables(run: CeilingRun) -> None:
     check_generation(run)
     labels = {fold: ceiling_answers(replace(run, run_id="check"), fold, "check") for fold in FOLDS}
     check_material(run, labels)
+    check_gate_stops(run)
     run_ceiling_tables(run)
     check_tables(run, labels)
+
+
+def check_gate_stops(run: CeilingRun) -> None:
+    """A check value off by more than its rounding stops the tables before the allocation.
+
+    R1 is not exempt: a wrong expected value stops the run after Table 1 and the checks are
+    written, and nothing of the union is. (On a copy of the state: the real run follows.)
+    """
+    copy = run.paths.state_root.parent / "gate-copy"
+    shutil.copytree(run.paths.state_root, copy)
+    gated = replace(
+        run,
+        paths=replace(run.paths, state_root=copy),
+        ceiling=replace(run.ceiling, check_values={"r1_popularity": (4, 0.9999)}),
+    )
+    with pytest.raises(RuntimeError, match="check value of r1_popularity"):
+        run_ceiling_tables(gated)
+    assert gated.paths.diagnosis_table_file("channel_checks").exists()
+    assert gated.paths.diagnosis_table_file("ceiling_refit").exists()
+    assert not gated.paths.diagnosis_table_file("ceiling_curve").exists()
 
 
 def check_generation(run: CeilingRun) -> None:
@@ -189,6 +211,7 @@ def check_generation(run: CeilingRun) -> None:
             assert int(rows[channel]["max_rows"]) <= CEILING
         for channel in V1_CHANNELS:
             assert rows[channel]["queries_differing"] == "0", (fold, channel)
+            assert rows[channel]["old_rows"] == rows[channel]["old_rows_kept"], (fold, channel)
         assert rows["r12_sequential"]["pool"] == "active"
 
 
@@ -238,6 +261,9 @@ def check_tables(run: CeilingRun, labels: dict[str, WeekLabels]) -> None:
         assert row["rrf_recall"] == pytest.approx(expected, rel=1e-12)
     assert table("ceiling_channels").height % 12 == 0 and table("ceiling_reference").height == 1
     assert table("channel_whole_gain")["cap"].to_list() == [2, 2]
+    # The test fits R5 twice on the same data with the same seed: old and new are equal.
+    refit = table("ceiling_refit").filter(pl.col("scope") == "pooled")
+    assert refit["passes"].to_list() == ["yes", "yes"] and (refit["relative"] == 0.0).all()
     accesses = read_rows(part_table_file(run.paths, "label_access", "tables"), LABEL_ACCESS_COLUMNS)
     assert [(row["week"], row["purpose"]) for row in accesses] == [
         ("D1", CEILING_LABELS_PURPOSE), ("D2", CEILING_LABELS_PURPOSE),

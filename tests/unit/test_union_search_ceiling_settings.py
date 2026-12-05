@@ -41,6 +41,10 @@ def test_the_committed_settings() -> None:
     assert int(channel_bands(derived).bits.sum()) <= 63
     assert ceiling.channel("r7_coldstart").vectors == "r6v2_vectors"
     assert ceiling.channel("r12_sequential").compare_max == 400
+    # The user's gates: R5, R6 and R12 exempt from the four-decimal checks; R5 at 100 and 400.
+    assert ceiling.check_exempt == ("r5_wals", "r6_twotower", "r12_sequential")
+    assert (ceiling.refit_channel, ceiling.refit_depths) == ("r5_wals", (100, 400))
+    assert ceiling.refit_max_relative == 0.02
 
 
 def test_settings_that_contradict_each_other_are_refused() -> None:
@@ -53,6 +57,8 @@ def test_settings_that_contradict_each_other_are_refused() -> None:
         replace(ceiling, alone=("r99",)),
         replace(ceiling, decided_budgets=(700,)),
         replace(ceiling, check_values={"r6_twotower": (999, 0.5)}),
+        replace(ceiling, refit_depths=(100, 500)),
+        replace(ceiling, check_exempt=("r99",)),
     ):
         with pytest.raises(ValueError):
             check_ceiling_settings(bad)

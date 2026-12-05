@@ -154,3 +154,33 @@ def test_the_signature_counter_equals_one_count() -> None:
     assert np.array_equal(keys, expected_keys) and np.array_equal(counts, expected_counts)
     merged = merge_counts([np.array([3, 1]), np.array([1])], [np.array([2, 5]), np.array([4])])
     assert merged[0].tolist() == [1, 3] and merged[1].tolist() == [9, 2]
+
+
+def test_the_refit_table_and_the_gates() -> None:
+    # R5 old against new: D1 0.20 -> 0.21 and D2 0.30 -> 0.30 at depth 100 (10 queries each):
+    # pooled 0.25 -> 0.255, +2.0% (not below 2%: stops); depth 400 +1% (goes on).
+    weeks = {
+        "D1": [{"fold": "D1", "channel": "r5_wals", "depth": "100", "queries": "10",
+                "old_recall_sum": "2.0", "new_recall_sum": "2.1"},
+               {"fold": "D1", "channel": "r5_wals", "depth": "400", "queries": "10",
+                "old_recall_sum": "4.0", "new_recall_sum": "4.04"}],
+        "D2": [{"fold": "D2", "channel": "r5_wals", "depth": "100", "queries": "10",
+                "old_recall_sum": "3.0", "new_recall_sum": "3.0"},
+               {"fold": "D2", "channel": "r5_wals", "depth": "400", "queries": "10",
+                "old_recall_sum": "4.0", "new_recall_sum": "4.04"}],
+    }  # fmt: skip
+    refits = channel_table.refit_rows(weeks, 0.02)
+    pooled = {row["depth"]: row for row in refits if row["scope"] == "pooled"}
+    assert float(pooled["100"]["relative"]) == pytest.approx(0.02)
+    assert pooled["100"]["passes"] == "no" and pooled["400"]["passes"] == "yes"
+    assert {row["scope"] for row in refits} == {"pooled", "D1", "D2"}
+    checks = [
+        {"channel": "r1_popularity", "k": "300", "expected": "0.1652",
+         "measured_rounded": "0.1653", "equal": "no"},
+        {"channel": "r6_twotower", "k": "1000", "expected": "0.4797",
+         "measured_rounded": "0.4796", "equal": "no"},
+    ]  # fmt: skip
+    failures = channel_table.gate_failures(checks, ("r5_wals", "r6_twotower"), refits)
+    assert len(failures) == 2 and failures[0].startswith("check value of r1_popularity")
+    assert "r5_wals fitted again" in failures[1]
+    assert channel_table.gate_failures(checks[1:], ("r6_twotower",), refits[1:2]) == []

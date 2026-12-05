@@ -95,8 +95,15 @@ def test_the_prefix_check(tmp_path: Path) -> None:
     new = tmp_path / "new.parquet"
     candidates([(10, 5, 1), (10, 3, 2), (10, 4, 3), (12, 1, 1), (12, 8, 2)]).write_parquet(new)
     # Chunk {10, 12}: query 12 differs by one row in each file; query 14 is outside the range.
-    assert prefix_differences(new, old, 2, (10, 12)) == (1, 2)
-    assert prefix_differences(new, old, 1, (10, 12)) == (0, 0)
+    # Of the old file's 4 rows within depth 2, (12, 9) is not in the new file's first 2: kept 3,
+    # query 10 keeps 2 of 2, query 12 1 of 2 (share sum 1.5 over 2 queries).
+    check = prefix_differences(new, old, 2, (10, 12))
+    assert (check.queries_differing, check.rows_differing) == (1, 2)
+    assert (check.old_rows, check.old_rows_kept) == (4, 3)
+    assert (check.query_share_sum, check.queries_with_old) == (1.5, 2)
+    top = prefix_differences(new, old, 1, (10, 12))
+    assert (top.queries_differing, top.rows_differing, top.old_rows_kept) == (0, 0, 2)
+    assert (check + top).old_rows == 6
 
 
 def test_chunk_labels() -> None:

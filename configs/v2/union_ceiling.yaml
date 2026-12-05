@@ -79,5 +79,16 @@ check_values:
 # union recall between K = 100 and their exhaustion.
 whole_gain_flag: 0.001
 
+# The gates of the tables job, before any allocation (the user's additions of 2026-12-05, made
+# before any job of this run):
+#   - a check value that is not equal to four decimals stops the run, except for the channels
+#     listed here: R6 and R12 (near-ties in their scoring) and R5 (fitted again);
+#   - R5, fitted again: its old file (the frozen file of v2-s1-m1) against the new one at these
+#     depths, recall pooled over D1-D4; a relative difference of max_relative or more at either
+#     depth stops the run (it would point to a configuration difference, not to fit noise).
+#     Each week job also reports the share of the old file's first rows kept in the new file.
+check_exempt: [r5_wals, r6_twotower, r12_sequential]
+refit_check: {channel: r5_wals, depths: [100, 400], max_relative: 0.02}
+
 # The job's local disk: nothing is kept there between jobs.
 local_folder: /tmp/hmrec-v2-ceiling

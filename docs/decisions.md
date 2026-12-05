@@ -878,3 +878,17 @@ Two CPU jobs on 2026-12-04, image `image-v2-s2-m3` (commit `84a4877`). Both succ
     - every label read is recorded.
   - **Hand-computed checks**: the part writer, Table 1's sums, AP@12 against `hmrec.eval.metrics`, the exhaustion rule, the signature counter, the gain and the stop of the allocation.
 - **Reason**: the user's decision of 2026-12-05.
+
+## 2026-12-05 v2-s2-m3: phase 2 of part A's second run approved, with three additions
+
+The user approved phase 2 as designed and accepted the twelve readings of phase 1 (as stated in the session). The user added three things that do not change the design. All three were written before any job of the second run:
+
+1. **R5 is fitted again**, so its rows may differ from its frozen file by more than near-ties.
+   - Each week job reports the share of the old file's first 400 rows that are also among the new file's first 400. The share is of rows, (query, article) whatever the rank, pooled over the week's queries; the mean of the per-query shares is reported too.
+   - Each week job also reports R5's recall@100 and recall@400, old file against new.
+   - The run goes on only if R5's pooled recall moves by less than 2% relative at both depths. Otherwise it stops before the allocation, because that would point to a configuration difference, not to fit noise (`refit_check` of `configs/v2/union_ceiling.yaml`; `ceiling_refit.csv`). The share of the old rows kept is reported for every channel at its old depth.
+2. **The tables job computes Table 1 and the check values first.** A check value not equal to four decimals stops it before the allocation, unless the channel is R6 or R12 (near-ties) or R5 (the new fit) (`check_exempt`; `hmrec.union_search.channel_table.gate_failures`).
+3. **The fourth week job starts as soon as one of the first three ends.**
+
+- The stop rules stand: a job above twice its planned high stops the run (each job's time limit is set to twice its planned high); no lock; no part C job; no label outside D1–D4.
+- **Reason**: the user's approval of 2026-12-05.

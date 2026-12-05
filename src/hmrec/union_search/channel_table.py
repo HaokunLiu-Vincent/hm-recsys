@@ -227,3 +227,68 @@ def read_table(path: Path) -> list[dict[str, str]]:
         {key: "" if value is None else value for key, value in row.items()}
         for row in frame.to_dicts()
     ]
+
+
+REFIT_COLUMNS = (
+    "channel", "depth", "scope", "queries", "old_recall", "new_recall", "relative",
+    "max_relative", "passes",
+)  # fmt: skip
+
+
+def refit_rows(
+    weeks: Mapping[str, Sequence[Mapping[str, str]]], max_relative: float
+) -> list[dict[str, str]]:
+    """ceiling_refit.csv: the refitted channel's old file against its new fit, per depth.
+
+    Args:
+        weeks: Each week's ceiling_refit_{fold}.csv rows (fold -> rows).
+        max_relative: The pooled |new / old - 1| must stay below this (the user's 2%).
+
+    Returns:
+        Per depth one pooled row (it decides "passes") and one row per week (reported).
+    """
+    by_depth: dict[tuple[str, int], list[Mapping[str, str]]] = {}
+    for rows in weeks.values():
+        for row in rows:
+            by_depth.setdefault((str(row["channel"]), int(row["depth"])), []).append(row)
+    out = []
+    for (channel, depth), rows in by_depth.items():
+        scopes = [(POOLED, rows), *((str(row["fold"]), [row]) for row in rows)]
+        for scope, items in scopes:
+            queries = sum(int(item["queries"]) for item in items)
+            old = ratio(math.fsum(float(item["old_recall_sum"]) for item in items), queries)
+            new = ratio(math.fsum(float(item["new_recall_sum"]) for item in items), queries)
+            relative = new / old - 1.0 if old else math.nan
+            passes = abs(relative) < max_relative if scope == POOLED else None
+            out.append({
+                "channel": channel, "depth": str(depth), "scope": scope, "queries": str(queries),
+                "old_recall": repr(old), "new_recall": repr(new), "relative": repr(relative),
+                "max_relative": repr(max_relative),
+                "passes": "" if passes is None else ("yes" if passes else "no"),
+            })  # fmt: skip
+    return out
+
+
+def gate_failures(
+    checks: Sequence[Mapping[str, str]],
+    exempt: Sequence[str],
+    refits: Sequence[Mapping[str, str]],
+) -> list[str]:
+    """Why the tables job stops before the allocation (empty: it goes on).
+
+    A check value not equal to four decimals stops it unless its channel is exempt (R6 and R12:
+    near-ties; R5: fitted again); the refitted channel stops it if its pooled recall moved by
+    max_relative or more at a depth (configs/v2/union_ceiling.yaml; the user's additions).
+    """
+    failures = [
+        f"check value of {row['channel']} at {row['k']}: {row['measured_rounded']} "
+        f"against {row['expected']}"
+        for row in checks
+        if row["equal"] != "yes" and row["channel"] not in exempt
+    ]
+    failures += [
+        f"{row['channel']} fitted again moved by {float(row['relative']):+.4%} at {row['depth']}"
+        for row in refits
+        if row["scope"] == POOLED and row["passes"] != "yes"
+    ]
+    return failures

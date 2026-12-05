@@ -3,7 +3,10 @@
 One CPU job (scripts/v2_ceiling_tables.py) on the second run's state, after the four week jobs:
 
   1. Table 1 from the weeks' sums (hmrec.union_search.channel_table): each channel alone at
-     every K, its coverage and MAP@12, the pools, the check values, R2's and R3's gain.
+     every K, its coverage and MAP@12, the pools, the check values, R2's and R3's gain, and R5's
+     old file against its new fit. The user's gates come here, before any allocation: a check
+     value not equal to four decimals (R5, R6 and R12 exempt) or R5 moved by 2% or more stops
+     the run (channel_table.gate_failures).
   2. The allocation's material of the four weeks (each checked by its record) merged, then the
      curve: R2 and R3 whole at their cap, every other channel from 0 to the ceiling, stopping
      at its first step above 1,500 candidates per query; read at every budget. At each decided
@@ -47,6 +50,7 @@ from hmrec.union_search.allocate import (
 from hmrec.union_search.ceiling_context import CeilingRun
 from hmrec.union_search.ceiling_measure import (
     ONCE_TABLE,
+    REFIT_TABLE,
     SUMS_TABLE,
     ceiling_answers,
     depth_rows,
@@ -143,6 +147,17 @@ def channel_tables(run: CeilingRun) -> dict[str, dict[int, list[channel_table.We
         recall_rows, ceiling.whole, ceiling.k_grid, ceiling.whole_gain_flag
     )
     write_table(run, "channel_whole_gain", channel_table.WHOLE_GAIN_COLUMNS, gains)
+    refit_weeks = {
+        fold: channel_table.read_table(part_table_file(paths, REFIT_TABLE, fold))
+        for fold in ceiling.folds
+    }
+    refits = channel_table.refit_rows(refit_weeks, ceiling.refit_max_relative)
+    write_table(run, "ceiling_refit", channel_table.REFIT_COLUMNS, refits)
+    failures = channel_table.gate_failures(checks, ceiling.check_exempt, refits)
+    if failures:
+        # The user's gates (configs/v2/union_ceiling.yaml): Table 1 and the checks are written;
+        # nothing of the union is computed.
+        raise RuntimeError(f"the run stops before the allocation: {'; '.join(failures)}")
     return weekly
 
 

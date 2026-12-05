@@ -172,12 +172,46 @@ def read_part_rows(folder: Path, chunk: int, depth: int, query_ids: np.ndarray) 
 
 
 PAIR_RANK = [QUERY_ID, ARTICLE_IDX, RANK]
+PAIR = [QUERY_ID, ARTICLE_IDX]
+
+
+@dataclass(frozen=True)
+class PrefixCheck:
+    """A new file's first `depth` rows against an old file's, summed over chunks.
+
+    Attributes:
+        queries_differing: Queries whose (article, rank) rows differ.
+        rows_differing: Rows in one file and not the other, (query, article, rank) compared.
+        old_rows: The old file's rows within the depth.
+        old_rows_kept: Of them, the (query, article) pairs also within the new file's depth,
+            whatever their rank.
+        query_share_sum: Sum over the queries with old rows of kept / old rows.
+        queries_with_old: The queries with old rows.
+    """
+
+    queries_differing: int = 0
+    rows_differing: int = 0
+    old_rows: int = 0
+    old_rows_kept: int = 0
+    query_share_sum: float = 0.0
+    queries_with_old: int = 0
+
+    def __add__(self, other: "PrefixCheck") -> "PrefixCheck":
+        """The two checks summed (chunks of one week)."""
+        return PrefixCheck(
+            self.queries_differing + other.queries_differing,
+            self.rows_differing + other.rows_differing,
+            self.old_rows + other.old_rows,
+            self.old_rows_kept + other.old_rows_kept,
+            self.query_share_sum + other.query_share_sum,
+            self.queries_with_old + other.queries_with_old,
+        )
 
 
 def prefix_differences(
     part: Path, old_file: Path, depth: int, query_range: tuple[int, int]
-) -> tuple[int, int]:
-    """(queries, rows) of one chunk whose first `depth` rows differ between a part and a file.
+) -> PrefixCheck:
+    """One chunk's first `depth` rows of a part against the old file (see PrefixCheck).
 
     Args:
         part: One part of the new file.
@@ -186,13 +220,24 @@ def prefix_differences(
         query_range: The chunk's first and last query id (both inside).
     """
     low, high = query_range
-    new = pl.scan_parquet(part).select(PAIR_RANK).filter(pl.col(RANK) <= depth)
+    new = pl.scan_parquet(part).select(PAIR_RANK).filter(pl.col(RANK) <= depth).collect()
     old = (
         pl.scan_parquet(old_file)
         .select(PAIR_RANK)
         .filter(pl.col(QUERY_ID).is_between(low, high) & (pl.col(RANK) <= depth))
+        .collect()
     )
     only_new = new.join(old, on=PAIR_RANK, how="anti")
     only_old = old.join(new, on=PAIR_RANK, how="anti")
-    differing = pl.concat([only_new, only_old]).collect()
-    return int(differing[QUERY_ID].n_unique()), int(differing.height)
+    differing = pl.concat([only_new, only_old])
+    kept = old.join(new.select(PAIR), on=PAIR, how="semi")
+    per_query = (
+        old.group_by(QUERY_ID).len().rename({"len": "old"})
+        .join(kept.group_by(QUERY_ID).len().rename({"len": "kept"}), on=QUERY_ID, how="left")
+        .with_columns(pl.col("kept").fill_null(0))
+    )  # fmt: skip
+    share = float((per_query["kept"] / per_query["old"]).sum()) if per_query.height else 0.0
+    return PrefixCheck(
+        int(differing[QUERY_ID].n_unique()), differing.height, old.height, kept.height, share,
+        per_query.height,
+    )  # fmt: skip

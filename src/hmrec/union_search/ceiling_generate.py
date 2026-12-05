@@ -79,6 +79,7 @@ from hmrec.union_search.ceiling_settings import (
 from hmrec.union_search.parts import (
     AlignedPartWriter,
     PartStats,
+    PrefixCheck,
     chunk_count,
     chunk_rows,
     part_name,
@@ -98,7 +99,8 @@ R4, R5, R6, R7, R11, R12 = (
 GENERATION_COLUMNS = (
     "run_id", "fold", "channel", "ceiling", "parts", "queries", "rows", "queries_with_rows",
     "rows_per_query", "max_rows", "compared_rank", "queries_differing", "rows_differing",
-    "pool", "pool_size", "seconds", "process_max_rss_gb", *RUNTIME_COLUMNS, "git_commit",
+    "old_rows", "old_rows_kept", "old_query_share_sum", "queries_with_old_rows", "pool",
+    "pool_size", "seconds", "process_max_rss_gb", *RUNTIME_COLUMNS, "git_commit",
     "finished_at_utc",
 )  # fmt: skip
 
@@ -317,20 +319,18 @@ def old_file(run: CeilingRun, fold: str, item: CeilingChannel) -> Path:
 
 def compare_with_old(
     run: CeilingRun, fold: str, item: CeilingChannel, staged: Path, query_ids: np.ndarray
-) -> tuple[int, int]:
-    """(queries, rows) differing in the first compare_max rows, chunk by chunk."""
+) -> PrefixCheck:
+    """The first compare_max rows against the old file, chunk by chunk (see PrefixCheck)."""
     old = old_file(run, fold, item)
     size = run.ceiling.query_chunk_size
-    queries = rows = 0
+    total = PrefixCheck()
     for chunk in range(chunk_count(query_ids.size, size)):
         first, last = chunk_rows(query_ids.size, size, chunk)
         if last <= first:
             continue
         bounds = (int(query_ids[first]), int(query_ids[last - 1]))
-        found = prefix_differences(staged / part_name(chunk), old, item.compare_max, bounds)
-        queries += found[0]
-        rows += found[1]
-    return queries, rows
+        total = total + prefix_differences(staged / part_name(chunk), old, item.compare_max, bounds)
+    return total
 
 
 def write_parts(
@@ -349,10 +349,10 @@ def generation_row(
     run: CeilingRun,
     fold: str,
     item: CeilingChannel,
-    measured: tuple[PartStats, int, tuple[int, int]],
+    measured: tuple[PartStats, int, PrefixCheck],
 ) -> dict[str, str]:
-    """The step's row of ceiling_generation_{fold}.csv (measured: stats, queries, differing)."""
-    stats, n_queries, differing = measured
+    """The step's row of ceiling_generation_{fold}.csv (measured: stats, queries, the check)."""
+    stats, n_queries, check = measured
     return {
         "run_id": run.run_id, "fold": fold, "channel": item.channel,
         "ceiling": str(run.ceiling.ceiling), "parts": str(len(stats.rows)),
@@ -360,7 +360,11 @@ def generation_row(
         "queries_with_rows": str(stats.total_queries_with_rows),
         "rows_per_query": repr(stats.total_rows / max(n_queries, 1)),
         "max_rows": str(stats.max_rows), "compared_rank": str(item.compare_max),
-        "queries_differing": str(differing[0]), "rows_differing": str(differing[1]),
+        "queries_differing": str(check.queries_differing),
+        "rows_differing": str(check.rows_differing), "old_rows": str(check.old_rows),
+        "old_rows_kept": str(check.old_rows_kept),
+        "old_query_share_sum": repr(check.query_share_sum),
+        "queries_with_old_rows": str(check.queries_with_old),
     }  # fmt: skip
 
 
@@ -399,7 +403,8 @@ def generate_step(run: CeilingRun, fold_name: str, channel: str) -> dict[str, st
     append_row(part_table_file(run.paths, GENERATION_TABLE, fold.name), GENERATION_COLUMNS, row)
     LOGGER.info(
         "%s %s: %d rows, %d queries with rows, %d differing near the old depth; peak %.2f GB",
-        fold.name, channel, stats.total_rows, stats.total_queries_with_rows, differing[0], peak,
+        fold.name, channel, stats.total_rows, stats.total_queries_with_rows,
+        differing.queries_differing, peak,
     )  # fmt: skip
     if peak > run.runtime.memory_limit_gb:
         raise RuntimeError(

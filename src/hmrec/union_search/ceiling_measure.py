@@ -13,6 +13,9 @@ pass over the week's chunks of queries. Each chunk reads one part of every chann
                          100, the others at the ceiling), counted by their band signature
                          (hmrec.union_search.allocate), and the bands of every label
 
+The refitted channel (R5) is also measured from its old file (the stage-2 state's frozen file)
+at the depths of configs/v2/union_ceiling.yaml: ceiling_refit_{fold}.csv.
+
 The union's material is written once into {state}/ceiling/{fold}/material/ (its record last):
 the week's distinct signature keys and their counts, and its labels' bands, weights, slices and
 queries. The tables job merges the four weeks (hmrec.union_search.material).
@@ -34,8 +37,10 @@ This module reads label sets; it imports neither torch nor lightgbm.
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
+import polars as pl
 
 from hmrec.config import load_queries_config
 from hmrec.data.catalog import build_catalog
@@ -46,9 +51,10 @@ from hmrec.eval.slices import article_freshness_slices, user_history_slices
 from hmrec.logging_utils import get_logger
 from hmrec.memory import read_process_peak_memory
 from hmrec.r6_search.records import commit_folder, output_is_done, part_table_file
-from hmrec.recall.base import QUERY_ID
-from hmrec.recall_diagnosis.records import read_week_queries, write_new_table
+from hmrec.recall.base import ARTICLE_IDX, QUERY_ID, RANK
+from hmrec.recall_diagnosis.records import read_week_queries, verified_step_file, write_new_table
 from hmrec.recall_search.measure import WeekLabels, week_labels
+from hmrec.recall_search.records import verified_output
 from hmrec.union_search.allocate import (
     WeekMaterial,
     channel_bands,
@@ -64,12 +70,15 @@ from hmrec.union_search.pairs import (
     pairs_from_rows,
 )
 from hmrec.union_search.parts import chunk_count, chunk_rows, read_part_rows
+from hmrec.union_search.settings import STEP_SOURCE
 
 LOGGER = get_logger("union_search.ceiling_measure")
 
 LABEL_ACCESS = "label_access"  # label_access_{fold}.csv, label_access_tables.csv
 SUMS_TABLE = "ceiling_channel_sums"  # ceiling_channel_sums_{fold}.csv
 ONCE_TABLE = "ceiling_channel_once"  # ceiling_channel_once_{fold}.csv
+REFIT_TABLE = "ceiling_refit"  # ceiling_refit_{fold}.csv
+REFIT_COLUMNS = ("fold", "channel", "depth", "queries", "old_recall_sum", "new_recall_sum")
 SUMS_COLUMNS = (
     "fold", "channel", "k", "queries", "recall_sum", "rows_sum", "filled", "hit_queries",
     "new_hits", "new_labels", "no_history_recall_sum", "no_history_queries", "max_rows",
@@ -228,19 +237,73 @@ def depth_rows(rows: ChannelRows, depth: int) -> ChannelRows:
     return ChannelRows(rows.query_ids[keep], rows.articles[keep], rows.ranks[keep])
 
 
+def old_file(run: CeilingRun, fold: str, channel: str) -> Path:
+    """A channel's old file of the stage-2 state, after its sha256 was checked."""
+    item = run.ceiling.channel(channel)
+    if item.compare.source == STEP_SOURCE:
+        return verified_step_file(run.stage2, fold, item.compare.name)
+    return verified_output(run.stage2, fold, item.compare.name)
+
+
+def old_rows(old: Path, depth: int, chunk_ids: np.ndarray) -> ChannelRows:
+    """The old file's rows of one chunk's queries with rank <= depth."""
+    low, high = int(chunk_ids[0]), int(chunk_ids[-1])
+    table = (
+        pl.scan_parquet(old)
+        .select(QUERY_ID, ARTICLE_IDX, RANK)
+        .filter(pl.col(QUERY_ID).is_between(low, high) & (pl.col(RANK) <= depth))
+        .sort(QUERY_ID, RANK)
+        .collect()
+    )
+    return ChannelRows(
+        table[QUERY_ID].to_numpy().astype(np.int32),
+        table[ARTICLE_IDX].to_numpy().astype(np.int32),
+        table[RANK].to_numpy().astype(np.int16),
+    )
+
+
+def refit_rows(
+    fold: str, channel: str, weeks: tuple[ChannelWeek, ChannelWeek], labels: WeekLabels,
+    depths: Sequence[int],
+) -> list[dict[str, str]]:  # fmt: skip
+    """ceiling_refit_{fold}.csv: the refitted channel's recall sums, old file against new."""
+    old, new = weeks
+    weights = label_weights(labels)
+    rows = []
+    for depth in depths:
+        sums = [
+            float(np.sum(weights[(week.label_rank > 0) & (week.label_rank <= depth)]))
+            for week in (old, new)
+        ]
+        rows.append({
+            "fold": fold, "channel": channel, "depth": str(depth),
+            "queries": str(labels.query_ids.size), "old_recall_sum": repr(sums[0]),
+            "new_recall_sum": repr(sums[1]),
+        })  # fmt: skip
+    return rows
+
+
 def week_pass(
     run: CeilingRun, fold: str, labels: WeekLabels
-) -> tuple[dict[str, ChannelWeek], WeekMaterial]:
-    """One pass over the week's chunks: every channel alone, and the union's material."""
+) -> tuple[dict[str, ChannelWeek], WeekMaterial, ChannelWeek]:
+    """One pass over the week's chunks.
+
+    It gives every channel alone, the union's material, and the refitted channel's old file
+    alone (R5: the frozen file the new fit is compared with).
+    """
     channels = run.ceiling.channel_names
     bands = channel_bands(run.allocation)
     size = run.ceiling.query_chunk_size
     weeks = {channel: new_channel_week(labels) for channel in channels}
+    refit_old = new_channel_week(labels)
+    old = old_file(run, fold, run.ceiling.refit_channel)
+    depth = max(run.ceiling.refit_depths)
     counter = SignatureCounter()
     label_parts = []
     for chunk in range(chunk_count(labels.query_ids.size, size)):
         first, last = chunk_rows(labels.query_ids.size, size, chunk)
         chunk_ids = labels.query_ids[first:last]
+        add_chunk(refit_old, old_rows(old, depth, chunk_ids), labels, (first, last))
         union_rows = {}
         for channel in channels:
             folder = run.paths.ceiling_channel_dir(fold, channel)
@@ -255,7 +318,7 @@ def week_pass(
         label_parts.append(part)
         LOGGER.info("%s chunk %d: %d pairs", fold, chunk, pairs.n_pairs)
     material = WeekMaterial.from_parts(fold, counter.result(), label_parts, labels.no_history)
-    return weeks, material
+    return weeks, material, refit_old
 
 
 def measure_week(run: CeilingRun, fold_name: str) -> bool:
@@ -275,13 +338,16 @@ def measure_week(run: CeilingRun, fold_name: str) -> bool:
             raise FileNotFoundError(f"{fold} {channel}: the channel is not committed")
     started = time.perf_counter()
     labels = ceiling_answers(run, fold, fold)
-    weeks, material = week_pass(run, fold, labels)
+    weeks, material, refit_old = week_pass(run, fold, labels)
     sums, once = [], []
     for channel, week in weeks.items():
         sums.extend(sums_rows(fold, channel, week, labels, run.ceiling.k_grid))
         once.append(once_row(fold, channel, week, labels, run.ceiling.map_k))
     write_new_table(part_table_file(run.paths, SUMS_TABLE, fold), SUMS_COLUMNS, sums)
     write_new_table(part_table_file(run.paths, ONCE_TABLE, fold), ONCE_COLUMNS, once)
+    refit = run.ceiling.refit_channel
+    refits = refit_rows(fold, refit, (refit_old, weeks[refit]), labels, run.ceiling.refit_depths)
+    write_new_table(part_table_file(run.paths, REFIT_TABLE, fold), REFIT_COLUMNS, refits)
     staged = run.paths.ceiling_staging_dir(run.run_id) / fold / "material"
     save_material(material, staged, channel_bands(run.allocation))
     peak = read_process_peak_memory().process_max_rss_gb

@@ -71,6 +71,10 @@ class CeilingSettings:
     without: str
     check_values: Mapping[str, tuple[int, float]]
     whole_gain_flag: float
+    check_exempt: tuple[str, ...]
+    refit_channel: str
+    refit_depths: tuple[int, ...]
+    refit_max_relative: float
     local_folder: str
 
     @property
@@ -130,10 +134,18 @@ def check_ceiling_settings(settings: CeilingSettings) -> None:
         raise ValueError("a whole channel's cap must be a K of the grid")
     if any(k not in grid for k, _ in settings.check_values.values()):
         raise ValueError("every check value's K must be a K of the grid")
+    refit = settings.channel(settings.refit_channel) if settings.refit_channel in names else None
+    if refit is not None and any(
+        depth not in grid or depth > refit.compare_max for depth in settings.refit_depths
+    ):
+        raise ValueError("every refit depth is a K of the grid within the old file's depth")
     for budgets in (settings.budgets, settings.decided_budgets, settings.single_budgets):
         if list(budgets) != sorted(budgets):
             raise ValueError("budgets must be ascending")
-    named = {*settings.whole, *settings.alone, settings.without, *settings.check_values}
+    named = {
+        *settings.whole, *settings.alone, settings.without, *settings.check_values,
+        *settings.check_exempt, settings.refit_channel,
+    }  # fmt: skip
     if named - names:
         raise ValueError(f"unknown channels: {sorted(named - names)}")
     if any(item.compare_max > settings.ceiling for item in settings.channels):
@@ -171,6 +183,10 @@ def load_ceiling_settings(path: Path) -> CeilingSettings:
             for name, item in raw["check_values"].items()
         },
         whole_gain_flag=float(raw["whole_gain_flag"]),
+        check_exempt=tuple(raw["check_exempt"]),
+        refit_channel=str(raw["refit_check"]["channel"]),
+        refit_depths=tuple(int(depth) for depth in raw["refit_check"]["depths"]),
+        refit_max_relative=float(raw["refit_check"]["max_relative"]),
         local_folder=str(raw["local_folder"]),
     )
     check_ceiling_settings(settings)
