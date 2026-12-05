@@ -1,0 +1,236 @@
+# The lock of v2's recall (v2-s2-m3, part B; docs/proposal.md §5.6).
+# Written once by scripts/v2_recall_lock.py from part A's tables and the user's choice of
+# the budget; never edited or replaced. Nothing of recall is selected again after it.
+milestone: v2-s2-m3
+union:
+  budget: 1500
+  form: proposed
+  dropped:
+  - r8_category_pop
+  - r9_content_active
+  - r10_transition
+  - r11_trending
+  - r12_sequential
+  step: 33
+  candidates_per_query: 1493.4501648024795
+  union_recall: 0.5702491933673838
+  zero_hit_share: 0.19439543914563126
+  rrf_recall_at_300: 0.25246322507703073
+  new_article_recall: 0.5718338178604818
+  no_history_recall: 0.4613795808837354
+depths:
+- budget: 800
+  step: 16
+  quotas:
+    r2_repurchase: 100
+    r3_sibling: 100
+    r5_wals: 50
+    r6_twotower: 700
+    r7_coldstart: 50
+  candidates_per_query: 784.4881625608595
+  union_recall: 0.44278083910869714
+  zero_hit_share: 0.29568960455064197
+  rrf_recall_at_300: 0.27458100830667753
+  new_article_recall: 0.4224863286502824
+  no_history_recall: 0.32931220686246426
+- budget: 1000
+  step: 21
+  quotas:
+    r1_popularity: 50
+    r2_repurchase: 100
+    r3_sibling: 100
+    r5_wals: 50
+    r6_twotower: 900
+    r7_coldstart: 50
+  candidates_per_query: 990.1637735810519
+  union_recall: 0.48732944220402363
+  zero_hit_share: 0.256624651182978
+  rrf_recall_at_300: 0.26959046590223945
+  new_article_recall: 0.4508215616715546
+  no_history_recall: 0.3757415958551791
+- budget: 1200
+  step: 26
+  quotas:
+    r1_popularity: 100
+    r2_repurchase: 100
+    r3_sibling: 100
+    r5_wals: 50
+    r6_twotower: 1100
+    r7_coldstart: 50
+  candidates_per_query: 1197.7382155376442
+  union_recall: 0.5248587817050832
+  zero_hit_share: 0.22662319591708557
+  rrf_recall_at_300: 0.262836317423871
+  new_article_recall: 0.47646734884674
+  no_history_recall: 0.4137964103901748
+- budget: 1500
+  step: 33
+  quotas:
+    r1_popularity: 100
+    r2_repurchase: 100
+    r3_sibling: 100
+    r5_wals: 100
+    r6_twotower: 1350
+    r7_coldstart: 100
+  candidates_per_query: 1493.4501648024795
+  union_recall: 0.5702491933673838
+  zero_hit_share: 0.19439543914563126
+  rrf_recall_at_300: 0.25246322507703073
+  new_article_recall: 0.5718338178604818
+  no_history_recall: 0.4613795808837354
+channels:
+  r1_popularity:
+    quota: 100
+    configuration: v1's lock, only the quota changed
+    lock_file: configs/locks/channels.lock.yaml
+    lock_sha256: a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031
+    d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r1_popularity/ (1500 rows
+      per query)'
+  r2_repurchase:
+    quota: 100
+    configuration: v1's lock, only the quota changed
+    lock_file: configs/locks/channels.lock.yaml
+    lock_sha256: a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031
+    d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r2_repurchase/ (1500 rows
+      per query)'
+  r3_sibling:
+    quota: 100
+    configuration: v1's lock, only the quota changed
+    lock_file: configs/locks/channels.lock.yaml
+    lock_sha256: a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031
+    d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r3_sibling/ (1500 rows per
+      query)'
+  r5_wals:
+    quota: 100
+    configuration: v1's lock, only the quota changed
+    lock_file: configs/locks/channels.lock.yaml
+    lock_sha256: a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031
+    d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r5_wals/ (1500 rows per query)'
+  r6_twotower:
+    quota: 1350
+    configuration: the chain's vectors of the week on A(a)
+    d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r6_twotower/ (1500 rows per
+      query)'
+    config:
+      pool: active
+    model:
+      base: history_50@2
+      base_file: search/D1/r6v2_model/epoch_2.pt
+      base_sha256: 6ce52794f9b3f149e5dee01993c601482b6631daff6c63022089548b3f52967b
+      start_file: search/D4/r6v2_model/D3.pt
+      start_sha256: f617b3016d34feaa0e2a1448882e8be1cfa1c106e4d6365b8aa73c0008260760
+      start_predicts: D4
+      update:
+        name: lr3e-4_e2
+        learning_rate: 0.0003
+        epochs: 2
+        seed: 42
+  r7_coldstart:
+    quota: 100
+    configuration: r7_coldstart.r6.fresh14
+    d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r7_coldstart/ (1500 rows per
+      query)'
+    config:
+      pool: fresh
+      w_new_days: 14
+      relaxed_window_days: 28
+      scorer: tt_new
+      history_length: 20
+      decay_tau_days: 30.0
+      image_weight: 0.5
+      text_weight: 0.5
+      no_history_window_days: 7
+      no_history_tau_days: 3.0
+      quota: 100
+not_candidates:
+  status: not candidates; kept for stage 3's decision on feature sources
+  channels:
+    r4_itemcf:
+      configuration: v1's lock
+      lock_file: configs/locks/channels.lock.yaml
+      lock_sha256: a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031
+      d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r4_itemcf/ (1500 rows per
+        query)'
+    r8_category_pop:
+      configuration: r8_category_pop.department.d365
+      config:
+        taxonomy: department
+        price_kernel: false
+        history_days: 365
+        history_tau_days: 121.66666666666667
+        pop_days: 7
+        pop_tau_days: 3.0
+        index_group_weight: 0.5
+        price_log_sigma: 0.5
+      d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r8_category_pop/ (1500 rows
+        per query)'
+    r9_content_active:
+      configuration: r9_content_active.image_heavy.tau7
+      config:
+        image_weight: 0.7
+        text_weight: 0.3
+        decay_tau_days: 7.0
+        history_length: 20
+      d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r9_content_active/ (1500
+        rows per query)'
+    r10_transition:
+      configuration: r10_transition.channel_directed.d180
+      config:
+        kind: channel_directed
+        lookback_days: 180
+        max_gap_days: 7
+        decay_tau_days: 30.0
+        neighbors_per_seed: 250
+        same_channel_boost: 1.5
+        swing_alpha: 1.0
+        swing_max_users: 32
+        swing_max_items: 64
+      d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r10_transition/ (1500 rows
+        per query)'
+    r11_trending:
+      configuration: r11_trending.momentum_3d.global
+      config:
+        signal: momentum_3d
+        personalisation: global
+        window_days: 28
+        momentum_days: 3
+        acceleration_days: 7
+        smooth: 1.0
+      d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r11_trending/ (1500 rows
+        per query)'
+    r12_sequential:
+      configuration: 'gru4rec_mm_h50@5 with the update lr1e-4_e1: the chain''s vectors
+        of the week on A(a)'
+      config:
+        architecture: gru4rec_mm
+        history_length: 50
+        base_epoch: 5
+        base_seed: 42
+        update_learning_rate: 0.0001
+        update_epochs: 1
+        update_replay: 0.5
+        update_seed: 42
+        max_cutoff: 400
+      model:
+        base: gru4rec_mm_h50@5
+        base_file: search/D1/r12_model/epoch_5.pt
+        base_sha256: 4270e9949cc5a76ab7a15ed739cd1c9bbcec276bbb0388651706aa7c90128cfa
+        start_file: search/D4/r12_model/D3.pt
+        start_sha256: 3504ebda49ba8ce39472ae33425fd9121fb687eeca726a76403a66ff813ece62
+        start_predicts: D4
+        update:
+          name: lr1e-4_e1
+          learning_rate: 0.0001
+          epochs: 1
+          seed: 42
+      d_week_files: 'scratch/s2m3-ceiling: ceiling/{fold}/r12_sequential/ (1500 rows
+        per query)'
+source:
+  table: results/v2_s2_m3/ceiling_proposed.csv
+  table_sha256: bcf8c771e2a02f32606a0b1d132c83f86594922b70afe0463d69c206e849587e
+  commit: 3adce9ec5fa80834eeb8b1d7eed005e5603a58d9
+  chosen_on: '2026-12-06'
+  decision: 'docs/decisions.md, 2026-12-06, v2-s2-m3: the user''s choice of the union,
+    and what parts B and C do with it'
+  stage2_state: states/s2m0-recall
+  ceiling_state: scratch/s2m3-ceiling

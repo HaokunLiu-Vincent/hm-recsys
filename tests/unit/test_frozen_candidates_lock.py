@@ -213,3 +213,16 @@ def test_the_lock_of_the_users_choice_from_the_committed_tables() -> None:
     assert outside["channels"]["r12_sequential"]["model"]["start_file"].endswith("D3.pt")
     assert document["source"]["ceiling_state"] == "scratch/s2m3-ceiling"
     assert document["channels"]["r6_twotower"]["model"]["update"]["name"] == "lr3e-4_e2"
+
+
+def test_the_committed_lock_is_the_one_the_tables_give() -> None:
+    # configs/v2/recall.lock.yaml, written once on 2026-12-06: its content is the document the
+    # committed tables give for the user's choice, with the commit and the decision it names.
+    path = PATHS.recall_lock_file
+    written = yaml.safe_load(path.read_text())
+    source = written["source"]
+    choice = Choice(1500, "proposed", source["chosen_on"], source["decision"])
+    assert lock_from_tables(PATHS, choice, source["commit"]) == written
+    lock = load_recall_lock(path)
+    assert set(lock.chains) == {"r6"} and lock.quotas["r6_twotower"] == 1350
+    assert [depth.budget for depth in lock.depths] == [800, 1000, 1200, 1500]
