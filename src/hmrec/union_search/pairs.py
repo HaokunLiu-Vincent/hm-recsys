@@ -187,12 +187,30 @@ def build_week_pairs(
     Raises:
         ValueError: If an article_idx is not below 2**17, or a file fails read_channel_rows.
     """
-    channels = tuple(files)
-    query_ids = labels.query_ids
     rows = {
-        channel: read_channel_rows(path, cutoffs[channel], query_ids)
+        channel: read_channel_rows(path, cutoffs[channel], labels.query_ids)
         for channel, path in files.items()
     }
+    return pairs_from_rows(fold, rows, labels, chunk_size)
+
+
+def pairs_from_rows(
+    fold: str, rows: dict[str, ChannelRows], labels: WeekLabels, chunk_size: int
+) -> WeekPairs:
+    """The pairs of the queries of `labels` from every channel's rows already read.
+
+    Args:
+        fold: The week.
+        rows: Channel -> its rows (read_channel_rows), in the order of the rank columns. The
+            mapping is emptied: each channel's rows are freed once the pairs hold them.
+        labels: The answers of the queries (a whole week, or a chunk of it).
+        chunk_size: Queries per chunk (memory only; a query is never split).
+
+    Raises:
+        ValueError: If an article_idx is not below 2**17.
+    """
+    channels = tuple(rows)
+    query_ids = labels.query_ids
     if max((int(data.articles.max(initial=0)) for data in rows.values()), default=0) > ARTICLE_MASK:
         raise ValueError(f"article_idx must be below 2**{ARTICLE_BITS}")
     key_parts, rank_parts = [], []
@@ -201,7 +219,7 @@ def build_week_pairs(
         keys, ranks = chunk_pairs(rows, channels, chunk)
         key_parts.append(keys + (np.int64(start) << ARTICLE_BITS))
         rank_parts.append(ranks)
-    del rows
+    rows.clear()
     keys = concatenate_freeing(key_parts)
     offsets = np.zeros(query_ids.size + 1, dtype=np.int64)
     offsets[1:] = np.cumsum(np.bincount(keys >> ARTICLE_BITS, minlength=query_ids.size))
@@ -245,3 +263,20 @@ def load_week_pairs(folder: Path, fold: str) -> WeekPairs:
     arrays = {name: np.load(folder / f"{name}.npy", allow_pickle=False) for name in ARRAYS}
     channels = tuple((folder / "channels.txt").read_text(encoding="utf-8").split("\n"))
     return WeekPairs(fold=fold, channels=channels, **arrays)
+
+
+def chunk_labels(labels: WeekLabels, first: int, last: int) -> WeekLabels:
+    """The answers of the week's query rows first..last-1, with rows counted from `first`.
+
+    The labels are sorted by pair key, so by query, and a chunk's labels are one slice.
+    """
+    low = int(np.searchsorted(labels.label_rows, first, side="left"))
+    high = int(np.searchsorted(labels.label_rows, last, side="left"))
+    return WeekLabels(
+        query_ids=labels.query_ids[first:last],
+        label_query=labels.label_query[low:high],
+        label_keys=labels.label_keys[low:high],
+        label_rows=labels.label_rows[low:high] - first,
+        new_article=labels.new_article[low:high],
+        no_history=labels.no_history[first:last],
+    )

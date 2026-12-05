@@ -1061,6 +1061,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "union_search.yaml"
 
     @property
+    def union_ceiling_config_file(self) -> Path:
+        """configs/v2/union_ceiling.yaml: part A again at a uniform ceiling (v2-s2-m3)."""
+        return self.v2_configs_dir / "union_ceiling.yaml"
+
+    @property
     def frozen_candidates_config_file(self) -> Path:
         """configs/v2/frozen_candidates.yaml: part C of v2-s2-m3."""
         return self.v2_configs_dir / "frozen_candidates.yaml"
@@ -1925,6 +1930,22 @@ class RecallDiagnosisPaths(ProjectPaths):
     def r12_staging_dir(self, run_id: str) -> Path:
         """{state}/r12_search/.staging/{run_id}/: files of one run until they are complete."""
         return self.r12_search_dir() / STAGING_DIR / _plain_name(run_id)
+
+    def ceiling_week_dir(self, fold: str) -> Path:
+        """{state}/ceiling/{fold}/: the second run of part A for one D week (v2-s2-m3)."""
+        return self.state_root / "ceiling" / _plain_name(fold)
+
+    def ceiling_channel_dir(self, fold: str, channel: str) -> Path:
+        """{state}/ceiling/{fold}/{channel}/: a channel at the ceiling, one part per chunk."""
+        return self.ceiling_week_dir(fold) / _plain_name(channel)
+
+    def ceiling_material_dir(self, fold: str) -> Path:
+        """{state}/ceiling/{fold}/material/: the week's signatures and labels' bands."""
+        return self.ceiling_week_dir(fold) / "material"
+
+    def ceiling_staging_dir(self, run_id: str) -> Path:
+        """{state}/ceiling/.staging/{run_id}/: a run's outputs until they are committed."""
+        return self.state_root / "ceiling" / STAGING_DIR / _plain_name(run_id)
 
     def chain_model_dir(self, chain: str, week: str) -> Path:
         """{state}/chains/{chain}/{week}/: a chain's model after its update on `week`."""

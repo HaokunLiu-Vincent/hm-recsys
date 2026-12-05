@@ -127,4 +127,10 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
             assert used <= {"settings"}, (path, used)
             continue
         assert not uses(imports, "hmrec.r12_search"), path
+        if path == SRC / "union_search" / "ceiling_generate.py":
+            # v2-s2-m3, part A's second run: R12's committed vectors are read and scored
+            # (hmrec.recall_v2.sequential.infer only: nothing is trained).
+            used = {module for module in imports if module.startswith("hmrec.recall_v2.sequential")}
+            assert all(module.startswith("hmrec.recall_v2.sequential.infer") for module in used)
+            continue
         assert not uses(imports, "hmrec.recall_v2.sequential"), path

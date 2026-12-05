@@ -98,9 +98,20 @@ class Inclusion:
 class Allocations:
     """Every allocation the search needs, each run once and cached by its set of channels."""
 
-    def __init__(self, data: UnionData, index: BandIndex, budgets: Sequence[int]) -> None:
-        """Keep the material, the index and the budgets every run is read at."""
+    def __init__(
+        self,
+        data: UnionData,
+        index: BandIndex,
+        budgets: Sequence[int],
+        stop_above: float | None = None,
+    ) -> None:
+        """Keep the material, the index, the budgets every run is read at and its stop.
+
+        stop_above: None runs every allocation to every channel's maximum (the first run of
+        part A); the second run stops each above its largest budget (run_allocation).
+        """
         self.data, self.index, self.budgets = data, index, list(budgets)
+        self.stop_above = stop_above
         self.runs: dict[frozenset[str], AllocationPath] = {}
 
     def path(self, channels: Sequence[str]) -> AllocationPath:
@@ -108,7 +119,9 @@ class Allocations:
         key = frozenset(channels)
         if key not in self.runs:
             ordered = [name for name in self.data.bands.channels if name in key]
-            self.runs[key] = run_allocation(self.data, self.index, ordered, self.budgets)
+            self.runs[key] = run_allocation(
+                self.data, self.index, ordered, self.budgets, self.stop_above
+            )
         return self.runs[key]
 
     def at(self, channels: Sequence[str], budget: int) -> PathPoint | None:

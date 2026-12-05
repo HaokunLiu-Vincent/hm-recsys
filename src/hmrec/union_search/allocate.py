@@ -174,29 +174,86 @@ def week_labels_part(pairs: WeekPairs, bands: Bands) -> dict[str, np.ndarray]:
     }
 
 
+@dataclass(frozen=True)
+class WeekMaterial:
+    """One week's part of the allocation's material.
+
+    Attributes:
+        fold: The week.
+        sig_keys: int64 [S]: the week's distinct signature keys (pack_bands), ascending.
+        sig_counts: int64 [S]: the pairs of each.
+        label_bands: uint8 [L, C]: the bands of each label's pair (0 where absent).
+        label_query: int64 [L]: the row of each label's query within the week.
+        label_weight: float64 [L]: 1 / |L(q)|.
+        label_new: bool [L]: a new-article label.
+        no_history: bool [Q]: per query of the week.
+    """
+
+    fold: str
+    sig_keys: np.ndarray
+    sig_counts: np.ndarray
+    label_bands: np.ndarray
+    label_query: np.ndarray
+    label_weight: np.ndarray
+    label_new: np.ndarray
+    no_history: np.ndarray
+
+    @classmethod
+    def from_parts(
+        cls,
+        fold: str,
+        signatures: tuple[np.ndarray, np.ndarray],
+        label_parts: Sequence[dict[str, np.ndarray]],
+        no_history: np.ndarray,
+    ) -> "WeekMaterial":
+        """A week's material from its signatures and its labels' parts (week_labels_part)."""
+        keys, counts = signatures
+
+        def joined(name: str) -> np.ndarray:
+            return np.concatenate([part[name] for part in label_parts])
+
+        return cls(
+            fold, keys, counts, joined("bands"), joined("query").astype(np.int64),
+            joined("weight"), joined("new").astype(bool), no_history,
+        )  # fmt: skip
+
+
+def week_material(pairs: WeekPairs, bands: Bands) -> WeekMaterial:
+    """A week's material from its pairs (the first run keeps a week's pairs whole)."""
+    if pairs.channels != bands.channels:
+        raise ValueError(f"{pairs.fold}: its rank columns are not the union's channels")
+    signatures = week_signatures(pairs, bands)
+    return WeekMaterial.from_parts(
+        pairs.fold, signatures, [week_labels_part(pairs, bands)], pairs.no_history
+    )
+
+
 def build_union_data(weeks: Iterable[WeekPairs], bands: Bands) -> UnionData:
     """The allocation's material from the weeks' pairs (in the order of the weeks).
 
     Raises:
         ValueError: If a week's channels are not the bands' channels.
     """
+    # The weeks are read once (they may come one at a time from the disk).
+    return union_data_from_material((week_material(pairs, bands) for pairs in weeks), bands)
+
+
+def union_data_from_material(weeks: Iterable[WeekMaterial], bands: Bands) -> UnionData:
+    """The allocation's material from each week's part (in the order of the weeks)."""
     sig_keys, sig_counts, parts, folds = [], [], [], []
     query_week, no_history, query_offset = [], [], 0
-    # The weeks are read once (they may come one at a time from the disk).
-    for position, pairs in enumerate(weeks):
-        folds.append(pairs.fold)
-        if pairs.channels != bands.channels:
-            raise ValueError(f"{pairs.fold}: its rank columns are not the union's channels")
-        keys, counts = week_signatures(pairs, bands)
-        sig_keys.append(keys)
-        sig_counts.append((position, counts))
-        part = week_labels_part(pairs, bands)
-        part["query"] = part["query"] + query_offset
-        part["week"] = np.full(part["query"].size, position, dtype=np.int64)
-        parts.append(part)
-        query_week.append(np.full(pairs.query_ids.size, position, dtype=np.int64))
-        no_history.append(pairs.no_history)
-        query_offset += pairs.query_ids.size
+    for position, week in enumerate(weeks):
+        folds.append(week.fold)
+        sig_keys.append(week.sig_keys)
+        sig_counts.append((position, week.sig_counts))
+        parts.append({
+            "bands": week.label_bands, "query": week.label_query + query_offset,
+            "weight": week.label_weight, "new": week.label_new,
+            "week": np.full(week.label_query.size, position, dtype=np.int64),
+        })  # fmt: skip
+        query_week.append(np.full(week.no_history.size, position, dtype=np.int64))
+        no_history.append(week.no_history)
+        query_offset += week.no_history.size
     unique, inverse = np.unique(np.concatenate(sig_keys), return_inverse=True)
     counts = np.zeros((unique.size, len(folds)), dtype=np.int64)
     start = 0
@@ -336,6 +393,9 @@ class PathPoint:
         quotas: Channel -> quota, for the allocation's channels.
         candidates: Distinct pairs per query, pooled over the weeks (exact).
         values: The union's values, where they were computed (None elsewhere).
+        gain: The step's gain: the label weight it newly covers over the pairs it newly adds,
+            which is the union recall gained per added candidate per query (None at the start
+            and for a step that adds no pair).
     """
 
     step: int
@@ -343,6 +403,7 @@ class PathPoint:
     quotas: Quotas
     candidates: float
     values: UnionValues | None
+    gain: float | None = None
 
 
 @dataclass
@@ -410,17 +471,20 @@ def step_gain(
 
 def choose_step(
     data: UnionData, index: BandIndex, state: AllocationState
-) -> tuple[int, int] | None:
-    """(column, pairs added) of the next step (see the module docstring); None at the end."""
+) -> tuple[int, int, float | None] | None:
+    """(column, pairs added, gain) of the next step (see the module docstring); None at the end.
+
+    The gain is the label weight over the pairs; None for a step that adds no pair.
+    """
     open_columns = np.flatnonzero(state.active & (state.band < data.bands.max_bands))
     best, best_pairs, best_ratio = None, 0, -math.inf
     for column in open_columns:
         pairs, weight = step_gain(data, index, state, int(column))
         if pairs == 0:
-            return int(column), 0
+            return int(column), 0, None
         if weight / pairs > best_ratio:
             best, best_pairs, best_ratio = int(column), pairs, weight / pairs
-    return None if best is None else (best, best_pairs)
+    return None if best is None else (best, best_pairs, best_ratio)
 
 
 def state_quotas(data: UnionData, state: AllocationState) -> Quotas:
@@ -438,12 +502,16 @@ def state_quotas(data: UnionData, state: AllocationState) -> Quotas:
 
 
 def point_of(
-    data: UnionData, state: AllocationState, labels: tuple[int, str], with_values: bool
+    data: UnionData,
+    state: AllocationState,
+    labels: tuple[int, str, float | None],
+    with_values: bool,
 ) -> PathPoint:
-    """The current state as a path point (labels: step, channel)."""
+    """The current state as a path point (labels: step, channel, the step's gain)."""
     values = union_values(data, state.sig_covered, state.label_covered) if with_values else None
     candidates = float(state.pairs.sum()) / float(data.query_week.size)
-    return PathPoint(labels[0], labels[1], state_quotas(data, state), candidates, values)
+    quotas = state_quotas(data, state)
+    return PathPoint(labels[0], labels[1], quotas, candidates, values, labels[2])
 
 
 def run_allocation(
@@ -451,6 +519,7 @@ def run_allocation(
     index: BandIndex,
     channels: Sequence[str],
     budgets: Sequence[int] | None = None,
+    stop_above: float | None = None,
 ) -> AllocationPath:
     """The allocation of a set of channels, from its start to every channel's maximum.
 
@@ -461,12 +530,15 @@ def run_allocation(
         budgets: None: every point gets its values (the curve). Else only the last point
             not above each budget gets them (into at_budgets), which is all a leave-one-out
             or an add-one-in run needs.
+        stop_above: None: run to every channel's maximum (the first run of part A). Else stop
+            after the first point whose candidates per query are above it (that point is the
+            path's last; the second run of part A, which stops above 1,500).
     """
     state = start_state(data, index, channels)
     path = AllocationPath(tuple(channels))
     pending = sorted(budgets) if budgets is not None else []
     n_queries = float(data.query_week.size)
-    labels: tuple[int, str] = (0, "")
+    labels: tuple[int, str, float | None] = (0, "", None)
     while True:
         choice = choose_step(data, index, state)
         current = float(state.pairs.sum()) / n_queries
@@ -479,12 +551,12 @@ def run_allocation(
         for budget in reached:
             path.at_budgets[budget] = point
             pending.remove(budget)
-        if choice is None:
+        if choice is None or (stop_above is not None and point.candidates > stop_above):
             return path
         column = choice[0]
         state.band[column] += 1
         cover_band(data, state, index, column, int(state.band[column]))
-        labels = (len(path.points), data.bands.channels[column])
+        labels = (len(path.points), data.bands.channels[column], choice[2])
 
 
 def quota_values(data: UnionData, index: BandIndex, quotas: Quotas) -> UnionValues:

@@ -93,6 +93,8 @@ def test_only_evaluate_reads_d_labels_and_generate_never_does() -> None:
         SRC / "r12_search" / "measure.py",
         # v2-s2-m3: the curve job of the union search (tests/unit/test_union_search_code_rules.py).
         SRC / "union_search" / "run.py",
+        # v2-s2-m3: part A's second run, the measure step of each week and the tables job.
+        SRC / "union_search" / "ceiling_measure.py",
     }
     for path in python_files():
         if path in allowed:
@@ -131,6 +133,8 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_frozen_week.py",
         "v2_frozen_check.py",
         "v2_recall_lock.py",
+        "v2_ceiling_week.py",
+        "v2_ceiling_tables.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);

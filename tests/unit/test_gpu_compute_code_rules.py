@@ -85,6 +85,10 @@ IMPORTERS = {
     SRC / "frozen_candidates" / "chains.py",
     SRC / "frozen_candidates" / "job.py",
     SRC / "frozen_candidates" / "week.py",
+    # v2-s2-m3, part A's second run: the jobs copy their inputs; the generation scores R5, R6
+    # and R12 by the torch path on the CPU.
+    SRC / "union_search" / "ceiling_context.py",
+    SRC / "union_search" / "ceiling_generate.py",
 }
 
 

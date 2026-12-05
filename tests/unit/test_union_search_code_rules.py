@@ -2,9 +2,11 @@
 
     - The plain modules load neither torch nor a torch-side module; no module loads lightgbm,
       the Ranker, the weekly pipeline, a label entry of M6-M9 or a module that tunes.
-    - Only run reads label sets (hmrec.eval.d_week_labels, D weeks only); r6_deep reads none.
-    - It generates no channel but R6 at 1,000 (r6_deep, from v2's R6 vectors by the torch path):
-      it imports no channel code of hmrec.recall_v2 and no training code.
+    - Only run and ceiling_measure read label sets (hmrec.eval.d_week_labels, D weeks only);
+      r6_deep and the generation read none.
+    - The first run generates no channel but R6 at 1,000 (r6_deep, from v2's R6 vectors by the
+      torch path); the second run's generation (ceiling_generate) is the only module that
+      imports channel code of hmrec.recall_v2. No module imports training code.
     - Only the milestone's scripts import the package.
 A new module of the package must be added to its lists below.
 """
@@ -21,9 +23,18 @@ FROZEN = SRC / "frozen_candidates"  # v2-s2-m3, parts B and C
 PLAIN = (
     "__init__.py", "allocate.py", "context.py", "inclusion.py", "pairs.py", "settings.py",
     "tables.py",
+    # the second run of part A (a uniform ceiling)
+    "ceiling_context.py", "ceiling_measure.py", "ceiling_settings.py", "ceiling_tables.py",
+    "channel_table.py", "material.py", "parts.py",
 )  # fmt: skip
-TORCH_SIDE = ("job.py", "r6_deep.py", "rrf.py", "run.py")
-SCRIPTS = {REPO / "scripts" / name for name in ("v2_union_r6_deep.py", "v2_union_curve.py")}
+TORCH_SIDE = ("job.py", "r6_deep.py", "rrf.py", "run.py", "ceiling_generate.py", "ceiling_run.py")
+LABEL_READERS = ("run.py", "ceiling_measure.py")
+SCRIPTS = {
+    REPO / "scripts" / name
+    for name in (
+        "v2_union_r6_deep.py", "v2_union_curve.py", "v2_ceiling_week.py", "v2_ceiling_tables.py",
+    )
+}  # fmt: skip
 TORCH_MODULES = (
     "torch",
     "hmrec.recall.twotower",
@@ -51,9 +62,9 @@ def test_no_module_loads_lightgbm_and_only_the_torch_side_loads_torch() -> None:
 def test_only_run_reads_label_sets_and_nothing_trains() -> None:
     for name in (*PLAIN, *TORCH_SIDE):
         imports = imported_modules(PACKAGE / name)
-        assert uses(imports, "hmrec.eval.d_week_labels") == (name == "run.py"), name
+        assert uses(imports, "hmrec.eval.d_week_labels") == (name in LABEL_READERS), name
+        assert not uses(imports, "hmrec.recall_v2") or name == "ceiling_generate.py", name
         for module in (
-            "hmrec.recall_v2",
             "hmrec.recall.twotower.train",
             "hmrec.recall.twotower.chain",
             "hmrec.r6_search.train",

@@ -1,0 +1,83 @@
+# Part A again, at a uniform ceiling and a uniform K grid (v2-s2-m3, the second run of part A;
+# docs/proposal.md §5.6). Read by hmrec.union_search.ceiling_settings. The user's task and
+# reasons: docs/decisions.md, 2026-12-05, "v2-s2-m3: part A is run again". The first run's
+# settings (configs/v2/union_search.yaml) stay as they are; this run takes from them, unchanged:
+# the reference, the RRF order (k 60, top 300), the slices, the inclusion rule, the start of add
+# one in and the step of 50.
+#
+# COMMITTED BEFORE THE FIRST RUN. No channel, ceiling, K, budget or rule is added or changed
+# after a result is seen.
+
+folds: [D1, D2, D3, D4]
+stage2_state: states/s2m0-recall   # read only: the D weeks' query lists, vectors and old files
+state: scratch/s2m3-ceiling        # every file and table of this run
+
+# Every channel is generated for every query of D1-D4 up to this many rows per query, with its
+# selected configuration; only the number of rows changes. A channel returns what exists.
+ceiling: 1500
+
+# The queries of a week, sorted by query_id, are cut into chunks of this many; every channel's
+# file of a week is one part per chunk (part-00000.parquet, ...), so a chunk of the union reads
+# one part of each channel and no job holds a whole week of a channel in memory.
+query_chunk_size: 5000
+
+# Table 1 (results/v2_s2_m3/channel_recall_at_k.csv): each channel alone at these K.
+k_grid: [12, 20, 30, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300,
+         1400, 1500]
+map_k: 12
+
+# The channels, in the order R1 ... R12 (also the order of the union's columns).
+#   how: v1_lock    R1-R5 from v1's lock (configs/locks/channels.lock.yaml), quota = ceiling
+#        selected   R7-R11 from configs/v2/recall_selected.yaml, quota = ceiling
+#        vectors    R6, R12 from the week's vectors of the stage-2 state (search/{fold}/<folder>/),
+#                   scored over A(a) by the torch path on the CPU
+#   compare: the existing file of the stage-2 state and its depth; the new file's first rows are
+#            compared with it (differences at near-ties are reported, not fixed)
+channels:
+  r1_popularity: {how: v1_lock, compare: {search: r1_popularity, max: 300}}
+  r2_repurchase: {how: v1_lock, compare: {step: r2_repurchase, max: 100}}
+  r3_sibling: {how: v1_lock, compare: {step: r3_sibling, max: 100}}
+  r4_itemcf: {how: v1_lock, compare: {step: r4_itemcf, max: 400}}
+  r5_wals: {how: v1_lock, compare: {step: r5_wals, max: 400}}
+  r6_twotower: {how: vectors, vectors: r6v2_vectors, compare: {search: r6_twotower.v2_1000, max: 1000}}
+  r7_coldstart: {how: selected, r6_vectors: r6v2_vectors, compare: {search: r7_coldstart.r6.fresh14.r6v2, max: 200}}
+  r8_category_pop: {how: selected, compare: {search: r8_category_pop.department.d365, max: 300}}
+  r9_content_active: {how: selected, compare: {search: r9_content_active.image_heavy.tau7, max: 200}}
+  r10_transition: {how: selected, compare: {search: r10_transition.channel_directed.d180, max: 300}}
+  r11_trending: {how: selected, compare: {search: r11_trending.momentum_3d.global, max: 150}}
+  r12_sequential: {how: vectors, vectors: r12_vectors, compare: {search: r12_sequential, max: 400}}
+
+# Table 3, the allocation (the user's decision 2, unchanged): R2 and R3 whole at their cap of 100
+# from the start, every other channel from 0 up to the ceiling, steps of 50 to the highest gain in
+# union recall per added candidate (pooled by query, candidates counted after deduplication). The
+# curve stops at its first step above stop_above candidates per query.
+allocation:
+  whole: {r2_repurchase: 100, r3_sibling: 100}
+  stop_above: 1500
+  budgets: [300, 500, 800, 1000, 1200, 1500]       # read from the curve
+  decided_budgets: [800, 1000, 1200, 1500]         # leave one out, inclusion, proposed, add one in
+
+# Table 2 (results/v2_s2_m3/single_vs_union.csv), at each budget B: each channel of `alone` at
+# K = B, the allocation of every channel but `without` to B, and the curve at B.
+single_vs_union:
+  budgets: [300, 500, 800, 1000, 1200, 1500]
+  alone: [r6_twotower, r12_sequential]
+  without: r6_twotower
+
+# Check values: each channel alone at a depth of the first run, pooled over D1-D4 (its recall
+# alone in results/v2_s2_m3/union_overlap_channels.csv), to four decimals.
+check_values:
+  r6_twotower: {k: 1000, recall: 0.4797}
+  r12_sequential: {k: 400, recall: 0.2950}
+  r1_popularity: {k: 300, recall: 0.1652}
+  r5_wals: {k: 100, recall: 0.1081}
+  r4_itemcf: {k: 50, recall: 0.0676}
+  r2_repurchase: {k: 100, recall: 0.0443}
+  r3_sibling: {k: 100, recall: 0.0344}
+
+# Reported for the user's decision (the start is not changed): R2 or R3 gaining more than this
+# union recall between K = 100 and their exhaustion.
+whole_gain_flag: 0.001
+
+# The job's local disk: nothing is kept there between jobs.
+local_folder: /tmp/hmrec-v2-ceiling

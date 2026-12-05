@@ -116,3 +116,18 @@ def test_channels_that_are_not_in_the_union_are_refused() -> None:
     data = build_union_data([hand_week()], BANDS)
     with pytest.raises(ValueError, match="unknown channels"):
         run_allocation(data, band_index(data), ("a", "z"))
+
+
+def test_each_step_has_its_gain_and_the_path_can_stop() -> None:
+    # The second run of part A: a step's gain is its label weight over its pairs (by hand:
+    # 0.5 / 2, 1 / 2, 0.5 / 1; the free step has none), and with stop_above the path ends at
+    # its first point above it.
+    data = build_union_data([hand_week()], BANDS)
+    index = band_index(data)
+    path = run_allocation(data, index, CHANNELS)
+    assert [point.gain for point in path.points] == [None, 0.25, 0.5, 0.5, None]
+    short = run_allocation(data, index, CHANNELS, stop_above=1.0)
+    assert [point.candidates for point in short.points] == [0.5, 1.5]
+    middle = run_allocation(data, index, CHANNELS, [2], stop_above=2.5)
+    assert [point.step for point in middle.points] == [0, 1, 2, 3]
+    assert middle.at_budgets[2].step == 1

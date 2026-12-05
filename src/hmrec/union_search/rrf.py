@@ -8,9 +8,9 @@ article_idx ASC. It needs the exact ranks, so it is measured on the week's pairs
 
 How it stays cheap: one int64 key orders the pairs of a query exactly as that sort,
 
-    key = bits(rrf as float32) << 27 | (1023 - best rank) << 17 | (131071 - article_idx)
+    key = bits(rrf as float32) << 28 | (2047 - best rank) << 17 | (131071 - article_idx)
 
-(a positive float32's bits order as its value; best rank <= 1023 and article_idx < 2**17,
+(a positive float32's bits order as its value, 31 bits; best rank <= 2047 and article_idx < 2**17,
 checked), so the first `top` pairs of a query are those whose key is at least the query's
 top-th largest key, found by torch.topk on the CPU over a [queries, pairs] block of a chunk.
 
@@ -26,7 +26,9 @@ from hmrec.union_search.pairs import ARTICLE_BITS, ARTICLE_MASK, WeekPairs
 from hmrec.union_search.settings import Quotas
 from hmrec.union_search.tables import WeekOverlap
 
-RANK_BITS = 10  # the best rank fits 10 bits: every cutoff is at most 1,023
+# The best rank fits 11 bits: every quota is at most 2,047 (the second run of part A reads up to
+# 1,500; the first run's quotas were at most 1,000, and 10 bits gave it the same order).
+RANK_BITS = 11
 MAX_RANK = (1 << RANK_BITS) - 1
 SCORE_SHIFT = RANK_BITS + ARTICLE_BITS
 
@@ -35,7 +37,7 @@ def quota_vector(channels: tuple[str, ...], quotas: Quotas) -> np.ndarray:
     """int64 [C]: each column's quota, 0 for a channel the union does not hold.
 
     Raises:
-        ValueError: If a quota names an unknown channel or is above 1,023.
+        ValueError: If a quota names an unknown channel or is above 2,047.
     """
     unknown = set(quotas) - set(channels)
     if unknown or any(quota > MAX_RANK for quota in quotas.values()):

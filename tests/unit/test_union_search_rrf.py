@@ -80,6 +80,20 @@ def test_the_top_equals_the_direct_order(quotas: tuple[int, ...]) -> None:
     assert hits == pytest.approx(float(np.sum(direct / week.n_labels)))
 
 
+def test_the_top_equals_the_direct_order_with_ranks_up_to_1500() -> None:
+    # The second run of part A reads ranks up to 1,500, above the first run's 1,023: the key's
+    # 11 rank bits must still give v2-s1-m1's order. Ranks 1..8 are spread to 1..1,496, so the
+    # best rank still ties and breaks ties, and rrf differs between ranks.
+    week = random_week(seed=2)
+    deep = np.where(week.ranks > 0, week.ranks.astype(np.int64) * 187, 0).astype(np.int16)
+    week = WeekPairs(**{**week.__dict__, "ranks": deep})
+    vector = np.array([1500, 1500, 935, 1500], dtype=np.int64)
+    chunk = chunk_tensors(week, 0, week.query_ids.size, K)
+    ours = top_mask(chunk, rrf_keys(chunk, vector), TOP).numpy()
+    assert int(deep.max()) > 1023
+    assert np.array_equal(ours, direct_top(week, vector))
+
+
 def test_the_overlap_counts_every_pair_and_label() -> None:
     week = random_week(seed=1)
     vector = np.array([8, 4, 0, 8], dtype=np.int64)
@@ -99,7 +113,9 @@ def test_quota_vectors_and_tensors() -> None:
     assert quota_vector(CHANNELS, {"c1": 50}).tolist() == [0, 50, 0, 0]
     with pytest.raises(ValueError):
         quota_vector(CHANNELS, {"c9": 50})
+    # 11 bits for the best rank (the second run of part A reads up to 1,500): 2,047 at most.
+    assert quota_vector(CHANNELS, {"c0": 1500}).tolist() == [1500, 0, 0, 0]
     with pytest.raises(ValueError):
-        quota_vector(CHANNELS, {"c0": 1024})
+        quota_vector(CHANNELS, {"c0": 2048})
     chunk = chunk_tensors(random_week(), 0, 30, K)
     assert chunk.ranks.dtype == torch.int16 and len(chunk.terms) == 4

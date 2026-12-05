@@ -73,9 +73,15 @@ def quota_columns(channels: Sequence[str]) -> tuple[str, ...]:
     return tuple(f"q_{channel}" for channel in channels)
 
 
-def value_fields(values: UnionValues, rrf: RrfValues, weeks: Sequence[str]) -> dict[str, str]:
-    """A union's values as the fields of value_columns."""
-    measured: dict[str, tuple[float, tuple[float, ...]]] = {
+def value_fields(
+    values: UnionValues, rrf: RrfValues | None, weeks: Sequence[str]
+) -> dict[str, str]:
+    """A union's values as the fields of value_columns (RRF fields empty if it was not measured).
+
+    The second run of part A measures the RRF order only for the unions it reports it for
+    (configs/v2/union_ceiling.yaml); every other union maps to None.
+    """
+    measured: dict[str, tuple[float, tuple[float, ...]] | None] = {
         "candidates": (values.candidates, values.candidates_weekly),
         "recall": (values.recall, values.recall_weekly),
         "zero_hit": (values.zero_hit, values.zero_hit_weekly),
@@ -84,7 +90,11 @@ def value_fields(values: UnionValues, rrf: RrfValues, weeks: Sequence[str]) -> d
         "no_history": (values.no_history, values.no_history_weekly),
     }
     fields = {}
-    for measure, (pooled, weekly) in measured.items():
+    for measure, item in measured.items():
+        if item is None:
+            fields.update({measure: "", **{f"{measure}_{week}": "" for week in weeks}})
+            continue
+        pooled, weekly = item
         fields[measure] = repr(pooled)
         fields.update(
             {f"{measure}_{week}": repr(value) for week, value in zip(weeks, weekly, strict=True)}
@@ -99,7 +109,7 @@ def quota_fields(channels: Sequence[str], quotas: Quotas) -> dict[str, str]:
 
 def point_fields(
     point: PathPoint,
-    rrf: Mapping[tuple[int, ...], RrfValues],
+    rrf: Mapping[tuple[int, ...], RrfValues | None],
     channels: Sequence[str],
     weeks: Sequence[str],
 ) -> dict[str, str]:
@@ -120,7 +130,7 @@ def point_columns(channels: Sequence[str], weeks: Sequence[str]) -> tuple[str, .
 
 def curve_rows(
     points: Sequence[PathPoint],
-    rrf: Mapping[tuple[int, ...], RrfValues],
+    rrf: Mapping[tuple[int, ...], RrfValues | None],
     channels: Sequence[str],
     weeks: Sequence[str],
 ) -> list[dict[str, str]]:
@@ -160,7 +170,7 @@ def leave_one_out_rows(
     budget: int,
     inclusions: Sequence[Inclusion],
     slices: Mapping[str, str],
-    rrf: Mapping[tuple[int, ...], RrfValues],
+    rrf: Mapping[tuple[int, ...], RrfValues | None],
     names: tuple[Sequence[str], Sequence[str]],
 ) -> list[dict[str, str]]:
     """union_leave_one_out.csv rows of one budget (names: (channels, weeks))."""

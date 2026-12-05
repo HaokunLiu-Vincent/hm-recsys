@@ -989,6 +989,7 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     #   the speed of R12 on one device (v2-s2-m2)  scripts/v2_r12_timing.py --key <key>
     #   a chain of part C (v2-s2-m3)               scripts/v2_frozen_chain.py --chain <chain>
     #   a week of part C (v2-s2-m3)                scripts/v2_frozen_week.py --folds <week>
+    #   a week of part A at the ceiling (v2-s2-m3) scripts/v2_ceiling_week.py --folds <week>
     part_label=""
     if [ -n "$part" ]; then
       if ! printf '%s' "$part" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'; then
@@ -1008,7 +1009,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
         *" scripts/v2_r12_timing.py --key ${part} ") ;;
         *" scripts/v2_frozen_chain.py --chain ${part} ") ;;
         *" scripts/v2_frozen_week.py --folds ${part} ") ;;
-        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part} or v2_frozen_week.py --folds ${part}"; exit 1 ;;
+        *" scripts/v2_ceiling_week.py --folds ${part} ") ;;
+        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part} or v2_ceiling_week.py --folds ${part}"; exit 1 ;;
       esac
       part_label="$(printf '%s' "$part" | tr 'A-Z' 'a-z')"
     fi
