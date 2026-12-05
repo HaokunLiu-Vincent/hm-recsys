@@ -26,6 +26,7 @@ SRC = REPO / "src" / "hmrec"
 CHANNEL = SRC / "recall_v2" / "sequential"
 SEARCH = SRC / "r12_search"
 FROZEN = SRC / "frozen_candidates"  # v2-s2-m3, part C
+STAGE3 = SRC / "preranking"  # v2-s3-m0
 CHANNEL_PLAIN = ("__init__.py", "settings.py")
 CHANNEL_TORCH = ("chain.py", "data.py", "infer.py", "model.py", "train.py")
 SEARCH_PLAIN = ("__init__.py", "context.py", "records.py", "select.py", "settings.py", "stages.py")
@@ -127,6 +128,12 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
             assert used <= {"settings"}, (path, used)
             continue
         assert not uses(imports, "hmrec.r12_search"), path
+        if STAGE3 in path.parents:
+            # v2-s3-m0: R12's continued chain is scored into vectors (infer only), through
+            # part C's code; nothing of R12 is trained here (the chain is part C's code).
+            used = {module for module in imports if module.startswith("hmrec.recall_v2.sequential")}
+            assert all(module.startswith("hmrec.recall_v2.sequential.infer") for module in used)
+            continue
         if path == SRC / "union_search" / "ceiling_generate.py":
             # v2-s2-m3, part A's second run: R12's committed vectors are read and scored
             # (hmrec.recall_v2.sequential.infer only: nothing is trained).

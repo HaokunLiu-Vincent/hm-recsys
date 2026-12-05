@@ -1,0 +1,114 @@
+# Every column of the pre-ranking table of stage 3 (v2-s3-m0; docs/proposal.md §5.7), in the
+# order of the table's parts. Read by hmrec.preranking.columns, which checks every written part
+# against this list (names, order, dtypes). Committed before the first job; a column is never
+# added, removed or redefined after a result is seen.
+#
+# One row per candidate of the locked union at 1,500 (configs/v2/recall.lock.yaml) of a week,
+# built at the week's own anchor a: every value uses only purchases with t_dat < a.
+# The table stores RAW values. Normalising a score within a query is done by the model that
+# reads the table, over the candidate set it uses.
+#
+# group     key: identifies the row; base: always read; g1-g4: the optional groups
+# dtype     int32 / int16: an integer; float32: a number, NaN = missing; category codes are
+#           int16 (0 = missing) from v1's code table (artifacts/features/category_codes.json)
+# v1        true: the name exists in configs/features.yaml and the definition is v1's
+#           (hmrec.features, used by import; v1's code is not modified)
+#
+# Windows (v1's, configs/features.yaml): 1w = [a - 7, a), prev_1w = [a - 14, a - 7),
+# 4w = [a - 28, a), 52w = [a - 364, a); "history" = every purchase line before a.
+# Purchase LINES are counted (two identical lines count twice), as in v1.
+# "Days since" = a - the day of the event (yesterday = 1).
+#
+# No snapshot customer field (fn, active, club_member_status, fashion_news_frequency;
+# docs/proposal.md §4) is a column.
+
+columns:
+  # ---- keys
+  - {name: query_id, group: key, dtype: int32, v1: false,
+     definition: "the query (the customer of the week), as in the frozen candidates"}
+  - {name: article_idx, group: key, dtype: int32, v1: false, definition: "the candidate article"}
+  - {name: depth, group: key, dtype: int16, v1: false,
+     definition: "the shallowest of the lock's four depths (800, 1000, 1200, 1500) whose quotas
+       hold the pair: some channel returns it at a rank <= its quota at that depth"}
+  # ---- base: the six locked channels (rank 1..quota at 1,500; NaN = the channel did not return it)
+  - {name: pop_rank, group: base, dtype: float32, v1: true, definition: "R1's rank"}
+  - {name: pop_score, group: base, dtype: float32, v1: true, definition: "R1's score"}
+  - {name: rep_rank, group: base, dtype: float32, v1: true, definition: "R2's rank"}
+  - {name: rep_score, group: base, dtype: float32, v1: true, definition: "R2's score"}
+  - {name: sib_rank, group: base, dtype: float32, v1: true, definition: "R3's rank"}
+  - {name: sib_score, group: base, dtype: float32, v1: true, definition: "R3's score"}
+  - {name: wals_rank, group: base, dtype: float32, v1: true, definition: "R5's rank"}
+  - {name: wals_score, group: base, dtype: float32, v1: false,
+     definition: "R5's raw score (the dot of the week's factors the candidates were made with)"}
+  - {name: tt_rank, group: base, dtype: float32, v1: true, definition: "v2's R6's rank"}
+  - {name: tt_score, group: base, dtype: float32, v1: false,
+     definition: "v2's R6's raw score (the dot of the week's chain vectors)"}
+  - {name: r7_rank, group: base, dtype: float32, v1: false, definition: "R7's rank"}
+  - {name: r7_score, group: base, dtype: float32, v1: false, definition: "R7's score"}
+  - {name: n_channels, group: base, dtype: float32, v1: true,
+     definition: "the number of the six channels that return the pair"}
+  - {name: best_rank, group: base, dtype: float32, v1: true,
+     definition: "the smallest rank of the pair over the six channels"}
+  - {name: rrf_score, group: base, dtype: float32, v1: true,
+     definition: "sum over the six channels that return the pair of 1 / (60 + rank), summed in
+       float64 in the lock's channel order, stored as float32"}
+  # ---- base: article lookups (one value per article and week)
+  - {name: item_cnt_1w, group: base, dtype: float32, v1: true,
+     definition: "purchase lines in 1w; 0 if none"}
+  - {name: item_cnt_prev_1w, group: base, dtype: float32, v1: true,
+     definition: "purchase lines in prev_1w; 0 if none"}
+  - {name: item_cnt_4w, group: base, dtype: float32, v1: true,
+     definition: "purchase lines in 4w; 0 if none"}
+  - {name: item_days_since_first_sale, group: base, dtype: float32, v1: true,
+     definition: "a - the first sale in all history; NaN if never sold"}
+  - {name: item_days_since_last_sale, group: base, dtype: float32, v1: true,
+     definition: "a - the last sale before a; NaN if never sold"}
+  - {name: item_discount_ratio, group: base, dtype: float32, v1: true,
+     definition: "mean price of the 1w lines / mean price of the 52w lines; NaN if either
+       window has no sale"}
+  - {name: item_price_mean_4w, group: base, dtype: float32, v1: true,
+     definition: "mean price over the 4w lines; NaN if none"}
+  - {name: item_momentum_3d, group: base, dtype: float32, v1: false,
+     definition: "R11's selected statistic (momentum_3d, global): (lines of the last 3 days / 3)
+       / (lines of 4w / 28 + 1) * ln(1 + lines of the last 3 days); 0 for an article without a
+       sale in the last 3 days (the formula's value)"}
+  - {name: product_type_no, group: base, dtype: int16, v1: true, definition: "category code"}
+  - {name: section_no, group: base, dtype: int16, v1: true, definition: "category code"}
+  - {name: colour_group_code, group: base, dtype: int16, v1: true, definition: "category code"}
+  # ---- base: customer lookups (one value per query)
+  - {name: age, group: base, dtype: float32, v1: true,
+     definition: "the customer's age as stored; NaN if unknown"}
+  - {name: user_cnt_4w, group: base, dtype: float32, v1: true,
+     definition: "the customer's purchase lines in 4w; 0 if none"}
+  - {name: user_cnt_52w, group: base, dtype: float32, v1: true,
+     definition: "the customer's purchase lines in 52w; 0 if none"}
+  - {name: user_days_since_last_purchase, group: base, dtype: float32, v1: true,
+     definition: "a - the customer's last purchase before a; NaN if never bought"}
+  # ---- G1: dense dot products for every candidate
+  - {name: tt_dot, group: g1, dtype: float32, v1: true,
+     definition: "the dot of v2's R6 chain vectors of the week (customer . article); NaN if
+       either has no vector; equals tt_score where R6 returns the pair"}
+  - {name: wals_dot, group: g1, dtype: float32, v1: true,
+     definition: "the dot of R5's factors of the week (D weeks: the fit of v2-s3-m0; F weeks:
+       the fit kept with the frozen candidates); NaN if either has no factor"}
+  # ---- G2: customer-by-category affinity
+  - {name: ui_share_ptype_52w, group: g2, dtype: float32, v1: true,
+     definition: "the customer's 52w lines of the candidate's product type / all their 52w
+       lines; NaN without a 52w line, 0 if none matches"}
+  - {name: ui_decay_ptype, group: g2, dtype: float32, v1: true,
+     definition: "sum of exp(-age_days / 30) over the customer's history lines of the
+       candidate's product type; 0 if none"}
+  - {name: ui_share_section_52w, group: g2, dtype: float32, v1: true,
+     definition: "as ui_share_ptype_52w for the section"}
+  - {name: ui_decay_section, group: g2, dtype: float32, v1: true,
+     definition: "as ui_decay_ptype for the section"}
+  # ---- G3: R4 on every candidate (R4 adds no pair)
+  - {name: icf_pair_score, group: g3, dtype: float32, v1: false,
+     definition: "R4's score S(u, j) of the pair with the locked R4 configuration (v1's lock):
+       the sum over the customer's seeds of q_ui * s(i -> j) over the seeds' kept active
+       neighbours; NaN if R4 gives the pair no score (no seed, or no seed has j as a kept
+       neighbour)"}
+  # ---- G4: R12 on every candidate (R12 adds no pair)
+  - {name: seq_dot, group: g4, dtype: float32, v1: false,
+     definition: "the dot of R12's chain vectors of the week (the kept chain of v2-s2-m2,
+       continued over D4-F3); NaN for a customer R12 has no vector for"}

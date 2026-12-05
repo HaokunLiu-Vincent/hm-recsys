@@ -7,7 +7,9 @@
       dropped) and records that read first; only chains.py records the reads of a week's
       purchases for an update.
     - Only the milestone's scripts import the package, and part B's check
-      (hmrec.union_search.lock_check) its lock module.
+      (hmrec.union_search.lock_check) its lock module. Stage 3 (hmrec.preranking and its
+      scripts, v2-s3-m0) reuses part C's code by import: the lock, the settings, the context,
+      the job's stamp, the chains, the models, the steps and the week's channels.
 A new module of the package must be added to its lists below.
 """
 
@@ -35,6 +37,11 @@ SCRIPTS = {
     )  # fmt: skip
 }
 LOCK_READERS = {SRC / "union_search" / "lock_check.py"}
+STAGE3 = SRC / "preranking"
+STAGE3_ALLOWED = tuple(
+    f"hmrec.frozen_candidates.{name}"
+    for name in ("lock", "settings", "context", "job", "chains", "models", "steps", "week")
+)
 TORCH_MODULES = (
     "torch",
     "hmrec.recall.twotower",
@@ -90,6 +97,10 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
         imports = imported_modules(path)
+        if STAGE3 in path.parents or path.name.startswith("v2_prerank_"):
+            frozen = {module for module in imports if module.startswith("hmrec.frozen_candidates")}
+            assert all(module.startswith(STAGE3_ALLOWED) for module in frozen), path
+            continue
         if path in LOCK_READERS:
             frozen = {module for module in imports if module.startswith("hmrec.frozen_candidates")}
             assert all(module.startswith("hmrec.frozen_candidates.lock") for module in frozen)

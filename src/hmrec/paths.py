@@ -1076,6 +1076,16 @@ class ProjectPaths:
         return self.v2_configs_dir / "lock_check.yaml"
 
     @property
+    def preranking_config_file(self) -> Path:
+        """configs/v2/preranking.yaml: the table, samples and baselines of v2-s3-m0."""
+        return self.v2_configs_dir / "preranking.yaml"
+
+    @property
+    def preranking_columns_file(self) -> Path:
+        """configs/v2/preranking_columns.yaml: every column of the pre-ranking table."""
+        return self.v2_configs_dir / "preranking_columns.yaml"
+
+    @property
     def recall_lock_file(self) -> Path:
         """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
         return self.v2_configs_dir / "recall.lock.yaml"
@@ -1959,6 +1969,18 @@ class RecallDiagnosisPaths(ProjectPaths):
     def chains_staging_dir(self, run_id: str) -> Path:
         """{state}/chains/.staging/{run_id}/: a chain job's models until they are committed."""
         return self.state_root / "chains" / STAGING_DIR / _plain_name(run_id)
+
+    def prerank_week_dir(self, fold: str) -> Path:
+        """{state}/prerank/{fold}/: the pre-ranking outputs of one week (v2-s3-m0)."""
+        return self.state_root / "prerank" / _plain_name(fold)
+
+    def prerank_output_dir(self, fold: str, name: str) -> Path:
+        """{state}/prerank/{fold}/{name}/: one output folder of a week, its record next to it."""
+        return self.prerank_week_dir(fold) / _plain_name(name)
+
+    def prerank_staging_dir(self, run_id: str) -> Path:
+        """{state}/prerank/.staging/{run_id}/: a run's outputs until they are committed."""
+        return self.state_root / "prerank" / STAGING_DIR / _plain_name(run_id)
 
     @staticmethod
     def r6_record_file(output: Path) -> Path:

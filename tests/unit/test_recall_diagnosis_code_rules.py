@@ -136,6 +136,11 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_ceiling_week.py",
         "v2_ceiling_tables.py",
         "v2_lock_check.py",
+        # v2-s3-m0: the jobs of stage 3 run on the same batch path.
+        "v2_prerank_chain.py",
+        "v2_prerank_week.py",
+        "v2_prerank_lgb_timing.py",
+        "v2_prerank_cold_timing.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);
@@ -148,6 +153,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "r12_search",
         SRC / "union_search",
         SRC / "frozen_candidates",
+        SRC / "preranking",
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):

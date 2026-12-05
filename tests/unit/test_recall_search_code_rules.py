@@ -121,5 +121,13 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
         if any(search in path.parents for search in searches):
             continue
         imports = imported_modules(path)
+        if SRC / "preranking" in path.parents:
+            # v2-s3-m0: the week's labels as arrays (measure), R11's statistic and settings,
+            # and R12's vectors (infer) only; no channel is generated.
+            used = {m for m in imports if m.startswith(("hmrec.recall_search", "hmrec.recall_v2"))}
+            allowed = ("hmrec.recall_search.measure", "hmrec.recall_v2.r11_trending",
+                       "hmrec.recall_v2.settings", "hmrec.recall_v2.sequential.infer")  # fmt: skip
+            assert all(module.startswith(allowed) for module in used), (path, used)
+            continue
         assert not uses(imports, "hmrec.recall_search"), path
         assert not uses(imports, "hmrec.recall_v2"), (path, allowed_channels)

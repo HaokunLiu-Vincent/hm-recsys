@@ -1,0 +1,90 @@
+# Stage 3, v2-s3-m0: the pre-ranking table, its feature sources, the training samples, the
+# untrained baselines on F1-F4 and the unit times of the two learned arms
+# (docs/proposal.md §5.7; the user's task and decisions of 2026-12-06). Read by
+# hmrec.preranking.settings. Committed before the first job and never extended after a result.
+# The columns of the table are configs/v2/preranking_columns.yaml.
+
+# The kept state of stage 3: the feature sources it adds, the F weeks' tables, the samples.
+state: states/s3m0-prerank
+# Read only: the lock's frozen candidates (and the D and F weeks' query lists), and the
+# stage-2 state (the D weeks' R6 and R12 vectors, R12's chain start).
+candidates_state: states/s2m3-candidates
+
+# The weeks. Labels: D1-D4 and F1-F4 only, each read recorded; no V or T week is touched.
+d_weeks: [D1, D2, D3, D4]        # the sampled rows only (with every column), not the full table
+f_weeks: [F1, F2, F3, F4]        # the full table
+sample_weeks: [D1, D2, D3, D4, F1, F2, F3]   # the training weeks of the targets F1-F4
+# R12's kept chain continues from the model that predicts D4: one update on each of D4, F1,
+# F2, F3, so the model that predicts week w is trained only on purchases before w's anchor.
+r12_chain_weeks: [F1, F2, F3, F4]   # the weeks the continued chain predicts
+
+# Queries per part of every file of a week, as the frozen candidates' parts (5,000): part c of
+# the table holds the rows of the queries of part c of every channel's file.
+query_chunk_size: 5000
+# Pairs per block of a dot product (memory only; the same values for any block size).
+pair_chunk_size: 1000000
+
+# The training samples (docs/proposal.md §5.7): every positive of the union at 1,500, and up
+# to `negatives_per_positive` negatives per positive drawn within the query with a generator
+# seeded by (seed, query_id), stored in drawn order: the first `nested` x positives negatives
+# of a query are also a valid sample. A query without a positive in the union gives no row.
+sampling:
+  seed: 42
+  negatives_per_positive: 160
+  nested: [40, 80]
+
+# The untrained baselines and the measures of every arm (docs/proposal.md §5.7).
+measures:
+  rrf_k: 60
+  ks: [100, 200, 300, 500]        # Recall@K
+  cut: 300                        # the cut of the pre-ranker; retention = Recall@cut / union recall
+  gate_ratio: 0.8                 # a slice's retention >= 0.8 x the arm's overall retention
+
+# The slices and the miss classes of v2-s1-m1 (configs/v2/recall_diagnosis.yaml, the same
+# values): a new article was first sold within new_article_days before the anchor; a customer
+# without history bought nothing before it; the pool classes use v1's active pool A(a) and a
+# sale in the sale window.
+slices:
+  new_article_days: 28
+  recent_purchase_days: 30
+  sale_window_days: 28
+
+checks:
+  # tt_dot (and wals_dot on the F weeks, whose factors made the candidates) must equal the
+  # channel's stored score where the channel returns the pair: the candidates were scored by
+  # the torch path (a matrix product), the table by the project's dot (hmrec.vectors.dot_pairs),
+  # so the last bits may differ; a wrong vector differs by far more.
+  dot_relative_tolerance: 1.0e-5
+  # The RRF Recall@300 of the D weeks at the four depths against the lock's values.
+  lock_relative_tolerance: 1.0e-9
+
+# The unit times of the two learned arms (time only: no recall is computed and no F label is
+# read). Both train for the target F1 on D1-D4's samples and score F1's full table.
+timing:
+  target: F1
+  train_weeks: [D1, D2, D3, D4]
+  negatives_per_positive: 80      # a nested prefix of the samples
+  groups: [base]
+  lightgbm:                       # the plan's default
+    objective: binary
+    num_leaves: 63
+    num_trees: 300
+    learning_rate: 0.1
+    seed: 42
+    categorical: [product_type_no, section_no, colour_group_code]
+  cold_mlp:                       # the reference repository's settings (commit 1de8da3)
+    category_columns: [product_type_no, section_no, colour_group_code]
+    category_embedding_dim: 8
+    se_reduction: 4
+    hidden_dims: [128, 64]
+    dropout: 0.1
+    listwise_weight: 0.3          # loss = 0.7 row-wise BCE + 0.3 per-query softmax CE
+    learning_rate: 0.002
+    weight_decay: 1.0e-4
+    epochs: 5
+    batch_rows: 4096              # whole-query batches of about this many rows
+    score_batch_rows: 65536
+    clip: 10.0                    # z-scores clipped to [-10, 10]
+    seed: 42
+    read_block_rows: 262144       # rows per read of a sample file (memory only)
+  cpu_epochs: 1                   # the CPU run: one epoch, for speed only

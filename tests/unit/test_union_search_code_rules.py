@@ -103,4 +103,9 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             }
             assert used <= {"settings", "ceiling_settings", "parts"}, (path, used)
             continue
+        if SRC / "preranking" in path.parents:
+            # v2-s3-m0: the label key's layout (pairs) and the parts of the frozen files.
+            used = {m.split(".")[2] for m in imports if m.startswith("hmrec.union_search.")}
+            assert used <= {"pairs", "parts"}, (path, used)
+            continue
         assert not uses(imports, "hmrec.union_search"), path

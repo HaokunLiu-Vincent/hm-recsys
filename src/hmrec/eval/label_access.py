@@ -47,6 +47,12 @@ FV_QUERY_LIST_PURPOSE = "query list: who buys in the week, label sets dropped (v
 LOCK_CHECK_LABELS_PURPOSE = (
     "label sets of the D week: the lock's check and the channels outside it (v2-s2-m3, part B)"
 )
+PRERANK_D_LABELS_PURPOSE = (
+    "label sets of the D week: the RRF check, the misses and the training samples (v2-s3-m0)"
+)
+PRERANK_F_LABELS_PURPOSE = (
+    "label sets of the F week: the untrained baselines and the training samples (v2-s3-m0)"
+)
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:
