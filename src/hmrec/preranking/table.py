@@ -110,6 +110,23 @@ def with_dots(rows: pl.DataFrame, sources: WeekSources, pair_chunk: int) -> pl.D
     return rows.with_columns([pl.Series(name, values) for name, values in dots.items()])
 
 
+def with_r6_dot(pairs: pl.DataFrame, sources: WeekSources, pair_chunk: int) -> pl.DataFrame:
+    """The pairs with tt_dot, the R6 order's key (a D week's measures need it on every pair).
+
+    A D week computes every other column for its sampled rows only (table_rows); the R6
+    order and the RRF check are measured on all of its pairs.
+
+    Raises:
+        ValueError: If a pair's query is not a query of the week.
+    """
+    customers = pairs.select(QUERY_ID).join(sources.queries, on=QUERY_ID, how="left",
+                                            maintain_order="left")[CUSTOMER_IDX]  # fmt: skip
+    if customers.null_count() > 0:
+        raise ValueError("a pair's query is not a query of the week")
+    dots = dot_pairs(sources.r6, customers.to_numpy(), pairs[ARTICLE_IDX].to_numpy(), pair_chunk)
+    return pairs.with_columns(pl.Series(TT_DOT, dots))
+
+
 def table_rows(
     pairs: pl.DataFrame, sources: WeekSources, columns: TableColumns, pair_chunk: int
 ) -> pl.DataFrame:

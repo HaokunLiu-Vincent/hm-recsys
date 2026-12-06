@@ -84,7 +84,14 @@ from hmrec.preranking.sources import (
     week_queries,
 )
 from hmrec.preranking.steps import week_steps
-from hmrec.preranking.table import NO_ROWS, DotCheck, WeekSources, dot_check, table_rows
+from hmrec.preranking.table import (
+    NO_ROWS,
+    DotCheck,
+    WeekSources,
+    dot_check,
+    table_rows,
+    with_r6_dot,
+)
 from hmrec.r6_search.records import (
     commit_folder,
     output_is_done,
@@ -291,11 +298,20 @@ def write_sums(run: PrerankRun, week: str, sums: WeekSums, answers: WeekAnswers 
 
 
 def d_chunk(
-    run: PrerankRun, pairs: pl.DataFrame, answers: WeekAnswers, sums: WeekSums
+    run: PrerankRun, pairs: pl.DataFrame, answers: WeekAnswers, setup: tuple[WeekSums, WeekSources]
 ) -> pl.DataFrame:
-    """A D chunk: add its pairs to the sums, then draw its sample (keys and base columns only)."""
+    """A D chunk: add all its pairs to the sums, then draw its sample (keys and base columns).
+
+    Args:
+        run: The run.
+        pairs: The chunk's base rows (every pair of the union).
+        answers: The week's answers.
+        setup: (the week's sums, the week's sources: R6's vectors give the R6 order's key).
+    """
     settings = run.settings
-    flagged = with_flags(pairs, answers.labels, query_table(answers.labels))
+    sums, sources = setup
+    measured = with_r6_dot(pairs, sources, settings.pair_chunk_size)
+    flagged = with_flags(measured, answers.labels, query_table(answers.labels))
     add_chunk(sums, flagged, run.lock.depths, settings.measures.ks, settings.measures.rrf_k)
     is_label = label_flags(pairs[QUERY_ID].to_numpy(), pairs["article_idx"].to_numpy(),
                            answers.labels)  # fmt: skip
@@ -313,7 +329,7 @@ def samples_step(run: PrerankRun, week: str) -> StepResult:
     extra = ["label", "draw", "query_positives"]
     for chunk in range(len(folders[R6])):
         pairs = chunk_pairs(run.lock, folders, chunk, run.settings.measures.rrf_k)
-        drawn = d_chunk(run, pairs, answers, sums)
+        drawn = d_chunk(run, pairs, answers, (sums, sources))
         table = table_rows(drawn.drop(extra), sources, run.columns, run.settings.pair_chunk_size)
         sample = pl.concat([table, drawn.select(extra)], how="horizontal")
         check_frame(sample, run.columns.sample_schema(), "a part of the samples")

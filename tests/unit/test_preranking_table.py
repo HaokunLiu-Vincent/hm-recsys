@@ -32,7 +32,7 @@ from hmrec.preranking.lookups import article_values, r11_config, week_lookups
 from hmrec.preranking.measure import add_chunk, query_table, start_sums, with_flags
 from hmrec.preranking.pairs import base_columns, score_column, union_rows
 from hmrec.preranking.samples import label_flags, sample_rows
-from hmrec.preranking.table import WeekSources, dot_check, table_rows
+from hmrec.preranking.table import WeekSources, dot_check, table_rows, with_r6_dot
 from hmrec.recall_search.measure import WeekLabels
 from hmrec.vectors import UserItemVectors
 
@@ -132,3 +132,25 @@ def test_samples_and_sums_of_the_chunk() -> None:
     sums = start_sums(labels)
     add_chunk(sums, with_flags(table, labels, query_table(labels)), LOCK.depths, (1, 300), 60)
     assert sums.union[1500].tolist() == pytest.approx([1.0, 0.0, 0.0])
+
+
+def test_a_d_chunk_measures_every_pair_with_the_r6_dot() -> None:
+    # A D week computes the columns of its sampled rows only; its sums need tt_dot on every
+    # pair, and it must equal the table's tt_dot.
+    pairs = week_pairs()
+    measured = with_r6_dot(pairs, sources(), 2)
+    table = table_rows(pairs, sources(), COLUMNS, 2)
+    assert measured["tt_dot"].to_list() == table["tt_dot"].to_list()
+    key = 1 << 32
+    labels = WeekLabels(
+        query_ids=np.array([1, 2, 3], np.int32), label_query=np.array([1, 2, 3], np.int32),
+        label_keys=np.array([key + 0, 2 * key + 1, 3 * key + 0], np.int64),
+        label_rows=np.array([0, 1, 2], np.int64), new_article=np.array([False, False, True]),
+        no_history=np.array([False, False, True]),
+    )  # fmt: skip
+    sums = start_sums(labels)
+    add_chunk(sums, with_flags(measured, labels, query_table(labels)), LOCK.depths, (1,), 60)
+    # R6 order at 1,500, top 1 (the dots are products, see the module docstring): query 1
+    # (customer 0) -> article 0 (0.7); query 2 (customer 1) -> article 1 (0.6); query 3
+    # (customer 2, vector 2) -> article 0 (1.4). Each is the query's label: every query hits.
+    assert sums.top[("r6", 1500, 1)].tolist() == pytest.approx([3.0, 1.0, 1.0])
