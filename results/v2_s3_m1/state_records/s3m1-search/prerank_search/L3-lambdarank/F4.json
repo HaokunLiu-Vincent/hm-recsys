@@ -1,0 +1,129 @@
+{
+  "sums": [
+    {
+      "run": "L3-lambdarank",
+      "point": "25",
+      "week": "F4",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "80591",
+      "labels": "271826",
+      "new_labels": "43176",
+      "nohist_queries": "5351",
+      "recall_sum": "25829.72094367627",
+      "union_recall_sum": "46515.28324137656",
+      "new_hits": "13015",
+      "new_union_hits": "22265",
+      "nohist_recall_sum": "1161.3361740294033",
+      "nohist_union_sum": "2484.8786283532577"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L3-lambdarank",
+      "arm": "lightgbm",
+      "target": "F4",
+      "point": "25",
+      "read_seconds": "28.384234350000042",
+      "prepare_seconds": "16.40172936800036",
+      "train_seconds": "99.86091596100005",
+      "table_read_seconds": "24.310362160001205",
+      "score_seconds": "22.309480811999038",
+      "measure_seconds": "7.0315995619989735",
+      "train_rows": "58719246",
+      "train_queries": "284262",
+      "train_rows_per_second": "588010.2884589239",
+      "score_rows": "119921623",
+      "score_rows_per_second": "5375365.926736439",
+      "process_max_rss_gb": "9.755058288574219",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.04157279975366633",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T10:50:27+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F4 read_index",
+      "rows": "58719246",
+      "array_gb": "0.0",
+      "seconds": "28.38408001300013",
+      "start_rss_gb": "1.4860191345214844",
+      "sampled_peak_rss_gb": "1.4860191345214844",
+      "end_rss_gb": "1.4484634399414062",
+      "process_max_rss_gb": "9.755058288574219",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F4 dataset",
+      "rows": "58719246",
+      "array_gb": "0.0",
+      "seconds": "16.401550903000043",
+      "start_rss_gb": "1.4437828063964844",
+      "sampled_peak_rss_gb": "3.5206947326660156",
+      "end_rss_gb": "3.1965789794921875",
+      "process_max_rss_gb": "9.755058288574219",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F4 train",
+      "rows": "58719246",
+      "array_gb": "0.0",
+      "seconds": "99.99386044600033",
+      "start_rss_gb": "3.18670654296875",
+      "sampled_peak_rss_gb": "8.423694610595703",
+      "end_rss_gb": "3.080047607421875",
+      "process_max_rss_gb": "9.755058288574219",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F4 score",
+      "rows": "119921623",
+      "array_gb": "0.0",
+      "seconds": "63.74094140199986",
+      "start_rss_gb": "1.3964004516601562",
+      "sampled_peak_rss_gb": "4.793964385986328",
+      "end_rss_gb": "2.6331939697265625",
+      "process_max_rss_gb": "9.755058288574219",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F4 R6 order Recall@300 = m0's within 2.15e-16",
+  "truncation": 1679,
+  "config": {
+    "objective": "lambdarank",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 63,
+    "min_data_in_leaf": 500,
+    "negatives": 80,
+    "groups": [
+      "base",
+      "g3"
+    ],
+    "depth": 1500
+  },
+  "run": "L3-lambdarank",
+  "target": "F4",
+  "run_id": "L3-lambdarank-20261206T103543Z",
+  "files": {
+    "model.txt": "201c785ce56508ac6700e26ac131bf9b1a64e19e2bbc76cebf5562a087538154"
+  }
+}

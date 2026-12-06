@@ -1,0 +1,129 @@
+{
+  "sums": [
+    {
+      "run": "L5-mdl2000",
+      "point": "25",
+      "week": "F3",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "77277",
+      "labels": "261987",
+      "new_labels": "36593",
+      "nohist_queries": "4952",
+      "recall_sum": "24360.46608052386",
+      "union_recall_sum": "45286.22084997144",
+      "new_hits": "11796",
+      "new_union_hits": "21537",
+      "nohist_recall_sum": "1083.2580513947078",
+      "nohist_union_sum": "2374.172716180986"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L5-mdl2000",
+      "arm": "lightgbm",
+      "target": "F3",
+      "point": "25",
+      "read_seconds": "13.570295501999965",
+      "prepare_seconds": "18.79826222400004",
+      "train_seconds": "35.42415351400001",
+      "table_read_seconds": "26.72803101099987",
+      "score_seconds": "15.083730366000111",
+      "measure_seconds": "6.539876827999706",
+      "train_rows": "67741807",
+      "train_queries": "320087",
+      "train_rows_per_second": "1912305.5960455823",
+      "score_rows": "115877095",
+      "score_rows_per_second": "7682257.119975831",
+      "process_max_rss_gb": "9.67935562133789",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.02382309232394277",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T11:15:24+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L5-mdl2000-20261206T110821Z",
+      "arm": "lightgbm",
+      "step": "F3 read_index",
+      "rows": "67741807",
+      "array_gb": "0.0",
+      "seconds": "13.570128605999969",
+      "start_rss_gb": "1.2124061584472656",
+      "sampled_peak_rss_gb": "1.2124061584472656",
+      "end_rss_gb": "1.1943778991699219",
+      "process_max_rss_gb": "9.661724090576172",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L5-mdl2000-20261206T110821Z",
+      "arm": "lightgbm",
+      "step": "F3 dataset",
+      "rows": "67741807",
+      "array_gb": "0.0",
+      "seconds": "18.798109145000012",
+      "start_rss_gb": "1.1822280883789062",
+      "sampled_peak_rss_gb": "3.602031707763672",
+      "end_rss_gb": "3.394977569580078",
+      "process_max_rss_gb": "9.661724090576172",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L5-mdl2000-20261206T110821Z",
+      "arm": "lightgbm",
+      "step": "F3 train",
+      "rows": "67741807",
+      "array_gb": "0.0",
+      "seconds": "35.61918613",
+      "start_rss_gb": "3.3949737548828125",
+      "sampled_peak_rss_gb": "9.485103607177734",
+      "end_rss_gb": "3.3193283081054688",
+      "process_max_rss_gb": "9.67935562133789",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L5-mdl2000-20261206T110821Z",
+      "arm": "lightgbm",
+      "step": "F3 score",
+      "rows": "115877095",
+      "array_gb": "0.0",
+      "seconds": "58.70845176699993",
+      "start_rss_gb": "1.251495361328125",
+      "sampled_peak_rss_gb": "4.763607025146484",
+      "end_rss_gb": "1.9084854125976562",
+      "process_max_rss_gb": "9.67935562133789",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F3 R6 order Recall@300 = m0's within 1.13e-16",
+  "truncation": 1679,
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 31,
+    "min_data_in_leaf": 2000,
+    "negatives": 80,
+    "groups": [
+      "base",
+      "g3"
+    ],
+    "depth": 1500
+  },
+  "run": "L5-mdl2000",
+  "target": "F3",
+  "run_id": "L5-mdl2000-20261206T110821Z",
+  "files": {
+    "model.txt": "a248774d56ac590303c22a105232e4bd3b51e937887fc995e7ead3bb2e0c877b"
+  }
+}

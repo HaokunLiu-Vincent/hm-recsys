@@ -1,0 +1,129 @@
+{
+  "sums": [
+    {
+      "run": "L3-lambdarank",
+      "point": "25",
+      "week": "F1",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "85648",
+      "labels": "305061",
+      "new_labels": "36355",
+      "nohist_queries": "5918",
+      "recall_sum": "26753.46115121339",
+      "union_recall_sum": "49269.76165665807",
+      "new_hits": "10417",
+      "new_union_hits": "18541",
+      "nohist_recall_sum": "1145.7654206596487",
+      "nohist_union_sum": "2686.7511081505563"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L3-lambdarank",
+      "arm": "lightgbm",
+      "target": "F1",
+      "point": "25",
+      "read_seconds": "35.74913643799982",
+      "prepare_seconds": "18.8041364300002",
+      "train_seconds": "102.89553549000016",
+      "table_read_seconds": "29.537259616999336",
+      "score_seconds": "22.593517386000258",
+      "measure_seconds": "7.408880507000731",
+      "train_rows": "66837591",
+      "train_queries": "315540",
+      "train_rows_per_second": "649567.4538425",
+      "score_rows": "126322306",
+      "score_rows_per_second": "5591086.320993727",
+      "process_max_rss_gb": "8.941158294677734",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.0455531940627607",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T10:39:34+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F1 read_index",
+      "rows": "66837591",
+      "array_gb": "0.0",
+      "seconds": "35.74895273800007",
+      "start_rss_gb": "0.7510261535644531",
+      "sampled_peak_rss_gb": "0.7510261535644531",
+      "end_rss_gb": "0.6438064575195312",
+      "process_max_rss_gb": "0.9647178649902344",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F1 dataset",
+      "rows": "66837591",
+      "array_gb": "0.0",
+      "seconds": "18.803878268999824",
+      "start_rss_gb": "0.6313858032226562",
+      "sampled_peak_rss_gb": "3.253643035888672",
+      "end_rss_gb": "2.7582969665527344",
+      "process_max_rss_gb": "3.288898468017578",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F1 train",
+      "rows": "66837591",
+      "array_gb": "0.0",
+      "seconds": "103.04987354700006",
+      "start_rss_gb": "2.7582931518554688",
+      "sampled_peak_rss_gb": "8.749954223632812",
+      "end_rss_gb": "2.678264617919922",
+      "process_max_rss_gb": "8.941158294677734",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L3-lambdarank-20261206T103543Z",
+      "arm": "lightgbm",
+      "step": "F1 score",
+      "rows": "126322306",
+      "array_gb": "0.0",
+      "seconds": "70.70481736099987",
+      "start_rss_gb": "0.6565742492675781",
+      "sampled_peak_rss_gb": "4.0822296142578125",
+      "end_rss_gb": "1.8671112060546875",
+      "process_max_rss_gb": "8.941158294677734",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F1 R6 order Recall@300 = m0's within 0",
+  "truncation": 1627,
+  "config": {
+    "objective": "lambdarank",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 63,
+    "min_data_in_leaf": 500,
+    "negatives": 80,
+    "groups": [
+      "base",
+      "g3"
+    ],
+    "depth": 1500
+  },
+  "run": "L3-lambdarank",
+  "target": "F1",
+  "run_id": "L3-lambdarank-20261206T103543Z",
+  "files": {
+    "model.txt": "83e3bab76bb232dca3f36c07da9953a45fcaacb342ded4ebd586f704bb803399"
+  }
+}

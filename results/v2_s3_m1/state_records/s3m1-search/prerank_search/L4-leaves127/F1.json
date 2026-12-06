@@ -1,0 +1,129 @@
+{
+  "sums": [
+    {
+      "run": "L4-leaves127",
+      "point": "25",
+      "week": "F1",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "85648",
+      "labels": "305061",
+      "new_labels": "36355",
+      "nohist_queries": "5918",
+      "recall_sum": "26303.592299345837",
+      "union_recall_sum": "49269.76165665807",
+      "new_hits": "10015",
+      "new_union_hits": "18541",
+      "nohist_recall_sum": "1136.1470590802876",
+      "nohist_union_sum": "2686.7511081505563"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L4-leaves127",
+      "arm": "lightgbm",
+      "target": "F1",
+      "point": "25",
+      "read_seconds": "27.191308798999998",
+      "prepare_seconds": "18.825212207000007",
+      "train_seconds": "45.91414006400001",
+      "table_read_seconds": "22.630753062000053",
+      "score_seconds": "28.132667490000017",
+      "measure_seconds": "7.093381133999912",
+      "train_rows": "66837591",
+      "train_queries": "315540",
+      "train_rows_per_second": "1455708.217704495",
+      "score_rows": "126322306",
+      "score_rows_per_second": "4490235.632468989",
+      "process_max_rss_gb": "8.95584487915039",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.031015287965847786",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T10:56:39+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F1 read_index",
+      "rows": "66837591",
+      "array_gb": "0.0",
+      "seconds": "27.19111695800001",
+      "start_rss_gb": "0.7272224426269531",
+      "sampled_peak_rss_gb": "0.7272224426269531",
+      "end_rss_gb": "0.6381263732910156",
+      "process_max_rss_gb": "0.9591140747070312",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F1 dataset",
+      "rows": "66837591",
+      "array_gb": "0.0",
+      "seconds": "18.825033767999983",
+      "start_rss_gb": "0.6451225280761719",
+      "sampled_peak_rss_gb": "3.2708969116210938",
+      "end_rss_gb": "2.749011993408203",
+      "process_max_rss_gb": "3.3125076293945312",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F1 train",
+      "rows": "66837591",
+      "array_gb": "0.0",
+      "seconds": "46.067946275000025",
+      "start_rss_gb": "2.7490081787109375",
+      "sampled_peak_rss_gb": "8.935325622558594",
+      "end_rss_gb": "2.6938247680664062",
+      "process_max_rss_gb": "8.95584487915039",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F1 score",
+      "rows": "126322306",
+      "array_gb": "0.0",
+      "seconds": "68.92458001899999",
+      "start_rss_gb": "0.6721534729003906",
+      "sampled_peak_rss_gb": "4.108386993408203",
+      "end_rss_gb": "1.9465065002441406",
+      "process_max_rss_gb": "8.95584487915039",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F1 R6 order Recall@300 = m0's within 0",
+  "truncation": 1627,
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 127,
+    "min_data_in_leaf": 500,
+    "negatives": 80,
+    "groups": [
+      "base",
+      "g3"
+    ],
+    "depth": 1500
+  },
+  "run": "L4-leaves127",
+  "target": "F1",
+  "run_id": "L4-leaves127-20261206T105355Z",
+  "files": {
+    "model.txt": "595230236bdfa18b0f482a7362e8efd001f3f8eb5b9690a76b6a0619fa6c7781"
+  }
+}

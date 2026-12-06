@@ -1,0 +1,129 @@
+{
+  "sums": [
+    {
+      "run": "L4-leaves127",
+      "point": "25",
+      "week": "F2",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "75996",
+      "labels": "259636",
+      "new_labels": "31972",
+      "nohist_queries": "4976",
+      "recall_sum": "23558.592115629202",
+      "union_recall_sum": "43730.073215738514",
+      "new_hits": "10027",
+      "new_union_hits": "18048",
+      "nohist_recall_sum": "1012.3571743000522",
+      "nohist_union_sum": "2337.712737254208"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L4-leaves127",
+      "arm": "lightgbm",
+      "target": "F2",
+      "point": "25",
+      "read_seconds": "17.73549344099999",
+      "prepare_seconds": "18.84345289700002",
+      "train_seconds": "54.752386340999976",
+      "table_read_seconds": "29.046604513000204",
+      "score_seconds": "24.010602149999954",
+      "measure_seconds": "6.389652055999818",
+      "train_rows": "68526288",
+      "train_queries": "322237",
+      "train_rows_per_second": "1251567.1476529923",
+      "score_rows": "112679566",
+      "score_rows_per_second": "4692908.794875859",
+      "process_max_rss_gb": "9.680706024169922",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.031383587011851476",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T10:59:24+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F2 read_index",
+      "rows": "68526288",
+      "array_gb": "0.0",
+      "seconds": "17.73533862200003",
+      "start_rss_gb": "0.9868087768554688",
+      "sampled_peak_rss_gb": "0.9868087768554688",
+      "end_rss_gb": "0.8852157592773438",
+      "process_max_rss_gb": "8.95584487915039",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F2 dataset",
+      "rows": "68526288",
+      "array_gb": "0.0",
+      "seconds": "18.843281606000005",
+      "start_rss_gb": "0.8852119445800781",
+      "sampled_peak_rss_gb": "3.5296554565429688",
+      "end_rss_gb": "3.3481788635253906",
+      "process_max_rss_gb": "8.95584487915039",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F2 train",
+      "rows": "68526288",
+      "array_gb": "0.0",
+      "seconds": "54.92929336399999",
+      "start_rss_gb": "3.348175048828125",
+      "sampled_peak_rss_gb": "9.48361587524414",
+      "end_rss_gb": "3.2525405883789062",
+      "process_max_rss_gb": "9.680706024169922",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L4-leaves127-20261206T105355Z",
+      "arm": "lightgbm",
+      "step": "F2 score",
+      "rows": "112679566",
+      "array_gb": "0.0",
+      "seconds": "69.48448295599997",
+      "start_rss_gb": "1.1119918823242188",
+      "sampled_peak_rss_gb": "4.529869079589844",
+      "end_rss_gb": "2.400634765625",
+      "process_max_rss_gb": "9.680706024169922",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F2 R6 order Recall@300 = m0's within 2.37e-16",
+  "truncation": 1679,
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 127,
+    "min_data_in_leaf": 500,
+    "negatives": 80,
+    "groups": [
+      "base",
+      "g3"
+    ],
+    "depth": 1500
+  },
+  "run": "L4-leaves127",
+  "target": "F2",
+  "run_id": "L4-leaves127-20261206T105355Z",
+  "files": {
+    "model.txt": "8361bf7764af92d6af69f17cd830c98df6b38b0040ef5010c9a89cfb50bc7fb4"
+  }
+}
