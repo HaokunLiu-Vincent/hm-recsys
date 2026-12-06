@@ -1310,3 +1310,51 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
   - **Projected total**: 11.96 USD, under the cap of 27, so the work continues without waiting.
   - **Conditional runs**: at most 4.97 USD if every one of them fires.
 - **Reason**: the user's change 2 of 2026-12-06.
+
+## 2026-12-06 v2-s3-m1: L2–L7 decided, LightGBM's final scoring, and C1's report (the gate)
+
+All values are Recall@300 pooled by query over F1–F4 at the depth of 1,500 (`results/v2_s3_m1/search_sums_*.csv`); every run trains 25 trees at 0.2 and is read once. Every week of every run matches m0's R6 order within a relative 2.4e-16.
+
+- **L2, the groups, added in turn**:
+
+  | Group | Value | Against the incumbent | Kept |
+  |---|---|---|---|
+  | G1 | 0.31107 | +0.00155 (0.50%) | no |
+  | G2 | 0.31233 | +0.00280 (0.91%) | no |
+  | G3 | 0.31292 | +0.00340 (1.10%, all four weeks) | **yes** |
+  | G4, on the base group and G3 | 0.31511 | +0.00218 (0.70%) | no |
+
+  **The groups: the base group and G3** (R4's pair score).
+- **L3**: lambdarank (truncation level: the longest sampled query) gives 0.31590, +0.00297 (0.95%, all four weeks) over 0.31292. Below 1%, so **binary stays**.
+- **L4**, cost-ordered: 31 leaves 0.31155, 63 leaves 0.31292, 127 leaves 0.31242. 63 is +0.00138 over 31, below the margin of 0.00312, so **31 leaves**. No edge step fires.
+- **L5**, the incumbent form: 125 gives 0.31049, 2,000 gives 0.31158 and 8,000 gives 0.31214, against 0.31155 at 500. None beats it, so **500 stays**. No edge step fires.
+- **L6**, cost-ordered: 40 negatives 0.31243, 80 negatives 0.31155, 160 negatives 0.30867. **40 negatives**. Neither edge fires (40 is +0.28% over 80), so the draw at 320 is not needed.
+- **L7**:
+  - **The curve**: the final configuration read to 300 trees every 25 gives 0.31243 at 25 trees and 0.31391 at its best (100 trees, +0.47%). The trees rule keeps **25 trees**. LightGBM's final configuration: binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3.
+  - **The ablation** without G3 (the only kept optional group): 0.30986, so G3 adds 0.00257 (0.83%). It selects nothing.
+  - **The 40-negative run of L6 and L7's curve at 25 trees give the same value**: the same model, trained again.
+- **LightGBM's final scoring** (`final-lightgbm`; every candidate of F1–F4 scored and kept in m1's state). Its sums at 25 trees equal L7-final's record in every week.
+
+  | Depth | Recall@100 / @200 / @300 / @500 | Union recall | Retention | New-article Recall@300 (retention ratio) | No-history Recall@300 (retention ratio) |
+  |---|---|---|---|---|---|
+  | 800 | 0.18713 / 0.25913 / 0.31153 / 0.38723 | 0.44874 | 0.6942 | 0.28725 (1.031) | 0.20584 (0.895) |
+  | 1,000 | 0.18711 / 0.25927 / 0.31187 / 0.38913 | 0.49357 | 0.6319 | 0.29020 (1.069) | 0.20581 (0.868) |
+  | 1,200 | 0.18714 / 0.25939 / 0.31204 / 0.38964 | 0.53142 | 0.5872 | 0.29277 (1.087) | 0.20582 (0.843) |
+  | 1,500 | 0.18719 / 0.25959 / 0.31243 / 0.39075 | 0.57839 | 0.5402 | 0.30107 (1.027) | 0.20615 (0.818) |
+
+  The retention ratio is a slice's retention over the overall retention. **Both gates (0.8) pass at every depth**, the no-history gate narrowly at 1,500.
+- **C1** (the default COLD-MLP on the base group and G3, 80 negatives; four week jobs `C1-F1` … `C1-F4`, the three seeds sharing the inputs and the scoring):
+  - **Each seed's epoch by the rule is epoch 1**: 0.30967 (seed 42), 0.31455 (43), 0.31419 (44). No later epoch beats the first by 1%; the best is seed 42's epoch 4 at 0.31209, +0.78%.
+  - **The seed spread is 0.00488**, about 1.6% of the values (derived: 0.00488 / 0.30967). So a COLD-MLP comparison needs about 1.6%, not 1%.
+  - **LightGBM's incumbent at that moment** (L7-final at 25 trees): 0.31243.
+  - **The slices at each seed's epoch 1**: new-article Recall@300 0.29145 / 0.30310 / 0.29630; no-history 0.20044 / 0.20680 / 0.20515.
+    - Their retention ratios are 1.003 / 1.027 / 1.005 (new articles) and 0.803 / 0.816 / 0.810 (no history): the gates pass.
+    - The no-history ratio falls below 0.8 at some later epochs (seed 43's epoch 5: 0.795).
+  - **The cost**: the four week jobs cost 2.3713 USD (2,384–2,655 s each), 0.79 USD a run. Each seed's own seconds (the shared phases counted in full) are 0.874–0.881 USD a run. An epoch took 126–128 s.
+  - **The gate**: C2–C5 wait for the user's decision (`cold_mlp.after_c1: wait`). The COLD-MLP's final scoring, the arms and the depth wait with them.
+- **Reason**: the search of m1, by the rule committed before it.
+
+## 2026-12-06 v2-s3-m1: the linear baseline, and where m1 stops for the user
+
+- **The linear baseline** (`L7-linear`, on the base group and G3, 80 negatives, the COLD-MLP's default training, the T4): 0.30313 at its epoch by the rule (epoch 1; the best is 0.30505, from epoch 2, +0.63%). It selects nothing until the arms are compared. Its job cost 0.7882 USD.
+- **Where m1 stands**: 28 jobs, 8.4317 USD computed (`results/v2_s3_m1/jobs.csv`), against the cap of 27 USD. No run is runnable: C2–C5 wait for the user's decision after C1, and so do the COLD-MLP's final scoring, the arms and the depth. Nothing is locked.

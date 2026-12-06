@@ -1,0 +1,2 @@
+run,stage,arm,config,targets,machine_type,thread_setting,num_threads,image_digest,git_commit,finished_at_utc
+C1-seed44,C1,cold_mlp,"{""depth"": 1500, ""epochs"": 5, ""groups"": [""base"", ""g3""], ""hidden_dims"": [128, 64], ""learning_rate"": 0.002, ""listwise_weight"": 0.3, ""model"": ""cold_mlp"", ""negatives"": 80, ""seed"": 44}",F1 F2 F3 F4,n1-standard-8,all,5,sha256:fa63fc812af6872069cae4145f27815aafca65359227ae3a70bea6910d991557,8a25a8c8d43bb08a307d7868e122d22a0c2c9399,2026-12-06T12:05:57+00:00

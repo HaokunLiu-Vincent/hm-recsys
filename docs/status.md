@@ -5,7 +5,10 @@
 
 ## Milestone in progress
 
-**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8), on branch `v2-s3-m1-search`. **Phase 1**: the search config `configs/v2/preranking_search.yaml` (the user's design of 2026-12-06), its code and tests, and the documents are committed; the four time-only jobs ran (0.8569 USD computed): the readers' checks hold on the full data, and the runs now read checked local copies of the state. The job plan of phase 2 (31 base jobs at 24.67–54.06 USD, up to 30 conditional jobs at 14.45–46.29 USD) exceeds m1's cap of 27 USD, so **phase 2 waits for the user's choice** of cuts or a higher cap. No learned arm is evaluated yet, and nothing is selected or locked. The stage's cap is 30 USD, m1's 27 USD.
+**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8), on branch `v2-s3-m1-search`. Phase 2 runs (the user's three changes of 2026-12-06: the histogram mode stays row-wise after a speed run, runs after L1 are read once, C1 runs as one job per week and gates C2–C5).
+  - **LightGBM is decided** (L1–L7, `docs/decisions.md`): binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3. Recall@300 0.31243 at 1,500; its scores of every candidate of F1–F4 are kept (`final-lightgbm`). Both gates pass at every depth.
+  - **C1 is done**: the seed spread is 0.00488; the seeds' values at their epochs (all epoch 1) are 0.30967, 0.31455 and 0.31419. **C2–C5 wait for the user's decision** (`cold_mlp.after_c1: wait`), and so do the COLD-MLP's final scoring, the arms and the depth.
+  - The linear baseline (L7) runs; nothing is locked.
 
 ## Done
 

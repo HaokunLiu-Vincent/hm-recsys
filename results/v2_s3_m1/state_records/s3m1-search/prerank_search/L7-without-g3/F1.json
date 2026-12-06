@@ -1,0 +1,128 @@
+{
+  "sums": [
+    {
+      "run": "L7-without-g3",
+      "point": "25",
+      "week": "F1",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "85648",
+      "labels": "305061",
+      "new_labels": "36355",
+      "nohist_queries": "5918",
+      "recall_sum": "26134.530097154275",
+      "union_recall_sum": "49269.76165665807",
+      "new_hits": "10011",
+      "new_union_hits": "18541",
+      "nohist_recall_sum": "1128.2893903770096",
+      "nohist_union_sum": "2686.7511081505563"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L7-without-g3",
+      "arm": "lightgbm",
+      "target": "F1",
+      "point": "25",
+      "read_seconds": "34.878269891999935",
+      "prepare_seconds": "12.078408714000034",
+      "train_seconds": "17.11929417300007",
+      "table_read_seconds": "27.68228967100049",
+      "score_seconds": "15.402830517000211",
+      "measure_seconds": "7.042240656998956",
+      "train_rows": "33873017",
+      "train_queries": "315540",
+      "train_rows_per_second": "1978645.6531264759",
+      "score_rows": "126322306",
+      "score_rows_per_second": "8201239.756587414",
+      "process_max_rss_gb": "4.791332244873047",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.023292011268630553",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T12:02:05+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F1 read_index",
+      "rows": "33873017",
+      "array_gb": "0.0",
+      "seconds": "34.878090893000035",
+      "start_rss_gb": "0.7070655822753906",
+      "sampled_peak_rss_gb": "0.7070655822753906",
+      "end_rss_gb": "0.48183441162109375",
+      "process_max_rss_gb": "0.9497108459472656",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F1 dataset",
+      "rows": "33873017",
+      "array_gb": "0.0",
+      "seconds": "12.078244479999967",
+      "start_rss_gb": "0.4804534912109375",
+      "sampled_peak_rss_gb": "1.9516105651855469",
+      "end_rss_gb": "1.7923469543457031",
+      "process_max_rss_gb": "1.964141845703125",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F1 train",
+      "rows": "33873017",
+      "array_gb": "0.0",
+      "seconds": "17.188980979999997",
+      "start_rss_gb": "1.7923431396484375",
+      "sampled_peak_rss_gb": "4.512012481689453",
+      "end_rss_gb": "1.6494827270507812",
+      "process_max_rss_gb": "4.791332244873047",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F1 score",
+      "rows": "126322306",
+      "array_gb": "0.0",
+      "seconds": "61.296762329999865",
+      "start_rss_gb": "0.7978897094726562",
+      "sampled_peak_rss_gb": "4.093193054199219",
+      "end_rss_gb": "1.968414306640625",
+      "process_max_rss_gb": "4.791332244873047",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F1 R6 order Recall@300 = m0's within 0",
+  "truncation": 1539,
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 31,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base"
+    ],
+    "depth": 1500
+  },
+  "run": "L7-without-g3",
+  "target": "F1",
+  "run_id": "L7-without-g3-20261206T115956Z",
+  "files": {
+    "model.txt": "0f514ccc00aee90dbcedfdb3c91c995697f1ff3cae59e0bc0b9dd714d4a53f36"
+  }
+}

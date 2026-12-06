@@ -1,0 +1,2 @@
+run,stage,arm,config,targets,machine_type,thread_setting,num_threads,image_digest,git_commit,finished_at_utc
+final-lightgbm,final,lightgbm,"{""arm"": ""lightgbm"", ""point"": 25, ""source"": ""L7-final""}",F1 F2 F3 F4,c4-highcpu-16,all,13,sha256:2db01c478c4ffb0f9f8ab385c322b337aea0a8aa07831aeac9755ac1697df2ff,8a25a8c8d43bb08a307d7868e122d22a0c2c9399,2026-12-06T12:07:25+00:00

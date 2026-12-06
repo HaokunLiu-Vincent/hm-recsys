@@ -1,0 +1,128 @@
+{
+  "sums": [
+    {
+      "run": "L7-without-g3",
+      "point": "25",
+      "week": "F3",
+      "order": "lightgbm",
+      "depth": "1500",
+      "k": "300",
+      "queries": "77277",
+      "labels": "261987",
+      "new_labels": "36593",
+      "nohist_queries": "4952",
+      "recall_sum": "24275.875724723737",
+      "union_recall_sum": "45286.22084997144",
+      "new_hits": "11980",
+      "new_union_hits": "21537",
+      "nohist_recall_sum": "1090.4664967075648",
+      "nohist_union_sum": "2374.172716180986"
+    }
+  ],
+  "timing": [
+    {
+      "run": "L7-without-g3",
+      "arm": "lightgbm",
+      "target": "F3",
+      "point": "25",
+      "read_seconds": "36.88847704500017",
+      "prepare_seconds": "12.000202284000125",
+      "train_seconds": "16.60085452899989",
+      "table_read_seconds": "26.237922509000327",
+      "score_seconds": "13.798678365000114",
+      "measure_seconds": "6.237435152999524",
+      "train_rows": "34331932",
+      "train_queries": "320087",
+      "train_rows_per_second": "2068082.2146851444",
+      "score_rows": "115877095",
+      "score_rows_per_second": "8397695.194774477",
+      "process_max_rss_gb": "5.137107849121094",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.022936644739800078",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399",
+      "finished_at_utc": "2026-12-06T12:05:56+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F3 read_index",
+      "rows": "34331932",
+      "array_gb": "0.0",
+      "seconds": "36.88832717799983",
+      "start_rss_gb": "1.3184623718261719",
+      "sampled_peak_rss_gb": "1.3184623718261719",
+      "end_rss_gb": "1.0892333984375",
+      "process_max_rss_gb": "5.077014923095703",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F3 dataset",
+      "rows": "34331932",
+      "array_gb": "0.0",
+      "seconds": "12.000032644000157",
+      "start_rss_gb": "1.0872116088867188",
+      "sampled_peak_rss_gb": "2.3140907287597656",
+      "end_rss_gb": "2.0745315551757812",
+      "process_max_rss_gb": "5.077014923095703",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F3 train",
+      "rows": "34331932",
+      "array_gb": "0.0",
+      "seconds": "16.676782895000088",
+      "start_rss_gb": "2.0745277404785156",
+      "sampled_peak_rss_gb": "4.912666320800781",
+      "end_rss_gb": "1.9489898681640625",
+      "process_max_rss_gb": "5.137107849121094",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    },
+    {
+      "run_id": "L7-without-g3-20261206T115956Z",
+      "arm": "lightgbm",
+      "step": "F3 score",
+      "rows": "115877095",
+      "array_gb": "0.0",
+      "seconds": "55.93577841599995",
+      "start_rss_gb": "1.0245742797851562",
+      "sampled_peak_rss_gb": "4.425331115722656",
+      "end_rss_gb": "1.7861366271972656",
+      "process_max_rss_gb": "5.137107849121094",
+      "memory_limit_gb": "25.0",
+      "git_commit": "8a25a8c8d43bb08a307d7868e122d22a0c2c9399"
+    }
+  ],
+  "check": "F3 R6 order Recall@300 = m0's within 1.13e-16",
+  "truncation": 1539,
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 31,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base"
+    ],
+    "depth": 1500
+  },
+  "run": "L7-without-g3",
+  "target": "F3",
+  "run_id": "L7-without-g3-20261206T115956Z",
+  "files": {
+    "model.txt": "f11d39af7a947e31e745aadb00ff9061dc6362508f4cc5fa2acb7fac5b9875e2"
+  }
+}
