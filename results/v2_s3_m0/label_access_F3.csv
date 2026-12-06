@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-06T01:22:33,week-F3-20261206T011652Z,F3,F,label sets of the F week: the untrained baselines and the training samples (v2-s3-m0),v2_prerank_week.py,67db04c95af91bc8faac15aa4e87c44447267c08

@@ -1,0 +1,14 @@
+{
+  "fold": "D4",
+  "users": 94843,
+  "items": 52080,
+  "run_id": "week-D4-20261206T010551Z",
+  "lock_sha256": "a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031",
+  "files": {
+    "item_article_idx.npy": "4a2f6100858656848334b78ffd67c50151d5d9be0f6e14b7db43f6c51662a954",
+    "item_vectors.npy": "652963f82acb3c69035d52ed69a1dbea4b7ebd31027919355a84059d3e91b4ef",
+    "user_customer_idx.npy": "e22ed4d58f711c53bd643e78595e44b603059f5f6a8e95d9180c9d47099f239e",
+    "user_vectors.npy": "68d621caec84c00c565977b235b5ae11fedee68798db821e081263b975bee8e1",
+    "vectors.json": "e7d8c92b284584fdd372b28b69bd0ab4851d589f5cea05dbb94d1feb1e6919b2"
+  }
+}

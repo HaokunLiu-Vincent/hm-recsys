@@ -1,0 +1,12 @@
+{
+  "fold": "D3",
+  "seeds": 2967468,
+  "neighbors": 5870322,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "week-D3-20261206T003622Z",
+  "files": {
+    "neighbors.parquet": "bb34a870e67566183ecd916d93ed818a4b0b967309e2384bf4650dd16b50f383",
+    "seeds.parquet": "b6226579ad83d90fe0e4dc33f793a6da177612f4c484c6ef1b1e36e62ef1bbe8"
+  }
+}

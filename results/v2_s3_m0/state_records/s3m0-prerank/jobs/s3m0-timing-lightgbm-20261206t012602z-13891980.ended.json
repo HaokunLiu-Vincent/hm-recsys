@@ -1,0 +1,6 @@
+{
+  "key": "s3m0-timing-lightgbm-20261206t012602z-13891980",
+  "script": "v2_prerank_lgb_timing.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-06T01:36:35+00:00"
+}

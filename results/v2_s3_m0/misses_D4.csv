@@ -1,0 +1,13 @@
+week,dimension,category,n_labels,n_missed
+D4,article_slice,established_article,401740,170394
+D4,article_slice,new_article,48663,21440
+D4,article_slice,zero_prior_sale,13081,13081
+D4,pool_class,active_pool,444242,185831
+D4,pool_class,not_sold_in_window,14848,14832
+D4,pool_class,sold_in_window,4394,4252
+D4,history_relation,neither,177573,95014
+D4,history_relation,product_bought_before,35949,2691
+D4,history_relation,product_type_bought_before,249962,107210
+D4,user_slice,no_history,32214,17127
+D4,user_slice,other,206213,93723
+D4,user_slice,recent_purchase,225057,94065

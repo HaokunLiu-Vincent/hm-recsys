@@ -1,0 +1,3 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-06T00:38:16,week-D3-20261206T003622Z,D3,D,"label sets of the D week: the RRF check, the misses and the training samples (v2-s3-m0)",v2_prerank_week.py,8505596805c0b0a75fa50fb16fa7d6f2a945e094
+2026-12-06T01:01:05,week-D3-20261206T010055Z,D3,D,"label sets of the D week: the RRF check, the misses and the training samples (v2-s3-m0)",v2_prerank_week.py,67db04c95af91bc8faac15aa4e87c44447267c08

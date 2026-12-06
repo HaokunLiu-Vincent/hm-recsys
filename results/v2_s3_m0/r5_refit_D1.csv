@@ -1,0 +1,2 @@
+week,stored_rows,rows_score_differs,max_score_difference,queries,queries_list_differs,stored_pairs,shared_pairs,new_rows,quota
+D1,6398300,0,0.0,78193,0,6398300,6398300,6398300,100

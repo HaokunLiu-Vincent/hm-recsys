@@ -1,0 +1,13 @@
+{
+  "fold": "F1",
+  "articles": 105542,
+  "customers": 85648,
+  "run_id": "week-F1-20261206T011512Z",
+  "files": {
+    "affinity_ptype.parquet": "e5aa1cc0db81cb1444fc86399a259e43d53cb637c54413c8d4f4a012e9992bb5",
+    "affinity_section.parquet": "b802b41feb60e74155339d8a28a43bfba270b0b4db895ed86653d45a1c93f0f5",
+    "articles.parquet": "29da49250303b2a686e9b18d10ca94dc35b06d93e0253e8f89e6f1d43d6fd099",
+    "customers.parquet": "8e9bc3f16aa2b3083dacbaafe46861135ac448bc9aa354ce274f4174293e3acc",
+    "year_lines.parquet": "1cea02281a2702b1d101e35c75ce1c6c355695cfb0f18994074780bc06eeecbd"
+  }
+}

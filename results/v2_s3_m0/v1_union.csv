@@ -1,0 +1,5 @@
+week,queries,candidates_per_query,union_recall,source
+F1,85648,307.93298150569774,0.25608700891043973,"results/m6_candidates.csv (scope union, quota 480)"
+F2,75996,308.70081320069477,0.25889355988254814,"results/m6_candidates.csv (scope union, quota 480)"
+F3,77277,308.1760420306171,0.26326354915794836,"results/m6_candidates.csv (scope union, quota 480)"
+F4,80591,306.66258018885486,0.26131590751008277,"results/m6_candidates.csv (scope union, quota 480)"

@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), and on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); no ranking model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), and on 2026-12-06 with the results of v2-s3-m0 (§5.7). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); no ranking model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -291,7 +291,7 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
   - **Jobs**: parts B and C planned 2.84–4.46 USD for 15 jobs (`job_plan.csv`, written before them, scaled by rows and queries) and cost 1.0122 USD computed. The milestone ran 22 jobs, 6.2691 USD of its cap of 12.
   - **The scratch states**: `scratch/s2m3-ceiling` stays (all twelve channels at 1,500 for D1–D4, possible feature sources). `scratch/s2m3-union`, the first run's state, was deleted on 2026-12-06 (the user's answer), after its nine tables were found byte-identical to their copies in `results/v2_s2_m3/` and its two job records were copied there.
 
-### 5.7 Stage 3: pre-ranking; v2-s3-m0: the table, the sources, the samples, the untrained baselines, the unit times
+### 5.7 Stage 3: pre-ranking; v2-s3-m0: the table, the sources, the samples, the untrained baselines, the unit times (m0 closed)
 
 The user's plan and decisions of 2026-12-06 (`docs/decisions.md`, "Stage 3 starts: the plan of the stage and the user's six decisions"); m0's design and its readings: the entry "v2-s3-m0 phase 1". Cost cap of the stage 20 USD, of m0 5 USD; up to 3 CPU jobs and 2 T4 jobs side by side, each part job writing only its own part.
 
@@ -309,7 +309,7 @@ The user's plan and decisions of 2026-12-06 (`docs/decisions.md`, "Stage 3 start
 
 **m0's design** (`configs/v2/preranking.yaml`, `configs/v2/preranking_columns.yaml`, `hmrec.preranking`; no learned arm is evaluated in m0; labels of D1–D4 and F1–F4 only, each read recorded):
 
-- **The state**: `states/s3m0-prerank`, a new kept state. It holds the feature sources this milestone adds, the F weeks' tables and every sample (stage 4 needs the F weeks' samples). The candidates' state and the stage-2 state are read only. Its size is **planned** at 37–75 GB: the F tables 474.8 M rows, the D samples about 134–145 M rows, the F1–F4 samples about 104–112 M rows, at 50–100 bytes per row (no table of this width has been written yet; measured in phase 2), and the sources about 1–2 GB.
+- **The state**: `states/s3m0-prerank`, a new kept state (**measured** at 29.74 GB after m0). It holds the feature sources this milestone adds, the F weeks' tables and every sample (stage 4 needs the F weeks' samples). The candidates' state and the stage-2 state are read only. Its size is **planned** at 37–75 GB: the F tables 474.8 M rows, the D samples about 134–145 M rows, the F1–F4 samples about 104–112 M rows, at 50–100 bytes per row (no table of this width has been written yet; measured in phase 2), and the sources about 1–2 GB.
 - **1. The feature sources**, for D1–D4 and F1–F4, each from the history before the week's anchor:
   - **R6**: the lock's chain vectors (D weeks: the stage-2 state; F weeks: the candidates' state).
   - **R5**: the F weeks' factors are kept in the candidates' state. D1–D4 are fitted again with v1's locked configuration (part C's code) and kept; `r5_refit_{week}.csv` reports how the new fit differs from the D week's frozen R5 candidates (their stored scores, and the lists at quota 100 over A(a)).
@@ -347,6 +347,24 @@ The user's plan and decisions of 2026-12-06 (`docs/decisions.md`, "Stage 3 start
   - the nested samples are prefixes;
   - the baselines' sums by hand;
   - the D/F label entry refuses V and T weeks before anything is read.
+
+- **The results** (**measured**; `docs/final_report.md` §5.1, `docs/decisions.md`, "v2-s3-m0: the results"):
+  - **The RRF check holds**: the table's RRF Recall@300 of D1–D4 equals the lock's values at the four depths, within a relative 2.1e-16.
+  - **The table**: 474.8 M rows of F1–F4, at 390–432 k rows per second, 37.3–37.6 bytes per row. The samples: 228.4 M rows. The state: 29.74 GB.
+  - **The sources**: the D weeks' R5 fit equals the frozen R5 scores, and every R6 and R5 dot equals its stored score. R12's chain was continued over D4–F3.
+  - **The untrained baselines, F1–F4 pooled, Recall@300 at 800 / 1,000 / 1,200 / 1,500**:
+    - the union recall is 0.4487 / 0.4936 / 0.5314 / 0.5784;
+    - RRF: 0.2816 / 0.2773 / 0.2707 / 0.2631;
+    - the R6 order: 0.2777 at every depth.
+
+    The R6 order fails the new-article gate at 1,500. v1's union recall on F1–F4 is 0.2561–0.2633.
+  - **The unit times** (66.8 M training rows):
+    - LightGBM: 230.2 s for 300 trees on the CPU;
+    - the COLD-MLP: 161.6 s per epoch on the T4, 245.0 s on the CPU;
+    - scoring F1's table: 170.9 s (LightGBM) and 73.1 s (the COLD-MLP on the T4).
+
+    At 160 negatives the reading would pass the memory line as written (about 31–33 GB, estimated). Allocating the arrays once and filling them by part, building the Dataset from one array and computing the moments on column views fit it under the line (about 16–20 GB) without changing a result; this is checked in m1 before such a run.
+  - **Jobs**: 15 (3 first attempts stopped and were run again), 1.3124 USD computed against 1.78–3.72 planned.
 
 ## 6. What is not decided yet
 

@@ -1079,3 +1079,38 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
      The report estimates the same peaks at 160 negatives per positive (m1's option, about twice the rows), with a way to fit them under the memory line without changing any result.
 - **Everything else stands**: the F weeks' jobs start only after the RRF check on D1–D4 holds; no learned arm is evaluated; no recall is computed in the timing runs; plan against actual in the report; merge to `main` with no tag when ci is green, and stop. m1 is not started and its search config is not written.
 - **Reason**: the user's approval of 2026-12-06.
+
+## 2026-12-06 v2-s3-m0: the results
+
+- **The run** (2026-12-06, UTC; images `image-v2-s3-m0` (commit `8505596`) for R12's chain and the first D attempts, `image-v2-s3-m0-2` (commit `67db04c`) for the rest): 15 jobs, the 12 of the plan and 3 first attempts.
+- **The first attempts of D1–D3 stopped** in their `samples` step:
+  - **Cause**: a D week's R6-order sums need `tt_dot` on every pair, and a D week computes the columns of its sampled rows only.
+  - **Fix**: commit `67db04c` computes the R6 dot of every pair of a D chunk before the sums, with a test.
+  - **Rerun**: their committed first four steps were kept, and the second attempts ran only the missing step.
+  - **Label reads**: each first attempt had recorded its read of the week's labels before it stopped, so D1–D3 have two recorded reads each.
+- **The RRF check holds**: the RRF Recall@300 of D1–D4 from the table's columns on every pair, at the lock's four depths, is 0.2746, 0.2696, 0.2628 and 0.2525, within a relative 2.1e-16 of the lock's (`results/v2_s3_m0/rrf_check.csv`). The F weeks ran after it.
+- **The sources**:
+  - **R5 fitted again on D1–D4**: every frozen R5 score equals the new fit's dot. 0, 2, 3 and 2 lists at quota 100 differ, by one pair each: a near-tie at the cutoff.
+  - **R12's chain** continued over D4–F3 on the T4 in 151 s.
+  - **Every R6 dot equals R6's stored score** bit for bit (431,341,200 rows of the F tables), and every R5 dot too.
+- **The table and the samples**:
+  - **The F tables**: 474.8 M rows at 390–432 k rows per second, 37.3–37.6 bytes per row.
+  - **The samples**: 228,377,550 rows (D1–D4 130.3 M, F1–F4 98.0 M).
+  - **The state** `states/s3m0-prerank`: 29.74 GB.
+- **The untrained baselines on F1–F4, pooled** (`results/v2_s3_m0/baselines.csv`):
+  - **The union recall**: 0.4487, 0.4936, 0.5314 and 0.5784 at the depths of 800–1,500.
+  - **RRF Recall@300**: 0.2816, 0.2773, 0.2707 and 0.2631.
+  - **The R6 order's**: 0.2777 at every depth.
+  - **The gates**: at 1,500 the R6 order fails the new-article gate (retention 0.3719 against 0.8 × 0.4801); every other case passes.
+  - **v1's union recall** on F1–F4 (its record, 480 places): 0.2561–0.2633.
+  - Nothing is selected from these baselines.
+- **The misses of D1–D4**: the locked union misses 680,374 of 1,506,571 labels (`misses.csv`).
+- **The unit times** (time only; train on 66,837,591 rows of D1–D4 at 80 negatives, score F1's 126.3 M rows):
+  - **LightGBM**: 230.2 s for 300 trees and 170.9 s of scoring on `c4-highcpu-16`.
+  - **The COLD-MLP**: 161.6 s per epoch and 73.1 s of scoring on the T4, and 245.0 s per epoch on the CPU.
+- **The memory by step** (the user's addition 2):
+  - **At 80 negatives**: reading the samples peaks at 15.7–16.2 GB (the parts and their concatenation held together), and the COLD-MLP's moments at 16.5–17.0 GB (a copy of the value columns).
+  - **At 160 negatives** (an estimate, derived): about 31–33 GB, above the lines of 24–25 GB.
+  - **The way to fit without changing any result**: allocate the arrays once and fill them by part, build LightGBM's Dataset from that array and release it, compute the moments on views of the columns, and, if needed, hold the integer-valued columns in int16 or int32. That gives about 16–20 GB. To be checked bit for bit in m1 before a 160-negative run (`docs/final_report.md` §5.1, Table 34).
+- **Cost**: 1.3124 USD computed (5,948 s), against 1.78–3.72 planned and the cap of 5. The three stopped attempts are 0.1050 of it. v2 so far: 126 jobs, 23.0793 USD.
+- **Reason**: the results of the jobs; nothing is selected or locked in m0. The branch is merged into `main` with no tag; m1 is not started and its search config is not written.
