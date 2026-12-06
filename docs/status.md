@@ -5,7 +5,7 @@
 
 ## Milestone in progress
 
-**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8), on branch `v2-s3-m1-search`. **Phase 1**: the search config `configs/v2/preranking_search.yaml` (the user's design of 2026-12-06), its code and tests, and the documents are committed; then the two time-only runs (`time-lightgbm`, `time-cold_mlp`) and the job plan of phase 2 from their rates. No learned arm is evaluated yet, and nothing is selected or locked. The stage's cap is 30 USD, m1's 27 USD.
+**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8), on branch `v2-s3-m1-search`. **Phase 1**: the search config `configs/v2/preranking_search.yaml` (the user's design of 2026-12-06), its code and tests, and the documents are committed; the four time-only jobs ran (0.8569 USD computed): the readers' checks hold on the full data, and the runs now read checked local copies of the state. The job plan of phase 2 (31 base jobs at 24.67–54.06 USD, up to 30 conditional jobs at 14.45–46.29 USD) exceeds m1's cap of 27 USD, so **phase 2 waits for the user's choice** of cuts or a higher cap. No learned arm is evaluated yet, and nothing is selected or locked. The stage's cap is 30 USD, m1's 27 USD.
 
 ## Done
 
@@ -70,9 +70,10 @@
   - `states/s3m0-prerank/`: stage 3's state (536 objects, 29,743,014,055 bytes, `v2-state-size` on 2026-12-06): the F1–F4 tables, every sample, and the sources v2-s3-m0 added. It is what m1 reads;
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 126 jobs, 23.0793 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **No job is running.** The computed cost of v2 so far: 130 jobs, 23.9362 USD of the budget of 100 USD (the sum of the `jobs.csv` tables: 126 jobs and 23.0793 USD up to v2-s3-m0, `docs/final_report.md` §9, and v2-s3-m1's 4 time-only jobs, 0.8569 USD).
+- **The state of m1**, `states/s3m1-search/`: so far only the time-only runs' tables and job records.
 - **At rest**: the bucket's storage, about 1.75 USD a month: 87.70 GiB (the sum of `v2-bucket-size` on 2026-12-06, after the deletion: 94,161,910,083 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions

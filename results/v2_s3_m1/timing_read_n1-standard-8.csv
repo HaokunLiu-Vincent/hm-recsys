@@ -1,0 +1,2 @@
+run_id,machine_type,target,sample_bytes,sample_copy_seconds,index_seconds,values_seconds,table_bytes,table_copy_seconds,table_read_seconds,git_commit
+time-read-cold_mlp-20261206T063855Z,n1-standard-8,F1,5972469011,61.43588340199997,1.7546432059999688,10.49531693800003,4710339338,49.25976757500001,10.304361715000027,2324c325afb08f3cf4cbb26f59e1022cc34f2ec3

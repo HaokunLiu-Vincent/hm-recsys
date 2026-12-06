@@ -1,0 +1,2 @@
+run_id,variant,objective,num_leaves,groups,negatives,features,train_rows,truncation,read_index_seconds,dataset_seconds,trees,first_tree_seconds,median_tree_seconds,mean_tree_seconds,train_seconds,process_max_rss_gb,git_commit
+time-read-lightgbm-20261206T063608Z,not_deterministic,binary,63,base,80,30,66837591,1627,17.244639964000015,18.445137474000006,20,8.253221411999988,1.2678008530000113,1.2690308515789483,32.364807592000005,8.808387756347656,2324c325afb08f3cf4cbb26f59e1022cc34f2ec3

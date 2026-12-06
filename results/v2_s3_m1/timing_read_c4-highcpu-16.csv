@@ -1,0 +1,2 @@
+run_id,machine_type,target,sample_bytes,sample_copy_seconds,index_seconds,values_seconds,table_bytes,table_copy_seconds,table_read_seconds,git_commit
+time-read-lightgbm-20261206T063608Z,c4-highcpu-16,F1,5972469011,55.57704640200001,0.5403329029999782,3.1329234119999967,4710339338,28.01934804000001,3.0740549690000023,2324c325afb08f3cf4cbb26f59e1022cc34f2ec3

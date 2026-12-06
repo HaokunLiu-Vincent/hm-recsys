@@ -1210,3 +1210,52 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
   20. **Run names** write the decimal point as "p" (`L1-lr0p05`), since a part name and a job label hold a-z, 0-9, "_" and "-" only.
 - **Phase 1's time-only runs** (`time-lightgbm`, `time-cold_mlp`; no recall, no F label): their plan is the first lines of `results/v2_s3_m1/job_plan.csv`, written before them. The search's job plan is made from their measured rates and appended after them.
 - **Reason**: the user's task for v2-s3-m1 of 2026-12-06.
+
+## 2026-12-06 v2-s3-m1 phase 1: the time-only runs, the local copies and the job plan
+
+- **The jobs** (`results/v2_s3_m1/jobs.csv`): 4 time-only jobs (no recall, no F label), 3,742 s and 0.8569 USD computed, against 0.72–1.26 USD planned (`job_plan.csv`, the four "phase 1" lines).
+  - `time-lightgbm` (`c4-highcpu-16`): 814 s, 0.1769 USD.
+  - `time-cold_mlp` (the T4): 2,566 s, 0.5984 USD. It passed its planned high of 29 min because of the slow read of F1's table (below).
+  - `time-read-lightgbm` and `time-read-cold_mlp`: 181 s each, 0.0393 and 0.0422 USD. They were added after the first two jobs, to measure the local copies.
+- **The reader check holds on the full data** (`reader_check_lightgbm.csv`, F1's 66,837,591 training rows at 80 negatives, the base group). The Dataset built from the samples' files one at a time is byte-identical to the Dataset of one array read by m0's reader: the same sha256 over 1,562,534,624 bytes, with the same labels and query ids.
+  - Building it peaks at 3.59 GB, against 16.90 GB for m0's reader and one array (`timing_memory_lightgbm.csv`, sampled peak and the process's true peak).
+  - At 160 negatives with every group (130,335,712 rows) the Dataset takes 37.6 s, and training peaks at 21.48 GB, under the line of 25 GB.
+  - 320 negatives would need about twice that (estimated), above the machine's 32 GB. If L6 calls for 320, the work stops and asks.
+- **C0's inputs check holds on the full data** (`inputs_check_cold_mlp.csv`):
+  - the streamed means and scales equal m0's; the sha256 of every row's model inputs equals m0's transform's;
+  - preparing them takes 152.9 s and peaks at 10.19 GB (9.03 GB of arrays), against m0's peak of 16.51 GB;
+  - **C0's loop takes 130.1 s an epoch** against m0's 161.6 s (`timing_cold_mlp.csv`). That is 19.5% less (derived: 1 − 130.1 / 161.6): the loop is bound by the T4's work per batch, not by preparing the inputs.
+  - Scoring F1's table: 63.1 s of transform, 12.0 s for each epoch's model. The linear model: 95.5 s an epoch.
+- **LightGBM's unit times** (`timing_variants_lightgbm.csv`, the median of trees 2–20, F1's training rows):
+
+  | Variant | Seconds per tree |
+  |---|---|
+  | the incumbent | 1.34 |
+  | lambdarank | 3.75 |
+  | 31 / 127 / 255 / 511 leaves | 1.11 / 1.60 / 1.94 / 2.31 |
+  | every group | 1.63 |
+  | every group at 160 negatives | 3.11 |
+  | the incumbent without `deterministic` (`timing_fixed_lightgbm.csv`) | 1.27 |
+
+  - The truncation level lambdarank gets (the longest sampled query) is 1,627 rows at 80 negatives and 1,695 at 160.
+  - Scoring F1's 126.3 M rows takes 0.882 s per tree (`timing_scoring_lightgbm.csv`); ranking them takes 3.93 s per reading point.
+  - **`deterministic` stays**: dropping it saves only 5%. m0's 300 trees took 0.77 s a tree, but m0 ran LightGBM's own histogram mode without v1's Dataset parameters or min_data_in_leaf 500; which of these makes the difference is not measured.
+- **The local copies** (`docs/proposal.md` §5.8; `hmrec.preranking.search_job.LocalCopies`): reading F1's table straight from the bucket's mount took 1,176.6 s on the T4's machine, against 3.4 s on the CPU's. Every run now copies the folders it reads to the local disk, sha256 checked, and reads the copies (`timing_read_*.csv`):
+
+  | Machine | Samples, 5.97 GB: copy | Table, 4.71 GB: copy, then read |
+  |---|---|---|
+  | `c4-highcpu-16` | 55.6 s | 28.0 s, then 3.1 s |
+  | `n1-standard-8` | 61.4 s | 49.3 s, then 10.3 s |
+- **A recording slip**: the `block` column of `timing_scoring_lightgbm.csv` holds the last block's scores instead of 5, because a variable was shadowed; the code is fixed. The blocks were 5 trees (the config's `predict_block`), and the seconds are right.
+- **The job plan of phase 2** (`results/v2_s3_m1/job_plan.csv`, the "phase 2" lines; every rate from the time-only runs, each target scaled by its rows):
+
+  | Part | Jobs | Planned |
+  |---|---|---|
+  | base runs | 31 | 24.67–54.06 USD |
+  | conditional runs (edges, 0.55, 8 epochs, the draw and 320, the ablations, a linear final, the depth's retraining) | up to 30 | 14.45–46.29 USD |
+
+  - The range is wide mainly because the trees L2–L6 train to are known only after L1 (planned at 150–600).
+  - At 150, 300 and 600 trees, the base runs are about 30.3, 34.8 and 43.8 USD (derived from the same rates, every input between the low and high ends).
+  - The COLD-MLP's twelve runs of C1–C4 are about 15.4 USD of it: 1.28 USD a run, of which training is 0.68.
+  - **The plan exceeds m1's cap of 27 USD**, so phase 2 waits for the user's choice of what to cut or of a higher cap.
+- **Reason**: phase 1 of the user's task for v2-s3-m1.
