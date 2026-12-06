@@ -18,6 +18,10 @@ from hmrec.preranking.settings import names, positive_int
 
 # Phase 1's time-only runs (configs/v2/preranking_search.yaml: timing), by their job names.
 TIME_LIGHTGBM, TIME_COLD_MLP = "time-lightgbm", "time-cold_mlp"
+# Added after them (2026-12-06): the reads from local copies on each machine type, and
+# LightGBM's incumbent with other fixed parameters (time only).
+TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP = "time-read-lightgbm", "time-read-cold_mlp"
+TIME_RUNS = (TIME_LIGHTGBM, TIME_COLD_MLP, TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP)
 
 
 @dataclass(frozen=True)
@@ -128,13 +132,17 @@ class MeasureSettings:
 
 @dataclass(frozen=True)
 class LgbVariant:
-    """A time-only variant: the incumbent with the given changes (None keeps the incumbent's)."""
+    """A time-only variant: the incumbent with the given changes (None keeps the incumbent's).
+
+    `fixed` replaces fixed parameters of LightGBM (empty for the first variants).
+    """
 
     name: str
     objective: str | None
     num_leaves: int | None
     groups: tuple[str, ...] | None
     negatives: int | None
+    fixed: tuple[tuple[str, Any], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -146,6 +154,7 @@ class TimingRuns:
     variants: tuple[LgbVariant, ...]
     predict_block: int
     linear_epochs: int
+    fixed_variants: tuple[LgbVariant, ...]
 
 
 @dataclass(frozen=True)
@@ -241,9 +250,14 @@ def timing_runs(raw: Mapping[str, Any]) -> TimingRuns:
             str(item["name"]), item.get("objective"), item.get("num_leaves"),
             None if groups is None else names(groups), item.get("negatives"),
         ))  # fmt: skip
+    fixed = tuple(
+        LgbVariant(str(item["name"]), None, None, None, None,
+                   tuple(sorted(dict(item["fixed"]).items())))
+        for item in raw["lightgbm_fixed_variants"]
+    )  # fmt: skip
     return TimingRuns(
         str(raw["target"]), positive_int(raw, "trees"), tuple(variants),
-        positive_int(raw, "predict_block"), positive_int(raw, "linear_epochs"),
+        positive_int(raw, "predict_block"), positive_int(raw, "linear_epochs"), fixed,
     )  # fmt: skip
 
 

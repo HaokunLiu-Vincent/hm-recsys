@@ -36,8 +36,10 @@ from hmrec.preranking.cold_search import (
 from hmrec.preranking.cold_timing import Clock, fit_inputs, transform
 from hmrec.preranking.search_context import SearchRun
 from hmrec.preranking.search_job import (
+    LocalCopies,
     TargetClock,
     finish_run,
+    local_copies,
     read_table_part,
     run_targets,
     table_parts,
@@ -76,11 +78,12 @@ def test_the_new_loop_gives_m0s_losses_weights_and_scores(
     monkeypatch.setattr(cold_timing, "train_epoch", recorded)
     old_model = cold_timing.train_model(rows, old_inputs, (CPU, settings), settings.epochs, Clock())
 
-    index = training_index(run, "F1", CONFIG.negatives, CONFIG.depth)
-    inputs = fit_layout(run, index, NAMES, settings)
+    with local_copies() as copies:
+        index = training_index(run, "F1", (CONFIG.negatives, CONFIG.depth), copies)
+        inputs = fit_layout(run, index, NAMES, settings)
+        prepared = prepare(index, NAMES, inputs, settings.read_block_rows)
     assert np.array_equal(inputs.means, old_inputs.means)
     assert np.array_equal(inputs.scales, old_inputs.scales)
-    prepared = prepare(index, NAMES, inputs, settings.read_block_rows)
     numeric, codes = transform(rows.values, old_inputs)
     width = inputs.value_columns.size
     assert np.array_equal(prepared.standard, numeric[:, :width])
@@ -95,7 +98,8 @@ def test_the_new_loop_gives_m0s_losses_weights_and_scores(
     ((_, model),) = eval_models(COLD_MLP, inputs, settings, {2: trained.snapshots[-1]}, CPU)
     scorer = SnapshotScorer([(2, model)], (inputs, CPU, 100), ([1500], [300]), keep=False)
     old_model.eval()
-    for path in table_parts(run, "F1"):
+    copies = LocalCopies()
+    for path in table_parts(run, "F1", copies):
         _, values = read_table_part(path, NAMES)
         mine = scorer.logits(values, TargetClock())[0]
         with torch.inference_mode():
@@ -136,12 +140,13 @@ def test_a_run_and_its_final_scoring_on_the_cpu(
     monkeypatch.setattr(cold_search, "answers_labels", lambda *_: labels)
     monkeypatch.setattr(cold_search, "neural_settings", lambda run_, config: small(run_, config))
     spec = RunSpec("C1-test", "C1", CONFIG)
-    finish_run(run, spec, run_targets(run, spec, lambda t: neural_target(run, spec, t)))
+    finish_run(run, spec, run_targets(run, spec, lambda t, c: neural_target(run, spec, t, c)))
     results = run.paths.state_root / "results"
     values, done = load_finished(results, ["F1"])
     assert [point for point, _ in values["C1-test"].curve(1500, 300)] == [1, 2]
     final = RunSpec("final-cold_mlp", "final", FinalConfig(COLD_MLP, "C1-test", 2))
-    finish_run(run, final, run_targets(run, final, lambda t: final_target(run, final, spec, t)))
+    records = run_targets(run, final, lambda t, c: final_target(run, final, spec, (t, c)))
+    finish_run(run, final, records)
     values, _ = load_finished(results, ["F1"])
     assert (
         values["final-cold_mlp"].at(2, 1500, 300).pooled

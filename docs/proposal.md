@@ -421,6 +421,7 @@ Every neural run is read after every epoch; its epoch by the cost-ordered rule.
 - **The COLD-MLP**: the inputs are prepared once into arrays allocated once, with the moments streamed in m0's blocks.
 - **The check**: both are shown equal to m0's readers on the full 80-negative data (a byte-equal Dataset; equal moments and inputs) before any 160-negative run.
 - **The record**: every run reports the seconds of reading, preparing, training and scoring, the rows per second, the peak memory and its computed cost.
+- **Local copies** (added in phase 1, before any learned arm): a target reads the folders it needs (its samples, its table) from copies on the local disk, each file's sha256 checked against its record while copied. Reading a table's columns straight from the bucket's mount took 1,176.6 s on the T4's machine in the first time-only run, against 3.4 s on the CPU's (`results/v2_s3_m1/timing_cold_mlp.csv`, `timing_scoring_lightgbm.csv`).
 
 **The jobs**: one job per run. The search's plan (`hmrec.preranking.search_plan`) names the runs that can start from the results in the state, and a job refuses any other. Phase 1 runs two time-only jobs (no recall, no F label): `time-lightgbm` (the reader check and the unit times of each kind of variant) and `time-cold_mlp` (C0's inputs check and seconds per epoch). The job plan of phase 2 is made from their rates (`results/v2_s3_m1/job_plan.csv`).
 

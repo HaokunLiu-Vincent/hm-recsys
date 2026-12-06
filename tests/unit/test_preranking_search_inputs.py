@@ -14,9 +14,11 @@ from typing import cast
 import numpy as np
 import polars as pl
 import pytest
+from preranking_search_fake import fake_search_run
 
 from hmrec.preranking.context import PrerankRun
 from hmrec.preranking.search_inputs import longest_query, query_sizes, read_index, value_parts
+from hmrec.preranking.search_job import local_copies, time_reading
 from hmrec.preranking.training_rows import read_training_rows
 from hmrec.r6_search.records import commit_folder
 
@@ -93,3 +95,27 @@ def test_query_sizes_and_the_longest_query(tmp_path: Path) -> None:
     index = read_index(committed_samples(tmp_path), 160, 1500)
     sizes = query_sizes(index)
     assert int(sizes.sum()) == index.rows and longest_query(index) == int(sizes.max())
+
+
+def test_local_copies_are_checked_and_removed(tmp_path: Path) -> None:
+    folders = committed_samples(tmp_path)
+    with local_copies() as copies:
+        local = copies.folder(folders["D1"])
+        assert local != folders["D1"] and copies.folder(folders["D1"]) == local  # copied once
+        assert sorted(p.name for p in local.iterdir()) == sorted(
+            p.name for p in folders["D1"].iterdir())  # fmt: skip
+        assert copies.bytes == sum(p.stat().st_size for p in local.iterdir())
+        root = copies.root
+    assert not root.exists()
+    part = folders["D2"] / "part-00000.parquet"
+    part.write_bytes(part.read_bytes() + b"x")  # a changed file
+    with local_copies() as copies, pytest.raises(ValueError, match="sha256"):
+        copies.folder(folders["D2"])
+
+
+def test_the_reading_is_timed_on_the_small_state(tmp_path: Path) -> None:
+    run, _ = fake_search_run(tmp_path)
+    row = time_reading(run)
+    assert int(row["sample_bytes"]) > 0 and int(row["table_bytes"]) > 0
+    with pytest.raises(FileExistsError, match="timed already"):
+        time_reading(run)

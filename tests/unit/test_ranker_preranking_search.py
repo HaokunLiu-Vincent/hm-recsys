@@ -18,7 +18,12 @@ import pytest
 from preranking_search_fake import NAMES, WEEKS, fake_search_run
 
 from hmrec.preranking import lgb_search
-from hmrec.preranking.lgb_check import incumbent_config, reader_check, run_lgb_timing
+from hmrec.preranking.lgb_check import (
+    incumbent_config,
+    reader_check,
+    run_lgb_read_timing,
+    run_lgb_timing,
+)
 from hmrec.preranking.lgb_search import (
     block_scores,
     build_dataset,
@@ -27,7 +32,7 @@ from hmrec.preranking.lgb_search import (
     run_lgb,
 )
 from hmrec.preranking.search_context import SearchRun
-from hmrec.preranking.search_job import training_index
+from hmrec.preranking.search_job import local_copies, training_index
 from hmrec.preranking.search_plan import FinalConfig, LgbConfig, RunSpec
 from hmrec.preranking.search_records import load_finished
 from hmrec.preranking.training_rows import read_training_rows
@@ -52,24 +57,27 @@ def array_dataset(run: SearchRun, params: dict[str, Any]) -> lgb.Dataset:
 def test_the_dataset_from_files_equals_one_arrays(tmp_path: Path) -> None:
     run, _ = fake_search_run(tmp_path)
     params = lgb_params(run, CONFIG, 0) | {"bin_construct_sample_cnt": 50}
-    index = training_index(run, "F1", CONFIG.negatives, CONFIG.depth)
-    from_files = build_dataset(run, index, NAMES, params)
+    with local_copies() as copies:
+        index = training_index(run, "F1", (CONFIG.negatives, CONFIG.depth), copies)
+        from_files = build_dataset(run, index, NAMES, params)
+        datasets = (build_dataset(run, index, NAMES, params), array_dataset(run, params))
+        seedless = {key: value for key, value in params.items() if key != "data_random_seed"}
+        unseeded = build_dataset(run, index, NAMES, seedless)
     assert binary(from_files, tmp_path / "a.bin") == binary(array_dataset(run, params),
                                                             tmp_path / "b.bin")  # fmt: skip
-    datasets = (build_dataset(run, index, NAMES, params), array_dataset(run, params))
     trained = [lgb.train(params, dataset, 10).model_to_string() for dataset in datasets]
     assert trained[0] == trained[1]
     # Without data_random_seed, the two ways sample the bins differently.
-    seedless = {key: value for key, value in params.items() if key != "data_random_seed"}
-    assert binary(build_dataset(run, index, NAMES, seedless), tmp_path / "c.bin") != binary(
+    assert binary(unseeded, tmp_path / "c.bin") != binary(
         array_dataset(run, seedless), tmp_path / "d.bin")  # fmt: skip
 
 
 def test_scores_summed_by_blocks_are_the_models_scores(tmp_path: Path) -> None:
     run, _ = fake_search_run(tmp_path)
-    index = training_index(run, "F1", 160, 1500)
     params = lgb_params(run, CONFIG, 0)
-    booster = lgb.train(params, build_dataset(run, index, NAMES, params), 20)
+    with local_copies() as copies:
+        index = training_index(run, "F1", (160, 1500), copies)
+        booster = lgb.train(params, build_dataset(run, index, NAMES, params), 20)
     values = np.random.default_rng(0).normal(size=(200, len(NAMES))).astype(np.float32)
     scores, seconds = block_scores(booster, values, [5, 10, 20], 2)
     assert len(seconds) == 3
@@ -130,8 +138,18 @@ def test_the_time_only_run_on_the_small_state(tmp_path: Path) -> None:
     names = [row["variant"] for row in timing["variants"]]
     assert names == [variant.name for variant in run.settings.timing.variants]
     assert int(timing["scoring"]["trees"]) == run.settings.timing.trees
+    assert timing["scoring"]["block"] == str(run.settings.timing.predict_block)
     results = run.paths.state_root / "results"
     for table in ("reader_check", "timing_variants", "timing_scoring", "timing_memory"):
         assert (results / f"{table}_lightgbm.csv").exists(), table
     with pytest.raises(ValueError, match="has run already"):
         run_lgb_timing(run)
+
+
+def test_the_reading_and_fixed_variants_run_on_the_small_state(tmp_path: Path) -> None:
+    run, _ = fake_search_run(tmp_path)
+    timing = run_lgb_read_timing(run)
+    assert [row["variant"] for row in timing["variants"]] == ["not_deterministic"]
+    assert (run.paths.state_root / "results" / "timing_read_c4-highcpu-16.csv").exists()
+    with pytest.raises(ValueError, match="has run already"):
+        run_lgb_read_timing(run)

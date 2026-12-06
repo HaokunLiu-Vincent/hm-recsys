@@ -52,6 +52,7 @@ from hmrec.preranking.measure import WeekSums
 from hmrec.preranking.search_context import SearchRun
 from hmrec.preranking.search_inputs import TrainingIndex, value_parts
 from hmrec.preranking.search_job import (
+    LocalCopies,
     TargetClock,
     answers_labels,
     finish_run,
@@ -348,16 +349,18 @@ def load_inputs(folder: Path) -> Inputs:
 
 
 def train_target(
-    run: SearchRun, config: NeuralConfig, target: str, memory: list[dict[str, str]]
-) -> tuple[Trained, Inputs, TrainingIndex, TargetClock]:
-    """Read, prepare and train one target's model (the epochs kept)."""
+    run: SearchRun, config: NeuralConfig, where: tuple[str, LocalCopies],
+    memory: list[dict[str, str]],
+) -> tuple[Trained, Inputs, TrainingIndex, TargetClock]:  # fmt: skip
+    """Read, prepare and train one target's model (the epochs kept); target: (week, copies)."""
+    target, copies = where
     settings = neural_settings(run, config)
     names = run.prerank.columns.of_groups(config.groups)
     device = torch.device(run.prerank.runtime.device)
     clock = TargetClock()
     started = time.perf_counter()
     with tracked_step(run.prerank, config.model, f"{target} read_index", memory) as note:
-        index = training_index(run, target, config.negatives, config.depth)
+        index = training_index(run, target, (config.negatives, config.depth), copies)
         note.rows = index.rows
     clock.read = time.perf_counter() - started
     started = time.perf_counter()
@@ -378,13 +381,15 @@ def train_target(
     return trained, inputs, index, clock
 
 
-def neural_target(run: SearchRun, spec: RunSpec, target: str) -> tuple[Path, dict[str, Any]]:
+def neural_target(
+    run: SearchRun, spec: RunSpec, target: str, copies: LocalCopies
+) -> tuple[Path, dict[str, Any]]:
     """Train, keep and measure one target's model at every epoch (see the module docstring)."""
     config = spec.config
     assert isinstance(config, NeuralConfig)
     memory: list[dict[str, str]] = []
     labels = answers_labels(run, spec, target)
-    trained, inputs, index, clock = train_target(run, config, target, memory)
+    trained, inputs, index, clock = train_target(run, config, (target, copies), memory)
     staged = staged_folder(run, spec, target)
     save_inputs(staged, inputs)
     snapshots = dict(enumerate(trained.snapshots, start=1))
@@ -397,7 +402,7 @@ def neural_target(run: SearchRun, spec: RunSpec, target: str) -> tuple[Path, dic
                             ([config.depth], [run.settings.measure.k]), keep=False)  # fmt: skip
     names = run.prerank.columns.of_groups(config.groups)
     with tracked_step(run.prerank, config.model, f"{target} score", memory) as note:
-        table = score_table(run, target, labels, scorer, (names, clock))
+        table = score_table(run, target, labels, scorer, (names, clock, copies))
         note.rows = table.rows
     clock.score = {point: seconds + scorer.transform_seconds
                    for point, seconds in clock.score.items()}  # fmt: skip
@@ -429,7 +434,9 @@ def run_neural(run: SearchRun, spec: RunSpec) -> None:
     """Every target of a COLD-MLP or linear run, then the run's tables."""
     check_device(run, run.settings.cold_mlp.machine)
     torch.set_num_threads(run.prerank.base.num_threads)
-    records = run_targets(run, spec, lambda target: neural_target(run, spec, target))
+    records = run_targets(
+        run, spec, lambda target, copies: neural_target(run, spec, target, copies)
+    )
     finish_run(run, spec, records)
 
 
@@ -447,9 +454,17 @@ def write_scores(folder: Path, parts: Sequence[tuple[pl.DataFrame, np.ndarray]])
 
 
 def final_target(
-    run: SearchRun, spec: RunSpec, source: RunSpec, target: str
+    run: SearchRun, spec: RunSpec, source: RunSpec, where: tuple[str, LocalCopies]
 ) -> tuple[Path, dict[str, Any]]:
-    """Score every candidate of a target with the source run's model of the final epoch."""
+    """Score every candidate of a target with the source run's model of the final epoch.
+
+    Args:
+        run: The job.
+        spec: The final scoring.
+        source: The run whose model is scored.
+        where: (the F week, its local copies).
+    """
+    target, copies = where
     final, config = spec.config, source.config
     assert isinstance(final, FinalConfig) and isinstance(config, NeuralConfig)
     memory: list[dict[str, str]] = []
@@ -466,7 +481,7 @@ def final_target(
     clock = TargetClock(train={final.point: 0.0})
     names = run.prerank.columns.of_groups(config.groups)
     with tracked_step(run.prerank, config.model, f"{target} score", memory) as note:
-        table = score_table(run, target, labels, scorer, (names, clock))
+        table = score_table(run, target, labels, scorer, (names, clock, copies))
         note.rows = table.rows
     clock.score = {final.point: clock.score[final.point] + scorer.transform_seconds}
     staged = staged_folder(run, spec, target)
@@ -488,5 +503,7 @@ def run_final_neural(run: SearchRun, spec: RunSpec, source: RunSpec) -> None:
     """The final scoring of the COLD-MLP (or the linear model): every target, then the tables."""
     check_device(run, run.settings.cold_mlp.machine)
     torch.set_num_threads(run.prerank.base.num_threads)
-    records = run_targets(run, spec, lambda target: final_target(run, spec, source, target))
+    records = run_targets(
+        run, spec, lambda target, copies: final_target(run, spec, source, (target, copies))
+    )
     finish_run(run, spec, records)

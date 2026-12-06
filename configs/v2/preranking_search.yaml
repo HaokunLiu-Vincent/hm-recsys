@@ -233,6 +233,16 @@ timing:
   # trained for its epochs with the new loop, then the target's table scored by every epoch's
   # model in one pass; and one epoch of the linear model.
   linear_epochs: 1
+  # Added after the first two time-only runs, before any learned arm (2026-12-06). Reading F1's
+  # table straight from the bucket's mount took 1,176.6 s on the T4's machine and 3.4 s on the
+  # CPU's (timing_cold_mlp.csv, timing_scoring_lightgbm.csv): every run now reads LOCAL COPIES
+  # of the folders it needs (hmrec.preranking.search_job.LocalCopies). time-read-lightgbm and
+  # time-read-cold_mlp time the copy and the local reads on each machine type
+  # (timing_read_{machine}.csv); time-read-lightgbm also trains the incumbent with these fixed
+  # parameters replaced (time only: a tree took 1.34 s, m0's runs without `deterministic`
+  # 0.77 s), so the user can decide on `deterministic`, which has no source in v1.
+  lightgbm_fixed_variants:
+    - {name: not_deterministic, fixed: {deterministic: false}}
 
 # The cost cap of m1 (the stage's cap is 30 USD; m0 spent 1.31).
 cap_usd: 27.0

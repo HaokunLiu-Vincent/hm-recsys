@@ -12,7 +12,8 @@ The run must be one the search names as runnable now (hmrec.preranking.search_pl
 the state's tables, configs/v2/preranking_search.yaml): a LightGBM run (hmrec.preranking.
 lgb_search), a COLD-MLP or linear run (hmrec.preranking.cold_search), a new draw of a week's
 samples (hmrec.preranking.draw), a final scoring; or one of phase 1's time-only runs,
-time-lightgbm (hmrec.preranking.lgb_check) and time-cold_mlp (hmrec.preranking.cold_check).
+time-lightgbm and time-read-lightgbm (hmrec.preranking.lgb_check), time-cold_mlp
+(hmrec.preranking.cold_check) and time-read-cold_mlp (hmrec.preranking.search_job).
 The run's side (LightGBM or torch) is imported inside the job only: a process never loads both.
 Runs once per job (hmrec.job_once), from committed code; a run that stopped is resumed by its
 job again (a committed target is not computed again).
@@ -38,6 +39,7 @@ from hmrec.preranking.search_context import (  # noqa: E402
     search_status,
     start_search_job,
 )
+from hmrec.preranking.search_job import require_machine, time_reading  # noqa: E402
 from hmrec.preranking.search_plan import (  # noqa: E402
     LIGHTGBM,
     DrawConfig,
@@ -46,7 +48,12 @@ from hmrec.preranking.search_plan import (  # noqa: E402
     NeuralConfig,
     RunSpec,
 )
-from hmrec.preranking.search_settings import TIME_COLD_MLP, TIME_LIGHTGBM  # noqa: E402
+from hmrec.preranking.search_settings import (  # noqa: E402
+    TIME_COLD_MLP,
+    TIME_LIGHTGBM,
+    TIME_READ_LIGHTGBM,
+    TIME_RUNS,
+)
 from hmrec.recall_diagnosis.context import load_v2_process  # noqa: E402
 
 LOGGER = get_logger("scripts.v2_prerank_search")
@@ -65,10 +72,17 @@ def run_time_only(run: SearchRun, name: str) -> None:
         from hmrec.preranking.lgb_check import run_lgb_timing
 
         LOGGER.info("time-only LightGBM run: %s", run_lgb_timing(run)["check"])
-    else:
+    elif name == TIME_COLD_MLP:
         from hmrec.preranking.cold_check import run_cold_check
 
         LOGGER.info("time-only COLD-MLP run: %s", run_cold_check(run)["phases"])
+    elif name == TIME_READ_LIGHTGBM:
+        from hmrec.preranking.lgb_check import run_lgb_read_timing
+
+        LOGGER.info("time-only reading and LightGBM run: %s", run_lgb_read_timing(run))
+    else:
+        require_machine(run, run.settings.cold_mlp.machine, "cuda")
+        LOGGER.info("time-only reading run: %s", time_reading(run))
 
 
 def run_search(run: SearchRun, spec: RunSpec, named: dict[str, RunSpec]) -> None:
@@ -100,7 +114,7 @@ def run_search(run: SearchRun, spec: RunSpec, named: dict[str, RunSpec]) -> None
 def run_job(name: str) -> int:
     """Start the run the search names runnable now; return 0."""
     run = start_search_job(get_paths(), os.environ, name, Path(__file__).name)
-    if name in (TIME_LIGHTGBM, TIME_COLD_MLP):
+    if name in TIME_RUNS:
         run_time_only(run, name)
         return 0
     status = search_status(run)

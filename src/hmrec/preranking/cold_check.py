@@ -47,6 +47,7 @@ from hmrec.preranking.search_inputs import TrainingIndex
 from hmrec.preranking.search_job import (
     RESULTS,
     TargetClock,
+    local_copies,
     read_table_part,
     table_parts,
     training_index,
@@ -119,8 +120,8 @@ def inputs_check(
     target = run.settings.timing.target
     names = run.prerank.columns.of_groups(config.groups)
     started = time.perf_counter()
-    with tracked_step(run.prerank, ARM, "prepare", memory) as note:
-        index = training_index(run, target, config.negatives, config.depth)
+    with local_copies() as copies, tracked_step(run.prerank, ARM, "prepare", memory) as note:
+        index = training_index(run, target, (config.negatives, config.depth), copies)
         inputs = fit_layout(run, index, names, settings)
         prepared = prepare(index, names, inputs, settings.read_block_rows)
         note.rows = index.rows
@@ -170,8 +171,8 @@ def time_scoring(
     clock = TargetClock()
     names = run.prerank.columns.of_groups(default_config(run).groups)
     transform_seconds, read_seconds, rows = 0.0, 0.0, 0
-    with torch.inference_mode():
-        for path in table_parts(run, run.settings.timing.target):
+    with torch.inference_mode(), local_copies() as copies:
+        for path in table_parts(run, run.settings.timing.target, copies):
             began = time.perf_counter()
             _, values = read_table_part(path, names)
             read_seconds += time.perf_counter() - began

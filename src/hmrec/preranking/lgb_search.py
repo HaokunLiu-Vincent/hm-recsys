@@ -47,6 +47,7 @@ from hmrec.preranking.search_inputs import (
 )
 from hmrec.preranking.search_job import (
     RESULTS,
+    LocalCopies,
     TargetClock,
     answers_labels,
     finish_run,
@@ -274,7 +275,9 @@ def cumulative(seconds: dict[int, float]) -> dict[int, float]:
     return out
 
 
-def lgb_target(run: SearchRun, spec: RunSpec, target: str) -> tuple[Path, dict[str, Any]]:
+def lgb_target(
+    run: SearchRun, spec: RunSpec, target: str, copies: LocalCopies
+) -> tuple[Path, dict[str, Any]]:
     """Train, keep and measure the model of one target (see the module docstring)."""
     config = spec.config
     assert isinstance(config, LgbConfig)
@@ -284,7 +287,7 @@ def lgb_target(run: SearchRun, spec: RunSpec, target: str) -> tuple[Path, dict[s
     names = run.prerank.columns.of_groups(config.groups)
     started = time.perf_counter()
     with tracked_step(run.prerank, LIGHTGBM, f"{target} read_index", memory) as note:
-        index = training_index(run, target, config.negatives, config.depth)
+        index = training_index(run, target, (config.negatives, config.depth), copies)
         note.rows = index.rows
     clock.read = time.perf_counter() - started
     truncation = longest_query(index)
@@ -305,7 +308,7 @@ def lgb_target(run: SearchRun, spec: RunSpec, target: str) -> tuple[Path, dict[s
     scorer = TableScorer(booster, (points, points, run.prerank.base.num_threads),
                          ([config.depth], [run.settings.measure.k]), keep=False)  # fmt: skip
     with tracked_step(run.prerank, LIGHTGBM, f"{target} score", memory) as note:
-        table = score_table(run, target, labels, scorer, (names, clock))
+        table = score_table(run, target, labels, scorer, (names, clock, copies))
         note.rows = table.rows
     clock.score = cumulative(clock.score)
     extra = {"clock": clock, "train_rows": index.rows, "train_queries": query_sizes(index).size,
@@ -323,7 +326,7 @@ def lgb_target(run: SearchRun, spec: RunSpec, target: str) -> tuple[Path, dict[s
 def run_lgb(run: SearchRun, spec: RunSpec) -> None:
     """Every target of a LightGBM run, then the run's tables (hmrec.preranking.search_job)."""
     require_machine(run, run.settings.lightgbm.machine, "cpu")
-    records = run_targets(run, spec, lambda target: lgb_target(run, spec, target))
+    records = run_targets(run, spec, lambda target, copies: lgb_target(run, spec, target, copies))
     finish_run(run, spec, records)
 
 
@@ -346,7 +349,9 @@ def load_model(run: SearchRun, source: RunSpec, target: str) -> lgb.Booster:
 # ---------------------------------------------------------------- the final scoring
 
 
-def untrained_timing(run: SearchRun, target: str) -> dict[str, tuple[float, float]]:
+def untrained_timing(
+    run: SearchRun, target: str, copies: LocalCopies
+) -> dict[str, tuple[float, float]]:
     """The untrained orders' (seconds reading their columns, seconds computing their scores).
 
     RRF at the selection's depth from the six ranks (m0's expression,
@@ -356,7 +361,7 @@ def untrained_timing(run: SearchRun, target: str) -> dict[str, tuple[float, floa
     depth = next(d for d in run.prerank.lock.depths if d.budget == run.settings.measure.depth)
     rank_columns = [rank_column(channel) for channel in depth.quotas]
     timing = {RRF: (0.0, 0.0), R6_ORDER: (0.0, 0.0)}
-    for path in table_parts(run, target):
+    for path in table_parts(run, target, copies):
         started = time.perf_counter()
         ranks = pl.read_parquet(path, columns=rank_columns)
         read = time.perf_counter() - started
@@ -384,9 +389,17 @@ def untrained_rows(
 
 
 def final_target(
-    run: SearchRun, spec: RunSpec, source: RunSpec, target: str
+    run: SearchRun, spec: RunSpec, source: RunSpec, where: tuple[str, LocalCopies]
 ) -> tuple[Path, dict[str, Any]]:
-    """Score every candidate of a target with the source run's model at the final point."""
+    """Score every candidate of a target with the source run's model at the final point.
+
+    Args:
+        run: The job.
+        spec: The final scoring.
+        source: The run whose model is scored.
+        where: (the F week, its local copies).
+    """
+    target, copies = where
     final, config = spec.config, source.config
     assert isinstance(final, FinalConfig) and isinstance(config, LgbConfig)
     memory: list[dict[str, str]] = []
@@ -399,7 +412,7 @@ def final_target(
     scorer = TableScorer(booster, (blocks, [final.point], run.prerank.base.num_threads),
                          (measure.final_depths, measure.final_ks), keep=True)  # fmt: skip
     with tracked_step(run.prerank, LIGHTGBM, f"{target} score", memory) as note:
-        table = score_table(run, target, labels, scorer, (names, clock))
+        table = score_table(run, target, labels, scorer, (names, clock, copies))
         note.rows = table.rows
     clock.score = {final.point: sum(clock.score.values())}
     clock.train = {final.point: 0.0}
@@ -409,7 +422,7 @@ def final_target(
              "gpu_peak_memory_gb": "", "library": f"lightgbm {lgb.__version__}",
              "usd_per_hour": usd_per_hour(run.prices, run.prerank.runtime)}  # fmt: skip
     timing = timing_rows(run, spec, target, extra)
-    timing += untrained_rows(run, spec, target, untrained_timing(run, target))
+    timing += untrained_rows(run, spec, target, untrained_timing(run, target, copies))
     sums = search_sum_rows(spec, target, table.sums, LIGHTGBM)
     check = same_as_source(run, source, target, (final.point, sums))
     record = {"sums": sums, "timing": timing, "memory": memory,
@@ -441,5 +454,7 @@ def same_as_source(
 def run_final_lgb(run: SearchRun, spec: RunSpec, source: RunSpec) -> None:
     """The final scoring of LightGBM: every target, then the tables."""
     require_machine(run, run.settings.lightgbm.machine, "cpu")
-    records = run_targets(run, spec, lambda target: final_target(run, spec, source, target))
+    records = run_targets(
+        run, spec, lambda target, copies: final_target(run, spec, source, (target, copies))
+    )
     finish_run(run, spec, records)

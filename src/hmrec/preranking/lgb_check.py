@@ -35,9 +35,12 @@ from hmrec.preranking.search_context import SearchRun
 from hmrec.preranking.search_inputs import TrainingIndex, longest_query
 from hmrec.preranking.search_job import (
     RESULTS,
+    LocalCopies,
+    local_copies,
     read_table_part,
     require_machine,
     table_parts,
+    time_reading,
     training_index,
 )
 from hmrec.preranking.search_measure import order_keys, query_layout, top_masks_of
@@ -116,11 +119,12 @@ def reader_check(
     dataset, labels, queries = m0_dataset(run, config, memory)
     m0_hash, size = binary_sha256(dataset, folder, "m0")
     del dataset
-    index = training_index(run, target, config.negatives, config.depth)
-    names = run.prerank.columns.of_groups(config.groups)
-    with tracked_step(run.prerank, ARM, "parts dataset", memory) as note:
-        dataset = build_dataset(run, index, names, lgb_params(run, config, 0))
-        note.rows = index.rows
+    with local_copies() as copies:
+        index = training_index(run, target, (config.negatives, config.depth), copies)
+        names = run.prerank.columns.of_groups(config.groups)
+        with tracked_step(run.prerank, ARM, "parts dataset", memory) as note:
+            dataset = build_dataset(run, index, names, lgb_params(run, config, 0))
+            note.rows = index.rows
     parts_hash, _ = binary_sha256(dataset, folder, "parts")
     labels_equal = bool(np.array_equal(labels, index.labels))
     queries_equal = bool(np.array_equal(queries, index.query_ids))
@@ -149,17 +153,20 @@ def variant_config(base: LgbConfig, variant: LgbVariant) -> LgbConfig:
 
 
 def time_variant(
-    run: SearchRun, variant: LgbVariant, memory: list[dict[str, str]]
+    run: SearchRun, variant: LgbVariant, memory: list[dict[str, str]], copies: LocalCopies
 ) -> tuple[dict[str, str], lgb.Booster, LgbConfig]:
-    """Build the variant's Dataset and train it for the timing's trees."""
+    """Build the variant's Dataset and train it for the timing's trees.
+
+    The variant's fixed parameters (if any) replace the config's (a time-only measure).
+    """
     config = variant_config(incumbent_config(run), variant)
     target = run.settings.timing.target
     started = time.perf_counter()
-    index: TrainingIndex = training_index(run, target, config.negatives, config.depth)
+    index: TrainingIndex = training_index(run, target, (config.negatives, config.depth), copies)
     read_seconds = time.perf_counter() - started
     names = run.prerank.columns.of_groups(config.groups)
     truncation = longest_query(index)
-    params = lgb_params(run, config, truncation)
+    params = lgb_params(run, config, truncation) | dict(variant.fixed)
     started = time.perf_counter()
     with tracked_step(run.prerank, ARM, f"{variant.name} dataset", memory) as note:
         dataset = build_dataset(run, index, names, params)
@@ -184,7 +191,9 @@ def time_variant(
     return row, booster, config
 
 
-def time_scoring(run: SearchRun, booster: lgb.Booster, config: LgbConfig) -> dict[str, str]:
+def time_scoring(
+    run: SearchRun, booster: lgb.Booster, config: LgbConfig, copies: LocalCopies
+) -> dict[str, str]:
     """The model scored on the target's table in blocks, and the ranking timed (no labels)."""
     target, block = run.settings.timing.target, run.settings.timing.predict_block
     names = run.prerank.columns.of_groups(config.groups)
@@ -192,7 +201,7 @@ def time_scoring(run: SearchRun, booster: lgb.Booster, config: LgbConfig) -> dic
     predict = rank = read = layout = 0.0
     rows = parts = 0
     measure = run.settings.measure
-    for path in table_parts(run, target):
+    for path in table_parts(run, target, copies):
         started = time.perf_counter()
         keys, values = read_table_part(path, names)
         read += time.perf_counter() - started
@@ -203,10 +212,10 @@ def time_scoring(run: SearchRun, booster: lgb.Booster, config: LgbConfig) -> dic
         layout += time.perf_counter() - started
         for point in points:
             started = time.perf_counter()
-            block = booster.predict(values, start_iteration=previous,
-                                    num_iteration=point - previous, raw_score=True,
-                                    num_threads=threads)  # fmt: skip
-            raw += np.asarray(block, dtype=np.float64)
+            scores = booster.predict(values, start_iteration=previous,
+                                     num_iteration=point - previous, raw_score=True,
+                                     num_threads=threads)  # fmt: skip
+            raw += np.asarray(scores, dtype=np.float64)
             predict += time.perf_counter() - started
             started = time.perf_counter()
             order = order_keys(raw.astype(np.float32), keys["article_idx"].to_numpy())
@@ -234,12 +243,34 @@ def run_lgb_timing(run: SearchRun) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as folder:
         check = reader_check(run, incumbent_config(run), memory, Path(folder))
     rows, scoring = [], {}
-    for variant in run.settings.timing.variants:
-        row, booster, config = time_variant(run, variant, memory)
-        rows.append(row)
-        if variant.name == "incumbent":
-            scoring = time_scoring(run, booster, config)
+    with local_copies() as copies:
+        for variant in run.settings.timing.variants:
+            row, booster, config = time_variant(run, variant, memory, copies)
+            rows.append(row)
+            if variant.name == "incumbent":
+                scoring = time_scoring(run, booster, config, copies)
     write_new_table(results / "timing_variants_lightgbm.csv", VARIANT_COLUMNS, rows)
     write_new_table(results / "timing_scoring_lightgbm.csv", SCORING_COLUMNS, [scoring])
     write_new_table(results / "timing_memory_lightgbm.csv", MEMORY_COLUMNS, memory)
     return {"check": check, "variants": rows, "scoring": scoring}
+
+
+def run_lgb_read_timing(run: SearchRun) -> dict[str, Any]:
+    """time-read-lightgbm: the reads from local copies, then the fixed-parameter variants.
+
+    The variants are timing.lightgbm_fixed_variants; the tables are timing_read_{machine}.csv
+    and timing_fixed_lightgbm.csv.
+    """
+    require_machine(run, run.settings.lightgbm.machine, "cpu")
+    results = run.paths.state_root / RESULTS
+    if (results / "timing_fixed_lightgbm.csv").exists():
+        raise ValueError("the time-only reading run has run already")
+    reading = time_reading(run)
+    memory: list[dict[str, str]] = []
+    rows = []
+    with local_copies() as copies:
+        for variant in run.settings.timing.fixed_variants:
+            rows.append(time_variant(run, variant, memory, copies)[0])
+    write_new_table(results / "timing_fixed_lightgbm.csv", VARIANT_COLUMNS, rows)
+    write_new_table(results / "timing_fixed_memory_lightgbm.csv", MEMORY_COLUMNS, memory)
+    return {"reading": reading, "variants": rows}

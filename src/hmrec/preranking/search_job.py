@@ -11,12 +11,21 @@ Every target is also ranked by the R6 order (tt_dot) and its Recall@300 at 1,500
 m0's record (baseline_sums_{target}.csv): the table, the labels and the measure must give m0's
 numbers, otherwise the job stops.
 
+A target reads the committed folders it needs (its training weeks' samples, its table) from
+LOCAL COPIES (LocalCopies): each file is copied from the bucket's mount to the local disk in one
+sequential pass and its sha256 checked against the folder's record; the copies are removed when
+the target ends. Reading a table's columns straight from the mount was 25 times slower on the
+T4's machine than on the CPU's in the time-only runs (results/v2_s3_m1, timing_cold_mlp.csv).
+
 This module imports neither torch nor lightgbm.
 """
 
 import json
+import shutil
+import tempfile
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,12 +34,13 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from hmrec.code_tree import file_sha256
 from hmrec.csv_records import read_rows
 from hmrec.memory import read_process_peak_memory
 from hmrec.preranking.columns import ARTICLE_IDX, DEPTH, QUERY_ID
 from hmrec.preranking.measure import SUM_COLUMNS, WeekSums, start_sums, sum_rows
 from hmrec.preranking.search_context import SearchRun, target_answers
-from hmrec.preranking.search_inputs import TrainingIndex, read_index
+from hmrec.preranking.search_inputs import TrainingIndex, read_index, value_parts
 from hmrec.preranking.search_measure import PartRows, add_scored, add_union, part_rows
 from hmrec.preranking.search_plan import RunSpec
 from hmrec.preranking.search_records import (
@@ -47,7 +57,7 @@ from hmrec.preranking.search_records import (
 )
 from hmrec.preranking.table import TT_DOT
 from hmrec.preranking.training_rows import MEMORY_COLUMNS
-from hmrec.r6_search.records import commit_folder, output_is_done, output_record, verified_folder
+from hmrec.r6_search.records import commit_folder, output_is_done, output_record
 from hmrec.recall_diagnosis.records import write_new_table
 from hmrec.recall_search.measure import WeekLabels
 from hmrec.union_search.parts import part_files
@@ -81,8 +91,59 @@ def staged_folder(run: SearchRun, spec: RunSpec, target: str) -> Path:
     return folder
 
 
-def sample_folders(run: SearchRun, weeks: Sequence[str], negatives: int) -> dict[str, Path]:
-    """Week -> its checked sample folder: m0's, or above m0's count the run's new draw."""
+LOCAL_PREFIX = "hmrec-search-"
+
+
+class LocalCopies:
+    """Checked local copies of committed folders, for one target (see the module docstring)."""
+
+    def __init__(self) -> None:
+        """A new temporary folder on the local disk."""
+        self.root = Path(tempfile.mkdtemp(prefix=LOCAL_PREFIX))
+        self.copied: dict[Path, Path] = {}
+        self.seconds = 0.0
+        self.bytes = 0
+
+    def folder(self, mounted: Path) -> Path:
+        """The local copy of a committed folder (made on first use).
+
+        Raises:
+            FileNotFoundError: If the folder has no record.
+            ValueError: If its files are not its record's, or a copy's sha256 differs.
+        """
+        if mounted in self.copied:
+            return self.copied[mounted]
+        started = time.perf_counter()
+        files = output_record(mounted)["files"]
+        present = sorted(path.name for path in mounted.iterdir() if path.is_file())
+        if present != sorted(files):
+            raise ValueError(f"{mounted}: the files differ from their record")
+        local = self.root / str(len(self.copied))
+        local.mkdir()
+        for name, expected in sorted(files.items()):
+            shutil.copyfile(mounted / name, local / name)
+            if file_sha256(local / name) != expected:
+                raise ValueError(f"{mounted / name}: the copy's sha256 differs from the record")
+            self.bytes += (local / name).stat().st_size
+        self.seconds += time.perf_counter() - started
+        self.copied[mounted] = local
+        return local
+
+
+@contextmanager
+def local_copies() -> Iterator[LocalCopies]:
+    """Local copies for one target, removed when it ends (also after an error)."""
+    copies = LocalCopies()
+    try:
+        yield copies
+    finally:
+        shutil.rmtree(copies.root)
+
+
+def sample_folders(
+    run: SearchRun, weeks: Sequence[str], negatives: int, copies: LocalCopies
+) -> dict[str, Path]:
+    """Week -> the local copy of its sample folder: m0's, or above m0's count the new draw."""
     stored = run.prerank.settings.sampling.negatives_per_positive
     folders = {}
     for week in weeks:
@@ -90,13 +151,23 @@ def sample_folders(run: SearchRun, weeks: Sequence[str], negatives: int) -> dict
             folder = run.prerank.paths.prerank_output_dir(week, SAMPLES)
         else:
             folder = run.paths.prerank_search_dir(f"L6-draw{negatives}-{week}", SAMPLES)
-        folders[week] = verified_folder(folder)
+        folders[week] = copies.folder(folder)
     return folders
 
 
-def training_index(run: SearchRun, target: str, negatives: int, depth: int) -> TrainingIndex:
-    """The target's training rows (the four weeks before it), read once for labels and queries."""
-    folders = sample_folders(run, run.settings.training_weeks(target), negatives)
+def training_index(
+    run: SearchRun, target: str, cut: tuple[int, int], copies: LocalCopies
+) -> TrainingIndex:
+    """The target's training rows (the four weeks before it), read once for labels and queries.
+
+    Args:
+        run: The job.
+        target: The F week.
+        cut: (negatives per positive, depth) kept.
+        copies: The target's local copies.
+    """
+    negatives, depth = cut
+    folders = sample_folders(run, run.settings.training_weeks(target), negatives, copies)
     return read_index(folders, negatives, depth)
 
 
@@ -121,9 +192,9 @@ class ScoredTable:
     rows: int
 
 
-def table_parts(run: SearchRun, target: str) -> list[Path]:
-    """The target's table parts (the folder checked against its record)."""
-    return part_files(verified_folder(run.prerank.paths.prerank_output_dir(target, TABLE)))
+def table_parts(run: SearchRun, target: str, copies: LocalCopies) -> list[Path]:
+    """The target's table parts, from their local copy."""
+    return part_files(copies.folder(run.prerank.paths.prerank_output_dir(target, TABLE)))
 
 
 def read_table_part(path: Path, names: Sequence[str]) -> tuple[pl.DataFrame, np.ndarray]:
@@ -146,7 +217,7 @@ def score_table(
     target: str,
     labels: WeekLabels,
     scorer: Callable[[np.ndarray, pl.DataFrame, PartRows, WeekSums, TargetClock], None],
-    setup: tuple[Sequence[str], TargetClock],
+    setup: tuple[Sequence[str], TargetClock, LocalCopies],
 ) -> ScoredTable:
     """Score every part of the target's table with `scorer`, which adds the part's sums.
 
@@ -155,13 +226,17 @@ def score_table(
         target: The F week.
         labels: Its labels.
         scorer: (values float32 [rows, F], the part's keys, its rows, the sums, the clock).
-        setup: (the feature columns, the clock: table_read and measure are added here).
+        setup: (the feature columns, the clock: table_read (the copy included) and measure
+            are added here, the target's local copies).
     """
-    names, clock = setup
+    names, clock, copies = setup
     sums, check_sums = start_sums(labels), start_sums(labels)
     depths = run.settings.measure.final_depths
     rows = 0
-    for path in table_parts(run, target):
+    started = time.perf_counter()
+    parts = table_parts(run, target, copies)
+    clock.table_read += time.perf_counter() - started
+    for path in parts:
         started = time.perf_counter()
         keys, values = read_table_part(path, names)
         clock.table_read += time.perf_counter() - started
@@ -274,14 +349,21 @@ def finish_run(run: SearchRun, spec: RunSpec, records: Sequence[Mapping[str, Any
 
 
 def run_targets(
-    run: SearchRun, spec: RunSpec, compute: Callable[[str], tuple[Path, dict[str, Any]]]
+    run: SearchRun,
+    spec: RunSpec,
+    compute: Callable[[str, LocalCopies], tuple[Path, dict[str, Any]]],
 ) -> list[dict[str, Any]]:
-    """Every target, committed one after another (a committed one is not computed again)."""
+    """Every target, committed one after another (a committed one is not computed again).
+
+    Each target computes with local copies of its own, removed when it ends.
+    """
     records = []
     for target in run.settings.targets:
         record = committed_target(run, spec, target)
         if record is None:
-            record = commit_target(run, spec, target, compute(target))
+            with local_copies() as copies:
+                outputs = compute(target, copies)
+            record = commit_target(run, spec, target, outputs)
         records.append(record)
     return records
 
@@ -294,3 +376,56 @@ def record_json(value: object) -> object:
 def answers_labels(run: SearchRun, spec: RunSpec, target: str) -> WeekLabels:
     """The target's labels, the read recorded first in label_access_{run}.csv."""
     return target_answers(run, spec, target).labels
+
+
+READ_COLUMNS = (
+    "run_id", "machine_type", "target", "sample_bytes", "sample_copy_seconds", "index_seconds",
+    "values_seconds", "table_bytes", "table_copy_seconds", "table_read_seconds", "git_commit",
+)  # fmt: skip
+
+
+def time_reading(run: SearchRun) -> dict[str, str]:
+    """A time-only measure of the reads of a target (no label): timing_read_{machine}.csv.
+
+    The target's four sample folders and its table are copied to the local disk (LocalCopies),
+    then read as the runs read them: the index pass and the base group's values of every
+    sample file (80 negatives), and every table part's keys and base group.
+
+    Raises:
+        FileExistsError: If the machine type's table exists (the run has run already).
+    """
+    target, results = run.settings.timing.target, run.paths.state_root / RESULTS
+    path = results / f"timing_read_{run.prerank.runtime.machine_type}.csv"
+    if path.exists():
+        raise FileExistsError(f"{path} exists: the reading was timed already")
+    names = run.prerank.columns.of_groups(run.settings.lightgbm.defaults.groups)
+    negatives = run.settings.lightgbm.defaults.negatives_per_positive
+    seconds: dict[str, float] = {}
+    with local_copies() as copies:
+        started = time.perf_counter()
+        folders = sample_folders(run, run.settings.training_weeks(target), negatives, copies)
+        seconds["sample_copy"], sample_bytes = time.perf_counter() - started, copies.bytes
+        started = time.perf_counter()
+        index = read_index(folders, negatives, run.settings.measure.depth)
+        seconds["index"] = time.perf_counter() - started
+        started = time.perf_counter()
+        for _ in value_parts(index, names):
+            pass
+        seconds["values"] = time.perf_counter() - started
+        started = time.perf_counter()
+        parts = table_parts(run, target, copies)
+        seconds["table_copy"] = time.perf_counter() - started
+        started = time.perf_counter()
+        for part in parts:
+            read_table_part(part, names)
+        seconds["table_read"] = time.perf_counter() - started
+        table_bytes = copies.bytes - sample_bytes
+    row = {"run_id": run.run_id, "machine_type": run.prerank.runtime.machine_type,
+           "target": target, "sample_bytes": str(sample_bytes),
+           "sample_copy_seconds": repr(seconds["sample_copy"]),
+           "index_seconds": repr(seconds["index"]), "values_seconds": repr(seconds["values"]),
+           "table_bytes": str(table_bytes), "table_copy_seconds": repr(seconds["table_copy"]),
+           "table_read_seconds": repr(seconds["table_read"]),
+           "git_commit": run.prerank.stamp.git_commit}  # fmt: skip
+    write_new_table(path, READ_COLUMNS, [row])
+    return row
