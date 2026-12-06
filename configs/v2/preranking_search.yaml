@@ -85,7 +85,10 @@ lightgbm:
     zero_as_missing: false
     enable_bundle: true
     feature_pre_filter: false
-    force_row_wise: true               # v1's histogram_mode: row_wise
+    force_row_wise: true               # v1's histogram_mode: row_wise. Kept by the speed run of
+    # 2026-12-06 (time-mode-lightgbm, results/v2_s3_m1/timing_modes_lightgbm.csv; F1's 66.8 M
+    # rows x 30 columns, 13 threads, deterministic on): row-wise 1.221 s a tree, col-wise
+    # 1.762, neither 1.223 (LightGBM's own test kept row-wise). Decided once for the search.
     # Repeatable results for the same inputs (LightGBM asks for force_row_wise or
     # force_col_wise with it). It changes no expected result; it only removes run-to-run
     # numeric noise, so the trees of a longer training equal a shorter one's.

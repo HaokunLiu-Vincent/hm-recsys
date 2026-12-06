@@ -1276,3 +1276,22 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
      - **The report when C1 is done**: the three seeds' Recall@300 pooled and per week at each epoch, the seed spread, LightGBM's incumbent at that moment, the two slices, and the cost per run.
      - **The gate**: C2, C3 and C4 (and C5) wait for the user's decision, while LightGBM's stages do not wait. The config records it (`cold_mlp.after_c1: wait`); only the user's decision changes it. While it waits, the COLD-MLP's final scoring, the arms and the depth wait too.
 - **Reason**: the user's instruction of 2026-12-06.
+
+## 2026-12-06 v2-s3-m1: the histogram mode is row-wise; the plan of phase 2 rewritten
+
+- **Decision**: LightGBM's histogram mode for the whole search is **row-wise** (`force_row_wise: true`, as v1's lock had it), decided once by the speed run `time-mode-lightgbm` (`results/v2_s3_m1/timing_modes_lightgbm.csv`; F1's 66,837,591 training rows × 30 columns, 13 threads, `deterministic` on, 20 trees on one Dataset, the median of trees 2–20):
+
+  | Mode | Seconds per tree | First tree |
+  |---|---|---|
+  | row-wise | 1.221 | 7.77 s |
+  | col-wise | 1.762 | 4.13 s |
+  | neither | 1.223 | 10.54 s |
+
+  "Neither" runs at row-wise's speed after its test at the first tree, so LightGBM's own test keeps row-wise too. The slowdown from m0's 0.77 s a tree is therefore not the mode. m0's timing run also used LightGBM's defaults for min_data_in_leaf (20) and the Dataset's parameters; which of these makes the difference is not measured. The job cost 0.1248 USD (574 s).
+- **Scoring in blocks** (`timing_blocks_lightgbm.csv`; 100 trees, F1's 126,322,306 rows): 0.628, 0.689 and 0.775 s per tree in blocks of 25, 50 and 100 trees (4, 2 and 1 calls), against 0.882 in blocks of 5 (`timing_scoring_lightgbm.csv`). Fewer, larger calls were slower here; a run read at one tree count predicts once, at the 100-tree rate in the plan.
+- **The plan of phase 2, rewritten** (`results/v2_s3_m1/job_plan.csv`, the lines "phase 2 rewritten"; they replace the "phase 2" lines):
+  - **Base runs**: 13.84–36.49 USD. They are L1–L6, C1 as four jobs (one per week, the three seeds sharing the inputs and the scoring), L7's final curve, the linear baseline and LightGBM's final scoring.
+  - **Conditional runs**: 6.16–27.52 USD. They are the edge steps, the ablations, the depth's retraining, and the draw at 320 (stop and ask first).
+  - **Not planned**: C2–C5, the COLD-MLP's final scoring, the arms and the depth. They wait for the user's decision after C1.
+  - The range depends mainly on the trees L2–L6 train to (150–600, known after L1). The computed cost so far is 0.9817 USD (5 jobs).
+- **Reason**: the user's change 1 of 2026-12-06.
