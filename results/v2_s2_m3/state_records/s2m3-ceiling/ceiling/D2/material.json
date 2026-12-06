@@ -1,0 +1,19 @@
+{
+  "fold": "D2",
+  "signatures": 52067777,
+  "labels": 270270,
+  "seconds": 308.686294028,
+  "process_max_rss_gb": 6.594837188720703,
+  "run_id": "ceiling-D2-20261205T065007Z",
+  "git_commit": "cf5b5369e0a32618cbbcb8d523dc2736efcf2b3c",
+  "files": {
+    "bands.json": "390e13b968928d79fe217591deb39cb08e8af15b26a2cb5f990599c71bd8ae4a",
+    "label_bands.npy": "1b070d979f5e3d459270ab9eb9a734cb9f6727f22e7eaa4354622070aa8f0c3d",
+    "label_new.npy": "319519e1a4a4f406dc2922d71ac017dea7fa440b7f1b833db36a3a6efc83c9ea",
+    "label_query.npy": "18960e8b31014a903248a80d48841b89d49e9900b0e33e35c8e55f6192dd8310",
+    "label_weight.npy": "735aa03d00c8e133c09e7b14281c79b535dc7d6ec97cb439ea3abfaed4dc7e54",
+    "no_history.npy": "266f6a1e23ad0924be3586a8c4557d686261667c4ee2fdcf0842b06caa106600",
+    "sig_counts.npy": "801104c48c3612e6d5bc992b98c9f7b94875b2b5913466d838a42971b3bf04fd",
+    "sig_keys.npy": "cbde00195453647f358e3318da8fba33e37f9d850928455393a5da81424c769e"
+  }
+}
