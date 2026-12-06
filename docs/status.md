@@ -1,14 +1,16 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-06, at the close of v2-s3-m0; the milestone in progress updated in v2-s3-m1's phase 1.
+> Last written: 2026-12-07, at the end of v2-s3-m1's runs (before the user's review).
 
 ## Milestone in progress
 
-**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8), on branch `v2-s3-m1-search`. Phase 2 runs (the user's three changes of 2026-12-06: the histogram mode stays row-wise after a speed run, runs after L1 are read once, C1 runs as one job per week and gates C2–C5).
-  - **LightGBM is decided** (L1–L7, `docs/decisions.md`): binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3. Recall@300 0.31243 at 1,500; its scores of every candidate of F1–F4 are kept (`final-lightgbm`). Both gates pass at every depth.
-  - **C1 is done**: the seed spread is 0.00488; the seeds' values at their epochs (all epoch 1) are 0.30967, 0.31455 and 0.31419. **C2–C5 wait for the user's decision** (`cold_mlp.after_c1: wait`), and so do the COLD-MLP's final scoring, the arms and the depth.
-  - The linear baseline (L7) runs; nothing is locked.
+**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8; `docs/final_report.md` §5.2), on branch `v2-s3-m1-search`. **All its runs are done; it waits for the user's review. Nothing is locked and nothing is merged.**
+  - **The arm by the rule: LightGBM**: binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3, at 0.31243 Recall@300 at 1,500.
+  - **The depth by the rule: 800**: 0.31153 read, 0.31213 trained again. Both gates pass for both learned arms at every depth.
+  - **The COLD-MLP stayed at C1's default** (the user's decision; not tuned): 0.30967 (seed 42, epoch 1), seed spread 0.00488. The linear baseline: 0.30313.
+  - **Two LightGBM runs added after results were seen** (outside the search): A 0.32309 (+3.41%) and B 0.31975 (+2.34%) both beat the final configuration by the rule. The user decides whether one replaces it; m2 writes the lock.
+  - **Cost**: 32 jobs, 9.9349 USD of the cap of 27. The state `states/s3m1-search` holds 924 objects, 4,880,224,329 bytes (the final scores of both learned arms).
 
 ## Done
 
@@ -75,8 +77,8 @@
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 130 jobs, 23.9362 USD of the budget of 100 USD (the sum of the `jobs.csv` tables: 126 jobs and 23.0793 USD up to v2-s3-m0, `docs/final_report.md` §9, and v2-s3-m1's 4 time-only jobs, 0.8569 USD).
-- **The state of m1**, `states/s3m1-search/`: so far only the time-only runs' tables and job records.
+- **No job is running.** The computed cost of v2 so far: 158 jobs, 33.0142 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+  - `states/s3m1-search/`: m1's state (924 objects, 4,880,224,329 bytes, `v2-state-size` on 2026-12-07): every run's models and records, and the final scores of every candidate of F1–F4 of LightGBM's and the COLD-MLP's final configurations.
 - **At rest**: the bucket's storage, about 1.75 USD a month: 87.70 GiB (the sum of `v2-bucket-size` on 2026-12-06, after the deletion: 94,161,910,083 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions

@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-06T13:56:12,added-B-20261206T135611Z,F1,F,label sets of the F week: the measure of a run of the pre-ranker's search (v2-s3-m1),v2_prerank_search.py,5bec92cc445cb3136e3fee2e7483164c4ee79a00
+2026-12-06T14:08:18,added-B-20261206T135611Z,F2,F,label sets of the F week: the measure of a run of the pre-ranker's search (v2-s3-m1),v2_prerank_search.py,5bec92cc445cb3136e3fee2e7483164c4ee79a00
+2026-12-06T14:19:51,added-B-20261206T135611Z,F3,F,label sets of the F week: the measure of a run of the pre-ranker's search (v2-s3-m1),v2_prerank_search.py,5bec92cc445cb3136e3fee2e7483164c4ee79a00
+2026-12-06T14:31:38,added-B-20261206T135611Z,F4,F,label sets of the F week: the measure of a run of the pre-ranker's search (v2-s3-m1),v2_prerank_search.py,5bec92cc445cb3136e3fee2e7483164c4ee79a00

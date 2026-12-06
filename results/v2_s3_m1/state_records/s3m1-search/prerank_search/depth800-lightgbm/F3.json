@@ -1,0 +1,129 @@
+{
+  "sums": [
+    {
+      "run": "depth800-lightgbm",
+      "point": "25",
+      "week": "F3",
+      "order": "lightgbm",
+      "depth": "800",
+      "k": "300",
+      "queries": "77277",
+      "labels": "261987",
+      "new_labels": "36593",
+      "nohist_queries": "4952",
+      "recall_sum": "24417.738397102294",
+      "union_recall_sum": "35153.23144381439",
+      "new_hits": "11439",
+      "new_union_hits": "16053",
+      "nohist_recall_sum": "1075.382255273904",
+      "nohist_union_sum": "1707.5558521174141"
+    }
+  ],
+  "timing": [
+    {
+      "run": "depth800-lightgbm",
+      "arm": "lightgbm",
+      "target": "F3",
+      "point": "25",
+      "read_seconds": "17.660268003",
+      "prepare_seconds": "9.638645502999964",
+      "train_seconds": "9.828141474000006",
+      "table_read_seconds": "34.11918471200016",
+      "score_seconds": "14.047432128999901",
+      "measure_seconds": "6.556260731999828",
+      "train_rows": "18314207",
+      "train_queries": "320087",
+      "train_rows_per_second": "1863445.6014343684",
+      "score_rows": "115877095",
+      "score_rows_per_second": "8248987.710770296",
+      "process_max_rss_gb": "4.371860504150391",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.018539015515728112",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "5bec92cc445cb3136e3fee2e7483164c4ee79a00",
+      "finished_at_utc": "2026-12-06T14:22:09+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "depth800-lightgbm-20261206T141623Z",
+      "arm": "lightgbm",
+      "step": "F3 read_index",
+      "rows": "18314207",
+      "array_gb": "0.0",
+      "seconds": "17.660122214000012",
+      "start_rss_gb": "1.5975189208984375",
+      "sampled_peak_rss_gb": "1.5975189208984375",
+      "end_rss_gb": "1.220245361328125",
+      "process_max_rss_gb": "4.319499969482422",
+      "memory_limit_gb": "25.0",
+      "git_commit": "5bec92cc445cb3136e3fee2e7483164c4ee79a00"
+    },
+    {
+      "run_id": "depth800-lightgbm-20261206T141623Z",
+      "arm": "lightgbm",
+      "step": "F3 dataset",
+      "rows": "18314207",
+      "array_gb": "0.0",
+      "seconds": "9.638464906000024",
+      "start_rss_gb": "1.2202415466308594",
+      "sampled_peak_rss_gb": "1.6595649719238281",
+      "end_rss_gb": "1.5778579711914062",
+      "process_max_rss_gb": "4.319499969482422",
+      "memory_limit_gb": "25.0",
+      "git_commit": "5bec92cc445cb3136e3fee2e7483164c4ee79a00"
+    },
+    {
+      "run_id": "depth800-lightgbm-20261206T141623Z",
+      "arm": "lightgbm",
+      "step": "F3 train",
+      "rows": "18314207",
+      "array_gb": "0.0",
+      "seconds": "9.875137658000028",
+      "start_rss_gb": "1.5778541564941406",
+      "sampled_peak_rss_gb": "2.94287109375",
+      "end_rss_gb": "1.3887519836425781",
+      "process_max_rss_gb": "4.319499969482422",
+      "memory_limit_gb": "25.0",
+      "git_commit": "5bec92cc445cb3136e3fee2e7483164c4ee79a00"
+    },
+    {
+      "run_id": "depth800-lightgbm-20261206T141623Z",
+      "arm": "lightgbm",
+      "step": "F3 score",
+      "rows": "115877095",
+      "array_gb": "0.0",
+      "seconds": "65.017692291",
+      "start_rss_gb": "0.9992256164550781",
+      "sampled_peak_rss_gb": "4.300411224365234",
+      "end_rss_gb": "1.6254348754882812",
+      "process_max_rss_gb": "4.371860504150391",
+      "memory_limit_gb": "25.0",
+      "git_commit": "5bec92cc445cb3136e3fee2e7483164c4ee79a00"
+    }
+  ],
+  "check": "F3 R6 order Recall@300 = m0's within 1.13e-16",
+  "truncation": 861,
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.2,
+    "num_trees": 25,
+    "read_every": 25,
+    "num_leaves": 31,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base",
+      "g3"
+    ],
+    "depth": 800
+  },
+  "run": "depth800-lightgbm",
+  "target": "F3",
+  "run_id": "depth800-lightgbm-20261206T141623Z",
+  "files": {
+    "model.txt": "fdf801eb557fb0c4791c09a757c59705718a0bbc61267cd9cf21cafc3ee10514"
+  }
+}

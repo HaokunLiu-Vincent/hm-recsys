@@ -1,0 +1,2 @@
+run,stage,arm,config,targets,machine_type,thread_setting,num_threads,image_digest,git_commit,finished_at_utc
+depth800-lightgbm,depth,lightgbm,"{""depth"": 800, ""groups"": [""base"", ""g3""], ""learning_rate"": 0.2, ""min_data_in_leaf"": 500, ""negatives"": 40, ""num_leaves"": 31, ""num_trees"": 25, ""objective"": ""binary"", ""read_every"": 25}",F1 F2 F3 F4,c4-highcpu-16,all,13,sha256:a68dd22ecb0efebd825b1c738b57f4c89963ea52c49e7db27e67cc2f4b83ff0d,5bec92cc445cb3136e3fee2e7483164c4ee79a00,2026-12-06T14:23:55+00:00

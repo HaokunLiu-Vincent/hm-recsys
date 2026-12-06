@@ -1,0 +1,2 @@
+run,stage,arm,config,targets,machine_type,thread_setting,num_threads,image_digest,git_commit,finished_at_utc
+final-cold_mlp,final,cold_mlp,"{""arm"": ""cold_mlp"", ""point"": 1, ""source"": ""C1-seed42""}",F1 F2 F3 F4,n1-standard-8,all,5,sha256:46013e47d06ef1278ab8f650276380352830c1ac12880174c373218388065aa6,5bec92cc445cb3136e3fee2e7483164c4ee79a00,2026-12-06T14:12:21+00:00

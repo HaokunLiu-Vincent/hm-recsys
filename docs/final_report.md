@@ -1994,6 +1994,167 @@ v2-s3-m0 ran on 2026-12-06 (UTC) as 15 jobs: the 12 of the plan and 3 first atte
 - **The table was planned from v1's feature build** (154–266 k rows per second, 71 features with image and text similarities) **and ran at 390–432 k**: its columns are lookups and dot products only. **LightGBM was planned from v1's ranker** (lambdarank, 31 leaves) and trained at 0.77 s per tree on 66.8 M rows (derived: 230.2 / 300). **The COLD-MLP had no measured rate and came inside its range.**
 - The wall clock from the first job's creation to the last job's end was 1.24 h (derived from `jobs.csv`), with one fix, one image and three resubmissions inside it.
 
+### 5.2 v2-s3-m1: the search of the two learned arms, the feature groups, the depth and the gates
+
+v2-s3-m1 ran on 2026-12-06 and 07 (UTC) as 32 jobs. Every number below is from `results/v2_s3_m1/` (copies of the state's tables, `jobs.csv`, `job_plan.csv`). The design, the user's changes and every decision are in `docs/decisions.md`, the entries of v2-s3-m1; the config is `configs/v2/preranking_search.yaml`. Every value is Recall@300 pooled by query over F1–F4, all queries, at the depth of 1,500, unless it says otherwise. Every run checked its R6 order against m0's record in every week (relative difference at most 2.4e-16).
+
+**Phase 1** (`docs/decisions.md`, the phase-1 entries):
+- **The readers' checks held on the full data**:
+  - LightGBM's Dataset built from the samples' files one at a time is byte-identical to the one-array Dataset of m0's reader (`reader_check_lightgbm.csv`). Its build peaks at 3.59 GB, against 16.90 GB.
+  - The COLD-MLP's prepared inputs equal m0's (`inputs_check_cold_mlp.csv`); preparing them peaks at 10.19 GB, against 16.51 GB.
+- **C0's loop takes 130.1 s an epoch**, against m0's 161.6 s.
+- **Reading through the bucket was slow**: F1's table read straight from the bucket's mount took 1,176.6 s on the T4's machine, so every run reads checked local copies.
+- **The histogram mode stays row-wise** (1.221 s a tree, against col-wise 1.762 and neither 1.223; `timing_modes_lightgbm.csv`).
+- **Scoring in blocks of the reading step** costs 0.628–0.775 s a tree for F1's table (`timing_blocks_lightgbm.csv`).
+
+**Table 36: every run of the search** (`search_sums_*.csv`, `jobs.csv`). "Point" is the trees or the epoch the run is read at by the rule. Retention is Recall@300 over the union recall at the depth (0.57839 at 1,500; 0.44874 at 800, the depth run's). New-article is the new-article labels' Recall@300 (pooled by label), no-history the no-history queries' (pooled by query). \* C1's three seeds shared four week jobs (2.3713 USD); the cost shown is a third.
+
+| Stage | Run | Configuration | Point | Recall@300 | F1 | F2 | F3 | F4 | Retention | New-article | No-history | Job s | USD |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L1 | `L1-lr0p1` | rate 0.1 to 600 trees, every 50 | 50 | 0.31067 | 0.30527 | 0.30824 | 0.31489 | 0.31467 | 0.5371 | 0.30644 | 0.20594 | 3048 | 0.6625 |
+| L1 | `L1-lr0p2` | rate 0.2 to 300 trees, every 25 | 25 | 0.30952 | 0.30418 | 0.30703 | 0.31406 | 0.31320 | 0.5352 | 0.30350 | 0.20405 | 1720 | 0.3739 |
+| L1 | `L1-lr0p05` | rate 0.05 to 1,200 trees, every 100 | 100 | 0.31108 | 0.30608 | 0.30813 | 0.31536 | 0.31508 | 0.5378 | 0.30648 | 0.20592 | 4917 | 1.0687 |
+| L2 | `L2-g1` | + G1 | 25 | 0.31107 | 0.30589 | 0.30935 | 0.31536 | 0.31408 | 0.5378 | 0.30446 | 0.20504 | 695 | 0.1511 |
+| L2 | `L2-g2` | + G2 | 25 | 0.31233 | 0.30731 | 0.30846 | 0.31722 | 0.31662 | 0.5400 | 0.30719 | 0.20483 | 664 | 0.1443 |
+| L2 | `L2-g3` | + G3 (kept) | 25 | 0.31292 | 0.30787 | 0.31017 | 0.31675 | 0.31721 | 0.5410 | 0.30516 | 0.20512 | 634 | 0.1378 |
+| L2 | `L2-g4` | base, G3 + G4 | 25 | 0.31511 | 0.30777 | 0.31302 | 0.31961 | 0.32055 | 0.5448 | 0.31135 | 0.20661 | 665 | 0.1445 |
+| L3 | `L3-lambdarank` | lambdarank | 25 | 0.31590 | 0.31237 | 0.31302 | 0.31783 | 0.32050 | 0.5462 | 0.30920 | 0.20668 | 936 | 0.2034 |
+| L4 | `L4-leaves31` | 31 leaves (chosen) | 25 | 0.31155 | 0.30579 | 0.30985 | 0.31585 | 0.31513 | 0.5386 | 0.30164 | 0.20526 | 664 | 0.1443 |
+| L4 | `L4-leaves127` | 127 leaves | 25 | 0.31242 | 0.30711 | 0.31000 | 0.31612 | 0.31679 | 0.5402 | 0.30126 | 0.20547 | 664 | 0.1443 |
+| L5 | `L5-mdl125` | min_data_in_leaf 125 | 25 | 0.31049 | 0.30441 | 0.30920 | 0.31413 | 0.31465 | 0.5368 | 0.30205 | 0.20483 | 573 | 0.1245 |
+| L5 | `L5-mdl2000` | 2,000 | 25 | 0.31158 | 0.30604 | 0.30993 | 0.31524 | 0.31554 | 0.5387 | 0.30224 | 0.20513 | 573 | 0.1245 |
+| L5 | `L5-mdl8000` | 8,000 | 25 | 0.31214 | 0.30712 | 0.31001 | 0.31581 | 0.31595 | 0.5397 | 0.30451 | 0.20675 | 604 | 0.1313 |
+| L6 | `L6-neg40` | 40 negatives (chosen) | 25 | 0.31243 | 0.30719 | 0.31020 | 0.31654 | 0.31617 | 0.5402 | 0.30107 | 0.20615 | 423 | 0.0919 |
+| L6 | `L6-neg160` | 160 negatives | 25 | 0.30867 | 0.30231 | 0.30711 | 0.31388 | 0.31189 | 0.5337 | 0.29700 | 0.20597 | 664 | 0.1443 |
+| C1 | `C1-seed42` | seed 42 | 1 | 0.30967 | 0.30658 | 0.30780 | 0.30933 | 0.31503 | 0.5354 | 0.29145 | 0.20044 | shared | 0.7904* |
+| C1 | `C1-seed43` | seed 43 | 1 | 0.31455 | 0.31159 | 0.31192 | 0.31697 | 0.31786 | 0.5438 | 0.30310 | 0.20680 | shared | 0.7904* |
+| C1 | `C1-seed44` | seed 44 | 1 | 0.31418 | 0.31028 | 0.31247 | 0.31578 | 0.31842 | 0.5432 | 0.29630 | 0.20515 | shared | 0.7904* |
+| L7 | `L7-final` | the final configuration to 300 trees, every 25 | 25 | 0.31243 | 0.30719 | 0.31020 | 0.31654 | 0.31617 | 0.5402 | 0.30107 | 0.20615 | 1389 | 0.3019 |
+| L7 | `L7-without-g3` | without G3 (ablation) | 25 | 0.30986 | 0.30514 | 0.30677 | 0.31414 | 0.31367 | 0.5357 | 0.30203 | 0.20651 | 514 | 0.1117 |
+| L7 | `L7-linear` | the linear baseline | 1 | 0.30313 | 0.30033 | 0.30401 | 0.30458 | 0.30386 | 0.5241 | 0.25200 | 0.19952 | 3380 | 0.7882 |
+| depth | `depth800-lightgbm` | LightGBM trained at depth 800 | 25 | 0.31213 | 0.30747 | 0.30976 | 0.31598 | 0.31563 | 0.6956 | 0.28640 | 0.20604 | 483 | 0.1050 |
+
+**The decisions** (the rule; `docs/decisions.md`):
+
+| Stage | Decision | Why |
+|---|---|---|
+| L1 | rate 0.2 at 25 trees | each rate's first reading is not beaten by 1%; 0.1 at 50 (+0.37%) and 0.05 at 100 (+0.50%) do not beat 0.2 at 25 |
+| L2 | the base group and G3 | G3 +1.10% in all four weeks; G1 +0.50%, G2 +0.91%, G4 +0.70% |
+| L3 | binary | lambdarank +0.95% |
+| L4 | 31 leaves | 63 +0.44% and 127 +0.28% over 31 (cost-ordered) |
+| L5 | 500 | 2,000 +0.01%, 8,000 +0.19%, 125 −0.34% |
+| L6 | 40 negatives | 80 −0.28% and 160 −1.20% against 40 (cost-ordered) |
+| C1 | seed spread 0.00488 (1.6%) | each seed is read at epoch 1 |
+| C2–C5 | not run (the user's decision) | the COLD-MLP ties LightGBM within the spread; see the limits |
+| L7 | 25 trees | the curve's best, 100 trees, is +0.47% |
+| arms | LightGBM | see Table 39 |
+| depth | 800 | see Table 40 |
+
+**Table 37: the curves** (trees or epoch: Recall@300).
+
+| Run | Curve |
+|---|---|
+| L1, rate 0.2 | 25 0.30952, 50 0.30974, 75 0.30965, 100 0.30960, 125 0.30933, 150 0.30916, 175 0.30914, 200 0.30905, 225 0.30895, 250 0.30899, 275 0.30883, 300 0.30872 |
+| L1, rate 0.1 | 50 0.31067, 100 0.31109, 150 0.31107, 200 0.31112, 250 0.31113, 300 0.31104, 350 0.31116, 400 0.31111, 450 0.31117, 500 0.31114, 550 0.31112, 600 0.31117 |
+| L1, rate 0.05 | 100 0.31108, 200 0.31140, 300 0.31173, 400 0.31168, 500 0.31179, 600 0.31174, 700 0.31176, 800 0.31168, 900 0.31173, 1,000 0.31170, 1,100 0.31166, 1,200 0.31175 |
+| L7, the final configuration | 25 0.31243, 50 0.31353, 75 0.31390, 100 0.31391, 125 0.31353, 150 0.31341, 175 0.31337, 200 0.31342, 225 0.31350, 250 0.31344, 275 0.31337, 300 0.31345 |
+| C1, seed 42 | 1 0.30967, 2 0.31174, 3 0.31168, 4 0.31209, 5 0.31201 |
+| C1, seed 43 | 1 0.31455, 2 0.31386, 3 0.30930, 4 0.31094, 5 0.30924 |
+| C1, seed 44 | 1 0.31418, 2 0.31171, 3 0.31082, 4 0.31350, 5 0.31324 |
+| the linear baseline | 1 0.30313, 2 0.30505, 3 0.30505, 4 0.30505, 5 0.30504 |
+| run A (added) | 50 0.32309, 100 0.32537, 150 0.32613, 200 0.32619, 250 0.32609, 300 0.32612 |
+| run B (added) | 50 0.31975, 100 0.32131, 150 0.32177, 200 0.32181, 250 0.32192, 300 0.32200 |
+
+**Table 38: the feature groups and the ablation**:
+
+| Run | Groups | Recall@300 | Against its reference |
+|---|---|---|---|
+| L1's winner | base | 0.30952 | — |
+| `L2-g1` | base, G1 | 0.31107 | +0.50% (not kept) |
+| `L2-g2` | base, G2 | 0.31233 | +0.91% (not kept) |
+| `L2-g3` | base, G3 | 0.31292 | +1.10%, 4 weeks (kept) |
+| `L2-g4` | base, G3, G4 | 0.31511 | +0.70% over base and G3 (not kept) |
+| `L7-without-g3` (ablation of the final configuration) | base | 0.30986 | G3 adds 0.00257 (0.83%) to the final configuration |
+
+**Table 39: the arms** (Recall@300 at 1,500; F1–F4; the cost per week from the runs' own timing rows at their points: reading, preparing, training to the point, reading the table and scoring one model; the untrained orders' seconds from the final scoring job). The rule orders them by cost and keeps the cheapest that no costlier arm beats (with the seed spread when the COLD-MLP is one side).
+
+| Arm | Cost per week, USD | Training s per week | Scoring s per week (reading the table included) | Recall@300 | F1 | F2 | F3 | F4 |
+|---|---|---|---|---|---|---|---|---|
+| R6 order | 0.00002 | 0 | 0.1 | 0.27770 | 0.27587 | 0.27613 | 0.28165 | 0.27736 |
+| RRF | 0.00013 | 0 | 0.6 | 0.26312 | 0.25793 | 0.26107 | 0.26622 | 0.26758 |
+| **LightGBM** (chosen) | 0.02074 | 50.7 | 44.7 | **0.31243** | 0.30719 | 0.31020 | 0.31654 | 0.31617 |
+| linear | 0.08960 | 269.7 | 114.5 | 0.30313 | 0.30033 | 0.30401 | 0.30458 | 0.30386 |
+| COLD-MLP (C1, seed 42, epoch 1) | 0.10091 | 309.5 | 123.2 | 0.30967 | 0.30658 | 0.30780 | 0.30933 | 0.31503 |
+
+- LightGBM beats the R6 order by 12.5% and RRF by 18.7% (derived: 0.31243 / 0.27770 and / 0.26312).
+- The two costlier arms do not beat it.
+- The final scorings run at 118.7 M rows a week (derived: 474,800,590 / 4). LightGBM scores them in 12.28 s a week (35.5 s with reading the table) on `c4-highcpu-16`; the COLD-MLP in 68.43 s (121.1 s with reading) on the T4.
+
+**Table 40: the depth of the chosen arm, and the gates** (`search_sums_final-*.csv`). The ratio is a slice's retention over the overall retention; the gate needs 0.8.
+
+| Arm | Depth | Recall@100 | @200 | **@300** | @500 | **New-article Recall@300** | No-history Recall@300 | Union recall | Retention | New ratio | No-history ratio |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| LightGBM | **800** | 0.18713 | 0.25913 | **0.31153** | 0.38723 | **0.28725** | 0.20584 | 0.44874 | 0.6942 | 1.031 | 0.895 |
+| LightGBM | 1,000 | 0.18711 | 0.25927 | **0.31187** | 0.38913 | **0.29020** | 0.20581 | 0.49357 | 0.6319 | 1.069 | 0.868 |
+| LightGBM | 1,200 | 0.18714 | 0.25939 | **0.31204** | 0.38964 | **0.29277** | 0.20582 | 0.53142 | 0.5872 | 1.087 | 0.843 |
+| LightGBM | 1,500 | 0.18719 | 0.25959 | **0.31243** | 0.39075 | **0.30107** | 0.20615 | 0.57839 | 0.5402 | 1.027 | 0.818 |
+| COLD-MLP | 800 | 0.18629 | 0.25830 | 0.31064 | 0.38698 | 0.27893 | 0.20252 | 0.44874 | 0.6923 | 1.004 | 0.884 |
+| COLD-MLP | 1,000 | 0.18603 | 0.25779 | 0.31012 | 0.38778 | 0.28161 | 0.20108 | 0.49357 | 0.6283 | 1.043 | 0.853 |
+| COLD-MLP | 1,200 | 0.18594 | 0.25759 | 0.30975 | 0.38758 | 0.28467 | 0.20090 | 0.53142 | 0.5829 | 1.065 | 0.829 |
+| COLD-MLP | 1,500 | 0.18588 | 0.25743 | 0.30967 | 0.38771 | 0.29145 | 0.20044 | 0.57839 | 0.5354 | 1.003 | 0.803 |
+
+- **The depth by the rule is 800**: 1,000, 1,200 and 1,500 are +0.11%, +0.16% and +0.29% over it (derived), in all four weeks, but below 1%.
+- **The new-article Recall@300 falls with the depth**, from 0.30107 at 1,500 to 0.28725 at 800 (−4.6%, derived), while the overall value falls 0.29%.
+- **Trained again at 800** (`depth800-lightgbm`): 0.31213 (F1–F4 0.30747, 0.30976, 0.31598, 0.31563), against 0.31153 read at 800 from the scoring at 1,500. Its new-article Recall@300 is 0.28640 and its no-history Recall@300 0.20604.
+- **The gates pass** for both learned arms at every depth; the no-history gate is the narrow one (0.818 for LightGBM and 0.803 for the COLD-MLP at 1,500).
+- Both final scorings equal their runs' records in every week (LightGBM by its sums, the COLD-MLP by its sums at epoch 1); every candidate's score is kept in m1's state.
+
+**Table 41: the two LightGBM runs added after results were seen** (outside the committed search; the user's decision of 2026-12-07; they select nothing).
+
+| Run | Configuration | Trees (the rule on its curve) | Recall@300 | F1 | F2 | F3 | F4 | Against the final configuration | New-article (ratio) | No-history (ratio) | Cost per week, USD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| final | binary, 0.2, 31 leaves, 40 negatives, base and G3 | 25 | 0.31243 | 0.30719 | 0.31020 | 0.31654 | 0.31617 | — | 0.30107 (1.027) | 0.20615 (0.818) | 0.02074 |
+| A | lambdarank, 0.1, 63 leaves, 40 negatives, base and G1–G4 | 50 | 0.32309 | 0.31707 | 0.31983 | 0.32702 | 0.32879 | +0.01066 (+3.41%), 4 weeks: beats | 0.31478 (1.038) | 0.20970 (0.805) | 0.03965 |
+| B | A without G4 | 50 | 0.31975 | 0.31596 | 0.31695 | 0.32184 | 0.32440 | +0.00732 (+2.34%), 4 weeks: beats | 0.31249 (1.041) | 0.20748 (0.805) | 0.04355 |
+
+- **Both beat the final configuration by the unchanged rule**, and both pass the gates; their curves reach 0.32619 (A, 200 trees) and 0.32200 (B, 300 trees).
+- **The search rejected six options that each scored above their incumbent but below 1%** (G1, G2, G4, lambdarank, 63 leaves, more trees). Together they give +3.41%: the stage-by-stage search did not see this interaction.
+- A costs 1.9 times the final configuration's cost per week (derived: 0.03965 / 0.02074).
+- The user decides at the review whether A or B replaces the final configuration.
+
+**The rules that fired**:
+- No edge step: no edge value beat its inner neighbour by the rule.
+- The draw at 320 was not needed: 160 did not beat 80.
+- The refinement of C2, C4's 0.55 and C5 were not run: C2–C5 were not run.
+- The depth's retraining ran, because the depth is 800.
+- The gate after C1 stopped the COLD-MLP for the user (`cold_mlp.after_c1`).
+
+**The limits of m1**:
+- **The COLD-MLP was not tuned**: it ran at the reference settings only (the user's decision; it ties LightGBM within its seed spread).
+- **LightGBM has one sample seed** (the draw of the negatives).
+- **The COLD-MLP uses LightGBM's feature groups.**
+- **A stage-by-stage search does not cover every interaction**: runs A and B show one it missed.
+- **The two added runs were chosen after results were seen.**
+
+**Table 42: plan against actual** (`job_plan.csv`, each part's plan written before its jobs; `jobs.csv`):
+
+| Part | Jobs | Planned, USD | Run time, s | Actual, USD |
+|---|---|---|---|---|
+| phase 1: five time-only runs | 5 | 0.84–1.46 | 4,316 | 0.9816 |
+| L1 | 3 | 4.20–5.33 | 9,685 | 2.1051 |
+| L2–L6 (planned after L1) | 12 | 2.11–2.63 | 7,759 | 1.6865 |
+| C1, one job per week | 4 | 2.46–3.75 | 10,169 | 2.3713 |
+| L7's curve, the ablation, LightGBM's final scoring | 3 | 0.69–1.40 | 2,296 | 0.4990 |
+| the linear baseline | 1 | 0.88–1.29 | 3,380 | 0.7882 |
+| the COLD-MLP's final scoring | 1 | 0.22–0.30 | 876 | 0.2043 |
+| the depth's retraining | 1 | 0.10–0.21 | 483 | 0.1050 |
+| runs A and B (added) | 2 | 1.13–1.91 | 5,493 | 1.1939 |
+| **total** | **32** | **12.63–18.28** | **44,457** | **9.9349** |
+
+- The first phase-2 plan, made before L1, came to 24.67–54.06 USD, because L2–L6 could have trained up to 600 trees each. L1 chose 25 trees, and the user's changes cut the scoring and the COLD-MLP's runs.
+- m1 used 9.9349 of its 27 USD (4.770 GPU hours, 7.579 CPU hours; 9.33 h from the first job to the last end).
+- m1's state `states/s3m1-search` holds 924 objects, 4,880,224,329 bytes.
+
 ## 6. Stage 4: Ranking
 
 No result exists yet.
@@ -2047,6 +2208,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s2-m3** | **111** | **8.014** | **19.219** | **21.7669** | | | |
 | v2-s3-m0: pre-ranking table, samples, baselines, unit times | 15 (3 stopped and run again) | 0.344 | 1.309 | 1.3124 | 1.78–3.72 (`job_plan.csv`; cap 5) | 0.35–0.74 | 1.24 h (2026-12-06) |
 | **all, to v2-s3-m0** | **126** | **8.358** | **20.528** | **23.0793** | | | |
+| v2-s3-m1: the search of the pre-ranker | 32 | 4.770 | 7.579 | 9.9349 | 12.63–18.28 (`job_plan.csv`, by part; cap 27) | 0.54–0.79 | 9.33 h (2026-12-06 to 07) |
+| **all, to v2-s3-m1** | **158** | **13.128** | **28.107** | **33.0142** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).

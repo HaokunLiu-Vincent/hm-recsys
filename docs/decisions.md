@@ -1376,3 +1376,17 @@ All values are Recall@300 pooled by query over F1–F4 at the depth of 1,500 (`r
 - **Then m1 finishes as designed**: the COLD-MLP's final scoring at the four depths, the arms by cost, the gates, the depth by the rule with the confirming training at the chosen depth, and the full report. Nothing is locked or merged.
 - **The plan of these jobs** (`job_plan.csv`, the lines "phase 2 after C1"): run A and run B 0.56–0.96 USD each, the COLD-MLP's final scoring 0.22–0.30 USD, the depth's retraining 0.10–0.21 USD if called for. The lines' highs add up to 2.4185 USD, so with the 8.4317 USD spent the projected total is at most 10.85 USD (derived: 8.4317 + 2.4185).
 - **Reason**: the user's decision of 2026-12-07.
+
+## 2026-12-07 v2-s3-m1: the results (for the user's review)
+
+- **The arms**, by the rule (ordered by measured cost per week; the cheapest arm that no costlier arm beats): **LightGBM**.
+  - R6 order 0.27770 and RRF 0.26312 (0.00002 and 0.00013 USD a week) are beaten by LightGBM's 0.31243 (0.02074 USD a week).
+  - The linear model (0.30313, 0.08960 USD) and the COLD-MLP (C1, seed 42, epoch 1: 0.30967, 0.10091 USD) do not beat it.
+- **The depth**, by the rule: **800**. 1,000, 1,200 and 1,500 are +0.11%, +0.16% and +0.29% over it.
+  - Trained again at 800, LightGBM gives 0.31213, against 0.31153 read at 800 from its scoring at 1,500.
+  - The new-article Recall@300 falls from 0.30107 at 1,500 to 0.28725 at 800.
+- **The gates** pass for both learned arms at every depth (the no-history ratio is 0.818 for LightGBM and 0.803 for the COLD-MLP at 1,500, the narrowest).
+- **The two added runs** (outside the search; they select nothing): A 0.32309 at 50 trees (+3.41% over the final configuration, all four weeks) and B 0.31975 (+2.34%, all four weeks). Both beat it by the rule and pass the gates; their costs per week are 0.03965 and 0.04355 USD.
+- **Both final scorings** equal their runs' records in every week; every candidate's scores of LightGBM's and the COLD-MLP's final configurations are kept in `states/s3m1-search`.
+- **Cost**: 32 jobs, 9.9349 USD computed, against 12.63–18.28 planned part by part and the cap of 27. v2 so far: 158 jobs, 33.0142 USD.
+- **Nothing is locked and nothing is merged**: the user reviews m1, decides whether run A or B replaces LightGBM's final configuration, and m2 writes the lock. The full report is `docs/final_report.md` §5.2.
