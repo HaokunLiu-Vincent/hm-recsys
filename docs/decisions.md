@@ -1295,3 +1295,18 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
   - **Not planned**: C2–C5, the COLD-MLP's final scoring, the arms and the depth. They wait for the user's decision after C1.
   - The range depends mainly on the trees L2–L6 train to (150–600, known after L1). The computed cost so far is 0.9817 USD (5 jobs).
 - **Reason**: the user's change 1 of 2026-12-06.
+
+## 2026-12-06 v2-s3-m1: L1 decided (rate 0.2 at 25 trees); the plan after L1
+
+- **L1** (`results/v2_s3_m1/search_sums_L1-*.csv`, Recall@300 pooled over F1–F4 at 1,500):
+  - **Each rate's trees by the cost-ordered rule**: 0.2 at 25 trees (0.30952), 0.1 at 50 (0.31067), 0.05 at 100 (0.31108). No later reading of a rate beats its first by 1%; the best readings are 0.31117, 0.30974 and 0.31179.
+  - **The rate**, fewer trees the cheaper: **0.2 at 25 trees**. 0.1 at 50 is +0.00115 and 0.05 at 100 is +0.00156, both against a margin of 0.00310 (all four weeks higher, but below 1%).
+  - Every week's R6 check matches m0's record (relative difference 0 to 2.4e-16).
+  - The three jobs: 0.3739, 0.6625 and 1.0687 USD (1,720, 3,048 and 4,917 s), against 4.20–5.33 USD planned.
+  - After 25 trees, the 0.2 curve falls slowly, to 0.30872 at 300.
+- **The plan after L1** (the user's change 2; `job_plan.csv`, the lines "phase 2 after L1"). The runs of L2–L6 train 25 trees and are read once; their seconds are scaled from L1-lr0p2's own measured seconds.
+  - **Spent so far**: 3.0867 USD (8 jobs).
+  - **Base runs still to come**: 6.04–8.88 USD: L2–L6 2.11–2.63, L7's curve 0.39–0.57, C1's four jobs 2.46–3.75, the linear baseline 0.88–1.29, LightGBM's final scoring 0.20–0.63.
+  - **Projected total**: 11.96 USD, under the cap of 27, so the work continues without waiting.
+  - **Conditional runs**: at most 4.97 USD if every one of them fires.
+- **Reason**: the user's change 2 of 2026-12-06.
