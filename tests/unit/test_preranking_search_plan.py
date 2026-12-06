@@ -30,7 +30,12 @@ from hmrec.preranking.search_plan import (
     resolve,
 )
 from hmrec.preranking.search_rule import Value
-from hmrec.preranking.search_settings import SearchSettings, load_search_settings
+from hmrec.preranking.search_settings import (
+    CONTINUE,
+    WAIT,
+    SearchSettings,
+    load_search_settings,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 SAMPLE_WEEKS = ("D1", "D2", "D3", "D4", "F1", "F2", "F3", "F4")
@@ -38,8 +43,10 @@ RULE = load_selection_rule(REPO / "configs" / "selection_rule.yaml")
 STORED = 160
 
 
-def settings() -> SearchSettings:
-    return load_search_settings(REPO / "configs" / "v2" / "preranking_search.yaml", SAMPLE_WEEKS)
+def settings(after_c1: str = CONTINUE) -> SearchSettings:
+    """The committed search; the tests that walk past C1 open the gate after it."""
+    search = load_search_settings(REPO / "configs" / "v2" / "preranking_search.yaml", SAMPLE_WEEKS)
+    return replace(search, cold_mlp=replace(search.cold_mlp, after_c1=after_c1))
 
 
 def value(name: str, pooled: float) -> Value:
@@ -77,13 +84,14 @@ BASELINES = {
 def play(
     pooled_at: Callable[[RunSpec, int], float],
     costs: dict[str, float] | None = None,
-    limit: int = 200,
+    after_c1: str = CONTINUE,
 ) -> tuple[SearchStatus, list[str]]:
     """Run every runnable run until none is left; return the final status and the run order."""
+    limit = 200
     results: dict[str, RunResult] = {}
     done: set[str] = set()
     order: list[str] = []
-    search = settings()
+    search = settings(after_c1)
     status = resolve(search, RULE, (results, done), STORED, ArmsInputs({}, BASELINES))
     for _ in range(limit):
         if not status.runnable:
@@ -246,3 +254,48 @@ def test_a_run_named_twice_with_two_configurations_is_refused() -> None:
     book.ready([first])
     with pytest.raises(ValueError, match="named twice"):
         book.ready([replace(first, config=DrawConfig("D2", 320))])
+
+
+def test_the_gate_after_c1_stops_the_cold_mlp_and_not_lightgbm() -> None:
+    status, order = play(flat, after_c1=WAIT)
+    assert {"C1-seed42", "C1-seed43", "C1-seed44"} <= set(order)
+    assert not any(name.startswith(("C2", "C3", "C4", "C5")) for name in order)
+    # LightGBM goes on to its final scoring; the arms wait for the COLD-MLP's final.
+    assert "L7-final" in order and "final-lightgbm" in order and "final-cold_mlp" not in order
+    assert status.arm is None and status.spread == 0.0
+    c2 = next(report for report in status.reports if report.stage == "C2")
+    assert "wait for the user's decision" in c2.decision
+
+
+def test_c1_runs_as_one_job_per_target_week() -> None:
+    def groups_kept(spec: RunSpec, point: int) -> float:
+        del spec, point
+        return 0.30
+
+    search = settings(WAIT)
+    results: dict[str, RunResult] = {}
+    done: set[str] = set()
+    status = resolve(search, RULE, (results, done), STORED, ArmsInputs({}, BASELINES))
+    while not any(run.stage == "C1" for run in status.runnable):
+        for spec in status.runnable:
+            results[spec.name] = result_of(spec, groups_kept, (1500,))
+            done.add(spec.name)
+        status = resolve(search, RULE, (results, done), STORED, ArmsInputs({}, BASELINES))
+    runs, target = status.group_runs("C1-F2", list(search.targets))
+    assert target == "F2" and [run.name for run in runs] == ["C1-seed42", "C1-seed43", "C1-seed44"]
+    with pytest.raises(ValueError, match="not a group job"):
+        status.group_runs("C1-V1", list(search.targets))
+    with pytest.raises(ValueError, match="not a group job"):
+        status.group_runs("C2-F1", list(search.targets))
+
+
+def test_runs_after_l1_are_read_once_at_their_trees() -> None:
+    _, order = play(flat)
+    status, _ = play(flat)
+    for name, spec in status.named.items():
+        config = spec.config
+        if isinstance(config, LgbConfig) and spec.stage in ("L2", "L3", "L4", "L5", "L6"):
+            assert config.read_every == config.num_trees, name
+    l7 = status.named["L7-final"].config
+    assert isinstance(l7, LgbConfig) and l7.read_every < l7.num_trees  # its curve, read finely
+    assert order

@@ -21,7 +21,13 @@ TIME_LIGHTGBM, TIME_COLD_MLP = "time-lightgbm", "time-cold_mlp"
 # Added after them (2026-12-06): the reads from local copies on each machine type, and
 # LightGBM's incumbent with other fixed parameters (time only).
 TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP = "time-read-lightgbm", "time-read-cold_mlp"
-TIME_RUNS = (TIME_LIGHTGBM, TIME_COLD_MLP, TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP)
+# Added on the user's instruction of 2026-12-06: LightGBM's histogram modes and its scoring in
+# blocks of a run's reading step.
+TIME_MODE_LIGHTGBM = "time-mode-lightgbm"
+TIME_RUNS = (TIME_LIGHTGBM, TIME_COLD_MLP, TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP,
+             TIME_MODE_LIGHTGBM)  # fmt: skip
+# cold_mlp.after_c1: C2-C4 wait for the user's decision, or continue.
+WAIT, CONTINUE = "wait", "continue"
 
 
 @dataclass(frozen=True)
@@ -117,6 +123,7 @@ class ColdSearch:
     stages: ColdStages
     final_epochs: int
     prepare_block_rows: int
+    after_c1: str
 
 
 @dataclass(frozen=True)
@@ -155,6 +162,9 @@ class TimingRuns:
     predict_block: int
     linear_epochs: int
     fixed_variants: tuple[LgbVariant, ...]
+    modes: tuple[LgbVariant, ...]
+    predict_trees: int
+    predict_blocks: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -238,7 +248,19 @@ def cold_search(raw: Mapping[str, Any]) -> ColdSearch:
         ),
         final_epochs=positive_int(raw, "final_epochs"),
         prepare_block_rows=positive_int(raw, "prepare_block_rows"),
+        after_c1=gate(raw["after_c1"]),
     )  # fmt: skip
+
+
+def gate(value: object) -> str:
+    """cold_mlp.after_c1: wait or continue.
+
+    Raises:
+        ValueError: For any other value.
+    """
+    if value not in (WAIT, CONTINUE):
+        raise ValueError(f"cold_mlp.after_c1 is {WAIT} or {CONTINUE}, not {value!r}")
+    return str(value)
 
 
 def timing_runs(raw: Mapping[str, Any]) -> TimingRuns:
@@ -250,14 +272,20 @@ def timing_runs(raw: Mapping[str, Any]) -> TimingRuns:
             str(item["name"]), item.get("objective"), item.get("num_leaves"),
             None if groups is None else names(groups), item.get("negatives"),
         ))  # fmt: skip
-    fixed = tuple(
-        LgbVariant(str(item["name"]), None, None, None, None,
-                   tuple(sorted(dict(item["fixed"]).items())))
-        for item in raw["lightgbm_fixed_variants"]
+    fixed, modes = (
+        tuple(LgbVariant(str(item["name"]), None, None, None, None,
+                         tuple(sorted(dict(item["fixed"]).items())))
+              for item in raw[key])
+        for key in ("lightgbm_fixed_variants", "lightgbm_modes")
     )  # fmt: skip
+    blocks = tuple(int(value) for value in raw["predict_blocks"])
+    trees = positive_int(raw, "predict_trees")
+    if any(block <= 0 or trees % block for block in blocks):
+        raise ValueError(f"every block of {blocks} must divide predict_trees {trees}")
     return TimingRuns(
         str(raw["target"]), positive_int(raw, "trees"), tuple(variants),
-        positive_int(raw, "predict_block"), positive_int(raw, "linear_epochs"), fixed,
+        positive_int(raw, "predict_block"), positive_int(raw, "linear_epochs"), fixed, modes,
+        trees, blocks,
     )  # fmt: skip
 
 

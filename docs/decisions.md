@@ -1259,3 +1259,20 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
   - The COLD-MLP's twelve runs of C1–C4 are about 15.4 USD of it: 1.28 USD a run, of which training is 0.68.
   - **The plan exceeds m1's cap of 27 USD**, so phase 2 waits for the user's choice of what to cut or of a higher cap.
 - **Reason**: phase 1 of the user's task for v2-s3-m1.
+
+## 2026-12-06 v2-s3-m1: the user's three changes before phase 2, and the gate after C1
+
+- **Decision** (the user's answer of 2026-12-06 to the plan's overrun): the cap stays at 27 USD and no grid is cut. Every LightGBM grid, the edge rules, the step to 320 (stop and ask), the arms, the gates and the depth are unchanged. Three changes, recorded before any learned arm is evaluated:
+  1. **LightGBM's speed, before any search run** (time only, no label; `time-mode-lightgbm`, `configs/v2/preranking_search.yaml: timing.lightgbm_modes`):
+     - **The histogram mode**: the incumbent's Dataset is built once, and 20 trees are trained on it, with `deterministic` on, in each of force_row_wise, force_col_wise and neither. The fastest mode is used for the whole search, decided once and recorded with its numbers, as v1 did. v1 chose row-wise by a speed test on 10.7 M rows × 71 columns with 6 threads; here the data are 66.8 M rows × 30 columns with 13 threads, and m0's timing run left the mode to LightGBM. "Neither" lets LightGBM test both modes at the first tree and keep one, while `deterministic` asks for a forced mode, so the choice is the faster of the two forced modes; "neither" is timed and reported.
+     - **Scoring in blocks of the run's reading step**: L1's runs and L7's final curve predict in blocks of 25, 50 or 100 trees, their reading steps. **A run read at one tree count predicts once.** So the runs of L2–L6, the ablations and the depth's retraining are read only at their own trees (`search_plan.single_read`); reading 4 of the phase-1 entry is replaced. The time-only run measures the seconds per tree at blocks of 25, 50 and 100 (`timing.predict_blocks`).
+     - **The plan is rewritten** with the new rates.
+  2. **A plan again after L1**, with the chosen rate and trees, base and conditional runs apart, reported to the user. The work continues without waiting if m1's projected total stays under 27 USD; otherwise it stops and asks.
+     - My reading of "projected total": the computed cost so far plus the planned high of every base run still to come.
+     - A conditional run is added to the projection when its condition fires, and the work stops and asks before a run that would take the projection over 27 USD.
+  3. **The COLD-MLP runs C1 only for now**:
+     - **Its three seeds share one job per target week** (`C1-F1` … `C1-F4`, `hmrec.preranking.cold_search.run_neural_group`). The job copies and prepares the week's inputs once, trains the three seeds in turn, and scores all their epochs in one pass. Each seed's target is committed on its own, and a run's tables are written once its four weeks are committed. On a small example a seed trained in the group gives the same numbers as a run of its own.
+     - **C1 may start as soon as L2 has fixed the feature groups**, side by side with the LightGBM stages.
+     - **The report when C1 is done**: the three seeds' Recall@300 pooled and per week at each epoch, the seed spread, LightGBM's incumbent at that moment, the two slices, and the cost per run.
+     - **The gate**: C2, C3 and C4 (and C5) wait for the user's decision, while LightGBM's stages do not wait. The config records it (`cold_mlp.after_c1: wait`); only the user's decision changes it. While it waits, the COLD-MLP's final scoring, the arms and the depth wait too.
+- **Reason**: the user's instruction of 2026-12-06.

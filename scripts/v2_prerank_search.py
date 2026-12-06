@@ -8,7 +8,9 @@
     (a COLD-MLP or linear run, its final scoring and the time-only time-cold_mlp: the GPU
     digest and --machine n1-standard-8)
 
-The run must be one the search names as runnable now (hmrec.preranking.search_plan.resolve over
+A group job "C1-<week>" trains C1's three seeds for one target week on one copy of the inputs
+(hmrec.preranking.cold_search.run_neural_group). Any other run must be one the search names as
+runnable now (hmrec.preranking.search_plan.resolve over
 the state's tables, configs/v2/preranking_search.yaml): a LightGBM run (hmrec.preranking.
 lgb_search), a COLD-MLP or linear run (hmrec.preranking.cold_search), a new draw of a week's
 samples (hmrec.preranking.draw), a final scoring; or one of phase 1's time-only runs,
@@ -41,6 +43,7 @@ from hmrec.preranking.search_context import (  # noqa: E402
 )
 from hmrec.preranking.search_job import require_machine, time_reading  # noqa: E402
 from hmrec.preranking.search_plan import (  # noqa: E402
+    GROUP_STAGE,
     LIGHTGBM,
     DrawConfig,
     FinalConfig,
@@ -51,6 +54,7 @@ from hmrec.preranking.search_plan import (  # noqa: E402
 from hmrec.preranking.search_settings import (  # noqa: E402
     TIME_COLD_MLP,
     TIME_LIGHTGBM,
+    TIME_MODE_LIGHTGBM,
     TIME_READ_LIGHTGBM,
     TIME_RUNS,
 )
@@ -80,6 +84,10 @@ def run_time_only(run: SearchRun, name: str) -> None:
         from hmrec.preranking.lgb_check import run_lgb_read_timing
 
         LOGGER.info("time-only reading and LightGBM run: %s", run_lgb_read_timing(run))
+    elif name == TIME_MODE_LIGHTGBM:
+        from hmrec.preranking.lgb_check import run_lgb_mode_timing
+
+        LOGGER.info("time-only histogram modes and blocks: %s", run_lgb_mode_timing(run))
     else:
         require_machine(run, run.settings.cold_mlp.machine, "cuda")
         LOGGER.info("time-only reading run: %s", time_reading(run))
@@ -118,6 +126,13 @@ def run_job(name: str) -> int:
         run_time_only(run, name)
         return 0
     status = search_status(run)
+    if name.startswith(f"{GROUP_STAGE}-"):
+        specs, target = status.group_runs(name, list(run.settings.targets))
+        from hmrec.preranking.cold_search import run_neural_group
+
+        LOGGER.info("group %s: %s on %s", name, [spec.name for spec in specs], target)
+        run_neural_group(run, specs, (name, target))
+        return 0
     spec = status.runnable_run(name)
     LOGGER.info("run %s (%s): %s", spec.name, spec.stage, spec.config)
     run_search(run, spec, status.named)

@@ -21,6 +21,7 @@ from hmrec.preranking import lgb_search
 from hmrec.preranking.lgb_check import (
     incumbent_config,
     reader_check,
+    run_lgb_mode_timing,
     run_lgb_read_timing,
     run_lgb_timing,
 )
@@ -153,3 +154,14 @@ def test_the_reading_and_fixed_variants_run_on_the_small_state(tmp_path: Path) -
     assert (run.paths.state_root / "results" / "timing_read_c4-highcpu-16.csv").exists()
     with pytest.raises(ValueError, match="has run already"):
         run_lgb_read_timing(run)
+
+
+def test_the_mode_run_on_the_small_state(tmp_path: Path) -> None:
+    run, _ = fake_search_run(tmp_path)
+    timing = run_lgb_mode_timing(run)
+    assert [row["mode"] for row in timing["modes"]] == ["row_wise", "col_wise", "neither"]
+    assert timing["fastest"] in ("row_wise", "col_wise")
+    assert [row["block"] for row in timing["blocks"]] == ["25", "50", "100"]
+    assert [row["calls"] for row in timing["blocks"]] == ["4", "2", "1"]
+    with pytest.raises(ValueError, match="has run already"):
+        run_lgb_mode_timing(run)

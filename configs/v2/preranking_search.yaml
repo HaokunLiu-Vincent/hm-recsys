@@ -180,6 +180,15 @@ cold_mlp:
   # If the final COLD-MLP configuration chooses its last epoch (5), it is trained once to
   # this many epochs and the epoch rule is applied again.
   final_epochs: 8
+  # THE GATE AFTER C1 (the user's instruction of 2026-12-06, recorded before any learned arm is
+  # evaluated): C1 runs as soon as L2 has fixed the groups, side by side with the LightGBM
+  # stages, as one job per target week that trains the three seeds on one copy of the inputs,
+  # prepared once, and scores them in one pass (hmrec.preranking.cold_search.run_neural_group;
+  # the job's part is C1-<week>). When C1 is done the user gets its report (the seeds' Recall@300
+  # pooled and per week at each epoch, the seed spread, LightGBM's incumbent at that moment, the
+  # two slices, the cost per run). C2, C3 and C4 wait while this is `wait`: only the user's
+  # decision changes it. The LightGBM stages do not wait.
+  after_c1: wait
   # Engineering only (C0): the inputs are prepared before the training loop, so the loop only
   # gathers and transfers; the training and the scores equal the m0 code's
   # (tests/unit/test_preranking_cold_search.py).
@@ -243,6 +252,21 @@ timing:
   # 0.77 s), so the user can decide on `deterministic`, which has no source in v1.
   lightgbm_fixed_variants:
     - {name: not_deterministic, fixed: {deterministic: false}}
+  # Added on the user's instruction of 2026-12-06, before any learned arm (time-mode-lightgbm,
+  # on lightgbm.machine; no label): the incumbent's Dataset built once, then `trees` trees
+  # trained on it in each histogram mode below, deterministic on. v1 chose row-wise by a speed
+  # test on 10.7 M rows x 71 columns with 6 threads; here it is 66.8 M rows x 30 columns with
+  # 13 threads, and m0's timing (0.77 s a tree) left the mode to LightGBM. The fastest mode
+  # (the median second per tree) is used for the whole search, decided once and recorded with
+  # its numbers in lightgbm.fixed and docs/decisions.md. Then the incumbent in that mode is
+  # trained to predict_trees trees and the target's table predicted in blocks of each of
+  # predict_blocks trees (a run's reading step): the seconds per tree of scoring.
+  lightgbm_modes:
+    - {name: row_wise, fixed: {force_row_wise: true, force_col_wise: false}}
+    - {name: col_wise, fixed: {force_row_wise: false, force_col_wise: true}}
+    - {name: neither, fixed: {force_row_wise: false, force_col_wise: false}}
+  predict_trees: 100
+  predict_blocks: [25, 50, 100]
 
 # The cost cap of m1 (the stage's cap is 30 USD; m0 spent 1.31).
 cap_usd: 27.0

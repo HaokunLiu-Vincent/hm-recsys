@@ -9,7 +9,8 @@ configuration it names (hmrec.preranking.search_job): nothing outside the config
 
     L1  rates x trees      L2  groups       L3  objective     L4  leaves (+ edges)
     L5  min_data_in_leaf (+ edges)          L6  negatives (+ edges; 320 after a new draw)
-    C1  seeds -> the spread (after L2: the COLD-MLP uses the groups L2 kept)
+    C1  seeds -> the spread (after L2: the COLD-MLP uses the groups L2 kept); one job per target
+        week trains the three seeds (C1-<week>); C2-C5 wait while cold_mlp.after_c1 is "wait"
     C2  learning rate (+ edges, then the refinement)          C3  hidden layers
     C4  listwise weight (+ 0.55 if 0.3 and 1.0 differ by more than the spread)
     C5  8 epochs, if the final COLD-MLP configuration chose its last epoch
@@ -34,9 +35,11 @@ from hmrec.preranking.search_rule import (
     edge_state,
     incumbent_choice,
 )
-from hmrec.preranking.search_settings import Edges, RateCurve, SearchSettings
+from hmrec.preranking.search_settings import WAIT, Edges, RateCurve, SearchSettings
 
 LIGHTGBM, COLD_MLP, LINEAR = "lightgbm", "cold_mlp", "linear"
+# The stage whose runs share a job per target week (the user's instruction of 2026-12-06).
+GROUP_STAGE = "C1"
 RRF, R6_ORDER = "rrf", "r6_order"
 BASE_GROUP = "base"
 
@@ -198,6 +201,14 @@ class Book:
         return self.results[name].at(point, self.depth, self.settings.measure.k)
 
 
+def single_read(config: LgbConfig) -> LgbConfig:
+    """The configuration read at its own trees only: one prediction.
+
+    The user's instruction of 2026-12-06: only L1 and L7's final curve are read every step.
+    """
+    return replace(config, read_every=config.num_trees)
+
+
 def chosen_point(book: Book, name: str, stage: str) -> tuple[int, Value]:
     """A run's point by the cost-ordered rule over its readings (one training: margin 1%)."""
     curve = book.curve(name)
@@ -270,7 +281,7 @@ def lgb_option(
 def stage_l2(book: Book, incumbent: LgbIncumbent) -> LgbIncumbent | None:
     """The groups added in order; each stays if it beats the incumbent set."""
     for group in book.settings.lightgbm.stages.groups:
-        config = replace(incumbent.config, groups=(*incumbent.config.groups, group))
+        config = single_read(replace(incumbent.config, groups=(*incumbent.config.groups, group)))
         decided = lgb_option(book, incumbent, RunSpec(f"L2-{group}", "L2", config), "L2")
         if decided is None:
             return None
@@ -282,7 +293,7 @@ def stage_l2(book: Book, incumbent: LgbIncumbent) -> LgbIncumbent | None:
 def stage_l3(book: Book, incumbent: LgbIncumbent) -> LgbIncumbent | None:
     """The objective (lambdarank against the incumbent's)."""
     objective = book.settings.lightgbm.stages.objective
-    config = replace(incumbent.config, objective=objective)
+    config = single_read(replace(incumbent.config, objective=objective))
     decided = lgb_option(book, incumbent, RunSpec(f"L3-{objective}", "L3", config), "L3")
     if decided is not None:
         book.report("L3").decision = f"objective {decided.config.objective} ({decided.run})"
@@ -407,7 +418,8 @@ def stage_l4(book: Book, incumbent: LgbIncumbent) -> LgbIncumbent | None:
     stages = book.settings.lightgbm.stages
     grid = lgb_grid(book, incumbent, ("L4", "L4-leaves"),
                     (tuple(float(v) for v in stages.leaves), stages.leaves_edges),
-                    lambda key: replace(incumbent.config, num_leaves=int(key)))  # fmt: skip
+                    lambda key: single_read(replace(incumbent.config,
+                                                    num_leaves=int(key))))  # fmt: skip
     measured = grid_values(book, grid)
     return None if measured is None else decide_lgb_grid(book, incumbent, grid, measured, True)
 
@@ -417,7 +429,8 @@ def stage_l5(book: Book, incumbent: LgbIncumbent) -> LgbIncumbent | None:
     stages = book.settings.lightgbm.stages
     grid = lgb_grid(book, incumbent, ("L5", "L5-mdl"),
                     (tuple(float(v) for v in stages.min_data), stages.min_data_edges),
-                    lambda key: replace(incumbent.config, min_data_in_leaf=int(key)))  # fmt: skip
+                    lambda key: single_read(replace(incumbent.config,
+                                                    min_data_in_leaf=int(key))))  # fmt: skip
     measured = grid_values(book, grid)
     return None if measured is None else decide_lgb_grid(book, incumbent, grid, measured, False)
 
@@ -433,7 +446,8 @@ def stage_l6(book: Book, incumbent: LgbIncumbent, stored: int) -> LgbIncumbent |
     stages = book.settings.lightgbm.stages
     grid = lgb_grid(book, incumbent, ("L6", "L6-neg"),
                     (tuple(float(v) for v in stages.negatives), stages.negatives_edges),
-                    lambda key: replace(incumbent.config, negatives=int(key)))  # fmt: skip
+                    lambda key: single_read(replace(incumbent.config,
+                                                    negatives=int(key))))  # fmt: skip
 
     def drawn(key: float) -> bool:
         return key <= stored or book.ready(draw_runs(book, int(key)))
@@ -637,7 +651,7 @@ def stage_l7(book: Book, incumbent: LgbIncumbent) -> LgbIncumbent | None:
     groups = final.config.groups
     others = [
         RunSpec(f"L7-without-{group}", "L7",
-                replace(final.config, groups=tuple(g for g in groups if g != group)))
+                single_read(replace(final.config, groups=tuple(g for g in groups if g != group))))
         for group in groups if group != BASE_GROUP and book.settings.lightgbm.stages.ablation
     ]  # fmt: skip
     others.append(RunSpec("L7-linear", "L7", linear_config(book.settings, groups)))
@@ -688,6 +702,21 @@ class SearchStatus:
     arm: str | None = None
     depth: int | None = None
 
+    def group_runs(self, name: str, targets: Sequence[str]) -> tuple[list[RunSpec], str]:
+        """The runs and target of a group job "C1-<week>": C1's seeds, all runnable now.
+
+        Raises:
+            ValueError: If the name is not C1-<a target>, or C1's runs are not all runnable.
+        """
+        stage, _, target = name.partition("-")
+        runs = [run for run in self.runnable if run.stage == stage]
+        if stage != GROUP_STAGE or target not in targets or not runs:
+            raise ValueError(f"{name} is not a group job the search can start now")
+        if any(run.name not in {item.name for item in runs} for run in self.named.values()
+               if run.stage == stage):  # fmt: skip
+            raise ValueError(f"some runs of {stage} are finished or not runnable")
+        return runs, target
+
     def runnable_run(self, name: str) -> RunSpec:
         """The run a job may start now.
 
@@ -718,6 +747,12 @@ def cold_chain(book: Book, groups: tuple[str, ...]) -> tuple[NeuralIncumbent | N
     if first is None:
         return None, None
     incumbent, spread = first
+    if book.settings.cold_mlp.after_c1 == WAIT:
+        book.report("C2").decision = (
+            "C2-C5 wait for the user's decision (configs/v2/preranking_search.yaml: "
+            "cold_mlp.after_c1)"
+        )
+        return None, spread
     decided: NeuralIncumbent | None = incumbent
     for stage in (stage_c2, stage_c3, stage_c4):
         decided = None if decided is None else stage(book, decided, spread)
@@ -811,7 +846,7 @@ def stage_depth(
     point = trained[arm]
     config = point.config
     if isinstance(config, LgbConfig):
-        config = replace(config, num_trees=point.point, depth=depth)
+        config = single_read(replace(config, num_trees=point.point, depth=depth))
     else:
         config = replace(config, epochs=point.point, depth=depth)
     book.ready([RunSpec(f"depth{depth}-{arm}", "depth", config)])

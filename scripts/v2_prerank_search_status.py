@@ -19,7 +19,7 @@ from hmrec.config import load_selection_rule
 from hmrec.logging_utils import get_logger, setup_logging
 from hmrec.paths import get_paths
 from hmrec.preranking.search_context import load_settings, status_from
-from hmrec.preranking.search_plan import NeuralConfig, SearchStatus
+from hmrec.preranking.search_plan import GROUP_STAGE, NeuralConfig, SearchStatus
 from hmrec.preranking.settings import load_prerank_settings
 
 LOGGER = get_logger("scripts.v2_prerank_search_status")
@@ -47,6 +47,9 @@ def log_status(status: SearchStatus, machines: tuple[str, str]) -> None:
                         check.reference, check.difference, check.margin, check.weeks_better,
                         "beats" if check.beats else "does not beat")  # fmt: skip
     lightgbm, neural = machines
+    if any(run.stage == GROUP_STAGE for run in status.runnable):
+        LOGGER.info("== %s runs as one job per target week: %s-F1 ... %s-F4 (%s)", GROUP_STAGE,
+                    GROUP_STAGE, GROUP_STAGE, neural)  # fmt: skip
     LOGGER.info("== runnable now:")
     for run in status.runnable:
         neural_run = isinstance(run.config, NeuralConfig) or run.arm != "lightgbm"

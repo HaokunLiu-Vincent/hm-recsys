@@ -384,7 +384,7 @@ When a COLD-MLP run is compared with another training or another arm, the 1% bec
 5. the COLD-MLP's learning rate is refined at the geometric midpoints around its best value;
 6. the search goes stage by stage, and a stage's winner is the incumbent of the later stages.
 
-**LightGBM** (on `c4-highcpu-16`), from the incumbent binary, learning rate 0.1, 63 leaves, min_data_in_leaf 500, 80 negatives, the base group, the three codes categorical, no bagging or feature sampling:
+**LightGBM** (on `c4-highcpu-16`; its histogram mode is the faster of row-wise and col-wise in a time-only run before the search, and only L1's runs and L7's final curve are read every step: every other run is read once, at its own trees), from the incumbent binary, learning rate 0.1, 63 leaves, min_data_in_leaf 500, 80 negatives, the base group, the three codes categorical, no bagging or feature sampling:
 
 | Stage | What | Grid (edge steps) | Form |
 |---|---|---|---|
@@ -407,7 +407,7 @@ When a COLD-MLP run is compared with another training or another arm, the 1% bec
 | C4 | listwise weight | 0, 0.01, 0.1, 1.0; 0.55 if 0.3 and 1.0 differ by more than the spread |
 | C5 | the final configuration | trained once to 8 epochs if it chose its 5th |
 
-Every neural run is read after every epoch; its epoch by the cost-ordered rule.
+Every neural run is read after every epoch; its epoch by the cost-ordered rule. **The gate after C1** (the user's instruction of 2026-12-06): C1's three seeds run as one job per target week sharing the copied and prepared inputs and the scoring pass, as soon as L2 has fixed the groups; when C1 is done the user gets its report, and C2–C5 wait for the user's decision (`cold_mlp.after_c1: wait`). LightGBM's stages do not wait.
 
 **The arms, the gates and the depth** (**planned**):
 

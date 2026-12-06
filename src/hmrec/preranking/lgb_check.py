@@ -30,7 +30,8 @@ from typing import Any
 import lightgbm as lgb
 import numpy as np
 
-from hmrec.preranking.lgb_search import build_dataset, lgb_params, train_booster
+from hmrec.memory import read_process_peak_memory
+from hmrec.preranking.lgb_search import block_scores, build_dataset, lgb_params, train_booster
 from hmrec.preranking.search_context import SearchRun
 from hmrec.preranking.search_inputs import TrainingIndex, longest_query
 from hmrec.preranking.search_job import (
@@ -274,3 +275,101 @@ def run_lgb_read_timing(run: SearchRun) -> dict[str, Any]:
     write_new_table(results / "timing_fixed_lightgbm.csv", VARIANT_COLUMNS, rows)
     write_new_table(results / "timing_fixed_memory_lightgbm.csv", MEMORY_COLUMNS, memory)
     return {"reading": reading, "variants": rows}
+
+
+# ---------------------------------------------------------------- the histogram mode, the blocks
+
+MODE_COLUMNS = (
+    "run_id", "mode", "fixed", "train_rows", "features", "trees", "first_tree_seconds",
+    "median_tree_seconds", "mean_tree_seconds", "train_seconds", "process_max_rss_gb",
+    "git_commit",
+)  # fmt: skip
+BLOCK_COLUMNS = ("run_id", "target", "mode", "rows", "trees", "block", "calls",
+                 "predict_seconds", "seconds_per_tree", "git_commit")  # fmt: skip
+
+
+def mode_row(
+    run: SearchRun, mode: LgbVariant, ends: list[float], counts: tuple[int, int]
+) -> dict[str, str]:
+    """One row of timing_modes_lightgbm.csv: a mode's seconds per tree (trees 2 on)."""
+    rows, features = counts
+    trees = [ends[0], *np.diff(ends).tolist()]
+    return {
+        "run_id": run.run_id, "mode": mode.name,
+        "fixed": " ".join(f"{key}={value}" for key, value in mode.fixed),
+        "train_rows": str(rows), "features": str(features), "trees": str(len(trees)),
+        "first_tree_seconds": repr(trees[0]),
+        "median_tree_seconds": repr(statistics.median(trees[1:])),
+        "mean_tree_seconds": repr(statistics.fmean(trees[1:])), "train_seconds": repr(ends[-1]),
+        "process_max_rss_gb": repr(read_process_peak_memory().process_max_rss_gb),
+        "git_commit": run.prerank.stamp.git_commit,
+    }  # fmt: skip
+
+
+def time_blocks(
+    run: SearchRun, booster: lgb.Booster, names: tuple[str, ...], copies: LocalCopies
+) -> list[dict[str, str]]:
+    """The target's table predicted in blocks of each of timing.predict_blocks trees."""
+    timing = run.settings.timing
+    seconds = dict.fromkeys(timing.predict_blocks, 0.0)
+    rows = 0
+    for path in table_parts(run, timing.target, copies):
+        _, values = read_table_part(path, names)
+        for block in timing.predict_blocks:
+            started = time.perf_counter()
+            block_scores(booster, values, list(range(block, timing.predict_trees + 1, block)),
+                         run.prerank.base.num_threads)  # fmt: skip
+            seconds[block] += time.perf_counter() - started
+        rows += values.shape[0]
+    return [{"run_id": run.run_id, "target": timing.target, "mode": "", "rows": str(rows),
+             "trees": str(timing.predict_trees), "block": str(block),
+             "calls": str(timing.predict_trees // block), "predict_seconds": repr(spent),
+             "seconds_per_tree": repr(spent / timing.predict_trees),
+             "git_commit": run.prerank.stamp.git_commit}
+            for block, spent in seconds.items()]  # fmt: skip
+
+
+def train_modes(
+    run: SearchRun, dataset: lgb.Dataset, setup: tuple[dict[str, Any], tuple[int, int]],
+    memory: list[dict[str, str]],
+) -> list[dict[str, str]]:  # fmt: skip
+    """The timing's trees on the one Dataset in each histogram mode (timing.lightgbm_modes)."""
+    params, counts = setup
+    rows = []
+    for mode in run.settings.timing.modes:
+        with tracked_step(run.prerank, ARM, f"{mode.name} train", memory):
+            _, ends = train_booster(params | dict(mode.fixed), dataset, run.settings.timing.trees)
+        rows.append(mode_row(run, mode, ends, counts))
+    return rows
+
+
+def run_lgb_mode_timing(run: SearchRun) -> dict[str, Any]:
+    """time-mode-lightgbm: the histogram modes on one Dataset, then the blocks of prediction.
+
+    The prediction's model is the incumbent trained to timing.predict_trees trees in the
+    fastest forced mode (deterministic needs a forced mode; "neither" lets LightGBM test both
+    at the first tree and keep one, so it is timed but not chosen).
+    """
+    require_machine(run, run.settings.lightgbm.machine, "cpu")
+    results = run.paths.state_root / RESULTS
+    if (results / "timing_modes_lightgbm.csv").exists():
+        raise ValueError("the time-only mode run has run already")
+    config, timing, memory = incumbent_config(run), run.settings.timing, []
+    names = run.prerank.columns.of_groups(config.groups)
+    with local_copies() as copies:
+        index = training_index(run, timing.target, (config.negatives, config.depth), copies)
+        params = lgb_params(run, config, longest_query(index))
+        with tracked_step(run.prerank, ARM, "modes dataset", memory) as note:
+            dataset = build_dataset(run, index, names, params)
+            note.rows = index.rows
+        modes = train_modes(run, dataset, (params, (index.rows, len(names))), memory)
+        forced = [row for row in modes if row["mode"] != "neither"]
+        fastest = min(forced, key=lambda row: float(row["median_tree_seconds"]))
+        chosen = next(mode for mode in timing.modes if mode.name == fastest["mode"])
+        booster, _ = train_booster(params | dict(chosen.fixed), dataset, timing.predict_trees)
+        del dataset
+        blocks = [{**row, "mode": chosen.name} for row in time_blocks(run, booster, names, copies)]
+    write_new_table(results / "timing_modes_lightgbm.csv", MODE_COLUMNS, modes)
+    write_new_table(results / "timing_blocks_lightgbm.csv", BLOCK_COLUMNS, blocks)
+    write_new_table(results / "timing_modes_memory_lightgbm.csv", MEMORY_COLUMNS, memory)
+    return {"modes": modes, "fastest": chosen.name, "blocks": blocks}

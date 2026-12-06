@@ -348,6 +348,11 @@ def finish_run(run: SearchRun, spec: RunSpec, records: Sequence[Mapping[str, Any
     write_new_table(table_file(results, RUNS, spec.name), RUN_COLUMNS, [row])
 
 
+def run_finished(run: SearchRun, spec: RunSpec) -> bool:
+    """True if the run's record row exists (its tables are written)."""
+    return table_file(run.paths.state_root / RESULTS, RUNS, spec.name).exists()
+
+
 def run_targets(
     run: SearchRun,
     spec: RunSpec,

@@ -38,6 +38,7 @@ from hmrec.preranking.search_context import SearchRun
 from hmrec.preranking.search_job import (
     LocalCopies,
     TargetClock,
+    committed_target,
     finish_run,
     local_copies,
     read_table_part,
@@ -176,3 +177,27 @@ def test_the_time_only_run_on_the_small_state_on_the_cpu(
     assert len(timing["losses"]) == run.settings.cold_mlp.defaults.epochs
     with pytest.raises(ValueError, match="has run already"):
         cold_check.run_cold_check(run)
+
+
+def test_c1_as_one_job_per_week_gives_each_seed_its_own_runs_numbers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run, labels = fake_search_run(tmp_path)
+    monkeypatch.setattr(cold_search, "answers_labels", lambda *_: labels)
+    monkeypatch.setattr(cold_search, "neural_settings", lambda run_, config: small(run_, config))
+    monkeypatch.setattr(cold_search, "check_device", lambda *_: None)  # the T4's check
+    specs = [RunSpec(f"C1-seed{seed}", "C1", replace(CONFIG, seed=seed)) for seed in (42, 43)]
+    cold_search.run_neural_group(run, specs, ("C1-F1", "F1"))
+    results = run.paths.state_root / "results"
+    values, done = load_finished(results, ["F1"])
+    assert done == {"C1-seed42", "C1-seed43"}  # F1 is the fake's only target: both finished
+    alone = RunSpec("alone-seed43", "C1", replace(CONFIG, seed=43))
+    finish_run(run, alone, run_targets(run, alone, lambda t, c: neural_target(run, alone, t, c)))
+    values, _ = load_finished(results, ["F1"])
+    for epoch in (1, 2):
+        assert values["C1-seed43"].at(epoch, 1500, 300).pooled == values["alone-seed43"].at(
+            epoch, 1500, 300).pooled  # fmt: skip
+    records = [committed_target(run, spec, "F1") for spec in specs]
+    assert all(record is not None for record in records)
+    assert records[0]["losses"] != records[1]["losses"]  # type: ignore[index]  # not None above
+    cold_search.run_neural_group(run, specs, ("C1-F1", "F1"))  # again: nothing to do

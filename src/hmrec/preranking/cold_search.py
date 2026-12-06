@@ -48,15 +48,19 @@ from hmrec.preranking.cold_timing import (
 from hmrec.preranking.columns import ARTICLE_IDX, QUERY_ID
 from hmrec.preranking.context import CATEGORY_CODES_KEY
 from hmrec.preranking.lookups import read_category_codes
-from hmrec.preranking.measure import WeekSums
+from hmrec.preranking.measure import WeekSums, start_sums
 from hmrec.preranking.search_context import SearchRun
 from hmrec.preranking.search_inputs import TrainingIndex, value_parts
 from hmrec.preranking.search_job import (
     LocalCopies,
     TargetClock,
     answers_labels,
+    commit_target,
+    committed_target,
     finish_run,
+    local_copies,
     require_machine,
+    run_finished,
     run_targets,
     score_table,
     search_sum_rows,
@@ -65,7 +69,7 @@ from hmrec.preranking.search_job import (
     timing_rows,
     training_index,
 )
-from hmrec.preranking.search_measure import PartRows, add_scored
+from hmrec.preranking.search_measure import PartRows, add_scored, add_union
 from hmrec.preranking.search_plan import LINEAR, FinalConfig, NeuralConfig, RunSpec
 from hmrec.preranking.search_records import usd_per_hour
 from hmrec.preranking.settings import ColdMlpSettings
@@ -507,3 +511,213 @@ def run_final_neural(run: SearchRun, spec: RunSpec, source: RunSpec) -> None:
         run, spec, lambda target, copies: final_target(run, spec, source, (target, copies))
     )
     finish_run(run, spec, records)
+
+
+# ---------------------------------------------------------------- C1: one job per target week
+
+
+class GroupScorer:
+    """Scores a table's parts with several runs' models in one pass.
+
+    One transform per block serves every model; each run's sums get its points.
+    """
+
+    def __init__(
+        self, models: list[list[tuple[int, nn.Module]]], setup: tuple[Inputs, torch.device, int],
+        sums: list[WeekSums], cuts: tuple[Sequence[int], Sequence[int]],
+    ) -> None:  # fmt: skip
+        """Hold the models of each run (point, model) and each run's sums.
+
+        Args:
+            models: Per run, its (epoch, model in eval mode on the device).
+            setup: (the inputs, the device, the rows per scoring block).
+            sums: Per run, its week's sums (the union sums are added here too).
+            cuts: (the depths, the Ks) measured.
+        """
+        self.models = models
+        self.inputs, self.device, self.block = setup
+        self.sums = sums
+        self.cuts = cuts
+        self.transform_seconds = 0.0
+        self.forward: list[dict[int, float]] = [{} for _ in models]
+
+    def logits(self, values: np.ndarray) -> list[list[np.ndarray]]:
+        """Per run, per point: float32 [rows] logits, in m0's blocks (one transform a block)."""
+        out = [[np.empty(values.shape[0], dtype=np.float32) for _ in run] for run in self.models]
+        with torch.inference_mode():
+            for start in range(0, values.shape[0], self.block):
+                began = time.perf_counter()
+                numeric, codes = transform(values[start : start + self.block], self.inputs)
+                tensors = (torch.from_numpy(numeric).to(self.device),
+                           torch.from_numpy(codes).to(self.device))  # fmt: skip
+                self.transform_seconds += time.perf_counter() - began
+                for run, models in enumerate(self.models):
+                    for position, (point, model) in enumerate(models):
+                        began = time.perf_counter()
+                        logits = model(*tensors).float().cpu().numpy()
+                        out[run][position][start : start + logits.size] = logits
+                        spent = time.perf_counter() - began
+                        self.forward[run][point] = self.forward[run].get(point, 0.0) + spent
+        return out
+
+    def __call__(
+        self, values: np.ndarray, keys: pl.DataFrame, rows: PartRows, sums: WeekSums,
+        clock: TargetClock,
+    ) -> None:  # fmt: skip
+        """Score one part with every run's models and add each run's sums.
+
+        score_table's own sums are left to its R6 check.
+        """
+        del keys, sums
+        logits = self.logits(values)
+        started = time.perf_counter()
+        for run, models in enumerate(self.models):
+            add_union(self.sums[run], rows, self.cuts[0])
+            for (point, _), scores in zip(models, logits[run], strict=True):
+                add_scored(self.sums[run], rows, (str(point), scores), self.cuts)
+        clock.measure += time.perf_counter() - started
+
+
+def shared_inputs(
+    run: SearchRun, config: NeuralConfig, where: tuple[str, LocalCopies],
+    memory: list[dict[str, str]],
+) -> tuple[TrainingIndex, Inputs, Prepared, dict[str, list[Batch]], TargetClock]:  # fmt: skip
+    """The target's training rows copied, read and prepared once for every run of the group."""
+    target, copies = where
+    settings = neural_settings(run, config)
+    names = run.prerank.columns.of_groups(config.groups)
+    clock = TargetClock()
+    started = time.perf_counter()
+    with tracked_step(run.prerank, config.model, f"{target} read_index", memory) as note:
+        index = training_index(run, target, (config.negatives, config.depth), copies)
+        note.rows = index.rows
+    clock.read = time.perf_counter() - started
+    started = time.perf_counter()
+    with tracked_step(run.prerank, config.model, f"{target} prepare", memory) as note:
+        inputs = fit_layout(run, index, names, settings)
+        prepared = prepare(index, names, inputs, settings.read_block_rows)
+        batches = week_batches(index, settings.batch_rows)
+        note.rows = index.rows
+        note.array_bytes = sum(array.nbytes for array in vars(prepared).values())
+    clock.prepare = time.perf_counter() - started
+    return index, inputs, prepared, batches, clock
+
+
+def check_group(specs: Sequence[RunSpec]) -> list[NeuralConfig]:
+    """The group's configurations; they must share what the inputs depend on.
+
+    Raises:
+        ValueError: If a run is not neural or the runs differ in model, groups, negatives or
+            depth.
+    """
+    configs = [spec.config for spec in specs]
+    neural = [config for config in configs if isinstance(config, NeuralConfig)]
+    shared = {(c.model, c.groups, c.negatives, c.depth) for c in neural}
+    if len(neural) != len(configs) or len(shared) != 1:
+        raise ValueError("the runs of a group job must share their model, groups, negatives, depth")
+    return neural
+
+
+def group_target(
+    run: SearchRun, specs: Sequence[RunSpec], where: tuple[str, str, LocalCopies]
+) -> list[tuple[Path, dict[str, Any]]]:
+    """One target of every run of the group: shared inputs and scoring, a training per run.
+
+    Args:
+        run: The job.
+        specs: The group's runs (C1's seeds).
+        where: (the group job's name, the F week, its local copies).
+    """
+    configs = check_group(specs)
+    group, target, copies = where
+    memory: list[dict[str, str]] = []
+    labels = answers_labels(run, RunSpec(group, specs[0].stage, configs[0]), target)
+    index, inputs, prepared, batches, shared = shared_inputs(run, configs[0], (target, copies),
+                                                             memory)  # fmt: skip
+    device = torch.device(run.prerank.runtime.device)
+    trained, staged = [], []
+    for spec, config in zip(specs, configs, strict=True):
+        with tracked_step(run.prerank, config.model, f"{target} train {spec.name}", memory):
+            trained.append(train_epochs(config.model, (prepared, batches, inputs),
+                                        neural_settings(run, config), device))  # fmt: skip
+        staged.append(keep_models(run, spec, target, (inputs, trained[-1])))
+    del prepared, batches
+    models = [eval_models(config.model, inputs, neural_settings(run, config),
+                          dict(enumerate(result.snapshots, start=1)), device)
+              for config, result in zip(configs, trained, strict=True)]  # fmt: skip
+    measure = run.settings.measure
+    sums = [start_sums(labels) for _ in specs]
+    block = neural_settings(run, configs[0]).score_batch_rows
+    scorer = GroupScorer(models, (inputs, device, block), sums,
+                         ([configs[0].depth], [measure.k]))  # fmt: skip
+    names = run.prerank.columns.of_groups(configs[0].groups)
+    with tracked_step(run.prerank, configs[0].model, f"{target} score", memory) as note:
+        table = score_table(run, target, labels, scorer, (names, shared, copies))
+        note.rows = table.rows
+    return [
+        (folder, group_record(run, (spec, config, target), (result, sums[i], scorer, i),
+                              (index, table.rows, shared, memory, table.check)))
+        for i, (spec, config, result, folder) in enumerate(
+            zip(specs, configs, trained, staged, strict=True))
+    ]  # fmt: skip
+
+
+def keep_models(run: SearchRun, spec: RunSpec, target: str, kept: tuple[Inputs, Trained]) -> Path:
+    """Stage a run's inputs and every epoch's model for the target; return the folder."""
+    inputs, trained = kept
+    folder = staged_folder(run, spec, target)
+    save_inputs(folder, inputs)
+    for epoch, state in enumerate(trained.snapshots, start=1):
+        torch.save(state, folder / epoch_file(epoch))
+    return folder
+
+
+def group_record(
+    run: SearchRun,
+    what: tuple[RunSpec, NeuralConfig, str],
+    scored: tuple[Trained, WeekSums, GroupScorer, int],
+    shared: tuple[TrainingIndex, int, TargetClock, list[dict[str, str]], str],
+) -> dict[str, Any]:
+    """A run's record of the target: its sums, timing, memory rows and losses.
+
+    Its timing holds the shared phases' seconds and its own training and forward passes.
+    """
+    spec, config, target = what
+    trained, sums, scorer, position = scored
+    index, score_rows, clock, memory, check = shared
+    own = TargetClock(read=clock.read, prepare=clock.prepare, table_read=clock.table_read,
+                      measure=clock.measure)  # fmt: skip
+    total = 0.0
+    for epoch, seconds in enumerate(trained.seconds, start=1):
+        total += seconds
+        own.train[epoch] = total
+        own.score[epoch] = scorer.transform_seconds + scorer.forward[position].get(epoch, 0.0)
+    return {"sums": search_sum_rows(spec, target, sums, config.model),
+            "timing": timing_rows(run, spec, target, neural_extra(run, index, score_rows, own)),
+            "memory": memory, "check": check, "losses": trained.losses,
+            "config": asdict(config), "group": True}  # fmt: skip
+
+
+def run_neural_group(run: SearchRun, specs: Sequence[RunSpec], where: tuple[str, str]) -> None:
+    """A group job (C1-<week>): the week's target for every run not committed yet.
+
+    Then the tables of every run whose four targets are committed are written.
+
+    Args:
+        run: The job.
+        specs: The group's runs.
+        where: (the group job's name, the F week).
+    """
+    check_device(run, run.settings.cold_mlp.machine)
+    torch.set_num_threads(run.prerank.base.num_threads)
+    group, target = where
+    todo = [spec for spec in specs if committed_target(run, spec, target) is None]
+    if todo:
+        with local_copies() as copies:
+            outputs = group_target(run, todo, (group, target, copies))
+        for spec, output in zip(todo, outputs, strict=True):
+            commit_target(run, spec, target, output)
+    for spec in specs:
+        records = [committed_target(run, spec, week) for week in run.settings.targets]
+        if all(record is not None for record in records) and not run_finished(run, spec):
+            finish_run(run, spec, [record for record in records if record is not None])
