@@ -1,0 +1,2 @@
+run_id,target,groups,negatives,train_rows,m0_sha256,parts_sha256,binary_bytes,labels_equal,queries_equal,equal,git_commit
+time-lightgbm-20261206T052516Z,F1,base,80,66837591,0ef8389a89c75b6ba8035f832ac9b5ce3e16e43f1298404057139688b0f41850,0ef8389a89c75b6ba8035f832ac9b5ce3e16e43f1298404057139688b0f41850,1562534624,True,True,True,8f2c8f22d07439e29d7ad1f9d72fa8c0e12713e7
