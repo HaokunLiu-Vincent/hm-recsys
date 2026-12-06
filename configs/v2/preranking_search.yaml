@@ -1,0 +1,238 @@
+# Stage 3, v2-s3-m1: the search of the two learned arms (LightGBM and the COLD-MLP), the
+# feature groups, the depth and the gates (docs/proposal.md §5.8; the user's design of
+# 2026-12-06, docs/decisions.md). Read by hmrec.preranking.search_settings.
+#
+# Committed before any learned arm is evaluated, and never extended after a result: NOTHING
+# OUTSIDE THIS FILE IS RUN. Every run is named here or derived here from the results of the
+# stages before it (hmrec.preranking.search_plan), and a job runs only a run the plan names
+# at that moment. No label of a V or T week is read.
+#
+# THE SIX DESIGN RULES (the user's, 2026-12-06):
+#   1. Every default has a source: v1's selected value or the reference setting (below, each
+#      default names its source).
+#   2. Grids are spaced by ratio.
+#   3. A parameter that can be read at many points from one training is read finely (the
+#      trees of a LightGBM run, the epochs of a neural run).
+#   4. Edge rule: if the value at an edge of a grid beats its inner neighbour by the rule, one
+#      more step outward is run, at most two steps (`edges` below).
+#   5. Refinement rule (the COLD-MLP's learning rate only): after the grid, the geometric
+#      midpoints on both sides of the best value are run.
+#   6. The search goes stage by stage; a stage's winner is the incumbent of the later stages.
+#
+# THE RULE: configs/selection_rule.yaml, unchanged (a relative improvement of at least 0.01
+# on the pooled score AND strictly better in at least 3 of the 4 weeks), on Recall@300 pooled
+# by query over F1-F4, all queries, at the depth of 1,500 (`measure`). With
+# pooled(a) the pooled Recall@300 of a and week_w(a) its value in week w:
+#
+#   a beats b  <=>  pooled(a) - pooled(b) >= margin(b)  and  week_w(a) > week_w(b) in >= 3 weeks
+#   margin(b)  =  0.01 x pooled(b), or max(0.01 x pooled(b), the COLD-MLP's seed spread) when
+#                 a COLD-MLP run is compared with another training or another arm (C1 below)
+#
+# ("strictly better" in a week: strictly higher, as in v2's other searches,
+# hmrec.recall_search.select.beats). Two forms:
+#   cost_ordered  a parameter ordered by cost: the cheapest value that no costlier value beats
+#   incumbent     any other parameter: the incumbent stays unless an option beats it; if
+#                 several do, those within the margin of the best passing one are about equal
+#                 and the first of them in the order listed here wins (v1's rule for several
+#                 candidates, docs/v1/decisions.md 2026-11-17, hmrec.hpo.selection.choose_winner)
+# Within ONE training (the trees or epochs of a run, the depths read from one scoring) the
+# margin is 0.01 x pooled: the seed spread measures two trainings, not one.
+
+state: states/s3m1-search            # m1's kept state (models, sums, the final scores)
+prerank_state: states/s3m0-prerank   # m0's tables and samples: read only
+
+# To predict week w, the four weeks before w (docs/proposal.md §5.7).
+targets:
+  F1: [D1, D2, D3, D4]
+  F2: [D2, D3, D4, F1]
+  F3: [D3, D4, F1, F2]
+  F4: [D4, F1, F2, F3]
+
+measure:
+  depth: 1500                          # the selection's depth: every candidate of the lock
+  k: 300                               # Recall@300, the cut
+  final_depths: [800, 1000, 1200, 1500]  # the lock's four nested depths
+  final_ks: [100, 200, 300, 500]
+  # Every run also ranks each target by the R6 order (tt_dot) and compares its Recall@300 at
+  # 1,500 with m0's record (baseline_sums_{week}.csv): a check of the table, the labels and
+  # the measure; the job stops if they differ by more than this (relative).
+  r6_check_tolerance: 1.0e-9
+
+# ---------------------------------------------------------------------------------- LightGBM
+lightgbm:
+  machine: c4-highcpu-16               # every LightGBM run: one machine type, one thread count
+  # The incumbent at the start (the user's list of 2026-12-06), each with its source.
+  defaults:
+    objective: binary                  # the plan's default (v2-s3-m0, timed in m0)
+    learning_rate: 0.1                 # the plan's default (v2-s3-m0)
+    num_leaves: 63                     # the plan's default (v2-s3-m0)
+    min_data_in_leaf: 500              # v1's selected value (configs/locks/ranker.lock.yaml)
+    negatives_per_positive: 80         # the plan's default (v2-s3-m0): a nested prefix
+    groups: [base]                     # docs/proposal.md §5.7
+    categorical: [product_type_no, section_no, colour_group_code]   # the three codes
+  # Fixed for every run (not searched), each with its source. No bagging and no feature
+  # sampling (the user's list): bagging_fraction 1, feature_fraction 1 (LightGBM's defaults).
+  fixed:
+    seed: 42                           # v1's seed (ranker.lock.yaml)
+    # The Dataset's bin sample is drawn with data_random_seed. LightGBM derives it from
+    # `seed` when a Dataset is built from one array, but not when it is built from parts
+    # (lightgbm.Dataset.get_params drops `seed`), so it is named: the same Dataset either way.
+    data_random_seed: 42               # v1's seed
+    max_bin: 255                       # v1's dataset parameters (ranker.lock.yaml)
+    min_data_in_bin: 3
+    bin_construct_sample_cnt: 200000
+    use_missing: true
+    zero_as_missing: false
+    enable_bundle: true
+    feature_pre_filter: false
+    force_row_wise: true               # v1's histogram_mode: row_wise
+    # Repeatable results for the same inputs (LightGBM asks for force_row_wise or
+    # force_col_wise with it). It changes no expected result; it only removes run-to-run
+    # numeric noise, so the trees of a longer training equal a shorter one's.
+    deterministic: true
+    max_cat_threshold: 32              # v1's (= LightGBM's defaults)
+    cat_l2: 10.0
+    cat_smooth: 10.0
+    lambdarank_norm: true              # v1's (used by L3 only)
+  # Rows pushed into the Dataset per call when it is built from the samples' parts (memory
+  # only: the Dataset is the same for any value, tests/unit/test_ranker_preranking_search.py).
+  push_rows: 1000000
+  stages:
+    # L1: the learning rate and the trees. Each rate is trained once to its maximum and read
+    # every `read_every` trees (equal steps of learning rate x trees). The trees of each rate
+    # by the cost-ordered rule; then the rate, each at its chosen trees, with fewer trees as
+    # the cheaper side (equal trees: the order listed).
+    L1:
+      learning_rates:
+        - {rate: 0.1, max_trees: 600, read_every: 50}
+        - {rate: 0.2, max_trees: 300, read_every: 25}
+        - {rate: 0.05, max_trees: 1200, read_every: 100}
+    # L2: the feature groups, added in this order; a group stays if it beats the incumbent
+    # set (incumbent form). Each run trains to the incumbent's trees.
+    L2:
+      groups: [g1, g2, g3, g4]
+    # L3: the objective (incumbent form). lambdarank's truncation level covers the sampled
+    # list: it is the longest query of the target's training rows (recorded per target).
+    L3:
+      objective: lambdarank
+    # L4: the leaves (cost-ordered). Edge steps by the grid's ratio (2).
+    L4:
+      values: [31, 127]
+      edges: {down: [15, 7], up: [255, 511]}
+    # L5: min_data_in_leaf (incumbent form; the order listed is the order of ties). Edge
+    # steps by the grid's ratio (4).
+    L5:
+      values: [2000, 125, 8000]
+      edges: {down: [31, 8], up: [32000, 128000]}
+    # L6: negatives per positive (cost-ordered). 40 and 160 are nested prefixes of m0's
+    # samples (20 and 10 too). The upward step 320 needs a new draw of the training weeks'
+    # samples, run only if 160 beats 80; its first 160 x P negatives of every query must
+    # equal the stored ones, otherwise the work stops. No second upward step: 640 would need
+    # another draw (the user named 320 only).
+    L6:
+      values: [40, 160]
+      edges: {down: [20, 10], up: [320]}
+      draw_weeks: [D1, D2, D3, D4, F1, F2, F3]   # the training weeks of F1-F4
+    # L7: the final configuration. Its trees read again to its rate's maximum (L1's) and the
+    # trees rule applied again; then one model without each kept optional group, at the
+    # final trees (an ablation: it selects nothing); then the linear baseline on the final
+    # feature set (linear, below).
+    L7:
+      ablation: true
+
+# ---------------------------------------------------------------------------------- COLD-MLP
+cold_mlp:
+  machine: n1-standard-8               # the T4: every COLD-MLP and linear run
+  # The reference settings of m0 (the reference repository, commit 1de8da3, as
+  # configs/v2/preranking.yaml: timing.cold_mlp; every value there that is not here is kept:
+  # embeddings of 8, the gate's reduction 4, dropout 0.1, weight decay 1e-4, batches of about
+  # 4,096 rows of whole queries, z-scores clipped to [-10, 10]).
+  defaults:
+    learning_rate: 0.002
+    hidden_dims: [128, 64]
+    listwise_weight: 0.3
+    epochs: 5
+    seed: 42
+    # Not searched for the COLD-MLP (the user's stages name no negatives for it): m0's
+    # setting. Its feature groups are the groups LightGBM's L2 kept.
+    negatives_per_positive: 80
+  # C1: the default with three seeds. The seed spread is the largest difference of the
+  # pooled Recall@300 among them, each at its own epoch (the epoch rule). Seed 42's run is
+  # the incumbent of C2.
+  seeds: [42, 43, 44]
+  # Every neural run is evaluated after every epoch; its epoch by the cost-ordered rule.
+  stages:
+    # C2: the learning rate (incumbent form). Edge steps by the grid's ratio (2), then the
+    # refinement: the geometric midpoints b / sqrt(2) and b x sqrt(2) of the value b with the
+    # highest pooled Recall@300 among those run.
+    C2:
+      values: [0.001, 0.004]
+      edges: {down: [0.0005, 0.00025], up: [0.008, 0.016]}
+      refine: true
+    # C3: the hidden layers (incumbent form).
+    C3:
+      values: [[256, 128]]
+    # C4: the listwise weight (incumbent form): 0 is pure row-wise BCE, 1.0 pure per-query
+    # softmax. 0.55 is run only if 0.3 and 1.0 differ by more than the seed spread.
+    C4:
+      values: [0, 0.01, 0.1, 1.0]
+      conditional: {value: 0.55, between: [0.3, 1.0]}
+  # If the final COLD-MLP configuration chooses its last epoch (5), it is trained once to
+  # this many epochs and the epoch rule is applied again.
+  final_epochs: 8
+  # Engineering only (C0): the inputs are prepared before the training loop, so the loop only
+  # gathers and transfers; the training and the scores equal the m0 code's
+  # (tests/unit/test_preranking_cold_search.py).
+  prepare_block_rows: 262144           # rows per block of the moments (m0's read_block_rows)
+
+# The linear baseline (docs/proposal.md §5.7: a linear model): one logit per row,
+# w . x + b over the COLD-MLP's inputs (the standardised values and their missing flags) plus
+# one learned bias per category code (an embedding of width 1 per category column), trained
+# like the COLD-MLP's default (the reference settings above, seed 42, 80 negatives), on the
+# final feature set (L7), on the T4. Its epoch by the cost-ordered rule; it selects nothing.
+linear:
+  model: linear
+
+# ---------------------------------------------------------------------------------- the arms
+# Ordered by measured cost per week (training plus scoring, at their machines' prices, mean
+# over F1-F4); the cheapest arm that no costlier arm beats by the rule. The untrained
+# baselines' values are m0's (results/v2_s3_m0/baselines.csv); their scoring time is measured
+# in the final LightGBM job.
+arms: [r6_order, rrf, linear, lightgbm, cold_mlp]
+
+# The depth, for the chosen arm: Recall@300 read at the four depths from its scoring at 1,500
+# (cost-ordered: shallower is cheaper); then, if it is not 1,500, the arm is trained again at
+# that depth (samples with depth <= d, evaluated on the rows with depth <= d) and both numbers
+# are reported. The gate: a slice's retention >= 0.8 x the arm's overall retention
+# (configs/v2/preranking.yaml: measures.gate_ratio).
+
+# Phase 1's time-only runs (no recall is computed and no label of an F week is read): their
+# rates make the job plan. Both train for `target` on its four training weeks.
+timing:
+  target: F1
+  # LightGBM (time-lightgbm, on lightgbm.machine): first the reader check, then each variant
+  # (the incumbent with one change) trained for `trees` trees, the seconds of every tree kept.
+  # The reader check: the incumbent's Dataset built from one array by m0's reader
+  # (hmrec.preranking.training_rows.read_training_rows) and from the files one at a time; the
+  # two binary Datasets must be equal byte for byte, before any run with 160 negatives.
+  trees: 20
+  lightgbm_variants:
+    - {name: incumbent}
+    - {name: lambdarank, objective: lambdarank}
+    - {name: leaves31, num_leaves: 31}
+    - {name: leaves127, num_leaves: 127}
+    - {name: leaves255, num_leaves: 255}
+    - {name: leaves511, num_leaves: 511}
+    - {name: all_groups, groups: [base, g1, g2, g3, g4]}
+    - {name: all_groups_neg160, groups: [base, g1, g2, g3, g4], negatives: 160}
+  # The incumbent's model scored on the target's table in blocks of this many trees, and the
+  # measure's ranking timed on its scores (without labels).
+  predict_block: 5
+  # The COLD-MLP (time-cold_mlp, on cold_mlp.machine): the inputs prepared by the new code and
+  # checked against m0's (the moments equal, the inputs' bytes equal), then the default
+  # trained for its epochs with the new loop, then the target's table scored by every epoch's
+  # model in one pass; and one epoch of the linear model.
+  linear_epochs: 1
+
+# The cost cap of m1 (the stage's cap is 30 USD; m0 spent 1.31).
+cap_usd: 27.0

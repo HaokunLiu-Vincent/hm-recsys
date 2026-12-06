@@ -1086,6 +1086,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "preranking_columns.yaml"
 
     @property
+    def preranking_search_file(self) -> Path:
+        """configs/v2/preranking_search.yaml: the search of v2-s3-m1."""
+        return self.v2_configs_dir / "preranking_search.yaml"
+
+    @property
     def recall_lock_file(self) -> Path:
         """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
         return self.v2_configs_dir / "recall.lock.yaml"
@@ -1981,6 +1986,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def prerank_staging_dir(self, run_id: str) -> Path:
         """{state}/prerank/.staging/{run_id}/: a run's outputs until they are committed."""
         return self.state_root / "prerank" / STAGING_DIR / _plain_name(run_id)
+
+    def prerank_search_dir(self, run: str, name: str) -> Path:
+        """{state}/prerank_search/{run}/{name}/: one output folder of a run of v2-s3-m1."""
+        return self.state_root / "prerank_search" / _plain_name(run) / _plain_name(name)
+
+    def prerank_search_staging_dir(self, run_id: str) -> Path:
+        """{state}/prerank_search/.staging/{run_id}/: a run's outputs until they are committed."""
+        return self.state_root / "prerank_search" / STAGING_DIR / _plain_name(run_id)
 
     @staticmethod
     def r6_record_file(output: Path) -> Path:

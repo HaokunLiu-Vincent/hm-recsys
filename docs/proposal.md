@@ -70,7 +70,7 @@ The details of a stage are written when the stage starts.
 | s0 | m0 v1 docs archive and v2 docs skeleton |
 | s1 Foundation | m0 cloud environment setting (§7); m1 v1 baseline and recall diagnosis on the v2 runtime (§5.1; it replaces the planned m1 "v1 configuration on the v2 runtime" and m2 "recall diagnosis"); m2 GPU profile and compute optimisation (§5.2; before stage 2) |
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
-| s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review; m2 the lock and the top-300 panels of F1–F4 |
+| s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
 | s4 Ranking | m0 wide table and panels; m1 LambdaMART (v1's configuration as the comparison, then re-tuned); m2 DCNv2 (epochs searched from 1 upward, the training length also recorded in steps); m3 ablations (item ID embedding, attention over the last 20 purchases, the pre-ranker's score as a feature, without the cross layers); m4 selection and lock. Baseline: the pre-ranker's order |
 | s5 Final | m0 final test; m1 full-customer run and one Kaggle late submission; m2 report |
 
@@ -293,7 +293,7 @@ The user's task and decisions of 2026-12-04 (`docs/decisions.md`, "v2-s2-m3 star
 
 ### 5.7 Stage 3: pre-ranking; v2-s3-m0: the table, the sources, the samples, the untrained baselines, the unit times (m0 closed)
 
-The user's plan and decisions of 2026-12-06 (`docs/decisions.md`, "Stage 3 starts: the plan of the stage and the user's six decisions"); m0's design and its readings: the entry "v2-s3-m0 phase 1". Cost cap of the stage 20 USD, of m0 5 USD; up to 3 CPU jobs and 2 T4 jobs side by side, each part job writing only its own part.
+The user's plan and decisions of 2026-12-06 (`docs/decisions.md`, "Stage 3 starts: the plan of the stage and the user's six decisions"); m0's design and its readings: the entry "v2-s3-m0 phase 1". Cost cap of the stage 20 USD (raised to 30 USD on 2026-12-06, §5.8), of m0 5 USD; up to 3 CPU jobs and 2 T4 jobs side by side, each part job writing only its own part.
 
 **The stage's plan** (**planned**):
 
@@ -366,9 +366,67 @@ The user's plan and decisions of 2026-12-06 (`docs/decisions.md`, "Stage 3 start
     At 160 negatives the reading would pass the memory line as written (about 31–33 GB, estimated). Allocating the arrays once and filling them by part, building the Dataset from one array and computing the moments on column views fit it under the line (about 16–20 GB) without changing a result; this is checked in m1 before such a run.
   - **Jobs**: 15 (3 first attempts stopped and were run again), 1.3124 USD computed against 1.78–3.72 planned.
 
+### 5.8 v2-s3-m1: the search of the two learned arms, the feature groups, the depth and the gates
+
+The user's design of 2026-12-06 (`docs/decisions.md`, "v2-s3-m1: the search's design (the user's decisions)"); its config is `configs/v2/preranking_search.yaml`, committed before any learned arm is evaluated; phase 1's code and readings: the entry "v2-s3-m1 phase 1". The stage's cost cap is 30 USD (raised from 20 on 2026-12-06); m1's cap is 27 USD. Up to 3 CPU jobs and 2 T4 jobs side by side, each writing only its own run. **No label of a V or T week is read. Nothing is locked in m1**: it stops for the user's review, and m2 writes the lock.
+
+**The rule** (**planned**): `configs/selection_rule.yaml`, unchanged, on Recall@300 pooled by query over F1–F4, all queries, at the depth of 1,500. To predict week w a model is trained on the samples of the four weeks before w (§5.7). The rule has two forms:
+
+- a parameter ordered by cost (trees, epochs, negatives, leaves, depth): the cheapest value that no costlier value beats by at least 1% and in at least 3 of 4 weeks;
+- any other parameter: the incumbent stays unless an option beats it by at least 1% and in at least 3 of 4 weeks.
+
+When a COLD-MLP run is compared with another training or another arm, the 1% becomes the larger of 1% and the COLD-MLP's seed spread (C1). The six design rules:
+
+1. every default has a source (v1's selected value or the reference setting);
+2. grids are spaced by ratio;
+3. trees and epochs are read finely from one training;
+4. an edge value that beats its inner neighbour calls for one more step outward, at most two;
+5. the COLD-MLP's learning rate is refined at the geometric midpoints around its best value;
+6. the search goes stage by stage, and a stage's winner is the incumbent of the later stages.
+
+**LightGBM** (on `c4-highcpu-16`), from the incumbent binary, learning rate 0.1, 63 leaves, min_data_in_leaf 500, 80 negatives, the base group, the three codes categorical, no bagging or feature sampling:
+
+| Stage | What | Grid (edge steps) | Form |
+|---|---|---|---|
+| L1 | learning rate × trees | 0.05 to 1,200 trees (read every 100), 0.1 to 600 (50), 0.2 to 300 (25) | trees by cost per rate, then the rate by its trees |
+| L2 | feature groups | G1, G2, G3, G4 added in order | incumbent, one group at a time |
+| L3 | objective | lambdarank (truncation covers the sampled list) | incumbent |
+| L4 | leaves | 31, 127 (15, 7; 255, 511) | cost |
+| L5 | min_data_in_leaf | 125, 2,000, 8,000 (31, 8; 32,000, 128,000) | incumbent |
+| L6 | negatives per positive | 40, 160 (20, 10; 320 only if 160 beats 80, after a new draw) | cost |
+| L7 | the final configuration | its trees read again to its rate's maximum; one model without each kept group (ablation); the linear baseline on its feature set | cost (trees) |
+
+**The COLD-MLP** (on the T4), from m0's reference settings (learning rate 0.002, hidden 128 and 64, listwise weight 0.3, 5 epochs), on the groups L2 kept, 80 negatives:
+
+| Stage | What | Grid (edge steps) |
+|---|---|---|
+| C0 | engineering: the inputs and the per-batch group indices prepared ahead of the loop; the losses and scores equal m0's code's | — |
+| C1 | seeds 42, 43, 44: the seed spread | — |
+| C2 | learning rate | 0.001, 0.004 (0.0005, 0.00025; 0.008, 0.016), then b / √2 and b × √2 around the best b |
+| C3 | hidden layers | 256 and 128 |
+| C4 | listwise weight | 0, 0.01, 0.1, 1.0; 0.55 if 0.3 and 1.0 differ by more than the spread |
+| C5 | the final configuration | trained once to 8 epochs if it chose its 5th |
+
+Every neural run is read after every epoch; its epoch by the cost-ordered rule.
+
+**The arms, the gates and the depth** (**planned**):
+
+- **The arms**: RRF, the R6 order, the linear model, LightGBM's final configuration and the COLD-MLP's. They are ordered by measured cost per week (training plus scoring at their machines' prices), and the cheapest arm that no costlier arm beats is chosen.
+- **The two learned arms' final configurations** are scored on every candidate of F1–F4 (the scores are kept). They report Recall@100, @200, @300 and @500, the retention, and the new-article and no-history Recall@300, retention and gate (0.8 times the arm's overall retention), all at the four depths.
+- **The depth** of the chosen arm: the shallowest depth no deeper one beats. A learned arm is then trained again at that depth, and both numbers are reported.
+
+**Memory and speed** (**planned**):
+
+- **LightGBM**: the Dataset is built from the samples' files one at a time, so the raw rows are never held whole.
+- **The COLD-MLP**: the inputs are prepared once into arrays allocated once, with the moments streamed in m0's blocks.
+- **The check**: both are shown equal to m0's readers on the full 80-negative data (a byte-equal Dataset; equal moments and inputs) before any 160-negative run.
+- **The record**: every run reports the seconds of reading, preparing, training and scoring, the rows per second, the peak memory and its computed cost.
+
+**The jobs**: one job per run. The search's plan (`hmrec.preranking.search_plan`) names the runs that can start from the results in the state, and a job refuses any other. Phase 1 runs two time-only jobs (no recall, no F label): `time-lightgbm` (the reader check and the unit times of each kind of variant) and `time-cold_mlp` (C0's inputs check and seconds per epoch). The job plan of phase 2 is made from their rates (`results/v2_s3_m1/job_plan.csv`).
+
 ## 6. What is not decided yet
 
-Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair).
+Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap).
 
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - CPU or GPU for DCNv2 (measured on both devices when it is ported; v2-s1-m2 measured one R6 fine-tune, which the rule moves to the GPU; R12 trains on the T4 by the user's rule of 2026-12-04).

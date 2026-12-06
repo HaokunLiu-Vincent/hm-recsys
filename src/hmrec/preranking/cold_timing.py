@@ -76,16 +76,29 @@ def finite_moments(values: np.ndarray, block: int) -> tuple[np.ndarray, np.ndarr
 
     A column without a finite value gets mean 0 and scale 1; a constant column scale 1.
     """
-    count = np.zeros(values.shape[1], dtype=np.float64)
-    total = np.zeros_like(count)
-    squares = np.zeros_like(count)
+    sums = np.zeros((3, values.shape[1]), dtype=np.float64)
     for start in range(0, values.shape[0], block):
-        part = values[start : start + block].astype(np.float64)
-        finite = np.isfinite(part)
-        part[~finite] = 0.0
-        count += finite.sum(axis=0)
-        total += part.sum(axis=0)
-        squares += (part * part).sum(axis=0)
+        add_moments(sums, values[start : start + block])
+    return finish_moments(sums)
+
+
+def add_moments(sums: np.ndarray, rows: np.ndarray) -> None:
+    """Add one block of float32 [B, V] rows to the sums [count, total, squares] (float64 [3, V]).
+
+    The blocks must be the same rows in the same order for the same sums: v2-s3-m1 streams the
+    rows in blocks of the same size (hmrec.preranking.cold_search.streaming_moments).
+    """
+    part = rows.astype(np.float64)
+    finite = np.isfinite(part)
+    part[~finite] = 0.0
+    sums[0] += finite.sum(axis=0)
+    sums[1] += part.sum(axis=0)
+    sums[2] += (part * part).sum(axis=0)
+
+
+def finish_moments(sums: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The means and population scales from the sums [count, total, squares] (float64 [3, V])."""
+    count, total, squares = sums[0], sums[1], sums[2]
     means = np.divide(total, count, out=np.zeros_like(total), where=count > 0)
     variance = np.divide(squares, count, out=np.zeros_like(total), where=count > 0) - means**2
     scales = np.sqrt(np.maximum(variance, 0.0))

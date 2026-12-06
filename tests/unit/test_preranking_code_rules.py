@@ -24,9 +24,13 @@ PLAIN = (
     "__init__.py", "answers.py", "columns.py", "context.py", "job.py", "lookups.py",
     "measure.py", "pairs.py", "r4_source.py", "samples.py", "settings.py", "steps.py",
     "table.py", "tables.py", "training_rows.py",
+    # v2-s3-m1: the search
+    "search_context.py", "search_inputs.py", "search_job.py", "search_measure.py",
+    "search_plan.py", "search_records.py", "search_rule.py", "search_settings.py",
 )  # fmt: skip
-TORCH_SIDE = ("cold_mlp.py", "cold_timing.py", "sources.py", "week.py")
-LIGHTGBM_SIDE = ("lgb_timing.py",)
+TORCH_SIDE = ("cold_mlp.py", "cold_timing.py", "sources.py", "week.py", "cold_search.py",
+              "cold_check.py", "draw.py")  # fmt: skip
+LIGHTGBM_SIDE = ("lgb_timing.py", "lgb_search.py", "lgb_check.py")
 SCRIPTS = {
     REPO / "scripts" / name
     for name in (
@@ -35,6 +39,8 @@ SCRIPTS = {
         "v2_prerank_tables.py",
         "v2_prerank_lgb_timing.py",
         "v2_prerank_cold_timing.py",
+        "v2_prerank_search.py",
+        "v2_prerank_search_status.py",
     )  # fmt: skip
 }
 TORCH_MODULES = (
@@ -76,7 +82,8 @@ def test_each_side_loads_only_its_library() -> None:
         imports = imported_modules(PACKAGE / name)
         for module in TORCH_MODULES:
             assert not uses(imports, module), f"{name} imports {module}"
-    assert uses(imported_modules(PACKAGE / "lgb_timing.py"), "lightgbm")
+    for name in LIGHTGBM_SIDE:
+        assert uses(imported_modules(PACKAGE / name), "lightgbm"), name
 
 
 def test_only_answers_reads_label_sets_and_nothing_builds_a_query_list() -> None:
@@ -110,3 +117,10 @@ def test_the_scripts_load_one_side_each() -> None:
     tables = imported_modules(REPO / "scripts" / "v2_prerank_tables.py")
     for module in (*TORCH_MODULES, "lightgbm"):
         assert not uses(tables, module), module
+    # The search's job imports its run's side inside the job only; its status script neither.
+    search = imported_modules(REPO / "scripts" / "v2_prerank_search.py", top_level_only=True)
+    status = imported_modules(REPO / "scripts" / "v2_prerank_search_status.py")
+    for module in (*TORCH_MODULES, "lightgbm", "hmrec.preranking.lgb_search",
+                   "hmrec.preranking.lgb_check"):  # fmt: skip
+        assert not uses(search, module), module
+        assert not uses(status, module), module

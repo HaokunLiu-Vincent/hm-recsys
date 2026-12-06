@@ -82,25 +82,40 @@ class ColdMlp(nn.Module):
         return self.output(self.hidden(features * self.gate(features))).squeeze(-1)
 
 
-def group_softmax_loss(
-    logits: torch.Tensor, labels: torch.Tensor, sizes: np.ndarray
-) -> torch.Tensor:
-    """Sum over the query groups of logsumexp(group) - mean logit of its positives.
+def bucket_gathers(sizes: np.ndarray) -> list[np.ndarray]:
+    """The padded gather indices of the query groups, one int64 [G_b, W_b] per size bucket.
 
-    The groups are padded per power-of-two size bucket with one reserved row of -inf (zero
-    target), so the temporary storage stays O(N), as in the reference.
+    The groups are padded per power-of-two size bucket; a padded cell points at the reserved
+    row sizes.sum() (a logit of -inf with a zero target), so the temporary storage stays O(N),
+    as in the reference. They depend only on the sizes, so a training loop can make them once
+    for every batch (v2-s3-m1, C0).
     """
     starts = sizes.cumsum() - sizes
-    scores = torch.cat((logits, logits.new_full((1,), -torch.inf)))
-    targets = torch.cat((labels, labels.new_zeros(1)))
+    pad = int(sizes.sum())
     buckets = np.frexp(sizes.astype(np.float64))[1]
-    total = logits.new_zeros(())
+    gathers = []
     for bucket in np.unique(buckets):
         mask = buckets == bucket
         widths = sizes[mask]
         offsets = np.arange(widths.max())
-        indices = np.where(offsets < widths[:, None], starts[mask, None] + offsets, logits.numel())
-        gather = torch.from_numpy(indices).to(logits.device)
+        gathers.append(np.where(offsets < widths[:, None], starts[mask, None] + offsets, pad))
+    return gathers
+
+
+def softmax_from_gathers(
+    logits: torch.Tensor, labels: torch.Tensor, gathers: list[torch.Tensor]
+) -> torch.Tensor:
+    """Sum over the query groups of logsumexp(group) - mean logit of its positives.
+
+    Args:
+        logits: float32 [N].
+        labels: float32 [N].
+        gathers: bucket_gathers of the batch's sizes, as int64 tensors on the logits' device.
+    """
+    scores = torch.cat((logits, logits.new_full((1,), -torch.inf)))
+    targets = torch.cat((labels, labels.new_zeros(1)))
+    total = logits.new_zeros(())
+    for gather in gathers:
         group_logits, positives = scores[gather], targets[gather]
         positive_sum = (group_logits.masked_fill(positives == 0, 0) * positives).sum(dim=1)
         total = (
@@ -108,6 +123,29 @@ def group_softmax_loss(
             + (torch.logsumexp(group_logits, dim=1) - positive_sum / positives.sum(dim=1)).sum()
         )
     return total
+
+
+def group_softmax_loss(
+    logits: torch.Tensor, labels: torch.Tensor, sizes: np.ndarray
+) -> torch.Tensor:
+    """Sum over the query groups of logsumexp(group) - mean logit of its positives.
+
+    The groups are padded per power-of-two size bucket with one reserved row of -inf (zero
+    target), so the temporary storage stays O(N), as in the reference (bucket_gathers).
+    """
+    gathers = [torch.from_numpy(indices).to(logits.device) for indices in bucket_gathers(sizes)]
+    return softmax_from_gathers(logits, labels, gathers)
+
+
+def check_loss_inputs(
+    logits: torch.Tensor, labels: torch.Tensor, sizes: np.ndarray, listwise_weight: float
+) -> None:
+    """Raises ValueError if the shapes or the group sizes do not fit."""
+    if (
+        logits.ndim != 1 or labels.shape != logits.shape or sizes.size == 0
+        or sizes.min() <= 0 or int(sizes.sum()) != logits.numel() or not 0 <= listwise_weight <= 1
+    ):  # fmt: skip
+        raise ValueError("invalid query-grouped ranking loss inputs")
 
 
 def ranking_loss(
@@ -124,13 +162,50 @@ def ranking_loss(
     Raises:
         ValueError: If the shapes or the group sizes do not fit.
     """
-    if (
-        logits.ndim != 1 or labels.shape != logits.shape or sizes.size == 0
-        or sizes.min() <= 0 or int(sizes.sum()) != logits.numel() or not 0 <= listwise_weight <= 1
-    ):  # fmt: skip
-        raise ValueError("invalid query-grouped ranking loss inputs")
+    check_loss_inputs(logits, labels, sizes, listwise_weight)
     bce = functional.binary_cross_entropy_with_logits(logits, labels)
     if listwise_weight == 0:
         return bce
     listwise = group_softmax_loss(logits, labels, sizes) / sizes.size
     return (1 - listwise_weight) * bce + listwise_weight * listwise
+
+
+def ranking_loss_from(
+    logits: torch.Tensor, labels: torch.Tensor, groups: tuple[int, list[torch.Tensor]],
+    listwise_weight: float,
+) -> torch.Tensor:  # fmt: skip
+    """ranking_loss with the batch's gathers made ahead: the same operations, the same value.
+
+    Args:
+        logits: float32 [N].
+        labels: float32 [N].
+        groups: (the number of query groups G, bucket_gathers of their sizes on the device).
+        listwise_weight: w in [0, 1].
+    """
+    count, gathers = groups
+    bce = functional.binary_cross_entropy_with_logits(logits, labels)
+    if listwise_weight == 0:
+        return bce
+    listwise = softmax_from_gathers(logits, labels, gathers) / count
+    return (1 - listwise_weight) * bce + listwise_weight * listwise
+
+
+class LinearModel(nn.Module):
+    """The linear baseline (v2-s3-m1): one logit per row, linear in its inputs.
+
+    w . x + b over the values and their missing flags, plus one learned bias per category code
+    (an embedding of width 1; row 0 is a missing or unknown code).
+    """
+
+    def __init__(self, numeric_width: int, cardinalities: tuple[int, ...]) -> None:
+        """Build the weights."""
+        super().__init__()
+        self.linear = nn.Linear(numeric_width, 1)
+        self.biases = nn.ModuleList(nn.Embedding(size, 1, padding_idx=0) for size in cardinalities)
+
+    def forward(self, numeric: torch.Tensor, categorical: torch.Tensor) -> torch.Tensor:
+        """float32 logits [B] from float32 [B, numeric_width] and int64 [B, C] indices."""
+        logits = self.linear(numeric).squeeze(-1)
+        for i, table in enumerate(self.biases):
+            logits = logits + table(categorical[:, i]).squeeze(-1)
+        return logits

@@ -53,6 +53,12 @@ PRERANK_D_LABELS_PURPOSE = (
 PRERANK_F_LABELS_PURPOSE = (
     "label sets of the F week: the untrained baselines and the training samples (v2-s3-m0)"
 )
+PRERANK_SEARCH_LABELS_PURPOSE = (
+    "label sets of the F week: the measure of a run of the pre-ranker's search (v2-s3-m1)"
+)
+PRERANK_DRAW_LABELS_PURPOSE = (
+    "label sets of the week: a new draw of its training samples with more negatives (v2-s3-m1)"
+)
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

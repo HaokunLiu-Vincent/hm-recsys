@@ -1114,3 +1114,99 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
   - **The way to fit without changing any result**: allocate the arrays once and fill them by part, build LightGBM's Dataset from that array and release it, compute the moments on views of the columns, and, if needed, hold the integer-valued columns in int16 or int32. That gives about 16–20 GB. To be checked bit for bit in m1 before a 160-negative run (`docs/final_report.md` §5.1, Table 34).
 - **Cost**: 1.3124 USD computed (5,948 s), against 1.78–3.72 planned and the cap of 5. The three stopped attempts are 0.1050 of it. v2 so far: 126 jobs, 23.0793 USD.
 - **Reason**: the results of the jobs; nothing is selected or locked in m0. The branch is merged into `main` with no tag; m1 is not started and its search config is not written.
+
+## 2026-12-06 v2-s2-m3: the ceiling's scratch state deleted
+
+- **Decision**: `scratch/s2m3-ceiling` (part A's second run: all twelve channels at 1,500 for D1–D4, and part B's lock check) is deleted. The user approved it on 2026-12-06, in the task of v2-s3-m1. m0 read nothing from it: its sources came from the candidates' state and the stage-2 state.
+- **Before the deletion**: `v2-state-size` gave 1,228 objects and 24,991,905,744 bytes. The state's small records were downloaded again (`v2-download-records`): 107 files, 556,206 bytes.
+  - Its 39 tables are byte-identical to the copies in `results/v2_s2_m3/` (`ceiling_*.csv`, `channel_*.csv`, `label_access_*.csv`, `lock_check.csv`, `outside_lock.csv`, `single_vs_union.csv`).
+  - Its 68 JSON records (56 output records of the ceiling's parts, 12 run-once job records) were copied into `results/v2_s2_m3/state_records/s2m3-ceiling/` (153,438 bytes).
+- **The deletion**: `infra/operate.sh v2-delete-scratch s2m3-ceiling`. After it, `v2-state-size` gives 0 objects. The v2 bucket holds 94,161,910,083 bytes: 2,539,357,104 under `inputs/`, 91,622,552,979 under `states/`, 0 under `scratch/` (`v2-bucket-size`). At about 0.02 USD per GB and month that is about 1.75 USD a month at rest (derived: 87.70 GiB × 0.02).
+- **Reason**: the user's decision; nothing of the state is read by the lock, by stage 3's code or by m1's search, and its records are in the repository.
+
+## 2026-12-06 v2-s3-m1: the search's design (the user's decisions)
+
+- **Decision** (the user's design of 2026-12-06, recorded before any learned arm is evaluated; `configs/v2/preranking_search.yaml`):
+  - **The cap**: the stage's cap is 30 USD (it was 20; m0 spent 1.31). m1's cap is 27 USD.
+  - **The six design rules**:
+    1. every default has a source: v1's selected value or the reference setting;
+    2. grids are spaced by ratio;
+    3. a parameter that can be read at many points from one training is read finely (trees, epochs);
+    4. the edge rule: if the value at an edge of a grid beats its inner neighbour by the rule, one more step outward is run, at most two steps;
+    5. the refinement rule (the COLD-MLP's learning rate only): after the grid, the geometric midpoints on both sides of the best value are run;
+    6. the search goes stage by stage, and a stage's winner is the incumbent of the later stages.
+  - **The rule**: `configs/selection_rule.yaml` on Recall@300 pooled by query over F1–F4, all queries, at the depth of 1,500. A parameter ordered by cost (trees, epochs, negatives, leaves, depth): the cheapest value that no costlier value beats by at least 1% and in at least 3 of 4 weeks. Any other parameter: the incumbent stays unless an option beats it by at least 1% and in at least 3 of 4 weeks. Nothing outside the config is run; no V or T label is read.
+  - **LightGBM**, from the incumbent binary, learning rate 0.1, 63 leaves, min_data_in_leaf 500, 80 negatives, the base group, no bagging and no feature sampling, the three category codes categorical:
+    - **L1** learning rate and trees: 0.05 to 1,200 trees, 0.1 to 600, 0.2 to 300, read every 100, 50 and 25 trees. The trees of each rate by the cost-ordered rule; then the rate, each at its chosen trees, fewer trees the cheaper side.
+    - **L2** the feature groups, added in the order G1, G2, G3, G4; a group stays if it beats the incumbent set.
+    - **L3** the objective lambdarank, with a truncation level that covers the sampled list.
+    - **L4** leaves 31 and 127; edge steps 15 and 255.
+    - **L5** min_data_in_leaf 125, 2,000 and 8,000; edge steps 31 and 32,000.
+    - **L6** negatives per positive 40 and 160. The upward edge step 320 runs only if 160 beats 80, and needs a new draw whose first 160 negatives of every positive equal the stored ones (otherwise stop and report). The downward edge step is 20.
+    - **L7** the final configuration: its trees curve read again to its rate's maximum and the trees rule applied again; then one model without each kept feature group (an ablation); then the linear baseline on the final feature set.
+  - **The COLD-MLP**, from m0's reference settings (learning rate 0.002, hidden 128 and 64, listwise weight 0.3, 5 epochs), on the groups LightGBM kept:
+    - **C0**, engineering first: the standardised inputs and the per-batch group indices are prepared ahead of the training loop, so the loop only gathers and transfers. A small example must show the losses and scores equal to m0's code's. Then one time-only run on the T4 measures the new seconds per epoch.
+    - **C1** the default with seeds 42, 43 and 44. The seed spread is the largest difference of the pooled Recall@300 among them. Every COLD-MLP comparison, and the comparison with the other arms, needs at least the larger of 1% and this spread.
+    - **Epochs**: every run is evaluated after every epoch, and its epoch is chosen by the cost-ordered rule. If epoch 5 is chosen for the final configuration, it is trained once to 8 epochs.
+    - **C2** learning rate 0.001 and 0.004; edge steps 0.0005 and 0.008; then the refinement rule.
+    - **C3** hidden layers 256 and 128.
+    - **C4** listwise weight 0, 0.01, 0.1 and 1.0 (0 is pure row-wise BCE, 1.0 pure per-query softmax). If 0.3 and 1.0 differ by more than the seed spread, 0.55 is run too.
+  - **The arms, the gates, the depth**:
+    - the arms are RRF, the R6 order, the linear model and the two learned arms' final configurations; they are ordered by measured cost per week (training plus scoring), and the cheapest arm that no costlier arm beats by the rule is chosen;
+    - for the two learned arms' final configurations: Recall@100, @200, @300 and @500, the retention, the new-article and no-history Recall@300, their retention and the gate (0.8 times the arm's overall retention), all at the four depths; their scores of every candidate of F1–F4 are kept;
+    - the depth for the chosen arm: the shallowest depth that no deeper depth beats by the rule; the arm is then trained again at that depth, and both numbers are reported;
+    - nothing is locked; the work stops for the user's review, and m2 writes the lock.
+  - **Memory and speed**: the readers change as m0 proposed (allocate once and fill by part, release the raw arrays after the Dataset is built, views instead of copies), with bit-equal results on the 80-negative case shown before any 160-negative run. Every run reports the seconds of reading, training and scoring, the rows per second, the peak memory and its computed cost.
+  - **The flow**:
+    - phase 1: the search config, the code, the tests, the documents; ci green; the image tag; C0's time-only run and any other time-only run needed; then the job plan from measured rates, stage by stage, with the conditional runs apart; stop and report (and say what to cut if the plan exceeds 27 USD);
+    - phase 2, after approval: L1–L6, C1–C4, L7, the arms, the gates and the depth; up to 3 CPU and 2 T4 jobs side by side, each writing only its own part; each job's time limit is the lower of twice its planned high and what the cap has left;
+    - merge to main with no tag only after the user's review.
+- **Reason**: the user's design for v2-s3-m1.
+
+## 2026-12-06 v2-s3-m1 phase 1: the search config, the code and its readings
+
+- **Decision**: the search is `configs/v2/preranking_search.yaml` (committed before any learned arm is evaluated) and the modules `search_settings`, `search_rule`, `search_plan`, `search_records`, `search_measure`, `search_inputs`, `search_context` and `search_job` (they load neither torch nor lightgbm), `lgb_search` and `lgb_check` (LightGBM side), and `cold_search`, `cold_check` and `draw` (torch side) of `hmrec.preranking`. There are two scripts: `scripts/v2_prerank_search.py --run <run>` (one job per run, a part job; the run's side is imported inside the job only) and `scripts/v2_prerank_search_status.py` (on the laptop). `infra/operate.sh v2-submit` accepts the new part. m0's `cold_mlp.group_softmax_loss` and `cold_timing.finite_moments` are split into reusable pieces with the same operations (m0's tests pass unchanged). `preranking.answers.week_answers` takes the table and purpose of its record, so each run records its label reads in a table of its own. No new Python or OS package.
+- **How a run is chosen**: `hmrec.preranking.search_plan.resolve` walks the stages with the results in m1's state and names every run and the runs that can start now. A job runs only a run it names as runnable at that moment, with the configuration it gives (`runnable_run`). The laptop script prints the same walk from the downloaded records.
+- **The readings I had to choose** (each open to the user's correction before phase 2):
+  1. **The state**: a new kept state, `states/s3m1-search`; m0's state is read and never written. It keeps every run's models, records and tables, and the final configurations' scores of every candidate (474.8 M rows per arm).
+  2. **A run is one job** (a part: up to 3 CPU and 2 T4 jobs side by side) that trains and measures F1–F4 in turn. Each target's folder is committed with its record last, so a stopped run is resumed by its job again; the run's tables are written once, and its record row last.
+  3. **The measure** is m0's: every query of the week is in the denominator, and a hit weighs 1 / |L(q)|. The order is score descending, then article_idx ascending.
+     - LightGBM's score at k trees is the float64 sum of the raw scores of its blocks of trees (one block per reading step), as float32. So a point's scores are the same whichever later point the model was trained to. They differ from `Booster.predict(num_iteration=k)` only in the last bits, by the grouping of the sum (a test bounds the difference).
+     - The neural arms' scores are their float32 logits.
+     - The top K is found by a partition per query, equal to m0's sort (tests with ties, NaN and -0.0).
+     - Every run also ranks each target by the R6 order and must give m0's recorded sums within a relative 1e-9; otherwise the job stops.
+  4. **"Strictly better in a week"** means strictly higher, as in v2's other searches. When several options beat an incumbent, v1's rule for several candidates applies: those within the margin of the best passing one are about equal, and the first in the config's order wins. In L1, rates with equal chosen trees are ordered 0.1, 0.2, 0.05.
+  5. **The seed spread**: each seed's run is read at its own epoch (the epoch rule), and the spread is the largest minus the smallest pooled value. The margin max(1% of the reference, spread) applies whenever a COLD-MLP run is compared with another training or another arm. Within one training (its epochs, or the depths read from one scoring) the margin is 1%.
+  6. **Trees in L2–L6**: every run trains to the incumbent's trees and is read at every step up to them, and the comparison is at the incumbent's trees. L7 reads the final configuration again to its rate's maximum.
+  7. **Edge steps** run only where the user named them. The second step follows the grid's ratio:
+     - L4: 15 then 7, and 255 then 511;
+     - L5: 31 then 8, and 32,000 then 128,000;
+     - L6: 20 then 10 downward; upward 320 only (a second step, 640, would need another draw);
+     - C2: 0.0005 then 0.00025, and 0.008 then 0.016.
+
+     L1's rates, the trees, the epochs, C3 and C4 have no edge step.
+  8. **The order that breaks ties** among options: L5 2,000, 125, 8,000 (nearest first), then the edge steps in the order run; C2 0.001, 0.004, the edge steps, then the refinement's points; C4 as listed.
+  9. **The refinement** runs b / √2 and b × √2 around b, the C2 value with the highest pooled Recall@300 (a tie goes to the incumbent).
+  10. **L3**: lambdarank's truncation level is the longest query of the target's training rows (recorded per target); lambdarank_norm is v1's (true).
+  11. **LightGBM's fixed parameters** come from v1's lock:
+      - the Dataset's parameters (max_bin 255, min_data_in_bin 3, bin_construct_sample_cnt 200,000, use_missing, enable_bundle, feature_pre_filter false);
+      - force_row_wise, seed 42;
+      - the categorical parameters, which are LightGBM's defaults.
+
+      Two settings are added:
+      - **data_random_seed 42**: LightGBM derives it from `seed` when a Dataset is built from one array, but not when it is built from parts (`Dataset.get_params` drops `seed`). Without it the two Datasets differ; with it they are byte-identical (test);
+      - **deterministic true**: it removes run-to-run noise only.
+  12. **The COLD-MLP and the linear model use 80 negatives per positive** (m0's setting; the user's stages search no negatives for them) and L2's kept groups. The C stages start once L2 is decided, on the T4, while L3–L6 run on the CPU.
+  13. **The linear model** gives one logit per row, w · x + b, over the COLD-MLP's inputs (the standardised values and their missing flags) plus one learned bias per category code. It is trained like the COLD-MLP's default (seed 42, 5 epochs, its epoch by the cost-ordered rule), on L2's groups, in L7, on the T4.
+  14. **The final scorings**: one job per learned arm scores every candidate of F1–F4 at its final point, keeps the scores and measures four depths × four Ks. LightGBM's final sums must equal its run's sums at that point; otherwise the job stops.
+  15. **An arm's cost per week**, mean over F1–F4, is the seconds of reading, preparing, training to its point, reading the table and scoring one model at its point, times its machine's price per hour. Measuring is left out: it is the same for every arm. For RRF and the R6 order, the seconds of reading their columns and computing their scores are timed in LightGBM's final scoring job.
+  16. **The depth**: for a trained arm, it is read from its final scoring; for RRF and the R6 order, from m0's baselines. A trained arm whose depth is below 1,500 is trained again at that depth (samples with depth ≤ d, rows with depth ≤ d), to its final point.
+  17. **Memory**:
+      - LightGBM's Dataset is built from the samples' files one at a time (`lightgbm.Sequence`), so the raw rows are never held whole: only the binned Dataset. This goes one step beyond m0's proposal (one array filled by part). At 160 negatives with every group, the one array alone would be about 20 GB (estimated: 133.5 M rows × 38 columns × 4 bytes) next to the bins.
+      - The COLD-MLP's moments are streamed in m0's blocks, so they are bit-equal. Every row is transformed once into arrays allocated once (the values float32, the flags uint8, the codes int16).
+      - Both are shown equal to m0's readers on the full 80-negative data by the time-only runs, before any 160-negative run.
+  18. **C0** is shown on a small example (`tests/unit/test_preranking_cold_search.py`, on the CPU): the per-epoch losses, the weights and the scores equal m0's code's, bit for bit. On the T4 the gather's backward adds with atomics, so a GPU run is not bit-reproducible; the seed spread measures that.
+  19. **The new draw at 320** (conditional) is 7 CPU jobs (D1–D4, F1–F3), each checked against m0's samples on every column. F4 is not drawn: no target of m1 trains on it.
+  20. **Run names** write the decimal point as "p" (`L1-lr0p05`), since a part name and a job label hold a-z, 0-9, "_" and "-" only.
+- **Phase 1's time-only runs** (`time-lightgbm`, `time-cold_mlp`; no recall, no F label): their plan is the first lines of `results/v2_s3_m1/job_plan.csv`, written before them. The search's job plan is made from their measured rates and appended after them.
+- **Reason**: the user's task for v2-s3-m1 of 2026-12-06.

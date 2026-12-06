@@ -62,8 +62,14 @@ class WeekAnswers:
     article_slices: pl.DataFrame
 
 
-def week_answers(run: PrerankRun, fold: str) -> WeekAnswers:
+def week_answers(run: PrerankRun, fold: str, access: tuple[str, str] | None = None) -> WeekAnswers:
     """The week's label sets (the read recorded first) and their slices.
+
+    Args:
+        run: The run; the read is recorded in its state's label_access_{part}.csv.
+        fold: The D or F week.
+        access: (the table's part, the purpose) of the record; by default the week's own table
+            with m0's purpose (a search run of v2-s3-m1 names its own, one table per run).
 
     Raises:
         ValueError: If the week is a V or T week, or the candidates' query list is not the
@@ -74,13 +80,17 @@ def week_answers(run: PrerankRun, fold: str) -> WeekAnswers:
     transactions = scan_processed_parquet(paths.transactions_file, metadata, preprocess)
     catalog = build_catalog(scan_processed_parquet(paths.articles_file, metadata, preprocess))
     week = run.manifest.get(fold)
-    purpose = PRERANK_D_LABELS_PURPOSE if run.settings.is_d_week(fold) else PRERANK_F_LABELS_PURPOSE
+    if access is None:
+        purpose = (PRERANK_D_LABELS_PURPOSE if run.settings.is_d_week(fold)
+                   else PRERANK_F_LABELS_PURPOSE)  # fmt: skip
+        access = (fold, purpose)
+    part, purpose = access
     fields = {"run_id": run.run_id, "script": run.script, "git_commit": run.stamp.git_commit,
               "purpose": purpose}  # fmt: skip
     answers = load_df_week_answers(
         transactions, catalog, week, run.manifest, preprocess.day_zero,
         load_queries_config(paths.queries_config_file).query_id_fold_offset,
-        (part_table_file(paths, LABEL_ACCESS, fold), fields),
+        (part_table_file(paths, LABEL_ACCESS, part), fields),
     )  # fmt: skip
     slices = run.settings.slices
     articles = article_freshness_slices(

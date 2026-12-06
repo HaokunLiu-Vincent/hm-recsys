@@ -573,6 +573,25 @@ bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcp
 uv run python scripts/v2_prerank_tables.py --stage all
 ```
 
+**v2-s3-m1: the search of the pre-ranker** (`docs/proposal.md` §5.8,
+`configs/v2/preranking_search.yaml`). Every job runs on m1's state `states/s3m1-search`
+(created by its first job) and reads m0's state `states/s3m0-prerank` without writing it. A job
+is one run, named by the search's plan; it is a part job (`--part <run>`) that writes only its
+own run's folder and tables, so up to three CPU jobs and two GPU jobs run side by side. The plan
+says which runs can start (`v2_prerank_search_status.py`, on the laptop, over the downloaded
+records); a job refuses a run the plan does not name as runnable. LightGBM runs, new draws and
+LightGBM's final scoring run on `c4-highcpu-16` with the CPU image; the COLD-MLP and the linear
+model, and their final scoring, on `n1-standard-8` with the GPU image. Phase 1's time-only runs
+are `time-lightgbm` and `time-cold_mlp`. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m1 --name s3m1-time-lightgbm --part time-lightgbm -- python scripts/v2_prerank_search.py --run time-lightgbm
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m1 --name s3m1-time-cold-mlp --part time-cold_mlp -- python scripts/v2_prerank_search.py --run time-cold_mlp
+bash infra/operate.sh v2-download-records states/s3m1-search
+uv run python scripts/v2_prerank_search_status.py
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m1 --name s3m1-l1-lr0p1 --part L1-lr0p1 -- python scripts/v2_prerank_search.py --run L1-lr0p1
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
