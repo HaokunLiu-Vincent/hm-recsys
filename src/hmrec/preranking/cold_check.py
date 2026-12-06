@@ -164,15 +164,17 @@ def memory_peak() -> str:
 
 def time_scoring(
     run: SearchRun, models: list[tuple[int, torch.nn.Module]], inputs: Inputs, block: int
-) -> tuple[int, float, float]:
-    """(rows, seconds transforming, seconds of the models' forward passes) on the target's table."""
+) -> tuple[int, float, float, float]:
+    """(rows, seconds reading, transforming, and of the models' forward passes) on the table."""
     device = torch.device(run.prerank.runtime.device)
     clock = TargetClock()
     names = run.prerank.columns.of_groups(default_config(run).groups)
-    transform_seconds, rows = 0.0, 0
+    transform_seconds, read_seconds, rows = 0.0, 0.0, 0
     with torch.inference_mode():
         for path in table_parts(run, run.settings.timing.target):
+            began = time.perf_counter()
             _, values = read_table_part(path, names)
+            read_seconds += time.perf_counter() - began
             for start in range(0, values.shape[0], block):
                 began = time.perf_counter()
                 numeric, codes = transform(values[start : start + block], inputs)
@@ -183,7 +185,7 @@ def time_scoring(
                     model(*tensors).cpu()
                     clock.score[point] = clock.score.get(point, 0.0) + time.perf_counter() - began
             rows += values.shape[0]
-    return rows, transform_seconds, sum(clock.score.values())
+    return rows, read_seconds, transform_seconds, sum(clock.score.values())
 
 
 def run_cold_check(run: SearchRun) -> dict[str, Any]:
@@ -206,8 +208,9 @@ def run_cold_check(run: SearchRun) -> dict[str, Any]:
     models = eval_models(config.model, inputs, settings, dict(enumerate(trained.snapshots, 1)),
                          device)  # fmt: skip
     with tracked_step(run.prerank, ARM, "score", memory):
-        rows, transform_seconds, forward = time_scoring(run, models, inputs,
-                                                        settings.score_batch_rows)  # fmt: skip
+        timed = time_scoring(run, models, inputs, settings.score_batch_rows)
+    rows, read, transform_seconds, forward = timed
+    phases.append(phase_row(run, ("score_read", ARM), (rows, 1), read))
     phases.append(phase_row(run, ("score_transform", ARM), (rows, 1), transform_seconds))
     phases.append(phase_row(run, ("score_forward_all_epochs", ARM), (rows, len(models)), forward))
     linear = replace(settings, epochs=run.settings.timing.linear_epochs)

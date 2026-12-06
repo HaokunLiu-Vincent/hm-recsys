@@ -19,7 +19,7 @@ import pytest
 import torch
 from preranking_search_fake import NAMES, WEEKS, fake_search_run
 
-from hmrec.preranking import cold_search, cold_timing
+from hmrec.preranking import cold_check, cold_search, cold_timing
 from hmrec.preranking.cold_check import default_config, inputs_check
 from hmrec.preranking.cold_mlp import LinearModel, bucket_gathers, ranking_loss, ranking_loss_from
 from hmrec.preranking.cold_search import (
@@ -155,3 +155,19 @@ def test_the_inputs_check_holds_on_the_small_state(tmp_path: Path) -> None:
     assert seconds >= 0
     text = (run.paths.state_root / "results" / "inputs_check_cold_mlp.csv").read_text()
     assert ",True," in text.splitlines()[1]
+
+
+def test_the_time_only_run_on_the_small_state_on_the_cpu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run, _ = fake_search_run(tmp_path)
+    monkeypatch.setattr(cold_check, "check_device", lambda *_: None)  # the T4's check
+    monkeypatch.setattr(cold_check, "neural_settings", lambda run_, config: small(run_, config))
+    timing = cold_check.run_cold_check(run)
+    phases = [(row["phase"], row["model"]) for row in timing["phases"]]
+    assert phases == [("prepare", "cold_mlp"), ("train", "cold_mlp"), ("score_read", "cold_mlp"),
+                      ("score_transform", "cold_mlp"),
+                      ("score_forward_all_epochs", "cold_mlp"), ("train", "linear")]  # fmt: skip
+    assert len(timing["losses"]) == run.settings.cold_mlp.defaults.epochs
+    with pytest.raises(ValueError, match="has run already"):
+        cold_check.run_cold_check(run)

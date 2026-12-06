@@ -56,8 +56,10 @@ VARIANT_COLUMNS = (
     "first_tree_seconds", "median_tree_seconds", "mean_tree_seconds", "train_seconds",
     "process_max_rss_gb", "git_commit",
 )  # fmt: skip
-SCORING_COLUMNS = ("run_id", "target", "rows", "parts", "trees", "block", "predict_seconds",
-                   "seconds_per_tree", "rank_seconds_per_point", "git_commit")  # fmt: skip
+SCORING_COLUMNS = (
+    "run_id", "target", "rows", "parts", "trees", "block", "read_seconds", "layout_seconds",
+    "predict_seconds", "seconds_per_tree", "rank_seconds_per_point", "git_commit",
+)  # fmt: skip
 
 
 def incumbent_config(run: SearchRun) -> LgbConfig:
@@ -187,14 +189,18 @@ def time_scoring(run: SearchRun, booster: lgb.Booster, config: LgbConfig) -> dic
     target, block = run.settings.timing.target, run.settings.timing.predict_block
     names = run.prerank.columns.of_groups(config.groups)
     points = list(range(block, config.num_trees + 1, block))
-    predict = rank = 0.0
+    predict = rank = read = layout = 0.0
     rows = parts = 0
     measure = run.settings.measure
     for path in table_parts(run, target):
+        started = time.perf_counter()
         keys, values = read_table_part(path, names)
+        read += time.perf_counter() - started
         raw = np.zeros(values.shape[0], dtype=np.float64)
         previous, threads = 0, run.prerank.base.num_threads
+        started = time.perf_counter()
         query_row, position, longest = query_layout(keys["query_id"].to_numpy())
+        layout += time.perf_counter() - started
         for point in points:
             started = time.perf_counter()
             block = booster.predict(values, start_iteration=previous,
@@ -211,7 +217,8 @@ def time_scoring(run: SearchRun, booster: lgb.Booster, config: LgbConfig) -> dic
         rows += values.shape[0]
         parts += 1
     return {"run_id": run.run_id, "target": target, "rows": str(rows), "parts": str(parts),
-            "trees": str(config.num_trees), "block": str(block), "predict_seconds": repr(predict),
+            "trees": str(config.num_trees), "block": str(block), "read_seconds": repr(read),
+            "layout_seconds": repr(layout), "predict_seconds": repr(predict),
             "seconds_per_tree": repr(predict / config.num_trees),
             "rank_seconds_per_point": repr(rank / len(points)),
             "git_commit": run.prerank.stamp.git_commit}  # fmt: skip

@@ -18,7 +18,7 @@ import pytest
 from preranking_search_fake import NAMES, WEEKS, fake_search_run
 
 from hmrec.preranking import lgb_search
-from hmrec.preranking.lgb_check import incumbent_config, reader_check
+from hmrec.preranking.lgb_check import incumbent_config, reader_check, run_lgb_timing
 from hmrec.preranking.lgb_search import (
     block_scores,
     build_dataset,
@@ -121,3 +121,17 @@ def test_the_reader_check_holds_on_the_small_state(tmp_path: Path) -> None:
     folder.mkdir()
     row = reader_check(run, replace(incumbent_config(run), negatives=40), [], folder)
     assert row["equal"] == "True" and row["m0_sha256"] == row["parts_sha256"]
+
+
+def test_the_time_only_run_on_the_small_state(tmp_path: Path) -> None:
+    run, _ = fake_search_run(tmp_path)
+    timing = run_lgb_timing(run)
+    assert timing["check"]["equal"] == "True"
+    names = [row["variant"] for row in timing["variants"]]
+    assert names == [variant.name for variant in run.settings.timing.variants]
+    assert int(timing["scoring"]["trees"]) == run.settings.timing.trees
+    results = run.paths.state_root / "results"
+    for table in ("reader_check", "timing_variants", "timing_scoring", "timing_memory"):
+        assert (results / f"{table}_lightgbm.csv").exists(), table
+    with pytest.raises(ValueError, match="has run already"):
+        run_lgb_timing(run)
