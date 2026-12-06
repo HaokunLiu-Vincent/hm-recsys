@@ -26,8 +26,9 @@ TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP = "time-read-lightgbm", "time-read-cold_m
 TIME_MODE_LIGHTGBM = "time-mode-lightgbm"
 TIME_RUNS = (TIME_LIGHTGBM, TIME_COLD_MLP, TIME_READ_LIGHTGBM, TIME_READ_COLD_MLP,
              TIME_MODE_LIGHTGBM)  # fmt: skip
-# cold_mlp.after_c1: C2-C4 wait for the user's decision, or continue.
-WAIT, CONTINUE = "wait", "continue"
+# cold_mlp.after_c1: C2-C5 wait for the user's decision, or continue; or (the user's decision
+# of 2026-12-07) C1's default is the COLD-MLP's final configuration and C2-C5 are not run.
+WAIT, CONTINUE, DEFAULT = "wait", "continue", "default"
 
 
 @dataclass(frozen=True)
@@ -168,6 +169,21 @@ class TimingRuns:
 
 
 @dataclass(frozen=True)
+class AddedRun:
+    """A LightGBM run added after results were seen (outside the search; it selects nothing)."""
+
+    name: str
+    groups: tuple[str, ...]
+    objective: str
+    num_leaves: int
+    min_data_in_leaf: int
+    negatives_per_positive: int
+    learning_rate: float
+    max_trees: int
+    read_every: int
+
+
+@dataclass(frozen=True)
 class SearchSettings:
     """configs/v2/preranking_search.yaml."""
 
@@ -180,6 +196,7 @@ class SearchSettings:
     arms: tuple[str, ...]
     timing: TimingRuns
     cap_usd: float
+    added: tuple[AddedRun, ...] = ()
 
     def training_weeks(self, target: str) -> tuple[str, ...]:
         """The four weeks a model that predicts `target` is trained on.
@@ -253,13 +270,13 @@ def cold_search(raw: Mapping[str, Any]) -> ColdSearch:
 
 
 def gate(value: object) -> str:
-    """cold_mlp.after_c1: wait or continue.
+    """cold_mlp.after_c1: wait, continue or default.
 
     Raises:
         ValueError: For any other value.
     """
-    if value not in (WAIT, CONTINUE):
-        raise ValueError(f"cold_mlp.after_c1 is {WAIT} or {CONTINUE}, not {value!r}")
+    if value not in (WAIT, CONTINUE, DEFAULT):
+        raise ValueError(f"cold_mlp.after_c1 is {WAIT}, {CONTINUE} or {DEFAULT}, not {value!r}")
     return str(value)
 
 
@@ -287,6 +304,26 @@ def timing_runs(raw: Mapping[str, Any]) -> TimingRuns:
         positive_int(raw, "predict_block"), positive_int(raw, "linear_epochs"), fixed, modes,
         trees, blocks,
     )  # fmt: skip
+
+
+def added_runs(raw: Sequence[Mapping[str, Any]]) -> tuple[AddedRun, ...]:
+    """The added_lightgbm section.
+
+    Raises:
+        ValueError: If a run's reading step does not divide its trees.
+    """
+    runs = tuple(
+        AddedRun(
+            str(item["name"]), names(item["groups"]), str(item["objective"]),
+            positive_int(item, "num_leaves"), positive_int(item, "min_data_in_leaf"),
+            positive_int(item, "negatives_per_positive"), float(item["learning_rate"]),
+            positive_int(item, "max_trees"), positive_int(item, "read_every"),
+        )
+        for item in raw
+    )  # fmt: skip
+    if any(run.max_trees % run.read_every for run in runs):
+        raise ValueError("an added run's reading step must divide its trees")
+    return runs
 
 
 def check_settings(settings: SearchSettings, sample_weeks: Sequence[str]) -> None:
@@ -326,7 +363,7 @@ def load_search_settings(path: Path, sample_weeks: Sequence[str]) -> SearchSetti
         ),
         lightgbm=lgb_search(raw["lightgbm"]), cold_mlp=cold_search(raw["cold_mlp"]),
         arms=names(raw["arms"]), timing=timing_runs(raw["timing"]),
-        cap_usd=float(raw["cap_usd"]),
+        cap_usd=float(raw["cap_usd"]), added=added_runs(raw.get("added_lightgbm", [])),
     )  # fmt: skip
     check_settings(settings, sample_weeks)
     return settings

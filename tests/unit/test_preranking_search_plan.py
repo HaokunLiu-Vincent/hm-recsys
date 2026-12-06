@@ -32,6 +32,7 @@ from hmrec.preranking.search_plan import (
 from hmrec.preranking.search_rule import Value
 from hmrec.preranking.search_settings import (
     CONTINUE,
+    DEFAULT,
     WAIT,
     SearchSettings,
     load_search_settings,
@@ -97,7 +98,10 @@ def play(
         if not status.runnable:
             return status, order
         for spec in status.runnable:
-            depths = (800, 1000, 1200, 1500) if isinstance(spec.config, FinalConfig) else (1500,)
+            config = spec.config
+            depths = (800, 1000, 1200, 1500) if isinstance(config, FinalConfig) else (1500,)
+            if isinstance(config, LgbConfig | NeuralConfig):
+                depths = (config.depth,)  # a run is measured at its own depth
             results[spec.name] = result_of(spec, pooled_at, depths)
             done.add(spec.name)
             order.append(spec.name)
@@ -299,3 +303,25 @@ def test_runs_after_l1_are_read_once_at_their_trees() -> None:
     l7 = status.named["L7-final"].config
     assert isinstance(l7, LgbConfig) and l7.read_every < l7.num_trees  # its curve, read finely
     assert order
+
+
+def test_c1s_default_is_the_final_and_the_arms_and_depth_follow() -> None:
+    costs = {R6_ORDER: 0.001, RRF: 0.002, LIGHTGBM: 0.01, LINEAR: 0.05, COLD_MLP: 0.06}
+
+    def lgb_best(spec: RunSpec, point: int) -> float:
+        del point
+        return 0.31 if spec.arm == LIGHTGBM else 0.30
+
+    status, order = play(lgb_best, costs, after_c1=DEFAULT)
+    assert not any(name.startswith(("C2", "C3", "C4", "C5")) for name in order)
+    assert status.cold_mlp is not None and status.cold_mlp.run == "C1-seed42"
+    assert "final-cold_mlp" in order and status.arm == LIGHTGBM
+    # The added runs are run and reported, and select nothing.
+    assert {"added-A", "added-B"} <= set(order)
+    added = next(report for report in status.reports if report.stage == "added")
+    assert "nothing is selected" in added.decision and len(added.notes) == 2
+    assert status.lightgbm is not None and status.lightgbm.run == "L7-final"
+    # The depth: all equal, the shallowest; trained again, and both numbers noted.
+    assert status.depth == 800 and "depth800-lightgbm" in order
+    depth = next(report for report in status.reports if report.stage == "depth")
+    assert any(note.startswith("trained again at 800") for note in depth.notes)

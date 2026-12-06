@@ -191,11 +191,29 @@ cold_mlp:
   # pooled and per week at each epoch, the seed spread, LightGBM's incumbent at that moment, the
   # two slices, the cost per run). C2, C3 and C4 wait while this is `wait`: only the user's
   # decision changes it. The LightGBM stages do not wait.
-  after_c1: wait
+  # The user's decision of 2026-12-07, after C1's report: C2, C3, C4 and C5 are NOT run, and
+  # the COLD-MLP's final configuration is C1's default, seed 42 at its epoch by the rule
+  # (C1-seed42). The COLD-MLP was not tuned: a limit of m1 (docs/decisions.md).
+  after_c1: default
   # Engineering only (C0): the inputs are prepared before the training loop, so the loop only
   # gathers and transfers; the training and the scores equal the m0 code's
   # (tests/unit/test_preranking_cold_search.py).
   prepare_block_rows: 262144           # rows per block of the moments (m0's read_block_rows)
+
+# Two LightGBM runs ADDED AFTER RESULTS WERE SEEN (the user's decision of 2026-12-07), outside
+# the committed search. The search rejected six options that each scored above the incumbent
+# they were compared with, but by less than 1% (G1, G2, G4, lambdarank, 63 leaves, more trees).
+# Each run gets its trees by the cost-ordered rule on its own curve and is compared with
+# LightGBM's final configuration by the unchanged rule, with both measured costs per week.
+# They select nothing: the user decides at the review whether one replaces the final
+# configuration.
+added_lightgbm:
+  - {name: added-A, groups: [base, g1, g2, g3, g4], objective: lambdarank, num_leaves: 63,
+     min_data_in_leaf: 500, negatives_per_positive: 40, learning_rate: 0.1, max_trees: 300,
+     read_every: 50}
+  - {name: added-B, groups: [base, g1, g2, g3], objective: lambdarank, num_leaves: 63,
+     min_data_in_leaf: 500, negatives_per_positive: 40, learning_rate: 0.1, max_trees: 300,
+     read_every: 50}
 
 # The linear baseline (docs/proposal.md §5.7: a linear model): one logit per row,
 # w . x + b over the COLD-MLP's inputs (the standardised values and their missing flags) plus

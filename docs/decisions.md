@@ -1358,3 +1358,21 @@ All values are Recall@300 pooled by query over F1–F4 at the depth of 1,500 (`r
 
 - **The linear baseline** (`L7-linear`, on the base group and G3, 80 negatives, the COLD-MLP's default training, the T4): 0.30313 at its epoch by the rule (epoch 1; the best is 0.30505, from epoch 2, +0.63%). It selects nothing until the arms are compared. Its job cost 0.7882 USD.
 - **Where m1 stands**: 28 jobs, 8.4317 USD computed (`results/v2_s3_m1/jobs.csv`), against the cap of 27 USD. No run is runnable: C2–C5 wait for the user's decision after C1, and so do the COLD-MLP's final scoring, the arms and the depth. Nothing is locked.
+
+## 2026-12-07 v2-s3-m1: the COLD-MLP stays at C1's default; two LightGBM runs added after results were seen
+
+- **Decision** (the user's, after C1's report):
+  - **C2, C3, C4 and C5 are not run.** The COLD-MLP's final configuration is C1's default, seed 42 at its epoch by the rule (C1-seed42, epoch 1; `configs/v2/preranking_search.yaml: cold_mlp.after_c1: default`).
+  - **Reason**: at its reference settings the COLD-MLP ties LightGBM within the seed spread. The seeds' mean is 0.3128 against LightGBM's 0.3124 (derived: (0.30967 + 0.31455 + 0.31419) / 3 = 0.31280, against L7-final's 0.31243); the spread is 0.00488, 1.6%.
+    - The linear model already reaches 97% of the best arm (derived: 0.30313 / 0.31243 = 0.970).
+    - A single-seed search cannot resolve gains below the spread.
+    - A COLD-MLP run costs about 0.8 USD, against seconds of compute for LightGBM.
+  - **A limit of m1: the COLD-MLP was not tuned.**
+- **Two LightGBM runs added after results were seen** (the user's decision; outside the committed search, so they select nothing).
+  - **Why**: the search rejected six options that each scored above the incumbent they were compared with, but by less than 1%: G1 +0.50%, G2 +0.91%, G4 +0.70%, lambdarank +0.95%, 63 leaves over 31 +0.44%, more trees +0.47%. Each choice saved seconds of compute.
+  - **Run A** (`added-A`): the base group with G1, G2, G3 and G4, lambdarank, 63 leaves, min_data_in_leaf 500, 40 negatives, learning rate 0.1, trained to 300 trees and read every 50.
+  - **Run B** (`added-B`): run A without G4.
+  - **How they are read**: each gets its trees by the cost-ordered rule on its own curve. Then it is compared with LightGBM's final configuration by the unchanged rule (at least 1% and at least 3 of 4 weeks), with both measured costs per week; the two slices and the gates are reported too. The user decides at the review whether A or B replaces the final configuration.
+- **Then m1 finishes as designed**: the COLD-MLP's final scoring at the four depths, the arms by cost, the gates, the depth by the rule with the confirming training at the chosen depth, and the full report. Nothing is locked or merged.
+- **The plan of these jobs** (`job_plan.csv`, the lines "phase 2 after C1"): run A and run B 0.56–0.96 USD each, the COLD-MLP's final scoring 0.22–0.30 USD, the depth's retraining 0.10–0.21 USD if called for. The lines' highs add up to 2.4185 USD, so with the 8.4317 USD spent the projected total is at most 10.85 USD (derived: 8.4317 + 2.4185).
+- **Reason**: the user's decision of 2026-12-07.

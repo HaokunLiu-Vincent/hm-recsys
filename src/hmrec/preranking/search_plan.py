@@ -35,7 +35,14 @@ from hmrec.preranking.search_rule import (
     edge_state,
     incumbent_choice,
 )
-from hmrec.preranking.search_settings import WAIT, Edges, RateCurve, SearchSettings
+from hmrec.preranking.search_settings import (
+    DEFAULT,
+    WAIT,
+    AddedRun,
+    Edges,
+    RateCurve,
+    SearchSettings,
+)
 
 LIGHTGBM, COLD_MLP, LINEAR = "lightgbm", "cold_mlp", "linear"
 # The stage whose runs share a job per target week (the user's instruction of 2026-12-06).
@@ -747,6 +754,12 @@ def cold_chain(book: Book, groups: tuple[str, ...]) -> tuple[NeuralIncumbent | N
     if first is None:
         return None, None
     incumbent, spread = first
+    if book.settings.cold_mlp.after_c1 == DEFAULT:
+        book.report("C2").decision = (
+            "C2-C5 are not run (the user's decision of 2026-12-07): the COLD-MLP's final "
+            f"configuration is C1's default, {incumbent.run} at epoch {incumbent.epoch}"
+        )
+        return incumbent, spread
     if book.settings.cold_mlp.after_c1 == WAIT:
         book.report("C2").decision = (
             "C2-C5 wait for the user's decision (configs/v2/preranking_search.yaml: "
@@ -849,8 +862,44 @@ def stage_depth(
         config = single_read(replace(config, num_trees=point.point, depth=depth))
     else:
         config = replace(config, epochs=point.point, depth=depth)
-    book.ready([RunSpec(f"depth{depth}-{arm}", "depth", config)])
+    run = RunSpec(f"depth{depth}-{arm}", "depth", config)
+    if book.ready([run]):
+        again = book.results[run.name].at(point.point, depth, book.settings.measure.k)
+        weeks = " ".join(f"{week:.5f}" for week in again.weeks)
+        read = f"against {winner.pooled:.5f} read from the scoring at {book.depth}"
+        report.notes.append(f"trained again at {depth}: {again.pooled:.5f} (weeks {weeks}), {read}")
     return depth
+
+
+def added_config(added: AddedRun, depth: int) -> LgbConfig:
+    """An added run's configuration, trained to its trees and read every read_every."""
+    return LgbConfig(added.objective, added.learning_rate, added.max_trees, added.read_every,
+                     added.num_leaves, added.min_data_in_leaf, added.negatives_per_positive,
+                     added.groups, depth)  # fmt: skip
+
+
+def stage_added(book: Book, final: LgbIncumbent) -> None:
+    """The LightGBM runs added after results were seen (outside the search).
+
+    Each one's trees come from the cost-ordered rule on its own curve, and it is compared with
+    LightGBM's final configuration by the rule; nothing is selected.
+    """
+    runs = [RunSpec(added.name, "added", added_config(added, book.depth))
+            for added in book.settings.added]  # fmt: skip
+    if not runs:
+        return
+    book.ready(runs)
+    report = book.report("added")
+    for run in runs:
+        if run.name not in book.done:
+            continue
+        trees, value = chosen_point(book, run.name, "added")
+        item = check(value, final.value, book.rule)
+        report.checks.append(item)
+        verdict = "beats" if item.beats else "does not beat"
+        report.notes.append(f"{run.name}: {trees} trees, {value.pooled:.5f}; {verdict} "
+                            f"{final.value.name}")  # fmt: skip
+    report.decision = "outside the search: nothing is selected (the user decides at the review)"
 
 
 def finals_and_arms(
@@ -870,6 +919,8 @@ def finals_and_arms(
     if final_cold is not None:
         book.ready([final_run(COLD_MLP, final_cold.run, final_cold.epoch)])
     points = arm_points(book, final_lgb, final_cold)
+    if final_lgb is not None:
+        stage_added(book, final_lgb)
     names = (f"final-{LIGHTGBM}", f"final-{COLD_MLP}")
     complete = len(points) == 3 and all(name in book.done for name in names)
     if not complete or spread is None:
@@ -878,8 +929,8 @@ def finals_and_arms(
     return points, arm, None if arm is None else stage_depth(book, arm, points, inputs)
 
 
-STAGE_ORDER = ("L1", "L2", "L3", "L4", "L5", "L6", "C1", "C2", "C3", "C4", "C5", "L7", "final",
-               "arms", "depth")  # fmt: skip
+STAGE_ORDER = ("L1", "L2", "L3", "L4", "L5", "L6", "C1", "C2", "C3", "C4", "C5", "L7", "added",
+               "final", "arms", "depth")  # fmt: skip
 
 
 def resolve(
