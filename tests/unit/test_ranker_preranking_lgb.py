@@ -23,13 +23,14 @@ from hmrec.preranking.training_rows import TrainingRows
 REPO = Path(__file__).resolve().parents[2]
 SETTINGS = load_prerank_settings(REPO / "configs" / "v2" / "preranking.yaml")
 COLUMNS = load_table_columns(REPO / "configs" / "v2" / "preranking_columns.yaml")
+BASE = SimpleNamespace(num_threads=1, memory=SimpleNamespace(limit_gb=12.0))
 
 
 def fake_run() -> PrerankRun:
     """The parts of a run the timing reads (the I/O is replaced in the test)."""
     runtime = SimpleNamespace(device="cpu", columns=dict, device_columns=dict)
     run = SimpleNamespace(settings=SETTINGS, columns=COLUMNS, runtime=runtime,
-                          base=SimpleNamespace(num_threads=1), run_id="test",
+                          base=BASE, run_id="test",
                           stamp=SimpleNamespace(git_commit="c" * 40))  # fmt: skip
     return cast(PrerankRun, run)
 
@@ -53,8 +54,13 @@ def test_a_run_trains_scores_and_records(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(lgb_timing, "read_training_rows", lambda *args: rows)
     monkeypatch.setattr(lgb_timing, "table_parts", lambda *args: iter([values[:150], values[150:]]))
     monkeypatch.setattr(lgb_timing, "record_timing", lambda run, arm, row: recorded.append(row))
+    steps: list[dict[str, str]] = []
+    monkeypatch.setattr(lgb_timing, "record_memory", lambda run, arm, rows: steps.extend(rows))
     row = run_lgb_timing(fake_run())
     assert recorded == [row]
+    assert [step["step"] for step in steps] == ["read_samples", "dataset", "train", "score"]
+    assert steps[0]["rows"] == "400" and float(steps[0]["array_gb"]) > 0
+    assert all(float(step["sampled_peak_rss_gb"]) > 0 for step in steps)
     assert (row["train_rows"], row["train_queries"], row["score_rows"]) == ("400", "80", "400")
     assert row["library"].startswith("lightgbm ") and float(row["train_seconds"]) > 0
     assert "torch" not in sys.modules

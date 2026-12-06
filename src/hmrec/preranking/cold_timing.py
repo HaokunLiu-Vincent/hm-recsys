@@ -39,9 +39,12 @@ from hmrec.preranking.training_rows import (
     TrainingRows,
     query_count,
     read_training_rows,
+    record_memory,
     record_timing,
+    rows_bytes,
     table_parts,
     timing_row,
+    tracked_step,
 )
 
 LOGGER = get_logger("preranking.cold_timing")
@@ -208,8 +211,8 @@ def score_blocks(
             rows += values.shape[0]
 
 
-def run_cold_timing(run: PrerankRun, arm: str) -> dict[str, str]:
-    """Train (and, on the GPU, score) once; append the row of timing_{arm}.csv and return it.
+def check_device(run: PrerankRun, arm: str) -> torch.device:
+    """The arm's device, which must be the job's.
 
     Raises:
         ValueError: If the arm is not cold_mlp_gpu or cold_mlp_cpu, or its device is not the
@@ -220,27 +223,59 @@ def run_cold_timing(run: PrerankRun, arm: str) -> dict[str, str]:
         raise ValueError(
             f"{arm} runs on {expected.get(arm)}, the job's device is {run.runtime.device}"
         )
-    timing, settings = run.settings.timing, run.settings.timing.cold_mlp
-    device = torch.device(run.runtime.device)
-    torch.set_num_threads(run.base.num_threads)
-    clock = Clock()
-    clock.start()
+    return torch.device(run.runtime.device)
+
+
+def read_and_fit(
+    run: PrerankRun, arm: str, clock: Clock, memory: list[dict[str, str]]
+) -> tuple[TrainingRows, Inputs]:
+    """Steps read_samples and inputs: the training rows in memory, then their moments."""
+    timing = run.settings.timing
     names = run.columns.of_groups(timing.groups)
-    rows = read_training_rows(run, timing.train_weeks, names, timing.negatives_per_positive)
+    clock.start()
+    with tracked_step(run, arm, "read_samples", memory) as note:
+        rows = read_training_rows(run, timing.train_weeks, names, timing.negatives_per_positive)
+        note.rows, note.array_bytes = int(rows.labels.size), rows_bytes(rows)
     clock.read = clock.lap()
     clock.start()
-    inputs = fit_inputs(run, rows, settings)
+    with tracked_step(run, arm, "inputs", memory) as note:
+        inputs = fit_inputs(run, rows, timing.cold_mlp)
+        note.rows = int(rows.labels.size)
     clock.prepare = clock.lap()
+    return rows, inputs
+
+
+def run_cold_timing(run: PrerankRun, arm: str) -> dict[str, str]:
+    """Train (and, on the GPU, score) once; record its times and memory; return its row.
+
+    The rows go to timing_{arm}.csv and timing_memory_{arm}.csv (read_samples, inputs, train,
+    and score on the GPU).
+
+    Raises:
+        ValueError: If the arm is not cold_mlp_gpu or cold_mlp_cpu, or its device is not the
+            job's.
+    """
+    device = check_device(run, arm)
+    timing, settings = run.settings.timing, run.settings.timing.cold_mlp
+    torch.set_num_threads(run.base.num_threads)
+    clock, memory = Clock(), []
+    rows, inputs = read_and_fit(run, arm, clock, memory)
     epochs = settings.epochs if arm == GPU_ARM else timing.cpu_epochs
-    model = train_model(rows, inputs, (device, settings), epochs, clock)
+    with tracked_step(run, arm, "train", memory) as note:
+        model = train_model(rows, inputs, (device, settings), epochs, clock)
+        note.rows = int(rows.labels.size)
     score_rows = 0
     if arm == GPU_ARM:
         clock.start()
-        parts = table_parts(run, timing.target, names)
-        score_rows, reading = score_blocks(model, parts, inputs, device, settings.score_batch_rows)
+        with tracked_step(run, arm, "score", memory) as note:
+            parts = table_parts(run, timing.target, rows.names)
+            score_rows, reading = score_blocks(
+                model, parts, inputs, device, settings.score_batch_rows
+            )
+            note.rows = score_rows
         clock.score = clock.lap() - reading
         clock.read += reading
-    counts = {"features": len(names), "train_rows": int(rows.labels.size),
+    counts = {"features": len(rows.names), "train_rows": int(rows.labels.size),
               "train_queries": query_count(rows.query_ids), "epochs": epochs,
               "score_rows": score_rows}  # fmt: skip
     extra = {
@@ -249,6 +284,7 @@ def run_cold_timing(run: PrerankRun, arm: str) -> dict[str, str]:
     }
     row = timing_row(run, arm, counts, clock, extra)
     record_timing(run, arm, row)
+    record_memory(run, arm, memory)
     return row
 
 

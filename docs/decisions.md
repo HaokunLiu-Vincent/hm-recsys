@@ -1066,3 +1066,16 @@ The lock `configs/v2/recall.lock.yaml` (written once from commit `3adce9e`, sha2
 
   The COLD-MLP has no measured rate in the project; its range is wide (15–40 min on the T4) and its time limit follows the high end. Each job's limit is the lower of twice its planned high and what the cap has left.
 - **Reason**: the user's task for v2-s3-m0 of 2026-12-06.
+
+## 2026-12-06 v2-s3-m0 phase 2 approved: the fourteen readings, and the user's two additions
+
+- **Decision**: the user approved phase 2 and accepted the fourteen readings of phase 1 as written ("v2-s3-m0 phase 1"). Two additions, committed before any job:
+  1. **F4's training samples are written too**, in F4's job (`sample_weeks`: D1–D4 and F1–F4). Stage 4 trains the pre-ranker that predicts V1 on F1–F4's samples, and F4's job reads F4's labels anyway. The config, `docs/proposal.md` §5.7 and the job plan's line for F4 are updated (its planned minutes are unchanged: F1–F3's lines already held their samples).
+  2. **The memory of each step of the timing runs** is recorded (`timing_memory_{arm}.csv`):
+     - **LightGBM's steps**: reading the samples, building the Dataset, training, scoring.
+     - **The COLD-MLP's steps**: reading the samples, the inputs, training and, on the T4, scoring.
+     - **Each step's row**: RSS at its start and end, the largest RSS sampled every 0.2 s during it (a lower bound), the process's true peak when it ended, and the bytes of its arrays.
+
+     The report estimates the same peaks at 160 negatives per positive (m1's option, about twice the rows), with a way to fit them under the memory line without changing any result.
+- **Everything else stands**: the F weeks' jobs start only after the RRF check on D1–D4 holds; no learned arm is evaluated; no recall is computed in the timing runs; plan against actual in the report; merge to `main` with no tag when ci is green, and stop. m1 is not started and its search config is not written.
+- **Reason**: the user's approval of 2026-12-06.

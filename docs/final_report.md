@@ -1882,14 +1882,14 @@ Phase 1 (2026-12-06) wrote the design, the code, the tests and the job plan; no 
 | 1. R12's chain over D4, F1, F2, F3 | 1 | `n1-standard-8` with one T4 | 4–8 | 0.0560–0.1119 | |
 | 2. D1, D2: R5 again, R4's source, lookups, sums, misses, samples | 2 | `c4-highcpu-16` | 8–15 | 0.2086–0.3912 | |
 | 2. D3, D4: the same | 2 | `c4-highcpu-16` | 11–21 | 0.2869–0.5478 | |
-| 3. F1–F4: R12's vectors, R4's source, lookups, the table, the baselines (and F1–F3's samples) | 4 | `c4-highcpu-16` | 14–30 | 0.7304–1.5648 | |
+| 3. F1–F4: R12's vectors, R4's source, lookups, the table, the baselines and the samples | 4 | `c4-highcpu-16` | 14–30 | 0.7304–1.5648 | |
 | 4. LightGBM timed | 1 | `c4-highcpu-16` | 15–28 | 0.1956–0.3652 | |
 | 4. COLD-MLP timed on the T4 | 1 | `n1-standard-8` with one T4 | 15–40 | 0.2099–0.5597 | |
 | 4. COLD-MLP, one epoch on the CPU | 1 | `c4-highcpu-16` | 7–14 | 0.0913–0.1826 | |
 | **total** | **12** | | | **1.7788–3.7232** (cap 5) | |
 
 - The rates come from the same operation where one was measured: v1's feature build and LightGBM training and scoring on `c4-highcpu-16`, and the steps of R5, R4, R6 and R12 in stage 2. The COLD-MLP has no measured rate in the project; its range is wide.
-- **The state's size** is **planned** at 37–73 GB (no table of this width has been written yet); the build of each week reports its rows per second and bytes, so phase 2 measures both.
+- **The state's size** is **planned** at 37–75 GB (no table of this width has been written yet); the build of each week reports its rows per second and bytes, so phase 2 measures both.
 
 ## 6. Stage 4: Ranking
 

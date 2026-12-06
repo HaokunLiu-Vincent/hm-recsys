@@ -36,6 +36,7 @@ from hmrec.preranking.training_rows import TrainingRows
 REPO = Path(__file__).resolve().parents[2]
 SETTINGS = load_prerank_settings(REPO / "configs" / "v2" / "preranking.yaml")
 COLUMNS = load_table_columns(REPO / "configs" / "v2" / "preranking_columns.yaml")
+BASE = SimpleNamespace(num_threads=1, memory=SimpleNamespace(limit_gb=12.0))
 COLD = SETTINGS.timing.cold_mlp
 
 
@@ -98,7 +99,7 @@ def fake_run(tmp_path: Path) -> PrerankRun:
     runtime = SimpleNamespace(device="cpu", columns=dict, device_columns=dict)
     paths = SimpleNamespace(inputs_file=lambda key: tmp_path / key)
     run = SimpleNamespace(settings=SETTINGS, columns=COLUMNS, runtime=runtime, paths=paths,
-                          base=SimpleNamespace(num_threads=1), run_id="test",
+                          base=BASE, run_id="test",
                           stamp=SimpleNamespace(git_commit="c" * 40))  # fmt: skip
     return cast(PrerankRun, run)
 
@@ -119,7 +120,11 @@ def test_a_cpu_run_records_its_times(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(cold_timing, "read_training_rows", lambda *args: rows)
     monkeypatch.setattr(cold_timing, "read_category_codes", lambda path: codes)
     monkeypatch.setattr(cold_timing, "record_timing", lambda run, arm, row: recorded.append(row))
+    steps: list[dict[str, str]] = []
+    monkeypatch.setattr(cold_timing, "record_memory", lambda run, arm, rows: steps.extend(rows))
     row = run_cold_timing(fake_run(tmp_path), "cold_mlp_cpu")
+    assert [step["step"] for step in steps] == ["read_samples", "inputs", "train"]
+    assert steps[0]["rows"] == "60" and float(steps[0]["array_gb"]) > 0
     assert recorded == [row] and row["epochs"] == "1" and row["train_rows"] == "60"
     assert row["train_queries"] == "12" and row["score_rows"] == "0"
     with pytest.raises(ValueError, match="runs on cuda"):

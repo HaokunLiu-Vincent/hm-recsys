@@ -10,6 +10,7 @@ This module imports neither torch nor lightgbm: both arms use it.
 
 import time
 from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -17,7 +18,8 @@ import numpy as np
 import polars as pl
 
 from hmrec.csv_records import append_row
-from hmrec.memory import read_process_peak_memory
+from hmrec.logging_utils import get_logger
+from hmrec.memory import MemoryTracker, bytes_to_gb, read_process_peak_memory
 from hmrec.preranking.columns import LABEL, QUERY_ID
 from hmrec.preranking.context import PrerankRun
 from hmrec.preranking.samples import nested_mask
@@ -25,8 +27,19 @@ from hmrec.r6_search.records import part_table_file, verified_folder
 from hmrec.union_search.parts import part_files
 from hmrec.v2_runtime import DEVICE_COLUMNS, RUNTIME_COLUMNS
 
+LOGGER = get_logger("preranking.training_rows")
 SAMPLES, TABLE = "samples", "table"
 TIMING_TABLE = "timing"  # timing_{arm}.csv
+MEMORY_TABLE = "timing_memory"  # timing_memory_{arm}.csv: one row per step
+# Memory by step (the user's addition of 2026-12-06): RSS at the step's start and end, the
+# largest RSS a thread sampled every SAMPLE_SECONDS during it (a lower bound of the step's
+# peak), and the process's true peak since it started, read when the step ended (it only
+# grows, so a step whose value is above the previous step's caused the new peak).
+SAMPLE_SECONDS = 0.2
+MEMORY_COLUMNS = (
+    "run_id", "arm", "step", "rows", "array_gb", "seconds", "start_rss_gb",
+    "sampled_peak_rss_gb", "end_rss_gb", "process_max_rss_gb", "memory_limit_gb", "git_commit",
+)  # fmt: skip
 TIMING_COLUMNS = (
     "run_id", "arm", "target", "train_weeks", "negatives_per_positive", "features",
     "train_rows", "train_queries", "read_seconds", "prepare_seconds", "train_seconds",
@@ -153,3 +166,43 @@ def record_timing(run: PrerankRun, arm: str, row: dict[str, str]) -> None:
 def query_count(query_ids: np.ndarray) -> int:
     """The queries of contiguous query rows."""
     return int(np.count_nonzero(np.r_[True, query_ids[1:] != query_ids[:-1]]))
+
+
+@dataclass
+class StepNote:
+    """What a tracked step reports besides its memory: its rows and its largest array's bytes."""
+
+    rows: int = 0
+    array_bytes: int = 0
+
+
+@contextmanager
+def tracked_step(
+    run: PrerankRun, arm: str, step: str, memory: list[dict[str, str]]
+) -> Iterator[StepNote]:
+    """Track the memory of a step and append its row of timing_memory_{arm}.csv to `memory`."""
+    note = StepNote()
+    tracker = MemoryTracker(f"{arm} {step}", LOGGER, run.base.memory.limit_gb, SAMPLE_SECONDS)
+    with tracker:
+        yield note
+    memory.append({
+        "run_id": run.run_id, "arm": arm, "step": step, "rows": str(note.rows),
+        "array_gb": repr(bytes_to_gb(note.array_bytes)),
+        "seconds": repr(tracker.elapsed_seconds),
+        "start_rss_gb": repr(bytes_to_gb(tracker.start_rss_bytes)),
+        "sampled_peak_rss_gb": repr(bytes_to_gb(tracker.peak_rss_bytes)),
+        "end_rss_gb": repr(bytes_to_gb(tracker.end_rss_bytes)),
+        "process_max_rss_gb": repr(bytes_to_gb(tracker.process_max_rss_bytes)),
+        "memory_limit_gb": repr(run.base.memory.limit_gb), "git_commit": run.stamp.git_commit,
+    })  # fmt: skip
+
+
+def record_memory(run: PrerankRun, arm: str, rows: Sequence[dict[str, str]]) -> None:
+    """Append the steps' rows to {state}/results/timing_memory_{arm}.csv."""
+    for row in rows:
+        append_row(part_table_file(run.paths, MEMORY_TABLE, arm), MEMORY_COLUMNS, row)
+
+
+def rows_bytes(rows: TrainingRows) -> int:
+    """The bytes of the training rows' arrays (values, labels, query ids)."""
+    return int(rows.values.nbytes + rows.labels.nbytes + rows.query_ids.nbytes)

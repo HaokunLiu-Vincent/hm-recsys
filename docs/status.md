@@ -12,7 +12,7 @@
   - the configs (`configs/v2/preranking.yaml`, `configs/v2/preranking_columns.yaml`);
   - the package `hmrec.preranking`, the label entry `hmrec.eval.df_week_labels` and five scripts, with their tests;
   - the job plan: 12 jobs, 1.78–3.72 USD of the cap of 5 (`results/v2_s3_m0/job_plan.csv`).
-- **No job has run.** Phase 2 waits for the user's approval:
+- **Phase 2 is approved** (2026-12-06), with two additions committed before any job: F4's samples, and the memory of each step of the timing runs. Its order:
   1. the image tag;
   2. R12's chain on the T4 and the four D weeks;
   3. the RRF check on the laptop;
@@ -55,10 +55,7 @@
 
 ## Waits for the user
 
-- **The approval of v2-s3-m0's phase 2**, and any correction of the readings chosen in phase 1 (`docs/decisions.md`, "v2-s3-m0 phase 1"). The main ones:
-  - the D weeks keep only their sampled rows;
-  - the state `states/s3m0-prerank`, planned at 37–73 GB;
-  - the F weeks run only after the D weeks' RRF check holds.
+- Nothing until phase 2 ends: then the review of m0's results (m1 is not started).
 
 ## What exists in the cloud
 

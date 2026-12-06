@@ -13,7 +13,8 @@ candidates_state: states/s2m3-candidates
 # The weeks. Labels: D1-D4 and F1-F4 only, each read recorded; no V or T week is touched.
 d_weeks: [D1, D2, D3, D4]        # the sampled rows only (with every column), not the full table
 f_weeks: [F1, F2, F3, F4]        # the full table
-sample_weeks: [D1, D2, D3, D4, F1, F2, F3]   # the training weeks of the targets F1-F4
+sample_weeks: [D1, D2, D3, D4, F1, F2, F3, F4]   # the training weeks of the targets F1-F4,
+# and F4 for the pre-ranker that predicts V1 in stage 4 (the user's addition 1 of 2026-12-06)
 # R12's kept chain continues from the model that predicts D4: one update on each of D4, F1,
 # F2, F3, so the model that predicts week w is trained only on purchases before w's anchor.
 r12_chain_weeks: [F1, F2, F3, F4]   # the weeks the continued chain predicts
