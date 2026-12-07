@@ -1,11 +1,26 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-07, at the end of v2-s3-m2 (stage 3 closed).
+> Last written: 2026-12-08, at the end of phase 1 of v2-s4-m0 (stage 4 started; phase 1 waits for the review).
 
 ## Milestone in progress
 
-None. **Stage 3 is closed**; stage 4 (ranking) is not started.
+**v2-s4-m0** (stage 4, ranking), on branch `v2-s4-m0-wide-table`. Its scope: the V weeks' pre-ranking tables and panels, the ranker's wide table and samples, the untrained baselines, and the unit time of the LightGBM ranker. `docs/proposal.md` §5.10 has the design; `docs/decisions.md` has the two entries of 2026-12-08.
+
+- **Phase 1 was approved on 2026-12-08**, with four answers: the ranker's V samples are read in m0; R8's score is NaN for a customer without a line in its window; three rule changes; the T4 quota of 4 is granted. Phase 2 (the code and the jobs) is in progress.
+- **The user's eight decisions of 2026-12-07 are recorded**:
+  - the pre-ranker's depth stays 800;
+  - the ranker is chosen by the rule among LightGBM, DCNv2 and one blend;
+  - DCNv2 is ported in m2;
+  - the features;
+  - a cap of 30 USD (the T4 quota of 4 was granted on 2026-12-08);
+  - the search rules;
+  - the milestones m0–m3.
+- **The configs**:
+  - `configs/v2/ranking_columns.yaml`: 73 features. F0 has 64, because `pop_is_fallback` is dropped: v2's R1 has no fill-in row. F1 has 5, F2 2 and F3 2.
+  - `configs/v2/ranking.yaml`: m0's config, with the blend's form committed.
+- **The job plan** (`results/v2_s4_m0/job_plan.csv`): 18 jobs at 2.27 USD realistic and 5.33 USD worst case, against m0's cap of 6.
+- **The new state** will be `states/s4m0-ranking`, planned at 25–35 GB.
 
 ## Done
 
@@ -67,9 +82,7 @@ None. **Stage 3 is closed**; stage 4 (ranking) is not started.
 
 ## Waits for the user
 
-- **The start of stage 4** (ranking): not started. Its first questions (`docs/proposal.md` §6) are:
-  - how the V and T weeks get their pre-ranking panels: the lock's configuration trained for each week, and R12's chain continued for every later week, because G4 is R12's dot product;
-  - whether DCNv2 is the main ranker.
+- Nothing while phase 2 runs. Phase 1 was approved on 2026-12-08 with four answers (`docs/decisions.md`, "v2-s4-m0: the review of phase 1"). The phase stops and reports if the check of F4 or the sha256 of F4's model fails.
 
 ## What exists in the cloud
 
@@ -94,7 +107,8 @@ None. **Stage 3 is closed**; stage 4 (ranking) is not started.
 
 - The machine type of each later stage: `c4-highcpu-16` is provisional (`docs/proposal.md` §6).
 - Decided on 2026-12-06 and 2026-12-07 (`docs/proposal.md` §5.7–§5.9): the cheap features of the pre-ranker, the depth rule, the feature sources, and the pre-ranker itself (the lock).
-- How the V and T weeks get their pre-ranking panels (`docs/proposal.md` §6).
+- Decided on 2026-12-07 (`docs/proposal.md` §5.10): how the V weeks get their panels, and the ranker's arms and blend. The T weeks get their panels the same way in the final stage.
+- The grids of m1 and m2, each committed before its first result.
 - The other points of `docs/proposal.md` §6:
   - CPU or GPU for DCNv2;
   - whether the weekly pipeline and the service move to v2.

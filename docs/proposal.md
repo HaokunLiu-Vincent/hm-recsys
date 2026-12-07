@@ -1,13 +1,13 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), and on 2026-12-06 with the results of v2-s3-m0 (§5.7). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); no ranking model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), and on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); no ranking model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
 
 ## 1. Purpose and scope
 
-- **What v2 builds**: a cascade of recall, pre-ranking and ranking, with DCNv2 as the main ranker. The task is v1's: predict the 12 articles each customer buys in the following week, with MAP@12 as the main metric.
+- **What v2 builds**: a cascade of recall, pre-ranking and ranking. The ranker is chosen by the selection rule among LightGBM, DCNv2 and one blend of the two; no arm is the main model in advance (the user's decision 2 of 2026-12-07; the plan of 2026-12-01 named DCNv2 the main ranker). The task is v1's: predict the 12 articles each customer buys in the following week, with MAP@12 as the main metric.
 - **Where the work runs**: all training and analysis run in the cloud. Code is edited and smoke-tested locally, on small data.
 - **A project of its own**: v2 has its own bucket with a copy of the v1 inputs, its own runtime settings and its own lock files.
 - **v1 is not modified**: its code paths, lock files, platform records and result tables stay as they are. A v1 result is read from its record; it is not recomputed to replace the record.
@@ -27,7 +27,7 @@ Each stage is selected on four rolling weeks of its own and then locked. The nex
 |---|---|---|---|---|
 | Recall | D1–D4 | (statistics and models built from the history before the anchor of w) | The gain in union recall at an equal candidate budget; a new-article channel is also read on the new-article labels | The candidates of every channel |
 | Pre-ranking | F1–F4 | The candidates and labels of the four weeks before w, produced by the locked recall | Recall@300 pooled by query, with retention gates for new articles and for customers without history (each at least 0.8 times the arm's overall retention), read at the lock's four nested depths (§5.7) | The top 300 of every query |
-| Ranking | V1–V4 | The top-300 panels of the four weeks before w (walk-forward, below) | MAP@12 | The Top-12 |
+| Ranking | V1–V4 | The top-300 panels of the four weeks before w (walk-forward, below) | MAP@12 pooled by query, every query in the denominator; the new-article and no-history slices reported (§5.10) | The Top-12 |
 | Final test | T1–T4 | Everything locked; models still retrained or updated every week | — (run once) | The result, with the v1 configuration and the RRF baseline next to it |
 
 - **Selection.** Every stage uses `configs/selection_rule.yaml` in full, over its own four weeks (`docs/decisions.md`, 2026-12-01, "The selection rule of v2 in full"):
@@ -37,6 +37,7 @@ Each stage is selected on four rolling weeks of its own and then locked. The nex
   - when candidates are about equal, the simpler or cheaper one is kept (`tie_breaker: prefer_simpler_cheaper`).
 - **Recall.** A week's candidates come from the history before its anchor. Window lengths are hyperparameters of the channels v2 searches (R6–R12); R1–R5 keep v1's windows with the rest of v1's hyperparameters (§5.3, §8). R6's base window is one of the options of its search (§5.4). R12, the sequential channel, is ported from the reference repository and its base trained in the cloud in v2-s2-m2 (§5.5); from v2-s2-m2 on, the base of a recall statistic is R1–R5 and v2's R6 at the reference quotas (the user's decision 2 of 2026-12-04). R12 enters the union as the chain its rule selected, with its weekly update (the user's decision 1 of 2026-12-04 for v2-s2-m3); the union's quotas, budget and members are chosen in v2-s2-m3 and then locked (§5.6). A recall selection reports, next to the union recall at an equal candidate budget, the Recall@300 of an RRF order (k = 60 over the channels' ranks), the zero-hit share, the candidates per query, and the customer and article slices of v2-s1-m1 (§5.1; the user's decision 5 of 2026-12-02).
 - **The two-tower channel (R6) is searched and retrained in v2** (the user's decision 1 of 2026-12-03, evening; it replaces decision 3 of 2026-12-02, under which v2-s1-m1 to v2-s2-m0 used v1's base and chain checkpoints as they are). v2-s2-m1 trains R6's base model on the GPU profile, with one change at a time from v1's locked settings and the age bucket as its only customer field, then its weekly update, and compares v2's R6 with v1's (§5.4). v2's R6 replaces v1's only if it passes that rule; otherwise v1's R6 stays as it is. **It passed** (**measured**, §5.4): from v2-s2-m1 on, v2's recall uses v2's R6. Either way R6 keeps the structure of v1's chain: a base model with a weekly fine-tune (`docs/decisions.md`, 2026-12-01, "The two-tower channel of v2"). The challenger "a fixed sliding window trained from scratch every week" is not run in v2. The limit this leaves is stated in §8; the drift of the score scale is handled by normalising upstream scores within a query (§4).
+- **Ranking** (the user's decisions 2, 3 and 5 of 2026-12-07, §5.10). The ranker is chosen by the rule among LightGBM, DCNv2 and one blend: equal weights of the selected LightGBM and the selected DCNv2, in a form committed in v2-s4-m0 before any learned ranker's V result exists. The blend replaces the best single arm only by the rule. Its features are `configs/v2/ranking_columns.yaml`, computed on the panel's rows only.
 - **Walk-forward panels.** The ranker's training panels are the top-300 lists of earlier weeks. Each panel was truncated by a pre-ranker trained only on the four weeks before that panel, so no pre-ranker truncates a week whose labels it saw. A week's panel is written once and never truncated again. (`docs/decisions.md`, 2026-12-01, says why this replaces cross-fitting by customer halves.)
 - **Final test.** T1–T4, run once, with everything locked; the models are still retrained or updated every week, as in the weeks before. The v1 comparison continues the v1 baseline from the copy of its state after tick V4 (§5.1). T1–T4 is used data: v1 read its labels on five occasions in stages 1 and 2 (`docs/v1/final_report.md` §7.2 item 5) and again in the two replays of stage 3 (`docs/v1/final_report.md` §11.12 item 2), and some design choices of v2 come from diagnostics of those weeks. The report of v2 says so. One Kaggle late submission is the only number on data nobody has looked at.
 - **Known and accepted overlaps.** The pre-ranker that predicts F1 is trained on weeks the recall was selected on (D1–D4), and the ranker that predicts V1 is trained on panels of weeks the pre-ranker was selected on (F1–F4).
@@ -71,7 +72,7 @@ The details of a stage are written when the stage starts.
 | s1 Foundation | m0 cloud environment setting (§7); m1 v1 baseline and recall diagnosis on the v2 runtime (§5.1; it replaces the planned m1 "v1 configuration on the v2 runtime" and m2 "recall diagnosis"); m2 GPU profile and compute optimisation (§5.2; before stage 2) |
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
 | s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
-| s4 Ranking | m0 wide table and panels; m1 LambdaMART (v1's configuration as the comparison, then re-tuned); m2 DCNv2 (epochs searched from 1 upward, the training length also recorded in steps); m3 ablations (item ID embedding, attention over the last 20 purchases, the pre-ranker's score as a feature, without the cross layers); m4 selection and lock. Baseline: the pre-ranker's order |
+| s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker: v1's hyperparameters on F0 with 3 seeds, then F1, F2 and F3, the negatives, the coarse grid and the combined run; m2 DCNv2: the port, the unit times on both devices, 3 seeds, a stop for the user, then the search and the ablations (without the cross layers, item ID embedding, attention over the recent purchases); m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07). Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
 | s5 Final | m0 final test; m1 full-customer run and one Kaggle late submission; m2 report |
 
 ### 5.1 v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime
@@ -450,15 +451,95 @@ The user's choice and plan of 2026-12-07 (`docs/decisions.md`, "v2-s3-m2: the us
 - **Cost**: m2 cost 0.4204 USD; stage 3 cost 11.6677 USD of its cap of 30.
 - **Stage 3 is closed.**
 
+### 5.10 Stage 4: ranking; v2-s4-m0: the V weeks' panels, the wide table and samples, the untrained baselines, the unit time (phase 1)
+
+The user's task and eight decisions of 2026-12-07 (`docs/decisions.md`, "Stage 4 starts: the user's eight decisions of 2026-12-07"); m0's design: the entry "v2-s4-m0 phase 1". The stage's cost cap is 30 USD and m0's is 6 USD. Up to 3 CPU jobs run side by side. The T4 quota of 4 was granted on 2026-12-08, and m0 runs one T4 job (decision 6). **No label of a T week is read in stage 4.**
+
+**The stage's plan** (**planned**):
+
+- **Goal**: rank each query's top-300 panel (§5.9) and keep the Top-12.
+- **Weeks**: to predict week w, the ranker is trained on the panels and labels of the four weeks before w: V1 from F1–F4, V2 from F2–F4 and V1, V3 from F3, F4, V1 and V2, V4 from F4 and V1–V3.
+- **Selection**: on V1–V4 by `configs/selection_rule.yaml` unchanged, on MAP@12 pooled by query with every query in the denominator. The new-article and no-history slices are reported.
+- **Arms** (decisions 2 and 3): LightGBM, DCNv2 and one blend; none is the main model in advance.
+  - **The blend** is committed in m0 (`configs/v2/ranking.yaml`): each arm's scores are standardised within the query over the panel's rows (z = (s − mean) / std, z = 0 for equal scores), and blend = 0.5 · z_LightGBM + 0.5 · z_DCNv2, ties by `article_idx` ASC.
+  - It replaces the best single arm only by the rule; otherwise the single arm stays.
+- **Baselines**: the pre-ranker's order, the RRF order of the panel's rows, and the upper bound of MAP@12 given the panel. v1's record is quoted next to them, not run again.
+- **Features** (decision 5): `configs/v2/ranking_columns.yaml`, committed before m0's first job and never changed after a result. 73 columns, computed on the panel's 300 rows per query, each before the week's own anchor:
+  - **F0 (64)**: v1's features that still exist. That is v1's 71 without the four snapshot fields, `icf_rank`, `icf_score` and `pop_is_fallback` (v2's R1 has no fill-in row). The channel columns and the two dots come from the pre-ranking table, and the five history features use the last 50 purchases and v2's R6 vectors.
+  - **F1 (5)**, from the pre-ranking table: `r7_rank`, `r7_score`, `item_momentum_3d`, `icf_pair_score`, `seq_dot`.
+  - **F2 (2)**: the panel's score and rank, out of sample in every week.
+  - **F3 (2)**, tested as a group: R8's and R10's own scores of the pair, NaN where the channel gives none. R8's is also NaN for a customer without any line in its 365-day window, whose affinity is 0 / 0 (the user's answer 2 of 2026-12-08).
+  - **Not read**: `tt_score` and `wals_score`.
+  - Upstream scores are stored raw; the model normalises them within the query.
+- **The search rules** (decision 7):
+  - a coarse grid first, refined only where the surface is not flat;
+  - after the staged search, one pre-registered combined run: every option above the incumbent in at least 3 weeks, together, against the incumbent by the unchanged rule;
+  - the seed spread is measured before any selection among stochastic models;
+  - every cost plan gives a realistic and a worst-case number from whole-training rates.
+- **DCNv2** (decision 4) is ported and timed at the start of m2, not in m0. Then the reference settings run with 3 seeds, read after every epoch, and the work stops for the user before any search.
+- **Milestones** (decision 8): m0 (this section); m1 the LightGBM ranker; m2 DCNv2; m3 the arms side by side, the slices and the lock.
+- **What "v1's configuration" means in m1**: v1's hyperparameters on F0, not v1's features column by column (decision 5). The v1 comparison of the final test keeps v1's 71 features (§5.1).
+
+**m0's design** (`configs/v2/ranking.yaml`; **planned**; no learned ranker is evaluated in m0):
+
+1. **R12's chain**: from stage 3's model that predicts F4, R12's locked update on F4, V1, V2 and V3 in order, on the T4. Each of V1–V4 then has a model trained only on purchases before its anchor, kept in the new state. Each read of a week's purchases is recorded first.
+2. **The V weeks' pre-ranking tables**: by v2-s3-m0's code and columns. Every pair of the locked union at 1,500 gets each channel's rank and score, the depth, `n_channels`, `best_rank` and `rrf_score` over the six channels at 1,500, as for an F week. Then only the rows with depth ≤ 800 are kept, and the other columns are added. So `pop_rank` and `pop_score` come from R1's list of 100, though R1 has no quota at depth 800.
+   - **The check**: the same path runs on F4 first. Its table must equal stage 3's F4 table at depth ≤ 800, every column value for value. `seq_dot` and `icf_pair_score`, whose sources are computed again, may differ within 1e-5 relative. Its samples must equal the rows the lock reads from stage 3's F4 samples.
+   - Any other difference stops m0 before the V weeks' jobs.
+3. **The pre-ranker's V samples and models**:
+   - **The samples** follow the lock's sampling: m0's draw on every pair at 1,500, then the positives and the first 40 × P negatives with depth ≤ 800.
+   - **F4's model is trained again first**, and its sha256 must equal the lock's.
+   - **The four models** follow: V1 from F1–F4, V2 from F2–F4 and V1, V3 from F3, F4, V1 and V2, V4 from F4 and V1–V3, each with its sha256. V4's samples serve the pre-ranker that predicts T1.
+4. **The V panels**: the top 300 of every query, with score and rank, written once. The report gives Recall@300, the union recall at depth 800, the retention, and the two slices with their gate ratios, per week and pooled, next to F1–F4's values. They are reported only: the lock does not change.
+5. **The wide table** of the eight panels (F1–F4, V1–V4): one part per panel part, written once, within the memory line.
+   - **Checks**: the rows equal the panel's pairs. The columns shared with the pre-ranking table are equal to it. `pop_bucket_score` equals `pop_score` on R1's rows (within 1e-5). R6's article vectors have norm 1. The pair scores of R8 and R10 equal the channels' own output on one part.
+   - **No fill-in row**: each job counts the frozen R1 rows with `pop_is_fallback` set, and stops if one exists.
+   - **Statistics**: the per-column statistics are written to a table.
+6. **The ranker's samples**: one set per panel week, aligned row for row with the wide table's parts.
+   - **Columns**: `label`, `query_positives`, and `negative_order`, v1's draw seeded by (42, query_id): −1 for a positive.
+   - **The two readings m1 compares**:
+     - 40 negatives per positive: `negative_order` < 40 × `query_positives`;
+     - the whole panel: every row of a query with a positive.
+   - A query without a positive in the panel gives no training row (v1's rule).
+7. **The untrained baselines on V1–V4**: MAP@12 per week, pooled by query and as the weekly mean, of three orders:
+   - the pre-ranker's order;
+   - the RRF order (`rrf_score` DESC, `best_rank` ASC, `article_idx` ASC);
+   - the upper bound, AP@12 = min(h, 12) / min(12, |G_q|) with h the query's positives in the panel.
+
+   The slices:
+   - **no-history**: MAP@12 over the queries without a purchase before the anchor;
+   - **new-article**: for each query with a label first sold at most 28 days before the anchor, AP@12 of the same top 12 against those labels only.
+
+   v1's record is quoted, not run:
+   - stage 1's pooled 0.032713 (`results/v_phase_metrics.csv`);
+   - the weeks of v1's configuration on the v2 runtime, 0.030109, 0.031305, 0.035184 and 0.034777 (`results/v2_s1_m1/s1m1-v1-baseline/metrics.csv`; pooled 0.032724, derived by query count).
+8. **The unit time of the LightGBM ranker**:
+   - **What runs**: v1's locked hyperparameters (through `hmrec.ranker.v2_entry`) on F0, trained for V1 on the samples of F1–F4 at 40 negatives, to 1,000 trees (seconds after every 100). Then V1's wide table is scored.
+   - **What is reported**: the seconds and the peak memory of each step.
+   - **Nothing is kept**: no score is evaluated or kept, and no V label is read.
+
+- **The states**:
+  - **Read, never written**:
+    - `states/s2m3-candidates`;
+    - `states/s2m0-recall`, for R12's settings and tables;
+    - `states/s3m0-prerank`;
+    - `states/s3m1-search`.
+  - **New**: `states/s4m0-ranking`, **planned** at 25–35 GB, mostly the V tables (about 8.9 GB) and the wide table (186.1 M rows, 12–16 GB).
+- **The labels read in m0**, each read recorded first through a new entry for F and V weeks (`hmrec.eval.fv_week_labels`, which refuses D and T weeks):
+  - **F labels**: F4's for the check, and F1–F4's for the ranker's samples;
+  - **V labels**: the pre-ranker's samples, the panels' reported recall, the baselines, and the ranker's samples of V1–V4. m1 needs these samples, and V4's serve the final test. The task's first list omitted them by mistake (the user's answer 1 of 2026-12-08).
+- **The jobs** (`results/v2_s4_m0/job_plan.csv`): 18 jobs at 2.27 USD realistic and 5.33 USD worst case, the worst case including two CPU jobs run again, against the cap of 6. Each job's time limit is the lower of twice its worst case and what the cap has left.
+- **Phase 1 stops for the review**; the code and the jobs are phase 2.
+
 ## 6. What is not decided yet
 
-Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300).
+Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features.
 
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - CPU or GPU for DCNv2 (measured on both devices when it is ported; v2-s1-m2 measured one R6 fine-tune, which the rule moves to the GPU; R12 trains on the T4 by the user's rule of 2026-12-04).
 - Whether the weekly pipeline and the service of v1 move to v2.
-- Whether DCNv2 is the main ranker and whether a blend is allowed: discussed again at the start of stage 4.
-- How the V and T weeks get their pre-ranking panels: the lock's configuration trained on the four weeks before each week, and R12's chain continued for every later week (G4 is R12's dot product; stage 2 continued only R6's chain). Decided at the start of stage 4.
+- The searches of stage 4: the grids of m1 (LightGBM) and of m2 (DCNv2, after the stop for the user), each committed before its first result (§5.10).
+- The T4 quota of 4 was granted on 2026-12-08 (it was requested in the user's decision 6 of 2026-12-07). `configs/v2/runtime.yaml` still lets `v2-submit` run 2 T4 jobs at once; it is raised when a milestone plans more than 2.
 
 ## 7. The cloud environment and the runtime
 
@@ -593,3 +674,7 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 - **Two R5 fits on Linux are not bit-identical** (found in v2-s1-m1; `docs/decisions.md`, 2026-12-02, "two R5 fits on Linux"): with several OpenMP threads, two fits of R5 (WALS, `implicit`) with the same settings and seed give different vectors, so their lists can differ before the last item. On macOS `implicit` fits on one thread and repeats bit for bit. What is known of the size: one Linux fit per D week, cut to v1's quota 100, gives an R5 Recall@100 within 4.3e-5 (relative) of v1's laptop record in every D week and 7.5e-6 pooled, and the union recall at v1's quotas is within 5.7e-5 (`results/v2_s1_m1/prefix_check.csv`). That compares a Linux fit with a macOS fit. On the real data (v2-s1-m2), two fits on `c4-highcpu-16` with 13 threads did not differ: the repeat fit's recall equals the first fit's at every cutoff of D1–D4, and the R5 lists of one job equal those of an earlier job for every query. A fit with another thread count (5, on `n1-standard-8`) gives other lists for 99.94% of the D3 queries, with the recall within 2.89e-4. v2 handles it by its existing rules: a week's candidates are generated once and then frozen, and a quota is a prefix of that one file (§4), so no result depends on a second fit.
 - **A model trained on a GPU is not bit-reproducible** (the user's decision 4 of 2026-12-02): before any selection among such models, the seed-to-seed difference is measured, and the selection margin is at least that (§4).
 - **v1's R6 reads two export-time customer fields** (the user's decision 4 of 2026-12-02): its user tower encodes `club_member_status` and `fashion_news_frequency` (`hmrec.recall.twotower.data.build_customer_profiles`), which are values at the time of the data export, not as of an anchor. The R6 models v2 trains use the age bucket only (decision 2 of 2026-12-03), except one ablation, and v2's R6 replaced v1's in v2-s2-m1 (§5.4). The limit therefore holds only for the v1 baseline (§5.1) and for v2-s2-m0's search, whose base union held v1's R6 (§5.3). In the ablation the two fields changed the statistic by 0.000232, less than the seed-to-seed spread of 0.001990 (**measured**, `results/v2_s2_m1/r6_base_values.csv`). The feature tables of the pre-ranker and the ranker exclude both fields and `fn` and `active` (§4).
+- **The pre-ranker's depth is 800** (the user's decision 1 of 2026-12-07, §5.10). On F1–F4 its new-article Recall@300 is 0.29663 against 0.31478 at 1,500, 5.77% lower (derived), while its Recall@300 is 0.64% lower (**measured**, `results/v2_s3_m2/search_sums_m2-final-A.csv`). The ranker never sees the pairs the deeper depths would add.
+- **The pre-ranker that writes the panels was chosen after its F1–F4 results were seen** (run A, `docs/decisions.md`, 2026-12-07). Each week's panel is out of sample: its model was trained on the four weeks before it. But the configuration was chosen on F1–F4, which are the training weeks of the ranker that predicts V1.
+- **"v1's configuration" in stage 4 is v1's hyperparameters on F0** (the user's decision 5 of 2026-12-07). F0 is v1's 71 features without seven, with v2's channel columns, v2's R6 and a history of 50 purchases. The ranker's comparison with v1 on V1–V4 is therefore not a comparison with v1's system; v1's system is the v1 baseline (§5.1), whose record is quoted.
+- **R8 and R10 enter only as scores of pairs that are already candidates** (F3, §5.10): they add no candidate, so their pairs outside the union are never ranked.

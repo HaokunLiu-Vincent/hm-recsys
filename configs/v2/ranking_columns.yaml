@@ -1,0 +1,310 @@
+# Every column of the ranker's wide table of stage 4 (v2-s4-m0; docs/proposal.md §5.10; the
+# user's decision 5 of 2026-12-07), in the order of the table's parts. Committed before the
+# first job of v2-s4-m0. A column is never added, removed or redefined after a result is seen;
+# the code checks every written part against this list (names, order, dtypes).
+#
+# ROWS: one row per pair of a week's top-300 panel (configs/v2/prerank.lock.yaml: the locked
+# pre-ranker's 300 best pairs of each query among the candidates with depth <= 800), for the
+# eight panels F1-F4 and V1-V4. Features are computed on these rows only.
+#
+# TIME: every value of a week is built at the week's own anchor a and uses only purchases with
+# t_dat < a (the history before the anchor); the anchor day belongs to the label week.
+#
+# RAW VALUES: upstream scores (ranks, channel scores, dots, the pre-ranker's score) are stored
+# raw. The model that reads the table normalises them within the query, over the panel's rows.
+#
+# Fields of each column:
+#   group       key (identifies the row), f0 (v1's features that still exist), f1 (new in v2,
+#               from the pre-ranking table), f2 (the pre-ranker's output), f3 (tested as a
+#               group: R8's and R10's pair scores)
+#   dtype       int32 / int16 / float32; float32 NaN = missing; a category is an int16 code
+#               (0 = missing) from v1's code table (artifacts/features/category_codes.json)
+#   categorical true: a category the model treats as categorical
+#   source      prerank_table   the week's pre-ranking table (configs/v2/preranking_columns.yaml;
+#                               F weeks: states/s3m0-prerank, V weeks: states/s4m0-ranking), the
+#                               row of the pair; the V weeks' tables are built by m0's code, so
+#                               every column has the definition it has in the F weeks
+#               panel           the week's top-300 panel (F weeks: states/s3m1-search m2-panels,
+#                               V weeks: states/s4m0-ranking)
+#               v1_code         v1's feature code by import (hmrec.features.item, .user,
+#                               .user_item, .dense; v1's code is not modified), with v1's
+#                               settings of configs/features.yaml except history_length (50)
+#               r1_code         R1's code (hmrec.recall.r1_popularity) with v1's locked R1
+#               r8_code, r10_code  the channel's code (hmrec.recall_v2) with its selected
+#                               configuration (configs/v2/recall_selected.yaml)
+#   v1          true: configs/features.yaml defines a feature of this name, and the definition
+#               is v1's (docs/v1/proposal.md §8) except the stated difference
+#   difference  how the value differs from v1's feature of the same name
+#
+# v1's conventions hold for every column (docs/v1/proposal.md §8.1): purchase LINES are
+# counted (two identical lines count twice); "days since" = a - the day of the event
+# (yesterday = 1); windows 1w = [a - 7, a), prev_1w = [a - 14, a - 7), 4w = [a - 28, a),
+# 52w = [a - 364, a); "history" = every line before a; counts are 0 without data; means,
+# shares, ratios and "days since" are NaN when undefined.
+#
+# NOT COLUMNS (the user's decision 5 of 2026-12-07):
+#   fn, active, club_member_status, fashion_news_frequency   values at export time, not as of
+#       an anchor (docs/proposal.md §4)
+#   icf_rank, icf_score    R4 returns no candidate in v2 (configs/v2/recall.lock.yaml);
+#       icf_pair_score (f1) replaces them
+#   pop_is_fallback        v2's R1 is v1's R1 at v1's quota of 100 (configs/v2/recall.lock.yaml),
+#       and v1's record of that configuration has no fill-in row in any week F1-T4
+#       (results/m6_features.csv: the maximum is 0.0 in every week). The flag is 0 on every R1
+#       row and NaN elsewhere, so it says nothing pop_rank does not. Each wide-table job counts
+#       the rows of its week's frozen R1 file with pop_is_fallback = 1 and stops if one exists.
+#   tt_score, wals_score   equal to tt_dot and wals_dot where the channel returns the pair (the
+#       pre-ranking table checks it); not read, so that DCNv2 needs no separate list
+#   depth                  every panel row has depth 800 (the panels keep depth <= 800)
+# The pre-ranker's lock keeps its own 38 columns (configs/v2/prerank.lock.yaml).
+#
+# Counts: f0 64 (v1's 71 without the four snapshot fields, icf_rank, icf_score and
+# pop_is_fallback), f1 5, f2 2, f3 2: 73 features after the two keys.
+
+columns:
+  # ---------------------------------------------------------------- keys
+  - {name: query_id, group: key, dtype: int32, categorical: false, source: panel, v1: false,
+     definition: "the query (the customer of the week), as in the frozen candidates"}
+  - {name: article_idx, group: key, dtype: int32, categorical: false, source: panel, v1: false,
+     definition: "the article of the panel's pair"}
+
+  # ---------------------------------------------------------------- f0: v1's group A
+  # The six channels of v2's union are the lock's (configs/v2/recall.lock.yaml): R1, R2, R3, R5
+  # at 100, v2's R6 at 1,350 and R7 at 100. A rank is the rank at the lock's quotas at 1,500,
+  # also for a pair whose channel has no place at depth 800 (R1 has none there): every channel
+  # column of a panel row is the channel's value in its list of quota rows.
+  - {name: pop_rank, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R1's rank of the pair (1..100); NaN if R1 does not return it",
+     difference: "R1 is v1's R1 at the same quota; the union is v2's (see above)"}
+  - {name: rep_rank, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R2's rank (1..100); NaN if R2 does not return the pair",
+     difference: "R2 at v2's quota of 100 (v1: 30)"}
+  - {name: sib_rank, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R3's rank (1..100); NaN if R3 does not return the pair",
+     difference: "R3 at v2's quota of 100 (v1: 50)"}
+  - {name: wals_rank, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R5's rank (1..100); NaN if R5 does not return the pair",
+     difference: "R5 is v1's R5 at the same quota; the week's fit kept with the frozen candidates"}
+  - {name: tt_rank, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "v2's R6's rank (1..1350); NaN if R6 does not return the pair",
+     difference: "v2's R6 (docs/proposal.md §5.4) at 1,350, not v1's R6 at 100"}
+  - {name: pop_score, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R1's raw score of the pair: S(g, i), the decayed popularity of the article in
+       the customer's age bucket; NaN if R1 does not return the pair"}
+  - {name: rep_score, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R2's raw score; NaN if R2 does not return the pair"}
+  - {name: sib_score, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "R3's raw score; NaN if R3 does not return the pair"}
+  - {name: n_channels, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "the number of the six locked channels that return the pair (1..6)",
+     difference: "v2's six channels (R7 in, R4 out)"}
+  - {name: best_rank, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "the smallest rank of the pair over the six locked channels",
+     difference: "v2's six channels"}
+  - {name: rrf_score, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "sum over the six locked channels that return the pair of 1 / (60 + rank),
+       summed in float64 in the lock's channel order, stored as float32",
+     difference: "v2's six channels, in the lock's order"}
+
+  # ---------------------------------------------------------------- f0: v1's group B
+  - {name: tt_dot, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "the dot of v2's R6 chain vectors of the week (customer . article); NaN if either
+       has no vector",
+     difference: "v2's R6 chain (docs/proposal.md §5.4, continued over D4-V3 in v2-s2-m3), not
+       v1's R6; computed again by v1's code from the same vectors and checked equal"}
+  - {name: wals_dot, group: f0, dtype: float32, categorical: false, source: prerank_table, v1: true,
+     definition: "the dot of R5's factors of the week (the fit kept with the frozen candidates);
+       NaN if either has no factor; computed again by v1's code and checked equal"}
+  - {name: pop_bucket_score, group: f0, dtype: float32, categorical: false, source: r1_code, v1: true,
+     definition: "S(g, i) of the article in the customer's age bucket g over [a - 7, a) with v1's
+       locked R1 configuration (hmrec.recall.r1_popularity.bucket_decayed_scores), not cut to
+       R1's top 100 or to A(a); 0 if no line of the bucket bought the article in the window.
+       Checked equal to pop_score on the rows R1 returns (within 1e-5 relative)"}
+  - {name: img_sim_hist, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the cosine of the article's CLIP vector and the L2-normalised mean CLIP vector of
+       the customer's last 50 purchases that have one; NaN if the article has no image vector or
+       none of the 50 has one",
+     difference: "the last 50 purchases, not 20 (the user's decision 5 of 2026-12-07: v2's R6
+       reads a history of 50)"}
+  - {name: txt_sim_hist, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as img_sim_hist with the MiniLM text vector; NaN if the customer has no purchase
+       before a",
+     difference: "the last 50 purchases, not 20"}
+  - {name: tt_sim_max_hist, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the largest dot of the article's R6 vector with the vectors of the customer's
+       last 50 purchases (an article bought twice counts twice); NaN without history. The article
+       vectors must have norm 1 (within 1e-3, v1's check), or the job stops",
+     difference: "the last 50 purchases, and v2's R6 article vectors of the week (the chain model
+       that predicts the week), not v1's R6"}
+  - {name: tt_sim_top5_hist, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the mean of the 5 largest of those dots (all of them if fewer than 5); NaN
+       without history",
+     difference: "as tt_sim_max_hist"}
+
+  # ---------------------------------------------------------------- f0: v1's group C (article)
+  # hmrec.features.item.build_item_table, one row per article of the catalog and week. The
+  # columns the pre-ranking table also holds are checked equal to it, value for value.
+  - {name: item_cnt_1w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the article's purchase lines in 1w; 0 if none"}
+  - {name: item_cnt_prev_1w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the article's purchase lines in prev_1w; 0 if none"}
+  - {name: item_cnt_4w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the article's purchase lines in 4w; 0 if none"}
+  - {name: item_uniq_buyers_4w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the article's distinct buyers in 4w; 0 if none"}
+  - {name: item_days_since_first_sale, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the article's first sale in the history; NaN if never sold"}
+  - {name: item_days_since_last_sale, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the article's last sale before a; NaN if never sold"}
+  - {name: item_price_mean_4w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the mean price of the article's 4w lines (summed in float64); NaN if none"}
+  - {name: item_online_share_4w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the share of the article's 4w lines in the online channel (sales_channel_id 2);
+       NaN if none"}
+  - {name: item_buyer_age_mean_4w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the mean age of the article's distinct 4w buyers of known age; NaN if none"}
+  - {name: item_repurchase_ratio_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "of the article's 52w buyers, the share who bought it on 2 or more distinct days;
+       NaN if nobody bought it in 52w"}
+  - {name: item_discount_ratio, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the mean price of the 1w lines / the mean price of the 52w lines; NaN if either
+       window has no sale"}
+  - {name: product_type_no, group: f0, dtype: int16, categorical: true, source: v1_code, v1: true,
+     definition: "category code"}
+  - {name: product_group_name, group: f0, dtype: int16, categorical: true, source: v1_code, v1: true,
+     definition: "category code"}
+  - {name: garment_group_no, group: f0, dtype: int16, categorical: true, source: v1_code, v1: true,
+     definition: "category code"}
+  - {name: index_group_no, group: f0, dtype: int16, categorical: true, source: v1_code, v1: true,
+     definition: "category code"}
+  - {name: section_no, group: f0, dtype: int16, categorical: true, source: v1_code, v1: true,
+     definition: "category code"}
+  - {name: colour_group_code, group: f0, dtype: int16, categorical: true, source: v1_code, v1: true,
+     definition: "category code"}
+
+  # ---------------------------------------------------------------- f0: v1's group D (customer)
+  # hmrec.features.user.build_user_table; its four snapshot columns are not kept.
+  - {name: age, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's age as stored; NaN if unknown"}
+  - {name: user_cnt_4w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's purchase lines in 4w; 0 if none"}
+  - {name: user_cnt_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's purchase lines in 52w; 0 if none"}
+  - {name: user_days_since_last_purchase, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the customer's last purchase before a; NaN if never bought"}
+  - {name: user_price_mean_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the mean price of the customer's 52w lines; NaN if none"}
+  - {name: user_online_share_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the share of the customer's 52w lines in the online channel; NaN if none"}
+  - {name: user_uniq_items_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's distinct articles in 52w; 0 if none"}
+  - {name: user_purchase_days_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's distinct days with a purchase in 52w; 0 if none"}
+
+  # ---------------------------------------------------------------- f0: v1's group E (customer x article)
+  # hmrec.features.user_item (build_user_item_tables, add_user_item_features).
+  - {name: ui_cnt_item, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's history lines of this article; 0 if none"}
+  - {name: ui_days_since_item, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the customer's last purchase of this article; NaN if never"}
+  - {name: ui_cnt_pcode, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's history lines of the article's product_code (the article itself
+       included); 0 if none"}
+  - {name: ui_days_since_pcode, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the customer's last purchase of the product_code; NaN if never"}
+  - {name: ui_share_ptype_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "the customer's 52w lines of the article's product type / all their 52w lines;
+       NaN without a 52w line, 0 if none matches"}
+  - {name: ui_share_garment_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_share_ptype_52w for garment_group_no"}
+  - {name: ui_share_index_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_share_ptype_52w for index_group_no"}
+  - {name: ui_share_colour_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_share_ptype_52w for colour_group_code"}
+  - {name: ui_price_ratio, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "item_price_mean_4w / user_price_mean_52w; NaN if either is missing or the
+       customer's mean is 0"}
+  - {name: ui_age_gap, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "|age - item_buyer_age_mean_4w|; NaN if either is missing"}
+  - {name: ui_decay_ptype, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "sum of exp(-age_days / 30) over the customer's history lines of the article's
+       product type; 0 if none"}
+  - {name: ui_decay_garment, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_decay_ptype for garment_group_no"}
+  - {name: ui_decay_section, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_decay_ptype for section_no"}
+  - {name: ui_decay_colour, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_decay_ptype for colour_group_code"}
+  - {name: ui_days_since_ptype, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the customer's last purchase of the article's product type; NaN if never"}
+  - {name: ui_days_since_section, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "a - the customer's last purchase of the article's section; NaN if never"}
+  - {name: ui_share_section_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_share_ptype_52w for section_no"}
+  - {name: ui_share_pgroup_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "as ui_share_ptype_52w for product_group_name"}
+  - {name: ui_lift_ptype_52w, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "ui_share_ptype_52w / the share of all 52w lines of the site in the product type;
+       NaN without a 52w line of the customer or a site share of 0"}
+  - {name: ui_channel_gap, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "|user_online_share_52w - item_online_share_4w|; NaN if either is missing"}
+  - {name: ui_attr_match_cnt, group: f0, dtype: float32, categorical: false, source: v1_code, v1: true,
+     definition: "of the article's 6 category fields, how many values appear among the customer's
+       last 50 purchases (0..6); NaN without history",
+     difference: "the last 50 purchases, not 20"}
+
+  # ---------------------------------------------------------------- f1: new in v2 (5)
+  - {name: r7_rank, group: f1, dtype: float32, categorical: false, source: prerank_table, v1: false,
+     definition: "R7's rank (1..100); NaN if R7 does not return the pair"}
+  - {name: r7_score, group: f1, dtype: float32, categorical: false, source: prerank_table, v1: false,
+     definition: "R7's raw score; NaN if R7 does not return the pair"}
+  - {name: item_momentum_3d, group: f1, dtype: float32, categorical: false, source: prerank_table, v1: false,
+     definition: "R11's selected statistic (momentum_3d, global): (lines of the last 3 days / 3) /
+       (lines of 4w / 28 + 1) * ln(1 + lines of the last 3 days); 0 without a sale in the last 3
+       days"}
+  - {name: icf_pair_score, group: f1, dtype: float32, categorical: false, source: prerank_table, v1: false,
+     definition: "R4's score S(u, j) of the pair with v1's locked R4: the sum over the customer's
+       seeds of q_ui * s(i -> j) over the seeds' kept active neighbours; NaN if R4 gives the pair
+       no score (no seed, or no seed has j as a kept neighbour). R4 adds no pair"}
+  - {name: seq_dot, group: f1, dtype: float32, categorical: false, source: prerank_table, v1: false,
+     definition: "the dot of R12's chain vectors of the week (the kept chain of v2-s2-m2: continued
+       over D4-F3 in v2-s3-m0 and over F4-V3 in v2-s4-m0); NaN for a customer without an R12
+       vector. R12 adds no pair"}
+
+  # ---------------------------------------------------------------- f2: the pre-ranker's output (2)
+  # OUT OF SAMPLE: each week's panel was scored by the locked pre-ranker trained only on the four
+  # weeks before that week (configs/v2/prerank.lock.yaml; V1 from F1-F4, ..., V4 from F4 and
+  # V1-V3), never on the week's own labels. So these two columns are out of sample in the
+  # ranker's training weeks and in its evaluation weeks alike. Each week has its own model, so
+  # the score's scale can differ between weeks: the model normalises it within the query.
+  - {name: prerank_score, group: f2, dtype: float32, categorical: false, source: panel, v1: false,
+     definition: "the locked pre-ranker's raw score of the pair (LightGBM, run A at 50 trees, the
+       model trained on the four weeks before the week)"}
+  - {name: prerank_rank, group: f2, dtype: float32, categorical: false, source: panel, v1: false,
+     definition: "the pair's rank in the panel (1..300; score DESC, then article_idx ASC)"}
+
+  # ---------------------------------------------------------------- f3: tested as a group (2)
+  # R8 and R10 are the only channels of the twelve with no signal in the table otherwise (the
+  # user's decision 5 of 2026-12-07: first not added, then tested). Each is the channel's own
+  # score of the pair with its selected configuration, built at the week's anchor over the
+  # week's queries by the channel's own code, without its quota's cut. The channels add no pair.
+  - {name: r8_pair_score, group: f3, dtype: float32, categorical: false, source: r8_code, v1: false,
+     definition: "R8 (r8_category_pop.department.d365: the department taxonomy, no price kernel):
+       affinity(u, dept(j)) * pop(j), where affinity(u, g) = the customer's lines of department g
+       in [a - 365, a), each weighted exp(-age / 121.67), divided by the same sum over all the
+       customer's lines in the window, and pop(j) = j's lines in [a - 7, a), each weighted
+       exp(-age / 3), divided by the same sum over the department's articles R8 scores
+       (hmrec.recall_v2.r8_category_pop.prepare_week). NaN where R8 does not score the article
+       (not in A(a), or no line in [a - 7, a)), and NaN for a customer without any line in
+       [a - 365, a): their affinity is 0 / 0, and a share is NaN when undefined (as
+       ui_share_ptype_52w is). 0 where R8 scores the article and the customer has lines in the
+       window but none of its department (the user's answer 2 of 2026-12-08)"}
+  - {name: r10_pair_score, group: f3, dtype: float32, categorical: false, source: r10_code, v1: false,
+     definition: "R10 (r10_transition.channel_directed.d180): S(u, j) = the sum over the
+       customer's distinct seeds i (the articles they bought in [a - 180, a); a seed's sales
+       channel is that of its last purchase) of s_c(i -> j), where s_c is the directed
+       next-purchase graph of the seed's channel (a purchase of j 1 to 7 days after one of i by
+       the same customer, weighted exp(-age_j / 30) / log2(2 + the customer's distinct articles),
+       divided by i's lines; edges of the seed's channel boosted 1.5 times), cut to each seed's
+       250 best targets in A(a) (hmrec.recall_v2.r10_transition: window_lines, query_seeds, the
+       graphs, score_query_chunk). NaN where S is not positive: the customer has no seed, or no
+       seed has j among its kept targets (an article outside A(a) included)"}

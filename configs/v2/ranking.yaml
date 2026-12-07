@@ -1,0 +1,212 @@
+# Stage 4, v2-s4-m0: the V weeks' pre-ranking tables and panels, the ranker's wide table and
+# samples, the untrained baselines and the unit time of the LightGBM ranker
+# (docs/proposal.md §5.10; the user's task and decisions of 2026-12-07). Committed before the
+# first job of m0 and never extended after a result. The wide table's columns are
+# configs/v2/ranking_columns.yaml.
+#
+# No learned ranker is evaluated in m0. No label of a T week is read in stage 4, and no T week
+# is touched in m0. Labels of V weeks are read only for the pre-ranker's samples, the panels'
+# reported recall, the untrained baselines and the ranker's samples (the user's answer 1 of
+# 2026-12-08); each read is recorded first.
+
+milestone: v2-s4-m0
+
+# The kept state of stage 4 (new). Everything m0 writes goes here, under names of its own.
+state: states/s4m0-ranking
+# Read only, never written:
+#   candidates_state  the lock's six channels of F1-F4 and V1-V4 at their locked quotas, the
+#                     weeks' query lists, v2's R6 chain vectors and R5's factors of F1-V4
+#   stage2_state      R12's settings and tables, as stage 3's chain read them
+#   prerank_state     stage 3's F tables and samples, the F weeks' sources (R4, lookups, R12
+#                     vectors), and the model of R12's chain that predicts F4
+#   search_state      the pre-ranker's lock models (m2-depth800-A) and the F panels (m2-panels)
+candidates_state: states/s2m3-candidates
+stage2_state: states/s2m0-recall
+prerank_state: states/s3m0-prerank
+search_state: states/s3m1-search
+prerank_lock: configs/v2/prerank.lock.yaml
+
+weeks:
+  f_weeks: [F1, F2, F3, F4]
+  v_weeks: [V1, V2, V3, V4]
+  panel_weeks: [F1, F2, F3, F4, V1, V2, V3, V4]   # the wide table and the ranker's samples
+  baseline_weeks: [V1, V2, V3, V4]
+
+# Queries per part of every file of a week, as the frozen candidates' parts: part c of a week's
+# table, panel, wide table and samples holds the same queries.
+query_chunk_size: 5000
+# Pairs per block of a dot product or a lookup (memory only; the same values for any size).
+pair_chunk_size: 1000000
+
+# ---------------------------------------------------------------- 1. R12's chain
+# From the model of stage 3's chain that predicts F4, R12's locked update (configs/v2/recall.lock.yaml,
+# not_candidates: r12_sequential) on F4, V1, V2 and V3 in order, on the T4: the model after the
+# update on week w predicts the week after w, so each of V1-V4 has a model trained only on
+# purchases before its anchor. Each read of a week's purchases is recorded first.
+r12_chain:
+  start_predicts: F4
+  update_weeks: [F4, V1, V2, V3]
+  predicts: [V1, V2, V3, V4]
+
+# ---------------------------------------------------------------- 2. The V weeks' pre-ranking tables
+# Built by v2-s3-m0's code and columns (configs/v2/preranking_columns.yaml): every pair of the
+# locked union at 1,500 with each channel's rank and score, the depth, n_channels, best_rank and
+# rrf_score over the six channels at 1,500, exactly as for an F week; then only the rows with
+# depth <= keep_depth are kept, and every other column is added to them. No column of the table
+# depends on the other rows of its query, so keeping rows first gives the F weeks' values.
+v_tables:
+  keep_depth: 800                # must equal the lock's depth
+  # The check: the V path run on check_week (into check/{week}/ of the state) must equal stage
+  # 3's table of that week restricted to depth <= 800, every column value for value (NaN equal
+  # to NaN), and its samples the rows the lock reads from stage 3's samples of the week. Two
+  # columns come from sources the check computes again (R12's vectors, R4's source); they may
+  # differ by at most m0's dot tolerance, and the number of values that are not bit-equal is
+  # reported for every column. Any other difference stops m0 before the V weeks' jobs.
+  check_week: F4
+  recomputed_columns: [seq_dot, icf_pair_score]
+  recomputed_relative_tolerance: 1.0e-5
+
+# ---------------------------------------------------------------- 3. The pre-ranker's V samples and models
+# The lock's sampling (configs/v2/prerank.lock.yaml): v2-s3-m0's draw (seed 42, 160 negatives per
+# positive in drawn order, configs/v2/preranking.yaml) on every pair of the union at 1,500, as for
+# a D week; then the positives and the first 40 x P negatives (P = the query's positives at
+# 1,500), and of those only the rows with depth <= 800, each with every column of the table.
+# V4's samples serve the pre-ranker that predicts T1 (stage 5).
+prerank:
+  sample_weeks: [V1, V2, V3, V4]
+  # Each model by the lock's configuration (LightGBM, run A, 50 trees, depth 800, 40 negatives),
+  # trained on the samples of the four weeks before its target (F weeks: stage 3's samples).
+  targets:
+    V1: [F1, F2, F3, F4]
+    V2: [F2, F3, F4, V1]
+    V3: [F3, F4, V1, V2]
+    V4: [F4, V1, V2, V3]
+  # Before the V models: F4's model trained again by the same code; the sha256 of its model file
+  # must equal the lock's (the same data, parameters, seed and thread count give the same trees).
+  reproduce: F4
+
+# ---------------------------------------------------------------- 4. The V panels
+# The top `cut` pairs of each query among the V table's rows (score DESC, article_idx ASC), each
+# with the model's score and rank, written once, one part per table part. Reported per week and
+# pooled by query, next to F1-F4's values of v2-s3-m2: Recall@300, the union recall at depth 800,
+# the retention (Recall@300 / union recall), the new-article and no-history Recall@300, union
+# recall and retention, and their gate ratios (a slice's retention / the overall retention).
+# They are reported only: the lock does not change, whatever they are.
+panels:
+  cut: 300                       # must equal the lock's cut
+  gate_ratio: 0.8                # reported against it; nothing is decided by it
+
+# ---------------------------------------------------------------- 5. The wide table
+# One part per part of the week's panel: its rows are exactly the panel's pairs, sorted by
+# (query_id, article_idx), with every column of configs/v2/ranking_columns.yaml.
+wide_table:
+  # v1's feature settings (windows, rrf_k 60, decay 30 days, top 5, the online channel id 2,
+  # the embedding chunk), except the history length: the user's decision 5 of 2026-12-07.
+  v1_features: configs/features.yaml
+  history_length: 50
+  r8: r8_category_pop          # configs/v2/recall_selected.yaml: r8_category_pop.department.d365
+  r10: r10_transition          # configs/v2/recall_selected.yaml: r10_transition.channel_directed.d180
+  checks:
+    # The columns v1's code computes that the pre-ranking table also holds: equal, value for
+    # value (both are v1's definitions by import over the same inputs).
+    shared_with_prerank_table: [tt_dot, wals_dot, item_cnt_1w, item_cnt_prev_1w, item_cnt_4w,
+      item_days_since_first_sale, item_days_since_last_sale, item_discount_ratio,
+      item_price_mean_4w, product_type_no, section_no, colour_group_code, age, user_cnt_4w,
+      user_cnt_52w, user_days_since_last_purchase, ui_share_ptype_52w, ui_decay_ptype,
+      ui_share_section_52w, ui_decay_section]
+    # pop_bucket_score against pop_score where R1 returns the pair (two computations of S(g, i)).
+    pop_bucket_relative_tolerance: 1.0e-5
+    # R6's article vectors read as cosines (v1's check).
+    unit_norm_tolerance: 1.0e-3
+    # R8's and R10's pair scores against the channel's own output, on the first part of each
+    # week: for every panel pair the channel returns at its selected quota, the scores are equal.
+    f3_check_parts: 1
+
+# ---------------------------------------------------------------- 6. The ranker's samples
+# One written set per panel week, aligned row for row with the wide table's parts: query_id,
+# article_idx, label (1 = bought in the week), query_positives (the query's positives in the
+# panel) and negative_order (-1 for a positive; for a negative, its place in v1's draw: a
+# generator seeded by (seed, query_id) permutes the query's negatives in article_idx order,
+# hmrec.ranker.sampling.negative_orders). Queries without a positive in the panel give no
+# training row (v1's rule). Two readings of the one set, compared in m1:
+#   negatives_per_positive  rows with query_positives > 0 and negative_order < 40 x
+#                           query_positives (v1's sampling: min(negatives, 40 x positives))
+#   whole panel             every row with query_positives > 0
+sampling:
+  method: per_query_seeded_shuffle   # v1's (configs/locks/ranker.lock.yaml)
+  seed: 42
+  negatives_per_positive: 40
+
+# ---------------------------------------------------------------- 7. The untrained baselines
+# On V1-V4, MAP@12 of each order (v1's AP@12: hmrec.eval.metrics, the denominator
+# min(12, |G_q|)), with every query of the week in the denominator (a query whose panel holds
+# no positive scores 0), per week, pooled by query (the primary statistic) and the weekly mean.
+baselines:
+  k: 12
+  orders:
+    prerank: the panel's order (prerank_rank 1..12)
+    rrf: rrf_score DESC, best_rank ASC, article_idx ASC over the panel's rows (v1's RRF order)
+    upper_bound: every positive of the panel ranked first; AP@12 = min(h, 12) / min(12, |G_q|)
+      with h the query's positives in the panel
+  # Quoted next to them, not run again:
+  v1_record:
+    stage_1:
+      source: results/v_phase_metrics.csv (configs/locks/ranker.lock.yaml, v_phase_record)
+      pooled: 0.032712644875495474
+      weeks: {V1: 0.030112271332103004, V2: 0.031332322343837385, V3: 0.03502883086378067,
+              V4: 0.034849701577104486}
+    v2_runtime:
+      source: results/v2_s1_m1/s1m1-v1-baseline/metrics.csv (map@12; v1's configuration on
+        c4-highcpu-16 with 13 threads, v2-s1-m1)
+      weeks: {V1: 0.030108735740832514, V2: 0.03130453526264552, V3: 0.035184108817392916,
+              V4: 0.03477729052426826}
+      # Derived: the weeks weighted by their queries (82,802, 74,833, 71,094, 72,035); the
+      # same weighting gives stage 1's pooled value from its weeks exactly.
+      pooled_derived: 0.03272411917417431
+
+# The slices of the baselines and of every later arm (stage 3's definitions,
+# configs/v2/preranking.yaml):
+#   no_history    the queries whose customer bought nothing before the anchor: MAP@12 over them
+#   new_article   the labels whose article was first sold at most new_article_days before the
+#                 anchor: for each query with at least one such label, AP@12 of the same top 12
+#                 against those labels only (denominator min(12, their number)), averaged over
+#                 these queries
+slices:
+  new_article_days: 28
+
+# ---------------------------------------------------------------- 8. The unit time of the LightGBM ranker
+# Time only: the scores are not evaluated and not kept, no V label is read, no model is kept.
+# v1's locked hyperparameters (configs/locks/ranker.lock.yaml, read through
+# hmrec.ranker.v2_entry: lambdarank, learning rate 0.05, 31 leaves, min_data_in_leaf 500,
+# feature and bagging fractions 0.8, truncation level 30, seed 42) on f0's 64 columns (the six
+# article codes categorical), trained for the target V1 on the samples of F1-F4 at 40 negatives
+# per positive, to num_trees trees (the lock has 500), then V1's wide table scored. Reported:
+# the seconds of reading, the Dataset, training (also after every record_every trees) and
+# scoring, the rows per second, and the peak memory of each step.
+timing:
+  target: V1
+  train_weeks: [F1, F2, F3, F4]
+  groups: [f0]
+  num_trees: 1000
+  record_every: 100
+
+# ---------------------------------------------------------------- The blend (decision 3)
+# Committed here, before any learned ranker's V result exists (the user's decision 3 of
+# 2026-12-07). For each query, each arm's raw scores over the panel's rows are standardised
+# within the query, z = (s - mean) / std (population std; a query whose scores are all equal
+# gets z = 0), and blend = 0.5 * z_lightgbm + 0.5 * z_dcnv2; the Top-12 is blend DESC, then
+# article_idx ASC. Each arm is its selected configuration, trained for the same target week.
+# The blend replaces the best single arm only by the selection rule (at least 1% and better in
+# 3 of 4 weeks); otherwise the single arm stays.
+blend:
+  arms: [lightgbm, dcnv2]
+  weights: [0.5, 0.5]
+  normalisation: within_query_zscore
+  tie_order: article_idx_ascending
+
+# ---------------------------------------------------------------- The jobs
+machine: c4-highcpu-16             # every CPU job
+gpu_machine: n1-standard-8         # with one T4: R12's chain only
+parallel_cpu_jobs: 3               # each a part job writing only its own part
+parallel_gpu_jobs: 4               # the T4 quota of 4, granted on 2026-12-08 (m0 runs one T4 job)
+cap_usd: 6.0                       # m0's cap; the stage's is 30 USD
