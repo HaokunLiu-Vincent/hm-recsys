@@ -1,16 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-07, at the end of v2-s3-m1's runs (before the user's review).
+> Last written: 2026-12-07, at the end of v2-s3-m2 (stage 3 closed).
 
 ## Milestone in progress
 
-**v2-s3-m1** (the search of the two learned arms, the feature groups, the depth and the gates; `docs/proposal.md` §5.8; `docs/final_report.md` §5.2), on branch `v2-s3-m1-search`. **All its runs are done; it waits for the user's review. Nothing is locked and nothing is merged.**
-  - **The arm by the rule: LightGBM**: binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3, at 0.31243 Recall@300 at 1,500.
-  - **The depth by the rule: 800**: 0.31153 read, 0.31213 trained again. Both gates pass for both learned arms at every depth.
-  - **The COLD-MLP stayed at C1's default** (the user's decision; not tuned): 0.30967 (seed 42, epoch 1), seed spread 0.00488. The linear baseline: 0.30313.
-  - **Two LightGBM runs added after results were seen** (outside the search): A 0.32309 (+3.41%) and B 0.31975 (+2.34%) both beat the final configuration by the rule. The user decides whether one replaces it; m2 writes the lock.
-  - **Cost**: 32 jobs, 9.9349 USD of the cap of 27. The state `states/s3m1-search` holds 924 objects, 4,880,224,329 bytes (the final scores of both learned arms).
+None. **Stage 3 is closed**; stage 4 (ranking) is not started.
 
 ## Done
 
@@ -56,15 +51,29 @@
 
     At 160 negatives the reading step would pass the memory line as written; the way to fit it is in `docs/final_report.md` §5.1.
   - **Cost**: 15 jobs (3 first attempts stopped and were run again), 1.3124 USD computed of the cap of 5, against 1.78–3.72 planned.
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s3-m0: 126 jobs, 23.0793 USD of the budget of 100 USD; stage 3 so far 1.3124 of its cap of 20.
+- v2-s3-m1: the search of the two learned arms, the feature groups, the depth and the gates (`docs/final_report.md` §5.2; `docs/decisions.md`, the entries of v2-s3-m1), on branch `v2-s3-m1-search`.
+  - **The arm by the rule: LightGBM**: binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3. It scored 0.31243 Recall@300 at 1,500, against 0.27770 for the R6 order. The depth by the rule was 800.
+  - **The COLD-MLP stayed at C1's default** (the user's decision; not tuned): 0.30967, seed spread 0.00488. The linear baseline scored 0.30313.
+  - **Two LightGBM runs added after results were seen**: A scored 0.32309 (+3.41%) and B 0.31975 (+2.34%).
+  - **Cost**: 32 jobs, 9.9349 USD of the cap of 27. Merged into `main` on 2026-12-07 (fast-forward, no tag).
+- v2-s3-m2: the lock of the pre-ranker and the top-300 panels of F1–F4 (`docs/final_report.md` §5.3; `docs/decisions.md`, the entries of v2-s3-m2), on branch `v2-s3-m2-lock`.
+  - **The user locked run A** (all four groups, lambdarank, rate 0.1, 50 trees, 63 leaves, min_data_in_leaf 500, 40 negatives). It was chosen after the F1–F4 results were seen.
+  - **Its depth is 800** by the unchanged rule (0.32103; the deeper depths gain 0.29–0.64%). Trained again at 800 it scores 0.32055, and both gates pass. Its new-article Recall@300 is 5.8% below 1,500's.
+  - **The lock**: `configs/v2/prerank.lock.yaml`, written once; the model is `m2-depth800-A` in `states/s3m1-search`.
+  - **The panels** of F1–F4: 300 rows for each of 319,512 queries, with each pair's score and rank, in `states/s3m1-search/prerank_search/m2-panels/`. Each equals the model's record.
+  - **Cost**: 3 jobs, 0.4204 USD of the cap of 2, within the plan of 0.38–0.61. Merged into `main` on 2026-12-07 (fast-forward, no tag).
+- **Stage 3 is closed** (`docs/final_report.md` §5.4): 50 jobs, 11.6677 USD of its cap of 30.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of stage 3: 161 jobs, 33.4346 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- **The start of v2-s3-m0's successor, m1** (the search config committed first, then the learned arms, the feature groups, the depth and the gates): not started.
+- **The start of stage 4** (ranking): not started. Its first questions (`docs/proposal.md` §6) are:
+  - how the V and T weeks get their pre-ranking panels: the lock's configuration trained for each week, and R12's chain continued for every later week, because G4 is R12's dot product;
+  - whether DCNv2 is the main ranker.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-06, after `scratch/s2m3-ceiling` was deleted: `inputs/` 2,539,357,104 bytes, `states/` 91,622,552,979 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-07, at the end of stage 3: `inputs/` 2,539,357,104 bytes, `states/` 99,525,138,500 bytes, `scratch/` 0 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -72,19 +81,20 @@
   - `states/s1m1-d-recall/`: parts B and C of v2-s1-m1;
   - `states/s2m0-recall/`: the stage-2 state (442 objects, 13,702,821,485 bytes, `v2-state-size` on 2026-12-04, after part A): v1's frozen files, R1 at 300, v1's R6 vectors and files at 700, the defaults and selected configurations of R7–R11, since v2-s2-m1 v2's R6 for D1–D4, since v2-s2-m2 R12 for D1–D4, and since v2-s2-m3 v2's R6 at 1,000 (`r6_twotower.v2_1000`). It is what v2-s2-m3 builds the union from;
   - `states/s2m3-candidates/`: the frozen candidates of v2-s2-m3 (1,870 objects, 10,123,722,287 bytes, `v2-state-size` on 2026-12-06): the six channels of the lock at their locked quotas for D1–D4 (copied) and F1–F4, V1–V4 (generated), one part per chunk of 5,000 queries; the query lists; R6's chain models of D4–V3 and its vectors of F1–V4; R5's factors of F1–V4; the tables. It is what stage 3 reads;
-  - `states/s3m0-prerank/`: stage 3's state (536 objects, 29,743,014,055 bytes, `v2-state-size` on 2026-12-06): the F1–F4 tables, every sample, and the sources v2-s3-m0 added. It is what m1 reads;
+  - `states/s3m0-prerank/`: stage 3's state (536 objects, 29,743,014,055 bytes, `v2-state-size` on 2026-12-06): the F1–F4 tables, every sample, and the sources v2-s3-m0 added. It is what m1 and m2 read;
+  - `states/s3m1-search/`: m1's and m2's state (1,129 objects, 7,902,585,521 bytes, `v2-state-size` on 2026-12-07): every run's models and records; the final scores of every candidate of F1–F4 of LightGBM's and the COLD-MLP's final configurations and of run A; the lock's models (`m2-depth800-A`) and the top-300 panels of F1–F4 (`m2-panels`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 158 jobs, 33.0142 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-  - `states/s3m1-search/`: m1's state (924 objects, 4,880,224,329 bytes, `v2-state-size` on 2026-12-07): every run's models and records, and the final scores of every candidate of F1–F4 of LightGBM's and the COLD-MLP's final configurations.
-- **At rest**: the bucket's storage, about 1.75 USD a month: 87.70 GiB (the sum of `v2-bucket-size` on 2026-12-06, after the deletion: 94,161,910,083 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 161 jobs, 33.4346 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 1.90 USD a month: 95.06 GiB (the sum of `v2-bucket-size` on 2026-12-07: 102,064,495,604 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 
 - The machine type of each later stage: `c4-highcpu-16` is provisional (`docs/proposal.md` §6).
-- Decided on 2026-12-06 (`docs/proposal.md` §5.7): the cheap features of the pre-ranker (a base group and G1–G4), the depth rule, and the feature sources (R4 and R12 score the candidates only).
+- Decided on 2026-12-06 and 2026-12-07 (`docs/proposal.md` §5.7–§5.9): the cheap features of the pre-ranker, the depth rule, the feature sources, and the pre-ranker itself (the lock).
+- How the V and T weeks get their pre-ranking panels (`docs/proposal.md` §6).
 - The other points of `docs/proposal.md` §6:
   - CPU or GPU for DCNv2;
   - whether the weekly pipeline and the service move to v2.

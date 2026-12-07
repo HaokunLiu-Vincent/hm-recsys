@@ -1,0 +1,2 @@
+run,stage,arm,config,targets,machine_type,thread_setting,num_threads,image_digest,git_commit,finished_at_utc
+m2-panels,panels,lightgbm,"{""depth"": 800, ""groups"": [""base"", ""g1"", ""g2"", ""g3"", ""g4""], ""learning_rate"": 0.1, ""min_data_in_leaf"": 500, ""negatives"": 40, ""num_leaves"": 63, ""num_trees"": 50, ""objective"": ""lambdarank"", ""read_every"": 50}",F1 F2 F3 F4,c4-highcpu-16,all,13,sha256:04bb68a7fd4d92f659243d2f37d29984143dca11b640433a1a5f28d01130679c,b6b6dd13e215460de0b20f253f915aa8d1854aa9,2026-12-07T10:35:19+00:00

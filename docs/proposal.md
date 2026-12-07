@@ -423,31 +423,42 @@ Every neural run is read after every epoch; its epoch by the cost-ordered rule. 
 - **The record**: every run reports the seconds of reading, preparing, training and scoring, the rows per second, the peak memory and its computed cost.
 - **Local copies** (added in phase 1, before any learned arm): a target reads the folders it needs (its samples, its table) from copies on the local disk, each file's sha256 checked against its record while copied. Reading a table's columns straight from the bucket's mount took 1,176.6 s on the T4's machine in the first time-only run, against 3.4 s on the CPU's (`results/v2_s3_m1/timing_cold_mlp.csv`, `timing_scoring_lightgbm.csv`).
 
-**The jobs**: one job per run. The search's plan (`hmrec.preranking.search_plan`) names the runs that can start from the results in the state, and a job refuses any other. **The plan of phase 2** (`results/v2_s3_m1/job_plan.csv`, from the time-only runs' rates): 31 base jobs at 24.67–54.06 USD and up to 30 conditional jobs at 14.45–46.29 USD (**planned**), above m1's cap of 27 USD; phase 2 waits for the user's choice. The user kept the cap and every grid and made three changes (`docs/decisions.md`, "the user's three changes before phase 2"): after them the plan after L1 projected 11.96 USD. **Measured so far** (`docs/decisions.md`, the entries of L1 and of L2–L7 and C1): LightGBM's final configuration is binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3, at 0.31243; C1's seed spread is 0.00488. **The user stopped the COLD-MLP at C1's default** (2026-12-07; it was not tuned, a limit) and added two LightGBM runs outside the search (A and B). **The results** (`docs/final_report.md` §5.2): the arm by the rule is LightGBM (0.31243 at 1,500), the depth by the rule is 800 (0.31153 read, 0.31213 trained again), and both gates pass. Runs A and B beat the final configuration (+3.41% and +2.34%) and are for the user's review. m1 cost 9.9349 USD. Phase 1 runs two time-only jobs (no recall, no F label): `time-lightgbm` (the reader check and the unit times of each kind of variant) and `time-cold_mlp` (C0's inputs check and seconds per epoch). The job plan of phase 2 is made from their rates (`results/v2_s3_m1/job_plan.csv`).
+**The jobs**: one job per run. The search's plan (`hmrec.preranking.search_plan`) names the runs that can start from the results in the state, and a job refuses any other. **The plan of phase 2** (`results/v2_s3_m1/job_plan.csv`, from the time-only runs' rates): 31 base jobs at 24.67–54.06 USD and up to 30 conditional jobs at 14.45–46.29 USD (**planned**), above m1's cap of 27 USD; phase 2 waits for the user's choice. The user kept the cap and every grid and made three changes (`docs/decisions.md`, "the user's three changes before phase 2"): after them the plan after L1 projected 11.96 USD. **Measured so far** (`docs/decisions.md`, the entries of L1 and of L2–L7 and C1): LightGBM's final configuration is binary, rate 0.2, 25 trees, 31 leaves, min_data_in_leaf 500, 40 negatives, the base group and G3, at 0.31243; C1's seed spread is 0.00488. **The user stopped the COLD-MLP at C1's default** (2026-12-07; it was not tuned, a limit) and added two LightGBM runs outside the search (A and B). **The results** (`docs/final_report.md` §5.2): the arm by the rule is LightGBM (0.31243 at 1,500), the depth by the rule is 800 (0.31153 read, 0.31213 trained again), and both gates pass. Runs A and B beat the final configuration (+3.41% and +2.34%); at the review the user chose A, which m2 locked (§5.9). m1 cost 9.9349 USD. Phase 1 runs two time-only jobs (no recall, no F label): `time-lightgbm` (the reader check and the unit times of each kind of variant) and `time-cold_mlp` (C0's inputs check and seconds per epoch). The job plan of phase 2 is made from their rates (`results/v2_s3_m1/job_plan.csv`).
 
-### 5.9 v2-s3-m2: the lock of the pre-ranker and the top-300 panels of F1–F4
+### 5.9 v2-s3-m2: the lock of the pre-ranker and the top-300 panels of F1–F4 (closed)
 
 The user's choice and plan of 2026-12-07 (`docs/decisions.md`, "v2-s3-m2: the user's choice of run A, and the design of m2"); its config is `configs/v2/prerank_panels.yaml`, committed before m2's first job. m2's cost cap is 2 USD. **No label of a V or T week is read**, and stage 4 is not started.
 
 **The choice** (the user's): m1's run A, outside m1's committed search, replaces the rule's final configuration: LightGBM on the base group with G1–G4, lambdarank, learning rate 0.1, 50 trees, 63 leaves, min_data_in_leaf 500, 40 negatives per positive. It beats the rule's final configuration by 3.41% and B (without G4) by 1.04%, both in all four weeks; 200 trees would add 0.96%, under 1%, and lower the no-history gate ratio to 0.798. **Caveats**: A was chosen after the F1–F4 results of about 30 configurations were seen, so its gain may be slightly optimistic; its no-history gate ratio is 0.805; G4 is R12's dot product, so R12's chain must be continued for every later week.
 
-**The steps** (**planned**; each a job on `c4-highcpu-16` that `hmrec.preranking.panel_plan` names when it can start):
+**The steps** (each a job on `c4-highcpu-16` that `hmrec.preranking.panel_plan` names when it can start):
 
 1. **The scoring** (`m2-final-A`): A's models of m1 read at 50 trees score every candidate of F1–F4; the scores are kept. It reports Recall@100, @200, @300 and @500, the retention and the two slices at the four depths, and must equal A's record at 1,500.
 2. **The depth**: the unchanged depth rule (the shallowest depth no deeper depth beats by at least 1% and in at least 3 of 4 weeks). **If a gate fails at that depth, m2 stops.** Below 1,500, A is trained again at the depth to confirm (`m2-depth{d}-A`) and its gates are checked again; at 1,500 A's own models are the lock's.
 3. **The lock**: `configs/v2/prerank.lock.yaml`, written once on the laptop from committed tables. It names the arm, the configuration, the feature columns, the depth, the sampling, the training window, the cut of 300, each week's model with its sha256, the measured values, the commits and the tables.
 4. **The panels** (`m2-panels`): for each F week, the lock's model (trained on the four weeks before it) keeps the top 300 of each query among the candidates at the locked depth, with its score and rank, written once. Checks: each panel's Recall@300 equals the scoring's value, at most 300 rows per query, and only F labels are read.
 
-**The job plan** (`results/v2_s3_m2/job_plan.csv`, **planned**): 0.22–0.35 USD without the retraining, 0.38–0.61 USD with it.
+**The job plan** (`results/v2_s3_m2/job_plan.csv`): 0.22–0.35 USD without the retraining, 0.38–0.61 USD with it.
+
+**The results** (2026-12-07; `docs/final_report.md` §5.3, `docs/decisions.md`, "v2-s3-m2: the results"):
+
+- **The scoring**: A's Recall@300 is 0.32103, 0.32194, 0.32235 and 0.32309 at 800, 1,000, 1,200 and 1,500, equal to A's record at 1,500.
+- **The depth is 800**: the deeper depths gain 0.29–0.64%. Both gates pass (new-article ratio 1.034, no-history 0.880). The new-article Recall@300 is 5.8% below 1,500's.
+- **Trained again at 800**: 0.32055, and the gates pass (1.037, 0.870).
+- **The lock**: `configs/v2/prerank.lock.yaml`, written once: LightGBM, run A at 50 trees, 38 columns, depth 800, the cut of 300, the models of `m2-depth800-A`.
+- **The panels**: the top-300 panels of F1–F4 hold 300 rows for each of 319,512 queries, each equal to the model's record.
+- **Cost**: m2 cost 0.4204 USD; stage 3 cost 11.6677 USD of its cap of 30.
+- **Stage 3 is closed.**
 
 ## 6. What is not decided yet
 
-Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap).
+Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300).
 
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - CPU or GPU for DCNv2 (measured on both devices when it is ported; v2-s1-m2 measured one R6 fine-tune, which the rule moves to the GPU; R12 trains on the T4 by the user's rule of 2026-12-04).
 - Whether the weekly pipeline and the service of v1 move to v2.
 - Whether DCNv2 is the main ranker and whether a blend is allowed: discussed again at the start of stage 4.
+- How the V and T weeks get their pre-ranking panels: the lock's configuration trained on the four weeks before each week, and R12's chain continued for every later week (G4 is R12's dot product; stage 2 continued only R6's chain). Decided at the start of stage 4.
 
 ## 7. The cloud environment and the runtime
 

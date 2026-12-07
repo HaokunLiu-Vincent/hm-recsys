@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-07T10:25:32,m2-panels-20261207T102530Z,F1,F,"label sets of the F week: the scoring, the depth and the panels of the pre-ranker's lock (v2-s3-m2)",v2_prerank_panels.py,b6b6dd13e215460de0b20f253f915aa8d1854aa9
+2026-12-07T10:28:05,m2-panels-20261207T102530Z,F2,F,"label sets of the F week: the scoring, the depth and the panels of the pre-ranker's lock (v2-s3-m2)",v2_prerank_panels.py,b6b6dd13e215460de0b20f253f915aa8d1854aa9
+2026-12-07T10:30:20,m2-panels-20261207T102530Z,F3,F,"label sets of the F week: the scoring, the depth and the panels of the pre-ranker's lock (v2-s3-m2)",v2_prerank_panels.py,b6b6dd13e215460de0b20f253f915aa8d1854aa9
+2026-12-07T10:32:46,m2-panels-20261207T102530Z,F4,F,"label sets of the F week: the scoring, the depth and the panels of the pre-ranker's lock (v2-s3-m2)",v2_prerank_panels.py,b6b6dd13e215460de0b20f253f915aa8d1854aa9

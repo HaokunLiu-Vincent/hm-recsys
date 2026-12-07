@@ -1427,3 +1427,35 @@ All values are Recall@300 pooled by query over F1–F4 at the depth of 1,500 (`r
 
   That is 0.22–0.35 USD without the retraining and 0.38–0.61 USD with it, against **m2's cap of 2 USD**.
 - **Reason**: the user's choice and plan of 2026-12-07.
+
+## 2026-12-07 v2-s3-m2: the results; the lock of the pre-ranker; stage 3 closed
+
+- **The images**:
+  - `image-v2-s3-m2` on `47bac41` (ci passed), digest `sha256:9d9c52ae22b2a56f6cbe4a0a7ac1778f400b1456ec9ee77a617561b512082502`: the scoring and the retraining.
+  - `image-v2-s3-m2-2` on `b6b6dd1`, the commit of the lock (ci passed), digest `sha256:04bb68a7fd4d92f659243d2f37d29984143dca11b640433a1a5f28d01130679c`: the panels, which read the lock.
+- **The scoring** (`m2-final-A`): A's models of m1 read at 50 trees on every candidate of F1–F4, the scores kept. Its sums at 1,500 equal A's record in every week, and the R6 order equals m0's.
+  - Recall@300 is 0.32103, 0.32194, 0.32235 and 0.32309 at 800, 1,000, 1,200 and 1,500.
+  - The new-article Recall@300 is 0.29663, 0.30022, 0.30361 and 0.31478.
+- **The depth is 800** by the unchanged rule. 1,000, 1,200 and 1,500 are +0.29%, +0.41% and +0.64% over it (derived), higher in all four weeks but under the margin of 0.00321.
+  - **Both gates pass at 800**: the new-article ratio is 1.034 and the no-history ratio 0.880.
+  - The new-article Recall@300 is 5.77% below 1,500's (derived), against 0.64% overall.
+- **Trained again at 800** (`m2-depth800-A`): **0.32055** (F1–F4 0.31548, 0.31836, 0.32306, 0.32561), against 0.32103 read at 800.
+  - The gates pass: the new-article ratio is 1.037 and the no-history ratio 0.870.
+  - Its cost is 0.03317 USD a week, against 0.03965 for A at 1,500.
+- **The lock** `configs/v2/prerank.lock.yaml` (sha256 `3483d0465d0473feb751abe406152eb368198a900da514d032fab33506597880`) was written once by `scripts/v2_prerank_lock.py write` from the tables committed at `6298871`, and committed in `b6b6dd1`. It names:
+  - LightGBM, run A's configuration at 50 trees with the search's fixed parameters, and the 38 columns of the base group and G1–G4 (three categorical);
+  - depth 800, the cut of 300, 40 negatives per positive from m0's samples, and the training window of the four weeks before each F week;
+  - each F week's model of `m2-depth800-A`, with its sha256;
+  - the measured values and the depth rule's checks;
+  - that A was chosen after the F1–F4 results were seen.
+- **The panels** (`m2-panels`, from the lock's models): the top 300 of every query of F1–F4 at depth 800, with each kept pair's score and rank, written once in `states/s3m1-search/prerank_search/m2-panels/{week}/`.
+  - Every query has exactly 300 rows: 95,853,600 rows of 319,512 queries (derived).
+  - Each panel, read back and joined with its week's labels, equals the model's record: Recall@300 0.31548, 0.31836, 0.32306 and 0.32561, the new-article hits exactly equal, and the sums within 2.8e-16 relative.
+  - Only F labels were read: each read was recorded first in `label_access_m2-*.csv`.
+- **Cost**: three jobs, 1,934 s, **0.4204 USD computed** against the plan's 0.3782–0.6129 and the cap of 2; each job came within its range.
+  - **Stage 3**: 50 jobs, 11.6677 USD of its cap of 30.
+  - **v2 so far**: 161 jobs, 33.4346 USD of 100.
+- **Stage 3 is closed** (`docs/final_report.md` §5.3, §5.4, and the limits in §8). Stage 4 is not started.
+  - The V weeks' models and panels, and R12's chain continued for them, are not part of stage 3.
+  - m2's branch is merged to main without a tag once its ci passes (the user's plan).
+- **Reason**: the user's plan of 2026-12-07.
