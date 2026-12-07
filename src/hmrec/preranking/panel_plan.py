@@ -219,8 +219,11 @@ def gates_at(inputs: PanelInputs, status: PanelStatus, run: str, depth: int) -> 
 def decide_depth(inputs: PanelInputs, status: PanelStatus, final: str) -> int:
     """The depth by the rule over `final`'s Recall@300 at the four depths."""
     measure = inputs.search.measure
-    status.depth_values = [(depth, inputs.results[final].at(inputs.panel.trees, depth, measure.k))
-                           for depth in measure.final_depths]  # fmt: skip
+    status.depth_values = []
+    for depth in measure.final_depths:
+        value = inputs.results[final].at(inputs.panel.trees, depth, measure.k)
+        # The run's values share one name (run@trees): name each by its depth for the checks.
+        status.depth_values.append((depth, replace(value, name=f"{value.name} at {depth}")))
     winner, checks = cost_ordered([value for _, value in status.depth_values], inputs.rule)
     status.depth_checks = checks
     depth = next(depth for depth, value in status.depth_values if value is winner)

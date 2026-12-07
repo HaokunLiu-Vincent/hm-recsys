@@ -52,6 +52,8 @@ def test_the_shallowest_depth_then_the_retraining_then_the_panels() -> None:
     rows = {FINAL: final_rows((0.300, 0.301, 0.302, 0.3029))}
     status = resolve(inputs(rows))
     assert status.depth == 800 and status.model is None and not status.stopped
+    assert status.depth_checks[0].candidate == "m2-final-A@50 at 1000"
+    assert status.depth_checks[0].reference == "m2-final-A@50 at 800"
     (retrain,) = status.runnable
     assert retrain.name == "m2-depth800-A" and retrain.stage == DEPTH_STAGE
     assert isinstance(retrain.config, LgbConfig) and retrain.config.depth == 800

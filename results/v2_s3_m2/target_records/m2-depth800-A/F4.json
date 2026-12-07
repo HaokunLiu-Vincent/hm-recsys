@@ -1,0 +1,132 @@
+{
+  "sums": [
+    {
+      "run": "m2-depth800-A",
+      "point": "50",
+      "week": "F4",
+      "order": "lightgbm",
+      "depth": "800",
+      "k": "300",
+      "queries": "80591",
+      "labels": "271826",
+      "new_labels": "43176",
+      "nohist_queries": "5351",
+      "recall_sum": "26241.399992473125",
+      "union_recall_sum": "36135.388824086585",
+      "new_hits": "12559",
+      "new_union_hits": "16338",
+      "nohist_recall_sum": "1156.1557189900295",
+      "nohist_union_sum": "1804.6516543809573"
+    }
+  ],
+  "timing": [
+    {
+      "run": "m2-depth800-A",
+      "arm": "lightgbm",
+      "target": "F4",
+      "point": "50",
+      "read_seconds": "51.78257305600005",
+      "prepare_seconds": "9.068340634999913",
+      "train_seconds": "28.69305724700007",
+      "table_read_seconds": "41.81036142500034",
+      "score_seconds": "34.729003851000925",
+      "measure_seconds": "5.567855857000268",
+      "train_rows": "15864744",
+      "train_queries": "284262",
+      "train_rows_per_second": "552912.2903645515",
+      "score_rows": "119921623",
+      "score_rows_per_second": "3453068.320488085",
+      "process_max_rss_gb": "5.106960296630859",
+      "gpu_peak_memory_gb": "",
+      "machine_type": "c4-highcpu-16",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.036099061996498275",
+      "library": "lightgbm 4.7.0",
+      "git_commit": "47bac418ac0015a2d1eb3039fe3dd9585128062d",
+      "finished_at_utc": "2026-12-07T10:06:27+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "m2-depth800-A-20261207T095451Z",
+      "arm": "lightgbm",
+      "step": "F4 read_index",
+      "rows": "15864744",
+      "array_gb": "0.0",
+      "seconds": "51.782432166000035",
+      "start_rss_gb": "1.7608528137207031",
+      "sampled_peak_rss_gb": "1.7608528137207031",
+      "end_rss_gb": "1.3079795837402344",
+      "process_max_rss_gb": "5.049190521240234",
+      "memory_limit_gb": "25.0",
+      "git_commit": "47bac418ac0015a2d1eb3039fe3dd9585128062d"
+    },
+    {
+      "run_id": "m2-depth800-A-20261207T095451Z",
+      "arm": "lightgbm",
+      "step": "F4 dataset",
+      "rows": "15864744",
+      "array_gb": "0.0",
+      "seconds": "9.068170368999972",
+      "start_rss_gb": "1.3079757690429688",
+      "sampled_peak_rss_gb": "1.8639717102050781",
+      "end_rss_gb": "1.7571640014648438",
+      "process_max_rss_gb": "5.049190521240234",
+      "memory_limit_gb": "25.0",
+      "git_commit": "47bac418ac0015a2d1eb3039fe3dd9585128062d"
+    },
+    {
+      "run_id": "m2-depth800-A-20261207T095451Z",
+      "arm": "lightgbm",
+      "step": "F4 train",
+      "rows": "15864744",
+      "array_gb": "0.0",
+      "seconds": "28.73723545100006",
+      "start_rss_gb": "1.7571601867675781",
+      "sampled_peak_rss_gb": "3.208526611328125",
+      "end_rss_gb": "1.4988822937011719",
+      "process_max_rss_gb": "5.049190521240234",
+      "memory_limit_gb": "25.0",
+      "git_commit": "47bac418ac0015a2d1eb3039fe3dd9585128062d"
+    },
+    {
+      "run_id": "m2-depth800-A-20261207T095451Z",
+      "arm": "lightgbm",
+      "step": "F4 score",
+      "rows": "119921623",
+      "array_gb": "0.0",
+      "seconds": "94.83910073300012",
+      "start_rss_gb": "1.2314414978027344",
+      "sampled_peak_rss_gb": "5.108123779296875",
+      "end_rss_gb": "1.5783348083496094",
+      "process_max_rss_gb": "5.106960296630859",
+      "memory_limit_gb": "25.0",
+      "git_commit": "47bac418ac0015a2d1eb3039fe3dd9585128062d"
+    }
+  ],
+  "check": "F4 R6 order Recall@300 = m0's within 2.15e-16",
+  "truncation": 852,
+  "config": {
+    "objective": "lambdarank",
+    "learning_rate": 0.1,
+    "num_trees": 50,
+    "read_every": 50,
+    "num_leaves": 63,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base",
+      "g1",
+      "g2",
+      "g3",
+      "g4"
+    ],
+    "depth": 800
+  },
+  "run": "m2-depth800-A",
+  "target": "F4",
+  "run_id": "m2-depth800-A-20261207T095451Z",
+  "files": {
+    "model.txt": "088a56fcbf7ae6315618189657d9f497ccf977b1611f3b65e540161bf4328c6c"
+  }
+}
