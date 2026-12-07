@@ -38,6 +38,9 @@ SCRIPTS = {
 }
 LOCK_READERS = {SRC / "union_search" / "lock_check.py"}
 STAGE3 = SRC / "preranking"
+# Stage 4 (hmrec.ranking, v2-s4-m0) reuses the same modules as stage 3 (the user's answer 3 of
+# 2026-12-08: hmrec.ranking may import hmrec.preranking, which builds on these).
+STAGE4 = SRC / "ranking"
 STAGE3_ALLOWED = tuple(
     f"hmrec.frozen_candidates.{name}"
     for name in ("lock", "settings", "context", "job", "chains", "models", "steps", "week")
@@ -97,7 +100,11 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
         imports = imported_modules(path)
-        if STAGE3 in path.parents or path.name.startswith("v2_prerank_"):
+        if (
+            STAGE3 in path.parents
+            or STAGE4 in path.parents
+            or path.name.startswith(("v2_prerank_", "v2_rank_"))
+        ):
             frozen = {module for module in imports if module.startswith("hmrec.frozen_candidates")}
             assert all(module.startswith(STAGE3_ALLOWED) for module in frozen), path
             continue

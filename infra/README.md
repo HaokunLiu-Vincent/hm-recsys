@@ -608,6 +608,26 @@ uv run python scripts/v2_prerank_lock.py write --decision "docs/decisions.md, <d
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m2 --name s3m2-panels --part m2-panels -- python scripts/v2_prerank_panels.py --run m2-panels
 ```
 
+**v2-s4-m0: the V weeks' panels, the wide table and the samples** (`docs/proposal.md` §5.10,
+`configs/v2/ranking.yaml`). m0's jobs run on stage 4's state `states/s4m0-ranking` (new; it is
+made by the first job's writes) and read the candidates', stage 2's, stage 3's and the
+pre-ranker's states without writing them. Every job is a part job named by `--part`, so up to
+three CPU jobs run side by side, each writing only its own part. The order: R12's chain on the
+T4 and the check of F4 (the wide tables of F1-F4 may run beside them); the V weeks; the
+pre-ranker's models, then its panels; the wide tables of V1-V4; the labels job; the unit time.
+No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-chain-r12 --part chain-r12 -- python scripts/v2_rank_chain.py --part chain-r12
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-check-f4 --part check-F4 -- python scripts/v2_rank_week.py --part check-F4
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-week-v1 --part week-V1 -- python scripts/v2_rank_week.py --part week-V1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-prerank-models --part prerank-models -- python scripts/v2_rank_prerank.py --part prerank-models
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-prerank-panels --part prerank-panels -- python scripts/v2_rank_prerank.py --part prerank-panels
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-wide-f1 --part wide-F1 -- python scripts/v2_rank_wide.py --part wide-F1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-labels --part labels -- python scripts/v2_rank_labels.py --part labels
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-timing --part timing -- python scripts/v2_rank_timing.py --part timing
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.

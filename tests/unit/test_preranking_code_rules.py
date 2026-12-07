@@ -105,9 +105,13 @@ def test_only_answers_reads_label_sets_and_nothing_builds_a_query_list() -> None
         assert not uses(imported_modules(path), STAGE3_LABELS), path
 
 
-def test_only_the_milestones_scripts_import_the_package() -> None:
+def test_only_the_milestones_scripts_and_stage_4_import_the_package() -> None:
+    # v2-s4-m0: stage 4 reuses stage 3's code by import (the user's answer 3 of 2026-12-08).
+    stage4 = SRC / "ranking"
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
-        if PACKAGE in path.parents or path in SCRIPTS:
+        if PACKAGE in path.parents or path in SCRIPTS or stage4 in path.parents:
+            continue
+        if path.name.startswith("v2_rank_"):
             continue
         assert not uses(imported_modules(path), "hmrec.preranking"), path
 

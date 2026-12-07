@@ -144,13 +144,14 @@ def test_job_once_is_a_bottom_layer_module() -> None:
 
 
 STAGE3 = SRC / "preranking"  # v2-s3-m0: the device and the local inputs' folder only
+STAGE4 = SRC / "ranking"  # v2-s4-m0: the same two
 
 
 def test_only_the_milestones_scripts_and_the_batch_path_import_the_package() -> None:
     for path in python_files():
         if path in IMPORTERS or PACKAGE in path.parents:
             continue
-        if STAGE3 in path.parents:
+        if STAGE3 in path.parents or STAGE4 in path.parents:
             imports = imported_modules(path)
             used = {m.split(".")[2] for m in imports if m.startswith("hmrec.gpu_compute.")}
             assert used <= {"device", "settings"}, (path, used)

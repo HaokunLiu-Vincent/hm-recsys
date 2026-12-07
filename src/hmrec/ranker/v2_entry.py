@@ -31,9 +31,12 @@ What it produces carries the runtime fields of the v2 runtime (machine type,
 logical CPUs, thread count, image digest): the Ranker steps write them into the
 model record, and every step writes them into its step.json.
 
-Only the Ranker steps of the weekly pipeline (hmrec.weekly.ranker_steps) import
-this module; tests/unit/test_ranker_v2_entry.py checks it. It is on the LightGBM
-side and must not import torch.
+Two modules import this one (tests/unit/test_ranker_v2_entry.py checks it): the
+Ranker steps of the weekly pipeline (hmrec.weekly.ranker_steps, a tick:
+load_locked_ranker_for_v2), and the unit time of stage 4 (hmrec.ranking.timing, a
+batch job on its v2 state root: load_locked_ranker_for_v2_batch; the user's answer 3
+of 2026-12-08). Both get the same configuration through the same checks. It is on
+the LightGBM side and must not import torch.
 """
 
 from dataclasses import dataclass
@@ -41,7 +44,7 @@ from pathlib import Path
 
 from hmrec.config import BaseConfig, load_ranker_config
 from hmrec.locks import RankerLock, load_ranker_lock
-from hmrec.paths import PipelinePaths, ProjectPaths, TickRootPaths
+from hmrec.paths import PipelinePaths, ProjectPaths, RecallDiagnosisPaths, TickRootPaths
 from hmrec.ranker.locked import (
     LockedRanker,
     check_lock_config_id,
@@ -153,6 +156,45 @@ def load_locked_ranker_for_v2(
             f"{runtime.num_threads}: build the base with hmrec.v2_runtime.with_v2_runtime"
         )
     require_v2_outputs(paths, output_paths)
+    return locked_for_v2(paths, lightgbm, runtime)
+
+
+def load_locked_ranker_for_v2_batch(
+    paths: RecallDiagnosisPaths,
+    base: BaseConfig,
+    lightgbm: LightGBMRuntime,
+    runtime: V2Runtime | None,
+) -> V2LockedRanker:
+    """The locked Ranker configuration of v1 for a v2 batch job (not a tick).
+
+    The same configuration and checks as load_locked_ranker_for_v2; the job writes only
+    below its own v2 state root (paths.state_root), which must be a v2 state root.
+
+    Raises:
+        ValueError: If this is not a v2 process, `base` does not carry the v2 thread count,
+            the state root is not a v2 state root, or a check of the lock fails.
+    """
+    if runtime is None:
+        raise ValueError("the v2 entry serves a v2 process only (HMREC_V2_THREADS is not set)")
+    if base.num_threads != runtime.num_threads:
+        raise ValueError(
+            f"base.num_threads is {base.num_threads}, the v2 runtime gives "
+            f"{runtime.num_threads}: build the base with hmrec.v2_runtime.with_v2_runtime"
+        )
+    folders = load_v2_runtime_config(paths.v2_runtime_config_file).state_folders
+    require_v2_state_root(paths.state_root, paths.project_root, False, folders)
+    return locked_for_v2(paths, lightgbm, runtime)
+
+
+def locked_for_v2(
+    paths: ProjectPaths, lightgbm: LightGBMRuntime, runtime: V2Runtime
+) -> V2LockedRanker:
+    """The lock's configuration with the v2 runtime's threads, after the strict entry's checks.
+
+    Raises:
+        ValueError: If the lock's settings do not give its config_id, a referenced lock file
+            has another sha256, or the LightGBM version is not the lock's.
+    """
     lock = load_ranker_lock(paths.ranker_lock_file)
     config = locked_ranker_config(lock, load_ranker_config(paths.ranker_config_file))
     # The strict entry's own checks, unchanged.

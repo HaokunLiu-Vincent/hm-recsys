@@ -60,6 +60,15 @@ PRERANK_LOCK_LABELS_PURPOSE = (
     "label sets of the F week: the scoring, the depth and the panels of the pre-ranker's lock "
     "(v2-s3-m2)"
 )
+RANK_CHECK_LABELS_PURPOSE = (
+    "label sets of the F week: the pre-ranker's samples of the check of the V path (v2-s4-m0)"
+)
+RANK_PRERANK_LABELS_PURPOSE = "label sets of the V week: the pre-ranker's samples (v2-s4-m0)"
+RANK_PANEL_LABELS_PURPOSE = "label sets of the V week: the reported recall of its panel (v2-s4-m0)"
+RANK_SAMPLES_LABELS_PURPOSE = "label sets of the week: the ranker's samples (v2-s4-m0)"
+RANK_SAMPLES_BASELINES_LABELS_PURPOSE = (
+    "label sets of the V week: the ranker's samples and the untrained baselines (v2-s4-m0)"
+)
 PRERANK_DRAW_LABELS_PURPOSE = (
     "label sets of the week: a new draw of its training samples with more negatives (v2-s3-m1)"
 )

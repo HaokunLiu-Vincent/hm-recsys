@@ -1101,6 +1101,16 @@ class ProjectPaths:
         return self.v2_configs_dir / "prerank.lock.yaml"
 
     @property
+    def ranking_config_file(self) -> Path:
+        """configs/v2/ranking.yaml: v2-s4-m0 (the V panels, the wide table, the samples)."""
+        return self.v2_configs_dir / "ranking.yaml"
+
+    @property
+    def ranking_columns_file(self) -> Path:
+        """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
+        return self.v2_configs_dir / "ranking_columns.yaml"
+
+    @property
     def recall_lock_file(self) -> Path:
         """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
         return self.v2_configs_dir / "recall.lock.yaml"
@@ -2004,6 +2014,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def prerank_search_staging_dir(self, run_id: str) -> Path:
         """{state}/prerank_search/.staging/{run_id}/: a run's outputs until they are committed."""
         return self.state_root / "prerank_search" / STAGING_DIR / _plain_name(run_id)
+
+    def ranking_output_dir(self, fold: str, name: str) -> Path:
+        """{state}/ranking/{fold}/{name}/: one output of a panel week of stage 4 (v2-s4-m0)."""
+        return self.state_root / "ranking" / _plain_name(fold) / _plain_name(name)
+
+    def ranking_staging_dir(self, run_id: str) -> Path:
+        """{state}/ranking/.staging/{run_id}/: a run's outputs until they are committed."""
+        return self.state_root / "ranking" / STAGING_DIR / _plain_name(run_id)
 
     @staticmethod
     def r6_record_file(output: Path) -> Path:

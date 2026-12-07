@@ -239,9 +239,18 @@ def continue_r6(run: FrozenRun, chain: ChainModel) -> None:
 # ---------------------------------------------------------------- R12
 
 
-def continue_r12(run: FrozenRun, chain: ChainModel) -> None:
-    """R12's chain over the remaining weeks (see the module docstring)."""
-    start = chain_start(run, chain)
+def continue_r12(run: FrozenRun, chain: ChainModel, start: ChainStart | None = None) -> None:
+    """R12's chain over the remaining weeks (see the module docstring).
+
+    Args:
+        run: The job.
+        chain: The lock's R12 chain.
+        start: Where the chain resumes; by default chain_start (the last committed model of
+            this state, or the lock's start). Stage 4 (hmrec.ranking.chain) passes the model of
+            stage 3's chain that predicts F4.
+    """
+    if start is None:
+        start = chain_start(run, chain)
     if not start.weeks:
         LOGGER.info("r12: every week is committed")
         return

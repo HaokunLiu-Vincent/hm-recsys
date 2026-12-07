@@ -17,11 +17,13 @@ import yaml
 
 from hmrec.config import BaseConfig, load_base_config, load_yaml
 from hmrec.paths import (
+    PIPELINE_INPUTS_ROOT_VARIABLE,
     PIPELINE_STATE_ROOT_VARIABLE,
     ProjectPaths,
     StateLayout,
     build_paths,
     pipeline_paths,
+    recall_diagnosis_paths,
     tick_root_paths,
 )
 from hmrec.ranker.locked import load_locked_ranker
@@ -31,7 +33,11 @@ from hmrec.ranker.platform_entry import (
     load_locked_ranker_for_platform,
 )
 from hmrec.ranker.runtime import LightGBMRuntime
-from hmrec.ranker.v2_entry import load_locked_ranker_for_v2, require_v2_outputs
+from hmrec.ranker.v2_entry import (
+    load_locked_ranker_for_v2,
+    load_locked_ranker_for_v2_batch,
+    require_v2_outputs,
+)
 from hmrec.v2_runtime import ProcessResources, V2Runtime, load_v2_runtime_config, runtime_from
 
 REPO = Path(__file__).resolve().parents[2]
@@ -186,16 +192,39 @@ def test_the_entries_of_v1_still_refuse_a_thread_count_that_is_not_the_locks(
         )
 
 
-def test_only_the_ranker_steps_of_the_weekly_pipeline_import_the_v2_entry() -> None:
+def test_the_batch_entry_gives_the_same_configuration_below_a_v2_state_root(
+    tmp_path: Path,
+) -> None:
+    # Stage 4's unit time (hmrec.ranking.timing) is a v2 batch job, not a tick.
+    paths, base = _workspace(tmp_path)
+    runtime = _runtime("16")
+    v2_base = replace(base, num_threads=16)
+    bucket = tmp_path / "gcs" / "v2-bucket"
+    batch = recall_diagnosis_paths(paths, {
+        PIPELINE_INPUTS_ROOT_VARIABLE: str(bucket / "inputs"),
+        PIPELINE_STATE_ROOT_VARIABLE: str(bucket / "states" / "s4m0-ranking"),
+    })  # fmt: skip
+    entered = load_locked_ranker_for_v2_batch(batch, v2_base, AMD64_RUNTIME, runtime)
+    strict = load_locked_ranker(paths, base, LAPTOP_RUNTIME)
+    assert entered.locked == replace(strict, num_threads=16)
+    with pytest.raises(ValueError, match="serves a v2 process only"):
+        load_locked_ranker_for_v2_batch(batch, v2_base, AMD64_RUNTIME, None)
+    outside = replace(batch, state_root=bucket / "other" / "s4m0-ranking")
+    with pytest.raises(ValueError):
+        load_locked_ranker_for_v2_batch(outside, v2_base, AMD64_RUNTIME, runtime)
+
+
+def test_only_the_weekly_ranker_steps_and_stage_4s_timing_import_the_v2_entry() -> None:
     from test_weekly_code_rules import imported_modules, uses
 
-    allowed = SRC / "weekly" / "ranker_steps.py"
+    allowed = {SRC / "weekly" / "ranker_steps.py", SRC / "ranking" / "timing.py"}
     files = [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]
     for path in files:
-        if path == allowed:
+        if path in allowed:
             continue
         assert not uses(imported_modules(path), "hmrec.ranker.v2_entry"), path
-    assert uses(imported_modules(allowed), "hmrec.ranker.v2_entry")
+    for path in allowed:
+        assert uses(imported_modules(path), "hmrec.ranker.v2_entry"), path
     entry = imported_modules(SRC / "ranker" / "v2_entry.py")
     for module in ("torch", "hmrec.recall", "hmrec.ranker.platform_entry", "hmrec.weekly"):
         assert not uses(entry, module), module

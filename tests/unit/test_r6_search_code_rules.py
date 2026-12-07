@@ -115,8 +115,8 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             modules = {module.split(".")[2] for module in used}
             assert modules <= set(FROZEN_MAY_IMPORT), (path, modules)
             continue
-        if SRC / "preranking" in path.parents:
-            # v2-s3-m0: the folder records of its outputs (commit, verify) only.
+        if SRC / "preranking" in path.parents or SRC / "ranking" in path.parents:
+            # v2-s3-m0 and v2-s4-m0: the folder records of their outputs (commit, verify) only.
             used = {module for module in imports if module.startswith("hmrec.r6_search.")}
             assert {module.split(".")[2] for module in used} <= {"records"}, path
             continue

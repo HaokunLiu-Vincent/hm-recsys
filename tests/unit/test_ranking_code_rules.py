@@ -1,0 +1,101 @@
+"""The import rules of hmrec.ranking (v2-s4-m0; AGENTS.md §5).
+
+    - The plain modules load neither torch nor lightgbm nor a torch-side module; the torch side
+      (chain, week, wide) never loads lightgbm; the LightGBM side (prerank_lgb, timing) never
+      loads torch or a torch-side module. No module loads the weekly pipeline, a module that
+      tunes or selects, or a label entry of M6-M9 or of stages 2 and 3. Of v1's Ranker only
+      hmrec.ranker.sampling (v1's draw, no LightGBM) is imported by a plain module, and only
+      timing imports hmrec.ranker.v2_entry (the user's answer 3 of 2026-12-08).
+    - Only answers.py reads label sets, through hmrec.eval.fv_week_labels (F and V weeks only,
+      each read recorded first), and nothing else imports that entry. No module builds a
+      week's query list: the lists are the frozen candidates'.
+    - Only the milestone's scripts import the package; the week script imports the torch side
+      only inside a step process.
+A new module of the package must be added to its lists below.
+"""
+
+from pathlib import Path
+
+from test_preranking_code_rules import LABEL_ENTRIES, TORCH_MODULES
+from test_weekly_code_rules import imported_modules, uses
+
+REPO = Path(__file__).resolve().parents[2]
+SRC = REPO / "src" / "hmrec"
+PACKAGE = SRC / "ranking"
+PLAIN = (
+    "__init__.py", "answers.py", "baselines.py", "check.py", "columns.py", "context.py",
+    "f3.py", "job.py", "labels_job.py", "records.py", "samples.py", "settings.py", "steps.py",
+    "vpath.py",
+)  # fmt: skip
+TORCH_SIDE = ("chain.py", "week.py", "wide.py")
+LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py")
+SCRIPTS = {
+    REPO / "scripts" / f"v2_rank_{name}.py"
+    for name in ("chain", "week", "prerank", "wide", "labels", "timing")
+}
+RANKING_TORCH = (*TORCH_MODULES, *(f"hmrec.ranking.{n.removesuffix('.py')}" for n in TORCH_SIDE))
+NEVER = (
+    "hmrec.weekly", "hmrec.hpo", "hmrec.final", "hmrec.diagnostics", "hmrec.t_eval",
+    "hmrec.calibration", "hmrec.tracking", "hmrec.deepfm", "hmrec.recall_search.select",
+    "hmrec.eval.df_week_labels", *LABEL_ENTRIES,
+)  # fmt: skip
+STAGE4_LABELS = "hmrec.eval.fv_week_labels"
+V2_ENTRY = "hmrec.ranker.v2_entry"
+
+
+def test_the_module_lists_are_complete() -> None:
+    names = sorted(path.name for path in PACKAGE.glob("*.py"))
+    assert names == sorted(PLAIN + TORCH_SIDE + LIGHTGBM_SIDE)
+
+
+def test_each_side_loads_only_its_library() -> None:
+    for name in (*PLAIN, *TORCH_SIDE, *LIGHTGBM_SIDE):
+        imports = imported_modules(PACKAGE / name)
+        for module in NEVER:
+            assert not uses(imports, module), f"{name} imports {module}"
+        if name not in LIGHTGBM_SIDE:
+            assert not uses(imports, "lightgbm"), name
+            ranker = {module for module in imports if module.startswith("hmrec.ranker.")}
+            assert ranker <= {"hmrec.ranker.sampling", "hmrec.ranker.sampling.negative_orders"}
+    for name in (*PLAIN, *LIGHTGBM_SIDE):
+        imports = imported_modules(PACKAGE / name)
+        for module in RANKING_TORCH:
+            assert not uses(imports, module), f"{name} imports {module}"
+    for name in LIGHTGBM_SIDE:
+        assert uses(imported_modules(PACKAGE / name), "lightgbm"), name
+
+
+def test_only_timing_imports_the_v2_entry_of_v1s_ranker() -> None:
+    for name in (*PLAIN, *TORCH_SIDE, *LIGHTGBM_SIDE):
+        assert uses(imported_modules(PACKAGE / name), V2_ENTRY) == (name == "timing.py"), name
+
+
+def test_only_answers_reads_label_sets_and_nothing_builds_a_query_list() -> None:
+    for name in (*PLAIN, *TORCH_SIDE, *LIGHTGBM_SIDE):
+        imports = imported_modules(PACKAGE / name)
+        assert uses(imports, STAGE4_LABELS) == (name == "answers.py"), name
+        assert not uses(imports, "hmrec.data.queries"), name
+    entry = imported_modules(SRC / "eval" / "fv_week_labels.py")
+    assert uses(entry, "hmrec.data.queries") and not uses(entry, "hmrec.eval.d_week_labels")
+    for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
+        if path in (PACKAGE / "answers.py", SRC / "eval" / "fv_week_labels.py"):
+            continue
+        assert not uses(imported_modules(path), STAGE4_LABELS), path
+
+
+def test_only_the_milestones_scripts_import_the_package() -> None:
+    for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
+        if PACKAGE in path.parents or path in SCRIPTS:
+            continue
+        assert not uses(imported_modules(path), "hmrec.ranking"), path
+
+
+def test_the_scripts_load_one_side_each() -> None:
+    week = imported_modules(REPO / "scripts" / "v2_rank_week.py", top_level_only=True)
+    assert not uses(week, "hmrec.ranking.week") and not uses(week, "torch")
+    for name in ("prerank", "timing"):
+        imports = imported_modules(REPO / "scripts" / f"v2_rank_{name}.py")
+        for module in RANKING_TORCH:
+            assert not uses(imports, module), (name, module)
+    for name in ("chain", "wide", "labels"):
+        assert not uses(imported_modules(REPO / "scripts" / f"v2_rank_{name}.py"), "lightgbm")
