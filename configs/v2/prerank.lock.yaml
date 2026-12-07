@@ -1,0 +1,314 @@
+# The lock of v2's pre-ranker (v2-s3-m2; docs/proposal.md §5.9).
+# Written once by scripts/v2_prerank_lock.py from committed tables; never edited or
+# replaced. The panels of F1-F4 and every later use of the pre-ranker read only this file.
+milestone: v2-s3-m2
+arm: lightgbm
+choice:
+  source: added-A
+  source_milestone: v2-s3-m1
+  trees: 50
+  chosen_on: '2026-12-07'
+  decision: 'docs/decisions.md, 2026-12-07, v2-s3-m2: the user''s choice of run A,
+    and the design of m2 (the lock and the panels)'
+  chosen_after_results: the configuration was added after the F1-F4 results of the
+    search were seen; its gain may be slightly optimistic
+configuration:
+  objective: lambdarank
+  learning_rate: 0.1
+  num_trees: 50
+  num_leaves: 63
+  min_data_in_leaf: 500
+  lambdarank_truncation_level: the longest sampled query of the model's training rows
+    (per model, below)
+  fixed:
+    seed: 42
+    data_random_seed: 42
+    max_bin: 255
+    min_data_in_bin: 3
+    bin_construct_sample_cnt: 200000
+    use_missing: true
+    zero_as_missing: false
+    enable_bundle: true
+    feature_pre_filter: false
+    force_row_wise: true
+    deterministic: true
+    max_cat_threshold: 32
+    cat_l2: 10.0
+    cat_smooth: 10.0
+    lambdarank_norm: true
+  num_threads: the v2 runtime's thread count (each run's record names it, below)
+features:
+  groups:
+  - base
+  - g1
+  - g2
+  - g3
+  - g4
+  columns:
+  - pop_rank
+  - pop_score
+  - rep_rank
+  - rep_score
+  - sib_rank
+  - sib_score
+  - wals_rank
+  - wals_score
+  - tt_rank
+  - tt_score
+  - r7_rank
+  - r7_score
+  - n_channels
+  - best_rank
+  - rrf_score
+  - item_cnt_1w
+  - item_cnt_prev_1w
+  - item_cnt_4w
+  - item_days_since_first_sale
+  - item_days_since_last_sale
+  - item_discount_ratio
+  - item_price_mean_4w
+  - item_momentum_3d
+  - product_type_no
+  - section_no
+  - colour_group_code
+  - age
+  - user_cnt_4w
+  - user_cnt_52w
+  - user_days_since_last_purchase
+  - tt_dot
+  - wals_dot
+  - ui_share_ptype_52w
+  - ui_decay_ptype
+  - ui_share_section_52w
+  - ui_decay_section
+  - icf_pair_score
+  - seq_dot
+  categorical:
+  - product_type_no
+  - section_no
+  - colour_group_code
+  columns_file: configs/v2/preranking_columns.yaml
+  columns_file_sha256: d1aaef2eaa05a2d660fe248924f5401655cb70d288e2a038eaee95750ed1543a
+depth: 800
+cut: 300
+sampling:
+  source: 'm0''s samples (configs/v2/preranking.yaml: sampling, seed 42, 160 negatives
+    per positive in drawn order)'
+  negatives_per_positive: 40
+  kept: the first negatives_per_positive x P negatives of each query, rows with depth
+    <= the locked depth
+  training_window:
+    weeks_before_target: 4
+    targets:
+      F1:
+      - D1
+      - D2
+      - D3
+      - D4
+      F2:
+      - D2
+      - D3
+      - D4
+      - F1
+      F3:
+      - D3
+      - D4
+      - F1
+      - F2
+      F4:
+      - D4
+      - F1
+      - F2
+      - F3
+model:
+  run: m2-depth800-A
+  state: states/s3m1-search
+  trees: 50
+  files:
+    F1:
+      file: prerank_search/m2-depth800-A/F1/model.txt
+      sha256: a74783634b905d031d59eb8360e353acc6b8971976a108ba99867e170283e171
+      lambdarank_truncation_level: 866
+    F2:
+      file: prerank_search/m2-depth800-A/F2/model.txt
+      sha256: 9fd922b5c89bddfb389ae651cac867665e13685cfdfff121b20e90478cc779a4
+      lambdarank_truncation_level: 861
+    F3:
+      file: prerank_search/m2-depth800-A/F3/model.txt
+      sha256: 02daaa6d291f0519de809656a0747dbf07b8ca4fb9f7f2866f9f71b3d13ff62f
+      lambdarank_truncation_level: 861
+    F4:
+      file: prerank_search/m2-depth800-A/F4/model.txt
+      sha256: 088a56fcbf7ae6315618189657d9f497ccf977b1611f3b65e540161bf4328c6c
+      lambdarank_truncation_level: 852
+measured:
+  scoring:
+    run: m2-final-A
+    trees: 50
+    depths:
+    - depth: 800
+      recall_at_100: 0.19415675578792246
+      recall_at_200: 0.26799993138106265
+      recall_at_300: 0.3210260967939131
+      recall_at_500: 0.39439847809179507
+      at_cut:
+        recall: 0.3210260967939131
+        union_recall: 0.44873725265395376
+        retention: 0.7153988105406398
+        new_article_recall: 0.2966251620570441
+        new_article_union: 0.4011857173725151
+        new_article_ratio: 1.0335091155885474
+        no_history_recall: 0.20838053082390487
+        no_history_union: 0.33109001871425103
+        no_history_ratio: 0.8797572163451293
+        gates: pass
+    - depth: 1000
+      recall_at_100: 0.1941423879889607
+      recall_at_200: 0.2683585094330507
+      recall_at_300: 0.3219441685286862
+      recall_at_500: 0.39815895744688756
+      at_cut:
+        recall: 0.3219441685286862
+        union_recall: 0.4935726660311895
+        retention: 0.6522730910474328
+        new_article_recall: 0.30021742653414
+        new_article_union: 0.42973476663785654
+        new_article_ratio: 1.0710406266315304
+        no_history_recall: 0.20886489267352512
+        no_history_union: 0.37518926190584795
+        no_history_ratio: 0.8534647422323056
+        gates: pass
+    - depth: 1200
+      recall_at_100: 0.19419413391870283
+      recall_at_200: 0.2684964465767763
+      recall_at_300: 0.32234842555701415
+      recall_at_500: 0.39982856003146583
+      at_cut:
+        recall: 0.32234842555701415
+        union_recall: 0.5314169788550176
+        retention: 0.6065828499712991
+        new_article_recall: 0.3036138720829732
+        new_article_union: 0.4585741681071737
+        new_article_ratio: 1.0914953664161011
+        no_history_recall: 0.20957382921742124
+        no_history_union: 0.4156729445589237
+        no_history_ratio: 0.8311801509064425
+        gates: pass
+    - depth: 1500
+      recall_at_100: 0.19431505701157942
+      recall_at_200: 0.26890041398218395
+      recall_at_300: 0.32308671648061954
+      recall_at_500: 0.4017431311077573
+      at_cut:
+        recall: 0.32308671648061954
+        union_recall: 0.5783862232521614
+        retention: 0.5586002976764578
+        new_article_recall: 0.3147823033707865
+        new_article_union: 0.5428303262748487
+        new_article_ratio: 1.0381139899250098
+        no_history_recall: 0.20970253424146204
+        no_history_union: 0.4662695282322502
+        no_history_ratio: 0.8051290223466764
+        gates: pass
+  depth_rule:
+    rule: the shallowest depth that no deeper depth beats (configs/selection_rule.yaml)
+    checks:
+    - candidate: m2-final-A@50 at 1000
+      reference: m2-final-A@50 at 800
+      difference: 0.000918071734773096
+      margin: 0.003210260967939131
+      weeks_better: 4
+      beats: false
+    - candidate: m2-final-A@50 at 1200
+      reference: m2-final-A@50 at 800
+      difference: 0.001322328763101066
+      margin: 0.003210260967939131
+      weeks_better: 4
+      beats: false
+    - candidate: m2-final-A@50 at 1500
+      reference: m2-final-A@50 at 800
+      difference: 0.0020606196867064552
+      margin: 0.003210260967939131
+      weeks_better: 4
+      beats: false
+  at_locked_depth:
+    run: m2-depth800-A
+    recall_at_300_weeks:
+      F1: 0.3154754107404577
+      F2: 0.3183614105841527
+      F3: 0.32305848419527067
+      F4: 0.32561204095337104
+    recall: 0.32055266222703077
+    union_recall: 0.44873725265395376
+    retention: 0.7143437731795064
+    new_article_recall: 0.29714509507346587
+    new_article_union: 0.4011857173725151
+    new_article_ratio: 1.0368497782547943
+    no_history_recall: 0.20571266171717856
+    no_history_union: 0.33109001871425103
+    no_history_ratio: 0.8697765044799298
+    gates: pass
+  cost:
+    usd_per_week: 0.03316688106289829
+    weeks:
+      F1: 0.0392566226821468
+      F2: 0.028553517664541516
+      F3: 0.028758321908406565
+      F4: 0.036099061996498275
+    basis: 'computed: the timed seconds / 3600 x the machine''s price (not the bill);
+      training to the trees plus scoring every candidate'
+  gate_ratio: 0.8
+panels:
+  run: m2-panels
+  state: states/s3m1-search
+  weeks:
+  - F1
+  - F2
+  - F3
+  - F4
+  folder: prerank_search/m2-panels/{week}
+  columns:
+  - query_id
+  - article_idx
+  - score
+  - rank
+source:
+  commit: 6298871e2589c06ecadb4d8dd05b828fef0ba992
+  runs:
+    added-A:
+      machine_type: c4-highcpu-16
+      num_threads: '13'
+      image_digest: sha256:a68dd22ecb0efebd825b1c738b57f4c89963ea52c49e7db27e67cc2f4b83ff0d
+      git_commit: 5bec92cc445cb3136e3fee2e7483164c4ee79a00
+      finished_at_utc: '2026-12-06T14:40:33+00:00'
+    m2-final-A:
+      machine_type: c4-highcpu-16
+      num_threads: '13'
+      image_digest: sha256:9d9c52ae22b2a56f6cbe4a0a7ac1778f400b1456ec9ee77a617561b512082502
+      git_commit: 47bac418ac0015a2d1eb3039fe3dd9585128062d
+      finished_at_utc: '2026-12-07T09:52:47+00:00'
+    m2-depth800-A:
+      machine_type: c4-highcpu-16
+      num_threads: '13'
+      image_digest: sha256:9d9c52ae22b2a56f6cbe4a0a7ac1778f400b1456ec9ee77a617561b512082502
+      git_commit: 47bac418ac0015a2d1eb3039fe3dd9585128062d
+      finished_at_utc: '2026-12-07T10:06:29+00:00'
+  tables:
+    results/v2_s3_m1/search_sums_added-A.csv: 21c36ba450f0754be8c803018280ab06f3ae475d1b92fb339cee2a01efae8098
+    results/v2_s3_m1/search_timing_added-A.csv: c14f4fc80238e4411566b571097a6f43f16d709aec414468b743c7021cb58947
+    results/v2_s3_m1/search_runs_added-A.csv: c59d7093720cb3d76b86c330d54956d2108ce24cee27de3fdce2f9290b002925
+    results/v2_s3_m2/search_sums_m2-final-A.csv: 60e22fe928dc92b0f9a059f60ea5696537c7c0eaf964a13eb4a3dde83596725d
+    results/v2_s3_m2/search_timing_m2-final-A.csv: 76fb8689c965db360d10e5aa4e865161427b9aa164686821acb0bf518645f652
+    results/v2_s3_m2/search_runs_m2-final-A.csv: 4640a207c1f6774c42d20cf183dcc04eeb2cdd6f48ffb9a0ab640d7903fa30c3
+    results/v2_s3_m2/search_sums_m2-depth800-A.csv: 5aced99cf5725587f07332096bcc1d97d72737918f802d56a6b72620995fbeae
+    results/v2_s3_m2/search_timing_m2-depth800-A.csv: 4e2b1ac9297e7dfec734957c070494b27cb1eff5df96bf3d73c535a16ecb532e
+    results/v2_s3_m2/search_runs_m2-depth800-A.csv: c6410ae84480808a76b5faadfae950ff65a59a6b077cc4c9146d7e351823b697
+    results/v2_s3_m2/target_records/m2-depth800-A/F1.json: 1da3a653a7ff058be1eef2c914339dd3e0c6e2728da95ac00ecf63ab36f80696
+    results/v2_s3_m2/target_records/m2-depth800-A/F2.json: 7edbe3bc972545feec0dde01de2cd86ec3e96c7105ea2ec56d67d279c1b8c688
+    results/v2_s3_m2/target_records/m2-depth800-A/F3.json: 497b079db93f5f9d1ddadaf16dce35e9e0c9c80dff96911fd30e734a6df0be0c
+    results/v2_s3_m2/target_records/m2-depth800-A/F4.json: 185c6d2f53c3e8b596739f51cce9020a51ab3f070ba8b88a42acfc6aa2062327
+    results/v2_s3_m2/target_records/m2-final-A/F1.json: dcb28e24c3fd7e535d2b975699d590b933af808567abb0174ddcdcd49ef7693f
+    results/v2_s3_m2/target_records/m2-final-A/F2.json: b41f5687e16125123f71fc4166759f36d8d13bc3be995a7cb87ffe55d5e8ac59
+    results/v2_s3_m2/target_records/m2-final-A/F3.json: adc236f023205e51dae7c3c7c04e1f0cfa5b40e996aa57e45ce61b1e69ed41b6
+    results/v2_s3_m2/target_records/m2-final-A/F4.json: d2043606a82c084270955ff5cee9467227daebaaf083281348ac00cbc020a55f
+  labels_read: label sets of F1-F4 only (label_access_{run}.csv)
