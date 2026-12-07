@@ -14,8 +14,8 @@ Stage 3's code is reused by import (the user's answer 3 of 2026-12-08: hmrec.ran
 hmrec.preranking) through views whose state root is stage 4's state, so nothing it writes goes
 to a state of an earlier stage:
 
-    prerank_view   a PrerankRun on stage 4's state whose "F" weeks are the V weeks and the
-                   check's week (their sources are the candidates' state's, as an F week's)
+    prerank_view   a PrerankRun on stage 4's state whose "F" weeks are the F and the V weeks
+                   (their R5 and R6 sources are the candidates' state's, as an F week's)
     chain_view     a FrozenRun on stage 4's state whose chain predicts V1-V4
 
 This module imports neither polars, torch nor lightgbm.
@@ -92,12 +92,13 @@ class RankingRun:
 def prerank_view(run: RankingRun) -> PrerankRun:
     """Stage 3's context on stage 4's state (see the module docstring).
 
-    Its F weeks are the V weeks and the check's week: stage 3's code treats them as F weeks
-    (their R5 factors and R6 vectors are the candidates' state's, their R12 vectors and other
-    sources this state's). Its sample weeks are the V weeks and the check's week.
+    Its F weeks are the F weeks and the V weeks: stage 3's code treats them all as F weeks
+    (their R5 factors and R6 vectors are the candidates' state's; the R12 vectors and other
+    sources a V week or the check's week computes are this state's). Its sample weeks are the
+    check's week and the V weeks.
     """
     settings = run.settings
-    weeks = (settings.v_tables.check_week, *settings.v_weeks)
+    weeks = (*settings.f_weeks, *settings.v_weeks)
     view = replace(
         run.stage3.settings, state=settings.state, d_weeks=(), f_weeks=weeks,
         sample_weeks=(settings.v_tables.check_week, *settings.prerank.sample_weeks),

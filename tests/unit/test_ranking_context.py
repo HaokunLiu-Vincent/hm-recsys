@@ -29,7 +29,10 @@ def test_the_prerank_view_treats_the_v_weeks_as_f_weeks(tmp_path: Path) -> None:
     view = prerank_view(run)
     assert view.paths.state_root == run.paths.state_root
     assert view.candidates.state_root.name == "s2m3-candidates"
-    assert not view.settings.is_d_week("V1") and not view.settings.is_d_week("F4")
+    # Every panel week is an F week to stage 3's code (the wide table reads F1-F3's sources).
+    assert not any(view.settings.is_d_week(week) for week in run.settings.panel_weeks)
+    with pytest.raises(ValueError, match="not D1"):
+        view.settings.is_d_week("D1")
     assert view.settings.r12_chain_weeks == ("V1", "V2", "V3", "V4")
     assert state_of_week(run, "F2") == run.prerank_paths
     assert state_of_week(run, "V3") == run.paths
