@@ -4,7 +4,8 @@
   do not change with poison lines on and after the anchor (AGENTS.md §7), and hold every
   purchase of the example fold (it has fewer than 50 per customer).
 - A panel pair missing from the pre-ranking table part is refused; the shared columns'
-  check names the column that differs; pop_bucket_score off pop_score is refused.
+  check allows a float sum one float32 rounding (counted) and refuses any other difference,
+  naming the column; pop_bucket_score off pop_score is refused.
 - The column statistics count NaN as missing.
 """
 
@@ -15,6 +16,7 @@ import polars as pl
 import pytest
 from feature_example import LINES, POISON, make_fold
 
+from hmrec.ranking.settings import FloatSums
 from hmrec.ranking.wide import (
     PRE,
     ColumnStats,
@@ -48,19 +50,25 @@ def test_a_panel_pair_missing_from_the_table_is_refused(tmp_path: Path) -> None:
                      (("r7_rank",), ("tt_dot",)))  # fmt: skip
 
 
+SUMS = FloatSums(("ui_decay_ptype",), 1e-6)
+
+
 def test_the_shared_columns_and_r1s_score_are_checked() -> None:
     rows = pl.DataFrame({"age": [30.0, float("nan")], f"{PRE}age": [30.0, float("nan")],
                          "pop_rank": [1.0, float("nan")], "pop_score": [2.0, float("nan")],
                          "pop_bucket_score": [2.0, 0.0]}).cast(pl.Float32)  # fmt: skip
-    assert check_shared(rows, ("age",), "test") == {}
+    assert check_shared(rows, ("age",), SUMS, "test") == {}
     assert pop_bucket_difference(rows, 1e-5, "test") == 0.0
-    # One float32 rounding is allowed and counted (a multi-threaded float64 sum's order).
-    near = rows.with_columns(pl.Series("age", [float(np.nextafter(np.float32(30), np.float32(31))),
-                                               float("nan")], dtype=pl.Float32))  # fmt: skip
-    assert check_shared(near, ("age",), "test") == {"age": 1}
+    # A float sum may be one float32 rounding off (counted); another column may not.
+    up = float(np.nextafter(np.float32(30), np.float32(31)))
+    near = rows.with_columns(pl.Series("age", [up, float("nan")], dtype=pl.Float32))
     with pytest.raises(ValueError, match="age"):
-        check_shared(rows.with_columns(pl.lit(31.0, dtype=pl.Float32).alias("age")), ("age",),
-                     "test")  # fmt: skip
+        check_shared(near, ("age",), SUMS, "test")
+    decay = near.rename({"age": "ui_decay_ptype", f"{PRE}age": f"{PRE}ui_decay_ptype"})
+    assert check_shared(decay, ("ui_decay_ptype",), SUMS, "test") == {"ui_decay_ptype": 1}
+    far = decay.with_columns(pl.lit(31.0, dtype=pl.Float32).alias("ui_decay_ptype"))
+    with pytest.raises(ValueError, match="ui_decay_ptype"):
+        check_shared(far, ("ui_decay_ptype",), SUMS, "test")
     with pytest.raises(ValueError, match="pop_bucket_score"):
         off = rows.with_columns(pl.lit(2.1, dtype=pl.Float32).alias("pop_bucket_score"))
         pop_bucket_difference(off, 1e-5, "test")

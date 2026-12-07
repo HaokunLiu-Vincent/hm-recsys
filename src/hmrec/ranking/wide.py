@@ -18,8 +18,11 @@ similarity vectors, R1's, R8's and R10's week) are built once; then each part of
 5,000 queries) is assembled, checked and written:
 
     rows       exactly the panel's pairs, sorted by (query_id, article_idx); no null value
-    shared     the columns v1's code computes that the pre-ranking table also holds are equal,
-               value for value (configs/v2/ranking.yaml: shared_with_prerank_table)
+    shared     the columns v1's code computes that the pre-ranking table also holds are equal
+               (configs/v2/ranking.yaml: shared_with_prerank_table), value for value, except the
+               float sums (float_sums: float64 sums or means of a multi-threaded group_by), which
+               may differ by one float32 rounding (1e-6 relative); the not bit-equal values of
+               each column are recorded
     R1         pop_bucket_score equals pop_score where R1 returns the pair (within 1e-5); the
                week's frozen R1 file has no fill-in row (pop_is_fallback = 1): its flag says
                nothing pop_rank does not (the user's decision 5 of 2026-12-07)
@@ -83,6 +86,7 @@ from hmrec.ranking.f3 import (
     prepare_r10,
     with_f3,
 )
+from hmrec.ranking.settings import FloatSums
 from hmrec.ranking.steps import PANELS_RUN
 from hmrec.recall.base import ARTICLE_IDX, QUERY_ID
 from hmrec.recall.r1_popularity import IS_FALLBACK, PopularityChannel
@@ -315,14 +319,8 @@ def prerank_rows(
     return rows.drop(DEPTH)
 
 
-# The shared columns are sums of float64 weights cast to float32 by both codes; the order of a
-# multi-threaded sum is not fixed (docs/v1/proposal.md §8.4), so a value may differ by one
-# float32 rounding. More than that is a difference of definition.
-SHARED_RELATIVE_TOLERANCE = 1e-6
-
-
-def differing_values(mine: pl.Series, theirs: pl.Series) -> tuple[int, int]:
-    """(values not bit-equal, values off by more than one float32 rounding); NaN equals NaN."""
+def differing_values(mine: pl.Series, theirs: pl.Series, tolerance: float) -> tuple[int, int]:
+    """(values not bit-equal, values off by more than the relative tolerance); NaN equals NaN."""
     a, b = mine.to_numpy(), theirs.to_numpy()
     if not np.issubdtype(a.dtype, np.floating):
         wrong = int(np.count_nonzero(a != b))
@@ -330,21 +328,30 @@ def differing_values(mine: pl.Series, theirs: pl.Series) -> tuple[int, int]:
     a64, b64 = a.astype(np.float64), b.astype(np.float64)
     both_nan = np.isnan(a64) & np.isnan(b64)
     same = (a64 == b64) | both_nan
-    close = np.abs(a64 - b64) <= SHARED_RELATIVE_TOLERANCE * np.maximum(1.0, np.abs(b64))
+    close = np.abs(a64 - b64) <= tolerance * np.maximum(1.0, np.abs(b64))
     return int(np.count_nonzero(~same)), int(np.count_nonzero(~(same | close)))
 
 
-def check_shared(rows: pl.DataFrame, shared: tuple[str, ...], label: str) -> dict[str, int]:
-    """Every shared column equals the pre-ranking table's (see SHARED_RELATIVE_TOLERANCE).
+def check_shared(
+    rows: pl.DataFrame, shared: tuple[str, ...], float_sums: FloatSums, label: str
+) -> dict[str, int]:
+    """Every shared column equals the pre-ranking table's.
+
+    The float sums (configs/v2/ranking.yaml: float64 sums or means of a multi-threaded
+    group_by, whose order is not fixed) may differ by one float32 rounding, at most their
+    relative tolerance; every other shared column must be bit-equal (NaN equal to NaN).
 
     Returns:
         Column -> its values that are not bit-equal (recorded; 0 for most columns).
 
     Raises:
-        ValueError: Naming the columns with a value off by more than one float32 rounding.
+        ValueError: Naming the columns with a value off by more than allowed.
     """
-    counts = {name: differing_values(rows[name].cast(rows[f"{PRE}{name}"].dtype),
-                                     rows[f"{PRE}{name}"]) for name in shared}  # fmt: skip
+    counts = {}
+    for name in shared:
+        tolerance = float_sums.relative_tolerance if name in float_sums.columns else 0.0
+        mine = rows[name].cast(rows[f"{PRE}{name}"].dtype)
+        counts[name] = differing_values(mine, rows[f"{PRE}{name}"], tolerance)
     wrong = {name: far for name, (_, far) in counts.items() if far}
     if wrong:
         raise ValueError(f"{label}: v1's code differs from the pre-ranking table on {wrong}")
@@ -390,7 +397,7 @@ def assemble_part(
     rows = rows.join(tables.user, on=CUSTOMER_IDX, how="left", maintain_order="left")
     rows = add_user_item_features(rows, tables.user_item)
     rows = with_f3(rows, tables.r8, tables.r10)
-    not_bit_equal = check_shared(rows, shared, panel_path.name)
+    not_bit_equal = check_shared(rows, shared, run.settings.float_sums, panel_path.name)
     largest = pop_bucket_difference(rows, checks.pop_bucket_relative_tolerance, panel_path.name)
     schema = columns.schema()
     wide = rows.select([pl.col(name).cast(dtype) for name, dtype in schema.items()]).sort(KEYS)

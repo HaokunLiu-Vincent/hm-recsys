@@ -38,6 +38,19 @@ query_chunk_size: 5000
 # Pairs per block of a dot product or a lookup (memory only; the same values for any size).
 pair_chunk_size: 1000000
 
+# The float sums of the two checks (the check of F4, item 2; the wide table's shared columns,
+# item 5). These columns are float64 sums or means of a multi-threaded group_by, cast to
+# float32: the order of such a sum is not fixed (docs/v1/proposal.md §8.4), so two computations
+# of the same value can differ by one float32 rounding. The checks allow them at most
+# relative_tolerance, |mine - theirs| / max(1, |theirs|), and report the values that are not
+# bit-equal. Every other column is compared exactly: integer, count and category columns, the
+# shares (a ratio of two integer counts), the dots (hmrec.vectors.dot_pairs, one einsum per pair
+# over the same vectors), item_momentum_3d (integer counts), and the columns read from files.
+# Set on 2026-12-08, before any job of m0 (docs/decisions.md, the entry of that day).
+float_sums:
+  columns: [item_price_mean_4w, item_discount_ratio, ui_decay_ptype, ui_decay_section]
+  relative_tolerance: 1.0e-6
+
 # ---------------------------------------------------------------- 1. R12's chain
 # From the model of stage 3's chain that predicts F4, R12's locked update (configs/v2/recall.lock.yaml,
 # not_candidates: r12_sequential) on F4, V1, V2 and V3 in order, on the T4: the model after the
@@ -56,12 +69,13 @@ r12_chain:
 # depends on the other rows of its query, so keeping rows first gives the F weeks' values.
 v_tables:
   keep_depth: 800                # must equal the lock's depth
-  # The check: the V path run on check_week (into check/{week}/ of the state) must equal stage
-  # 3's table of that week restricted to depth <= 800, every column value for value (NaN equal
-  # to NaN), and its samples the rows the lock reads from stage 3's samples of the week. Two
-  # columns come from sources the check computes again (R12's vectors, R4's source); they may
-  # differ by at most m0's dot tolerance, and the number of values that are not bit-equal is
-  # reported for every column. Any other difference stops m0 before the V weeks' jobs.
+  # The check: the V path run on check_week (into prerank/{week}/ of stage 4's state) must
+  # equal stage 3's table of that week restricted to depth <= 800, every column value for value
+  # (NaN equal to NaN), and its samples the rows the lock reads from stage 3's samples of the
+  # week. Two columns come from sources the check computes again (R12's vectors, R4's source);
+  # they may differ by at most m0's dot tolerance. The float sums (float_sums above) may differ
+  # by one float32 rounding. The number of values that are not bit-equal is reported for every
+  # column. Any other difference stops m0 before the V weeks' jobs.
   check_week: F4
   recomputed_columns: [seq_dot, icf_pair_score]
   recomputed_relative_tolerance: 1.0e-5
@@ -108,7 +122,9 @@ wide_table:
   r10: r10_transition          # configs/v2/recall_selected.yaml: r10_transition.channel_directed.d180
   checks:
     # The columns v1's code computes that the pre-ranking table also holds: equal, value for
-    # value (both are v1's definitions by import over the same inputs).
+    # value (both are v1's definitions by import over the same inputs), except the float sums
+    # (float_sums above), which may differ by one float32 rounding; the not bit-equal values
+    # of each column are recorded.
     shared_with_prerank_table: [tt_dot, wals_dot, item_cnt_1w, item_cnt_prev_1w, item_cnt_4w,
       item_days_since_first_sale, item_days_since_last_sale, item_discount_ratio,
       item_price_mean_4w, product_type_no, section_no, colour_group_code, age, user_cnt_4w,

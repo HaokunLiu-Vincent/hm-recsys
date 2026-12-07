@@ -56,7 +56,14 @@ from hmrec.preranking.week import (
 )
 from hmrec.r6_search.records import commit_folder, output_is_done, part_table_file, verified_folder
 from hmrec.ranking.answers import week_answers
-from hmrec.ranking.check import CHECK_COLUMNS, ColumnCheck, add_part, check_rows, failed
+from hmrec.ranking.check import (
+    CHECK_COLUMNS,
+    ColumnCheck,
+    add_part,
+    allowances,
+    check_rows,
+    failed,
+)
 from hmrec.ranking.context import RankingRun, chain_view, prerank_view, read_lock_document
 from hmrec.ranking.steps import CHECK_STEP, week_steps
 from hmrec.ranking.vpath import sample_part, table_part
@@ -167,10 +174,10 @@ def compare_output(
     for path, other in zip(mine, theirs, strict=True):
         add_part(checks, pl.read_parquet(path), pl.read_parquet(other).filter(keep),
                  f"{week} {output} {path.name}")  # fmt: skip
-    tables = run.settings.v_tables
-    return check_rows(
-        week, output, checks, (tables.recomputed_columns, tables.recomputed_relative_tolerance)
-    )
+    tables, sums = run.settings.v_tables, run.settings.float_sums
+    allowed = allowances([(tables.recomputed_columns, tables.recomputed_relative_tolerance),
+                          (sums.columns, sums.relative_tolerance)])  # fmt: skip
+    return check_rows(week, output, checks, allowed)
 
 
 def check_step(run: RankingRun, view: PrerankRun, week: str) -> StepResult:

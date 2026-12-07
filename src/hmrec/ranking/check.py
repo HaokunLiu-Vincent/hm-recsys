@@ -5,11 +5,16 @@ restricted to depth <= 800, and its samples the rows the lock reads from stage 3
 (40 negatives per positive, depth <= 800), part by part:
 
     rows      the same pairs, in the same order (any difference fails the check)
-    columns   every value equal, NaN equal to NaN. The columns whose sources the check computes
-              again (seq_dot from R12's vectors, icf_pair_score from R4's source) may differ by
-              at most the tolerance, |mine - theirs| / max(1, |theirs|); a NaN on one side only
-              is an infinite difference. For every column the number of values that are not
-              bit-equal is reported.
+    columns   every value equal, NaN equal to NaN, except two kinds of column, which may differ
+              by at most their tolerance, |mine - theirs| / max(1, |theirs|) (a NaN on one side
+              only is an infinite difference):
+                  the columns whose sources the check computes again (seq_dot from R12's
+                  vectors, icf_pair_score from R4's source): m0's dot tolerance, 1e-5
+                  the float sums (configs/v2/ranking.yaml: float_sums; float64 sums or means of
+                  a multi-threaded group_by, whose order is not fixed): one float32 rounding,
+                  1e-6
+              Integer, count and category columns are compared exactly. For every column the
+              number of values that are not bit-equal is reported.
 
 Any difference beyond these stops v2-s4-m0 before the V weeks' jobs; it is reported, and
 nothing is changed to make it pass (the user's instruction of 2026-12-08).
@@ -17,7 +22,7 @@ nothing is changed to make it pass (the user's instruction of 2026-12-08).
 This module imports neither torch nor lightgbm, and reads no label.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -74,11 +79,17 @@ def add_part(
         checks.setdefault(name, ColumnCheck()).add(mine[name].to_numpy(), theirs[name].to_numpy())
 
 
+def allowances(loose: Sequence[tuple[Sequence[str], float]]) -> dict[str, float]:
+    """Column -> the relative difference it may have, from (columns, tolerance) groups."""
+    allowed: dict[str, float] = {}
+    for columns, tolerance in loose:
+        for name in columns:
+            allowed[name] = max(allowed.get(name, 0.0), tolerance)
+    return allowed
+
+
 def check_rows(
-    week: str,
-    output: str,
-    checks: dict[str, ColumnCheck],
-    loose: tuple[Sequence[str], float],
+    week: str, output: str, checks: dict[str, ColumnCheck], allowances_of: Mapping[str, float]
 ) -> list[dict[str, str]]:
     """The rows of check_{week}.csv of one output (see the module docstring).
 
@@ -86,12 +97,11 @@ def check_rows(
         week: The F week.
         output: "table" or "samples".
         checks: Column -> its check over every part.
-        loose: (the recomputed columns, their tolerance).
+        allowances_of: Column -> the relative difference it may have (0 if not named).
     """
-    recomputed, tolerance = loose
     rows = []
     for name, check in checks.items():
-        allowed = tolerance if name in recomputed else 0.0
+        allowed = allowances_of.get(name, 0.0)
         passed = check.largest <= allowed
         rows.append({
             "week": week, "output": output, "column": name, "rows": str(check.rows),

@@ -1667,3 +1667,35 @@ Phase 1 writes the design, the two configs, the documents and the job plan, then
   4. **The T4 quota of 4 was granted on 2026-12-08.** `parallel_gpu_jobs` of `configs/v2/ranking.yaml` is 4. m0's plan does not change: it runs one T4 job. `configs/v2/runtime.yaml`, which `v2-submit` reads, still allows 2 T4 jobs at once; it is raised when a milestone plans more than 2.
 - **Unchanged**: if the check of F4 or the sha256 of F4's model fails, m0 stops and reports, and nothing is changed to make it pass. At the end of phase 2: the plan against the actual time and cost, the merge to main with no tag when ci is green, and a stop. m1 is not started.
 - **Reason**: the user's review of 2026-12-08.
+
+## 2026-12-08 v2-s4-m0: one float32 rounding allowed for four float sums in the two checks (set before any job)
+
+- **Decision** (the user's notes of 2026-12-08, before the image was tagged): four columns may differ by one float32 rounding, at most 1e-6 relative (|mine − theirs| / max(1, |theirs|)):
+  - `item_price_mean_4w`;
+  - `item_discount_ratio`;
+  - `ui_decay_ptype`;
+  - `ui_decay_section`.
+
+  This holds in the two checks that compare two computations of the same value:
+  - **the check of F4**: the V path's table and samples against stage 3's, for both outputs;
+  - **the wide table's shared columns**: v1's code against the pre-ranking table.
+
+  Every other column stays exact. The columns whose sources the check of F4 computes again (`seq_dot`, `icf_pair_score`) keep m0's 1e-5. The number of values that are not bit-equal is reported for every column: in `check_F4.csv`, and in each wide table's record.
+- **Reason**: these four are float64 sums or means of a multi-threaded polars `group_by`, cast to float32:
+  - the two price means of `hmrec.features.item` (`four_week_stats`, `discount_ratio`);
+  - the decayed sums of `hmrec.features.user_item.history_aggregates`.
+
+  The order of such a sum is not fixed (`docs/v1/proposal.md` §8.4), so two computations of the same value can fall on either side of a float32 rounding boundary. A one-rounding difference changes no feature: the wide table keeps v1's computed value. A larger difference is a difference of definition and still stops the job.
+- **Where the exposure does not exist**, so the check stays exact:
+  - the shares `ui_share_ptype_52w` and `ui_share_section_52w`: a ratio of two integer counts;
+  - the dots `tt_dot` and `wals_dot`: `hmrec.vectors.dot_pairs`, one `einsum` per pair over the same vector files;
+  - `item_momentum_3d`: from integer counts;
+  - the item and customer counts, the days, `age` and the codes;
+  - `rrf_score`: a row-wise sum in a fixed channel order;
+  - the channel columns read from the frozen files.
+- **Where it is**:
+  - the rule is in `configs/v2/ranking.yaml` (`float_sums`: the four columns and `relative_tolerance` 1e-6), read by `hmrec.ranking.check` (through `week.compare_output`) and by `hmrec.ranking.wide.check_shared`;
+  - it replaces phase 2's first version, a constant of `wide.py` (committed in `f63f26e`, never run) that allowed 1e-6 on every float shared column;
+  - the docstrings, the config's comments and `docs/proposal.md` §5.10 now say "value for value, except the float sums".
+- **A correction of the entry "v2-s4-m0 phase 1"**: the V path's check of F4 writes into `prerank/F4/` of stage 4's state, where stage 3's code writes a week's outputs, not into `check/F4/` as that entry says. The config's comment says so.
+- **Reason**: the user's notes of 2026-12-08.

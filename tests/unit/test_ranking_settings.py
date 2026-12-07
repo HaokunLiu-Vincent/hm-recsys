@@ -28,6 +28,10 @@ def test_the_settings_hold_f_and_v_weeks_only() -> None:
     assert settings.prerank.targets["V2"] == ("F2", "F3", "F4", "V1")
     assert settings.chain.predicts == ("V1", "V2", "V3", "V4")
     assert settings.blend.weights == (0.5, 0.5)
+    assert settings.float_sums.columns == (
+        "item_price_mean_4w", "item_discount_ratio", "ui_decay_ptype", "ui_decay_section",
+    )  # fmt: skip
+    assert settings.float_sums.relative_tolerance == 1e-6
     with pytest.raises(ValueError, match="outside F and V"):
         replace(settings, baseline_weeks=("T1",)).check_weeks(manifest)
     wrong = replace(settings.prerank, targets={"V1": ("F2", "F3", "F4", "V2")})

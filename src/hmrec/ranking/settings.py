@@ -70,6 +70,14 @@ class WideSettings:
 
 
 @dataclass(frozen=True)
+class FloatSums:
+    """The columns two computations may give one float32 rounding apart, and the tolerance."""
+
+    columns: tuple[str, ...]
+    relative_tolerance: float
+
+
+@dataclass(frozen=True)
 class SamplingSettings:
     """The ranker's samples: v1's method, its seed and the negatives per positive."""
 
@@ -116,6 +124,7 @@ class RankingSettings:
     baseline_weeks: tuple[str, ...]
     query_chunk_size: int
     pair_chunk_size: int
+    float_sums: FloatSums
     chain: ChainSettings
     v_tables: VTableSettings
     prerank: PrerankModelSettings
@@ -178,10 +187,14 @@ def load_ranking_settings(path: Path) -> RankingSettings:
     tables, prerank, wide = raw["v_tables"], raw["prerank"], raw["wide_table"]
     checks, timing, blend = wide["checks"], raw["timing"], raw["blend"]
     tolerance = float(tables["recomputed_relative_tolerance"])
+    sums = FloatSums(names(raw["float_sums"]["columns"]),
+                     float(raw["float_sums"]["relative_tolerance"]))  # fmt: skip
     gate_ratio = float(raw["panels"]["gate_ratio"])
     weights = tuple(float(weight) for weight in blend["weights"])
-    if not 0 < tolerance < 1 or not 0 < gate_ratio <= 1 or abs(sum(weights) - 1.0) > 1e-12:
-        raise ValueError("a tolerance, the gate ratio or the blend's weights are out of range")
+    if not 0 < tolerance < 1 or not 0 < sums.relative_tolerance < 1:
+        raise ValueError("a check's tolerance must be in (0, 1)")
+    if not 0 < gate_ratio <= 1 or abs(sum(weights) - 1.0) > 1e-12:
+        raise ValueError("the gate ratio or the blend's weights are out of range")
     return RankingSettings(
         milestone=str(raw["milestone"]), state=str(raw["state"]),
         candidates_state=str(raw["candidates_state"]), stage2_state=str(raw["stage2_state"]),
@@ -191,7 +204,7 @@ def load_ranking_settings(path: Path) -> RankingSettings:
         panel_weeks=names(raw["weeks"]["panel_weeks"]),
         baseline_weeks=names(raw["weeks"]["baseline_weeks"]),
         query_chunk_size=positive_int(raw, "query_chunk_size"),
-        pair_chunk_size=positive_int(raw, "pair_chunk_size"),
+        pair_chunk_size=positive_int(raw, "pair_chunk_size"), float_sums=sums,
         chain=ChainSettings(str(raw["r12_chain"]["start_predicts"]),
                             names(raw["r12_chain"]["update_weeks"]),
                             names(raw["r12_chain"]["predicts"])),
