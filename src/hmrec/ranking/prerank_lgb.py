@@ -334,8 +334,11 @@ def report_rows(
     for weeks, sums, source in ((run.settings.v_weeks, v_rows, PANELS_RUN),
                                 (run.settings.f_weeks, f_rows, model.run)):  # fmt: skip
         for week in weeks:
-            rows.append(report_row(week, source, pooled_slices(sums, [week], at), ratio))
-        rows.append(report_row("+".join(weeks), source, pooled_slices(sums, list(weeks), at),
+            # pooled_slices takes exactly the rows of its targets.
+            mine = [row for row in sums if row["week"] == week]
+            rows.append(report_row(week, source, pooled_slices(mine, [week], at), ratio))
+        mine = [row for row in sums if row["week"] in weeks]
+        rows.append(report_row("+".join(weeks), source, pooled_slices(mine, list(weeks), at),
                                ratio))  # fmt: skip
     return rows
 
