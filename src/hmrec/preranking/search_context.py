@@ -48,6 +48,8 @@ class SearchRun:
         settings: configs/v2/preranking_search.yaml.
         rule: configs/selection_rule.yaml.
         prices: configs/v2/cloud.yaml.
+        purpose: The purpose every read of a target's labels is recorded with (the search's;
+            v2-s3-m2's runs record their own).
     """
 
     prerank: PrerankRun
@@ -55,6 +57,7 @@ class SearchRun:
     settings: SearchSettings
     rule: SelectionRule
     prices: V2CloudConfig
+    purpose: str = PRERANK_SEARCH_LABELS_PURPOSE
 
     @property
     def run_id(self) -> str:
@@ -139,7 +142,7 @@ def status_from(
 
 def target_answers(run: SearchRun, spec: RunSpec, target: str) -> WeekAnswers:
     """The target's labels and slices, the read recorded first in label_access_{run}.csv."""
-    return week_answers(run.answers_view, target, (spec.name, PRERANK_SEARCH_LABELS_PURPOSE))
+    return week_answers(run.answers_view, target, (spec.name, run.purpose))
 
 
 def runnable(run: SearchRun, name: str) -> RunSpec:

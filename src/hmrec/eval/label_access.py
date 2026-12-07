@@ -56,6 +56,10 @@ PRERANK_F_LABELS_PURPOSE = (
 PRERANK_SEARCH_LABELS_PURPOSE = (
     "label sets of the F week: the measure of a run of the pre-ranker's search (v2-s3-m1)"
 )
+PRERANK_LOCK_LABELS_PURPOSE = (
+    "label sets of the F week: the scoring, the depth and the panels of the pre-ranker's lock "
+    "(v2-s3-m2)"
+)
 PRERANK_DRAW_LABELS_PURPOSE = (
     "label sets of the week: a new draw of its training samples with more negatives (v2-s3-m1)"
 )

@@ -27,10 +27,12 @@ PLAIN = (
     # v2-s3-m1: the search
     "search_context.py", "search_inputs.py", "search_job.py", "search_measure.py",
     "search_plan.py", "search_records.py", "search_rule.py", "search_settings.py",
+    # v2-s3-m2: the lock and the panels
+    "panel_context.py", "panel_plan.py", "panel_settings.py", "prerank_lock.py",
 )  # fmt: skip
 TORCH_SIDE = ("cold_mlp.py", "cold_timing.py", "sources.py", "week.py", "cold_search.py",
               "cold_check.py", "draw.py")  # fmt: skip
-LIGHTGBM_SIDE = ("lgb_timing.py", "lgb_search.py", "lgb_check.py")
+LIGHTGBM_SIDE = ("lgb_timing.py", "lgb_search.py", "lgb_check.py", "lgb_panels.py")
 SCRIPTS = {
     REPO / "scripts" / name
     for name in (
@@ -41,6 +43,8 @@ SCRIPTS = {
         "v2_prerank_cold_timing.py",
         "v2_prerank_search.py",
         "v2_prerank_search_status.py",
+        "v2_prerank_panels.py",
+        "v2_prerank_lock.py",
     )  # fmt: skip
 }
 TORCH_MODULES = (
@@ -124,3 +128,14 @@ def test_the_scripts_load_one_side_each() -> None:
                    "hmrec.preranking.lgb_check"):  # fmt: skip
         assert not uses(search, module), module
         assert not uses(status, module), module
+
+
+def test_m2s_scripts_load_lightgbm_only_or_nothing() -> None:
+    # The panels' job runs on the LightGBM side only; the laptop's lock script loads neither.
+    panels = imported_modules(REPO / "scripts" / "v2_prerank_panels.py")
+    for module in TORCH_MODULES:
+        assert not uses(panels, module), module
+    lock = imported_modules(REPO / "scripts" / "v2_prerank_lock.py")
+    for module in (*TORCH_MODULES, "lightgbm", "hmrec.preranking.lgb_search",
+                   "hmrec.preranking.lgb_panels"):  # fmt: skip
+        assert not uses(lock, module), module

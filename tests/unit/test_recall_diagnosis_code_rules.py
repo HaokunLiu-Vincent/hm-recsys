@@ -143,6 +143,9 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_prerank_cold_timing.py",
         # v2-s3-m1: the search's jobs too.
         "v2_prerank_search.py",
+        # v2-s3-m2: the lock's jobs (the panels), and the lock's script (its committed check).
+        "v2_prerank_panels.py",
+        "v2_prerank_lock.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);

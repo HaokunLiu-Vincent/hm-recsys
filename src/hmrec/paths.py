@@ -1091,6 +1091,16 @@ class ProjectPaths:
         return self.v2_configs_dir / "preranking_search.yaml"
 
     @property
+    def prerank_panels_file(self) -> Path:
+        """configs/v2/prerank_panels.yaml: the runs of v2-s3-m2 (the lock and the panels)."""
+        return self.v2_configs_dir / "prerank_panels.yaml"
+
+    @property
+    def prerank_lock_file(self) -> Path:
+        """configs/v2/prerank.lock.yaml: the lock of v2's pre-ranker (v2-s3-m2)."""
+        return self.v2_configs_dir / "prerank.lock.yaml"
+
+    @property
     def recall_lock_file(self) -> Path:
         """configs/v2/recall.lock.yaml: the lock of v2's recall (v2-s2-m3, part B)."""
         return self.v2_configs_dir / "recall.lock.yaml"

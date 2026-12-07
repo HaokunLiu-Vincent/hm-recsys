@@ -1,0 +1,48 @@
+# Stage 3, v2-s3-m2: the lock of the pre-ranker and the top-300 panels of F1-F4
+# (docs/proposal.md §5.9; the user's choice and plan of 2026-12-07, docs/decisions.md). Read by
+# hmrec.preranking.panel_settings.
+#
+# Committed before m2's first job and never extended after a result: nothing outside this file
+# is run. A job runs only a run that hmrec.preranking.panel_plan names as runnable at that
+# moment, from the state's tables. No label of a V or T week is read.
+#
+# THE USER'S CHOICE (2026-12-07): m2 locks run A of v2-s3-m1 (configs/v2/preranking_search.yaml,
+# added_lightgbm: added-A) at the trees its own curve chose by the cost-ordered rule: the base
+# group with G1-G4, lambdarank, learning rate 0.1, 63 leaves, min_data_in_leaf 500, 40 negatives
+# per positive, 50 trees. A was added after the F1-F4 results were seen (docs/decisions.md,
+# 2026-12-07): the lock says so.
+#
+# THE RUNS, in order (each a part job on m1's machine type, `machine`):
+#   final   A's models of v2-s3-m1 (trained to 300 trees, read here at 50) scored on every
+#           candidate of F1-F4; the scores kept; Recall@100, 200, 300 and 500, the retention and
+#           the two slices at the lock's four depths. Its Recall@300 at 1,500 must equal A's
+#           record at 50 trees, or the job stops.
+#   depth   A's depth by the unchanged depth rule (configs/v2/preranking_search.yaml: the
+#           shallowest depth that no deeper depth beats by at least 1% and in at least 3 of 4
+#           weeks, configs/selection_rule.yaml), read from `final`. If a slice gate fails at
+#           that depth (a slice's retention < 0.8 x the overall retention,
+#           configs/v2/preranking.yaml: measures.gate_ratio), the work stops. Below 1,500, A is
+#           trained again at that depth (samples and rows with depth <= d, 50 trees, read once)
+#           to confirm; its gates are checked again. At 1,500, A's own models are the lock's.
+#   lock    written once on the laptop (scripts/v2_prerank_lock.py) from the committed tables:
+#           configs/v2/prerank.lock.yaml
+#   panels  for each F week, the lock's model (trained on the four weeks before it) scores the
+#           week's candidates; the top 300 of each query among the rows with depth <= the
+#           locked depth (score DESC, article_idx ASC) are written once, with the scores. Checks:
+#           each panel's Recall@300, new-article hits and no-history recall equal the model
+#           run's record; at most 300 rows per query; every query of the week has its panel.
+milestone: v2-s3-m2
+# m2's runs write into m1's kept state under names of their own (the run names below); m1's
+# outputs are read, never changed. m0's state is read only.
+state: states/s3m1-search
+choice:
+  source: added-A
+  trees: 50
+  chosen_on: 2026-12-07
+runs:
+  final: m2-final-A
+  depth_prefix: m2-depth        # the retraining is m2-depth{d}-A
+  panels: m2-panels
+machine: c4-highcpu-16
+# The cost cap of m2 (the stage's cap is 30 USD; m0 and m1 spent 1.31 and 9.93).
+cap_usd: 2.0

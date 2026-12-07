@@ -1390,3 +1390,40 @@ All values are Recall@300 pooled by query over F1–F4 at the depth of 1,500 (`r
 - **Both final scorings** equal their runs' records in every week; every candidate's scores of LightGBM's and the COLD-MLP's final configurations are kept in `states/s3m1-search`.
 - **Cost**: 32 jobs, 9.9349 USD computed, against 12.63–18.28 planned part by part and the cap of 27. v2 so far: 158 jobs, 33.0142 USD.
 - **Nothing is locked and nothing is merged**: the user reviews m1, decides whether run A or B replaces LightGBM's final configuration, and m2 writes the lock. The full report is `docs/final_report.md` §5.2.
+
+## 2026-12-07 v2-s3-m2: the user's choice of run A, and the design of m2 (the lock and the panels)
+
+- **Decision** (the user's, at the review of m1): **m2 locks run A** of v2-s3-m1 (`added-A`): the base group with G1, G2, G3 and G4; lambdarank; learning rate 0.1; 50 trees; 63 leaves; min_data_in_leaf 500; 40 negatives per positive. It replaces the rule's final configuration of m1 (binary, rate 0.2, 25 trees, 31 leaves, the base group and G3).
+- **Reasons** (the user's; the numbers from `results/v2_s3_m1/search_sums_added-A.csv`, `search_sums_added-B.csv` and `search_sums_L7-final.csv`):
+  - **A beats the rule's final configuration by 3.41% and in all four weeks**, by the unchanged rule (0.32309 against 0.31243 at 1,500). The threshold was not lowered; the stage-by-stage path could not build this combination.
+  - **A beats B by 1.04% and in all four weeks** (derived: (0.32309 − 0.31975) / 0.31975 = 0.0104): R12's dot product (G4, `seq_dot`) passes the rule as a feature when it is measured on top of the full set.
+  - **50 trees**: the curve's best is 0.32619 at 200 trees, +0.96% over 50 trees (derived: 0.32619 / 0.32309 − 1), under 1%; and at 200 trees the no-history gate ratio falls to 0.798.
+- **The caveats, stated plainly**:
+  - A was chosen after the F1–F4 results of about 30 configurations were seen, so its gain may be slightly optimistic. No V or T label was read.
+  - A's no-history gate ratio is 0.805 at 50 trees and 1,500, against the gate of 0.8.
+  - **R12's chain must now be continued for every later week** (V, T and the full run): G4 is R12's dot product, and stage 2 continued only R6's chain for the F and V weeks.
+- **The design of m2** (the user's plan of 2026-12-07; `configs/v2/prerank_panels.yaml`, committed before m2's first job; `docs/proposal.md` §5.9):
+  1. **`m2-final-A`**: A's models of m1 (trained to 300 trees), read at 50 trees, score every candidate of F1–F4. The scores are kept, with Recall@100, @200, @300 and @500, the retention, the two slices and the gates at the four depths. Its Recall@300 at 1,500 must equal A's record, or the job stops.
+  2. **The depth of A** by the unchanged depth rule (the shallowest depth that no deeper depth beats by at least 1% and in at least 3 of 4 weeks), read from `m2-final-A`. **If a gate fails at the chosen depth, m2 stops and reports.** Below 1,500, A is trained again at that depth to confirm (`m2-depth{d}-A`: samples and rows with depth ≤ d, 50 trees), and its gates are checked again; at 1,500, A's own models are the lock's.
+  3. **`configs/v2/prerank.lock.yaml`**, written once on the laptop from committed tables (`scripts/v2_prerank_lock.py write`). It names the arm, A's configuration and the search's fixed parameters, its feature columns, the depth, the sampling, the training window, the cut of 300, the model of each F week with its sha256, the measured values, the commits and the tables.
+  4. **`m2-panels`**: the top-300 panels of F1–F4 at the locked depth. Each week's panel comes from the lock's model trained on the four weeks before it, with the pre-ranker's score and rank of every kept pair, and is written once.
+  5. **Checks**:
+     - each panel's Recall@300 equals the scoring's value (the new-article hits exactly, the sums within the search's tolerance of 1e-9);
+     - every panel has at most 300 rows per query;
+     - no label of a V or T week is read (`hmrec.eval.df_week_labels` refuses them; every read is recorded in `label_access_{run}.csv`).
+- **Where**: m2's runs write into m1's kept state `states/s3m1-search` under names of their own (`m2-…`); m1's outputs are read, never changed. The new code:
+  - `hmrec.preranking.panel_settings`, `panel_plan`, `panel_context` and `prerank_lock` (neither torch nor LightGBM);
+  - `hmrec.preranking.lgb_panels` (the LightGBM side);
+  - `scripts/v2_prerank_panels.py` (the jobs) and `scripts/v2_prerank_lock.py` (the laptop).
+  
+  A job runs only the run `panel_plan.resolve` names as runnable at that moment.
+- **The job plan** (`results/v2_s3_m2/job_plan.csv`, from m1's measured rates of the same operations), each on `c4-highcpu-16`:
+
+  | Job | When | Estimated cost, USD |
+  |---|---|---|
+  | `m2-final-A` | always | 0.10–0.16 |
+  | `m2-depth{d}-A` | only below 1,500 | 0.16–0.26 |
+  | `m2-panels` | always | 0.12–0.20 |
+
+  That is 0.22–0.35 USD without the retraining and 0.38–0.61 USD with it, against **m2's cap of 2 USD**.
+- **Reason**: the user's choice and plan of 2026-12-07.

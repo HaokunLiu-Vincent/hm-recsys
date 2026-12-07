@@ -592,6 +592,22 @@ uv run python scripts/v2_prerank_search_status.py
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m1 --name s3m1-l1-lr0p1 --part L1-lr0p1 -- python scripts/v2_prerank_search.py --run L1-lr0p1
 ```
 
+**v2-s3-m2: the lock of the pre-ranker and the panels** (`docs/proposal.md` §5.9,
+`configs/v2/prerank_panels.yaml`). m2's jobs run on m1's state `states/s3m1-search`, under run
+names of their own (`m2-…`), with the CPU image on `c4-highcpu-16`, one at a time; a job refuses
+a run m2's plan does not name as runnable (`v2_prerank_lock.py status`, on the laptop, over the
+downloaded records). The lock is written on the laptop from the committed copies of the tables
+(`v2_prerank_lock.py write`), committed, and built into a new image before the panels' job, which
+reads it. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m2 --name s3m2-final-a --part m2-final-A -- python scripts/v2_prerank_panels.py --run m2-final-A
+bash infra/operate.sh v2-download-records states/s3m1-search
+uv run python scripts/v2_prerank_lock.py status
+uv run python scripts/v2_prerank_lock.py write --decision "docs/decisions.md, <date>, <title>"
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s3m1-search --milestone v2-s3-m2 --name s3m2-panels --part m2-panels -- python scripts/v2_prerank_panels.py --run m2-panels
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
