@@ -1,0 +1,14 @@
+{
+  "fold": "V2",
+  "model": "s4m0-ranking:V1/V1.pt",
+  "model_sha256": "3277d92efc56f92e6274b95e2895500c0a7393a09d2f65a2e9ab08c4b86290ab",
+  "users": 69558,
+  "run_id": "week-V2-20261207T143700Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "c1aa658fa6eac9edcd9b1eb36b5c6a01591f76ea663bf7c55b49de768ca9a0db",
+    "user_customer_idx.npy": "46850cc0ba0a73e01767368c55e24d09436645f7f5613bb7f6126b929af4e8b8",
+    "user_vectors.npy": "4b44b1e97f77101fc2c30a869a00ea49e7eeb6fd3d642b31a365810f6f124a08",
+    "vectors.json": "0c52e90f93b3f1372727127932c57b4cacaf246bfea850860e300db8fc819912"
+  }
+}

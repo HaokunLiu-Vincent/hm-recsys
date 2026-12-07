@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), and on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); no ranking model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8), and on 2026-12-08 with the results of v2-s4-m0 (§5.10). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); no ranking model of v2 has run yet. It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -451,7 +451,7 @@ The user's choice and plan of 2026-12-07 (`docs/decisions.md`, "v2-s3-m2: the us
 - **Cost**: m2 cost 0.4204 USD; stage 3 cost 11.6677 USD of its cap of 30.
 - **Stage 3 is closed.**
 
-### 5.10 Stage 4: ranking; v2-s4-m0: the V weeks' panels, the wide table and samples, the untrained baselines, the unit time (phase 1)
+### 5.10 Stage 4: ranking; v2-s4-m0: the V weeks' panels, the wide table and samples, the untrained baselines, the unit time (m0 closed)
 
 The user's task and eight decisions of 2026-12-07 (`docs/decisions.md`, "Stage 4 starts: the user's eight decisions of 2026-12-07"); m0's design: the entry "v2-s4-m0 phase 1". The stage's cost cap is 30 USD and m0's is 6 USD. Up to 3 CPU jobs run side by side. The T4 quota of 4 was granted on 2026-12-08, and m0 runs one T4 job (decision 6). **No label of a T week is read in stage 4.**
 
@@ -529,7 +529,22 @@ The user's task and eight decisions of 2026-12-07 (`docs/decisions.md`, "Stage 4
   - **F labels**: F4's for the check, and F1–F4's for the ranker's samples;
   - **V labels**: the pre-ranker's samples, the panels' reported recall, the baselines, and the ranker's samples of V1–V4. m1 needs these samples, and V4's serve the final test. The task's first list omitted them by mistake (the user's answer 1 of 2026-12-08).
 - **The jobs** (`results/v2_s4_m0/job_plan.csv`): 18 jobs at 2.27 USD realistic and 5.33 USD worst case, the worst case including two CPU jobs run again, against the cap of 6. Each job's time limit is the lower of twice its worst case and what the cap has left.
-- **Phase 1 stops for the review**; the code and the jobs are phase 2.
+- **Phase 1 stopped for the review**, which approved it on 2026-12-08 with four answers (`docs/decisions.md`). Phase 2 wrote the code (`hmrec.ranking`) and ran the jobs.
+
+**The results of m0** (2026-12-08; **measured**; `docs/final_report.md` §6.1, `docs/decisions.md`, "v2-s4-m0: the results"):
+
+- **The check of F4 passed, every value bit-equal**: the V path reproduces stage 3's F4 table and samples exactly, so the float-sum allowance was never used. F4's model trained again has the lock's sha256.
+- **The V panels**: 300 rows for each of 300,764 queries. Pooled Recall@300 is 0.33183, 3.52% above F1–F4's 0.32055, and both gates pass in every V week.
+- **The wide table**: 186.1 M rows of the eight panels, 80 bytes a row; every check passed. No R1 fill-in row exists.
+- **The samples**: 56.3% of the queries have a positive in their panel. The 40-negative reading holds 26.2 M rows, the whole panel 104.8 M.
+- **The untrained baselines on V1–V4** (MAP@12, pooled):
+  - the pre-ranker's order: 0.030259;
+  - RRF: 0.021597;
+  - the upper bound given the panel: 0.333968;
+  - v1's record, for comparison: 0.032713.
+- **The unit time**: v1's hyperparameters on F0 train 1,000 trees on 13.4 M rows in 382.8 s and score a V week in 138.9 s.
+- **Cost**: 20 jobs (two stopped and run again), 1.3037 USD against 2.27–5.33 planned.
+- **m0 is finished.** m1 is not started.
 
 ## 6. What is not decided yet
 

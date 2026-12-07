@@ -1,26 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-08, at the end of phase 1 of v2-s4-m0 (stage 4 started; phase 1 waits for the review).
+> Last written: 2026-12-08, at the end of v2-s4-m0 (stage 4's first milestone).
 
 ## Milestone in progress
 
-**v2-s4-m0** (stage 4, ranking), on branch `v2-s4-m0-wide-table`. Its scope: the V weeks' pre-ranking tables and panels, the ranker's wide table and samples, the untrained baselines, and the unit time of the LightGBM ranker. `docs/proposal.md` §5.10 has the design; `docs/decisions.md` has the two entries of 2026-12-08.
-
-- **Phase 1 was approved on 2026-12-08**, with four answers: the ranker's V samples are read in m0; R8's score is NaN for a customer without a line in its window; three rule changes; the T4 quota of 4 is granted. Phase 2 (the code and the jobs) is in progress.
-- **The user's eight decisions of 2026-12-07 are recorded**:
-  - the pre-ranker's depth stays 800;
-  - the ranker is chosen by the rule among LightGBM, DCNv2 and one blend;
-  - DCNv2 is ported in m2;
-  - the features;
-  - a cap of 30 USD (the T4 quota of 4 was granted on 2026-12-08);
-  - the search rules;
-  - the milestones m0–m3.
-- **The configs**:
-  - `configs/v2/ranking_columns.yaml`: 73 features. F0 has 64, because `pop_is_fallback` is dropped: v2's R1 has no fill-in row. F1 has 5, F2 2 and F3 2.
-  - `configs/v2/ranking.yaml`: m0's config, with the blend's form committed.
-- **The job plan** (`results/v2_s4_m0/job_plan.csv`): 18 jobs at 2.27 USD realistic and 5.33 USD worst case, against m0's cap of 6.
-- **The new state** will be `states/s4m0-ranking`, planned at 25–35 GB.
+None. **v2-s4-m0 is finished**; m1 (the LightGBM ranker) is not started.
 
 ## Done
 
@@ -78,15 +63,35 @@
   - **The panels** of F1–F4: 300 rows for each of 319,512 queries, with each pair's score and rank, in `states/s3m1-search/prerank_search/m2-panels/`. Each equals the model's record.
   - **Cost**: 3 jobs, 0.4204 USD of the cap of 2, within the plan of 0.38–0.61. Merged into `main` on 2026-12-07 (fast-forward, no tag).
 - **Stage 3 is closed** (`docs/final_report.md` §5.4): 50 jobs, 11.6677 USD of its cap of 30.
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of stage 3: 161 jobs, 33.4346 USD of the budget of 100 USD.
+- v2-s4-m0: the V weeks' panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (`docs/final_report.md` §6.1; `docs/decisions.md`, the entries of 2026-12-08), on branch `v2-s4-m0-wide-table`.
+  - **The user's eight decisions of 2026-12-07** start stage 4:
+    - the pre-ranker's depth stays 800;
+    - the ranker is chosen by the rule among LightGBM, DCNv2 and one blend (its form is in `configs/v2/ranking.yaml`);
+    - DCNv2 is ported in m2;
+    - the features: `configs/v2/ranking_columns.yaml`, 73 columns (F0 64, F1 5, F2 2, F3 2);
+    - a cap of 30 USD (the T4 quota of 4 was granted on 2026-12-08);
+    - the search rules;
+    - the milestones m0–m3.
+  - **The check of F4 passed, every value bit-equal**: the V path reproduces stage 3's F4 table and samples exactly. F4's model trained again has the lock's sha256.
+  - **The V panels**: 300 rows for each of 300,764 queries. Pooled Recall@300 is 0.33183, 3.52% above F1–F4's 0.32055, and both gates pass in every V week.
+  - **The wide table**: 186.1 M rows of the eight panels, 80 bytes a row, every check passed. **The ranker's samples** are one set per week with two readings (40 negatives per positive: 26.2 M rows; the whole panel: 104.8 M).
+  - **The untrained baselines on V1–V4** (MAP@12, pooled):
+    - the pre-ranker's order: 0.030259;
+    - RRF: 0.021597;
+    - the upper bound given the panel: 0.333968;
+    - v1's record, for comparison: 0.032713.
+  - **The unit time**: v1's hyperparameters on F0 train 1,000 trees on 13.4 M rows in 382.8 s; a V week is scored in 138.9 s.
+  - **The state** `states/s4m0-ranking`: 835 objects, 29,243,595,312 bytes.
+  - **Cost**: 20 jobs (two stopped on bugs and run again), 1.3037 USD of the cap of 6, against 2.27 planned.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s4-m0: 181 jobs, 34.7383 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- Nothing while phase 2 runs. Phase 1 was approved on 2026-12-08 with four answers (`docs/decisions.md`, "v2-s4-m0: the review of phase 1"). The phase stops and reports if the check of F4 or the sha256 of F4's model fails.
+- **The start of v2-s4-m1** (the LightGBM ranker: v1's hyperparameters on F0 with 3 seeds, then F1, F2, F3, the negatives, the coarse grid, the combined run). Its grid is committed before its first result.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-07, at the end of stage 3: `inputs/` 2,539,357,104 bytes, `states/` 99,525,138,500 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-07, at the end of v2-s4-m0: `inputs/` 2,539,357,104 bytes, `states/` 128,768,733,812 bytes, `scratch/` 0 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -96,12 +101,20 @@
   - `states/s2m3-candidates/`: the frozen candidates of v2-s2-m3 (1,870 objects, 10,123,722,287 bytes, `v2-state-size` on 2026-12-06): the six channels of the lock at their locked quotas for D1–D4 (copied) and F1–F4, V1–V4 (generated), one part per chunk of 5,000 queries; the query lists; R6's chain models of D4–V3 and its vectors of F1–V4; R5's factors of F1–V4; the tables. It is what stage 3 reads;
   - `states/s3m0-prerank/`: stage 3's state (536 objects, 29,743,014,055 bytes, `v2-state-size` on 2026-12-06): the F1–F4 tables, every sample, and the sources v2-s3-m0 added. It is what m1 and m2 read;
   - `states/s3m1-search/`: m1's and m2's state (1,129 objects, 7,902,585,521 bytes, `v2-state-size` on 2026-12-07): every run's models and records; the final scores of every candidate of F1–F4 of LightGBM's and the COLD-MLP's final configurations and of run A; the lock's models (`m2-depth800-A`) and the top-300 panels of F1–F4 (`m2-panels`);
+  - `states/s4m0-ranking/`: stage 4's state (835 objects, 29,243,595,312 bytes, `v2-state-size` on 2026-12-07). It holds:
+    - R12's chain over F4–V3;
+    - the V weeks' pre-ranking tables at depth 800 and the pre-ranker's samples;
+    - F4's outputs of the check;
+    - the pre-ranker's models of F4 and V1–V4 (`prerank_search/m0-models/`) and the panels of V1–V4 (`m0-panels/`);
+    - the ranker's wide table of the eight panels (`ranking/{week}/wide/`) and its samples (`ranking/{week}/samples/`).
+
+    It is what m1 reads;
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 161 jobs, 33.4346 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 1.90 USD a month: 95.06 GiB (the sum of `v2-bucket-size` on 2026-12-07: 102,064,495,604 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 181 jobs, 34.7383 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 2.45 USD a month: 122.29 GiB (the sum of `v2-bucket-size` on 2026-12-07 after v2-s4-m0: 131,308,090,916 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 

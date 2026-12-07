@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-07T14:31:05,check-F4-20261207T142733Z,F4,F,label sets of the F week: the pre-ranker's samples of the check of the V path (v2-s4-m0),v2_rank_week.py,a73ae755af2c73cb19d7fcb0daa72161960b6000

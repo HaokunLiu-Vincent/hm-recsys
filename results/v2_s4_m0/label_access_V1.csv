@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-07T14:43:35,week-V1-20261207T143905Z,V1,V,label sets of the V week: the pre-ranker's samples (v2-s4-m0),v2_rank_week.py,a73ae755af2c73cb19d7fcb0daa72161960b6000

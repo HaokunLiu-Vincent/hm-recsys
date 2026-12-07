@@ -1,0 +1,82 @@
+{
+  "training_weeks": [
+    "F3",
+    "F4",
+    "V1",
+    "V2"
+  ],
+  "train_rows": 13417817,
+  "train_queries": 251508,
+  "truncation": 861,
+  "read_seconds": 5.828191312000001,
+  "dataset_seconds": 6.896870853999985,
+  "train_seconds": 22.466348813000025,
+  "config": {
+    "objective": "lambdarank",
+    "learning_rate": 0.1,
+    "num_trees": 50,
+    "read_every": 50,
+    "num_leaves": 63,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base",
+      "g1",
+      "g2",
+      "g3",
+      "g4"
+    ],
+    "depth": 800
+  },
+  "memory": [
+    {
+      "run_id": "prerank-models-20261207T145015Z",
+      "arm": "lightgbm",
+      "step": "V3 read_index",
+      "rows": "13417817",
+      "array_gb": "0.0",
+      "seconds": "5.828067423999983",
+      "start_rss_gb": "0.6938209533691406",
+      "sampled_peak_rss_gb": "0.8185806274414062",
+      "end_rss_gb": "0.8185806274414062",
+      "process_max_rss_gb": "3.0197105407714844",
+      "memory_limit_gb": "25.0",
+      "git_commit": "a73ae755af2c73cb19d7fcb0daa72161960b6000"
+    },
+    {
+      "run_id": "prerank-models-20261207T145015Z",
+      "arm": "lightgbm",
+      "step": "V3 dataset",
+      "rows": "13417817",
+      "array_gb": "0.0",
+      "seconds": "6.896701539999981",
+      "start_rss_gb": "0.8185768127441406",
+      "sampled_peak_rss_gb": "1.64874267578125",
+      "end_rss_gb": "1.3529777526855469",
+      "process_max_rss_gb": "3.0197105407714844",
+      "memory_limit_gb": "25.0",
+      "git_commit": "a73ae755af2c73cb19d7fcb0daa72161960b6000"
+    },
+    {
+      "run_id": "prerank-models-20261207T145015Z",
+      "arm": "lightgbm",
+      "step": "V3 train",
+      "rows": "13417817",
+      "array_gb": "0.0",
+      "seconds": "22.50289143599997",
+      "start_rss_gb": "1.3465766906738281",
+      "sampled_peak_rss_gb": "2.4776229858398438",
+      "end_rss_gb": "1.2111968994140625",
+      "process_max_rss_gb": "3.0197105407714844",
+      "memory_limit_gb": "25.0",
+      "git_commit": "a73ae755af2c73cb19d7fcb0daa72161960b6000"
+    }
+  ],
+  "run": "m0-models",
+  "target": "V3",
+  "run_id": "prerank-models-20261207T145015Z",
+  "finished_at_utc": "2026-12-07T14:53:47+00:00",
+  "files": {
+    "model.txt": "c4a611f80cd24f41b76542d4b49fa1046134ee89ca630350be00df120e2cbbd7"
+  }
+}

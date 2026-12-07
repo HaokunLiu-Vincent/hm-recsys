@@ -1,0 +1,12 @@
+{
+  "fold": "F4",
+  "seeds": 2059548,
+  "neighbors": 5481915,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "check-F4-20261207T142733Z",
+  "files": {
+    "neighbors.parquet": "fbc95c0b30f2739a69726f1b6f7091fbd63337713665cda92d050d6aeac7bcc0",
+    "seeds.parquet": "e98fca00251d6ed3670b0baa105bdf8a72ab960e0ec8feb9160e23a0220e41e7"
+  }
+}

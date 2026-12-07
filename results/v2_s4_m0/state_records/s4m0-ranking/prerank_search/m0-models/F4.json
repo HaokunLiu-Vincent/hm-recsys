@@ -1,0 +1,82 @@
+{
+  "training_weeks": [
+    "D4",
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "train_rows": 15864744,
+  "train_queries": 284262,
+  "truncation": 852,
+  "read_seconds": 50.207670717,
+  "dataset_seconds": 9.202377567000013,
+  "train_seconds": 27.778872772,
+  "config": {
+    "objective": "lambdarank",
+    "learning_rate": 0.1,
+    "num_trees": 50,
+    "read_every": 50,
+    "num_leaves": 63,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base",
+      "g1",
+      "g2",
+      "g3",
+      "g4"
+    ],
+    "depth": 800
+  },
+  "memory": [
+    {
+      "run_id": "prerank-models-20261207T145015Z",
+      "arm": "lightgbm",
+      "step": "F4 read_index",
+      "rows": "15864744",
+      "array_gb": "0.0",
+      "seconds": "50.207502166",
+      "start_rss_gb": "0.084320068359375",
+      "sampled_peak_rss_gb": "0.3446922302246094",
+      "end_rss_gb": "0.3446922302246094",
+      "process_max_rss_gb": "0.4162254333496094",
+      "memory_limit_gb": "25.0",
+      "git_commit": "a73ae755af2c73cb19d7fcb0daa72161960b6000"
+    },
+    {
+      "run_id": "prerank-models-20261207T145015Z",
+      "arm": "lightgbm",
+      "step": "F4 dataset",
+      "rows": "15864744",
+      "array_gb": "0.0",
+      "seconds": "9.202194047999996",
+      "start_rss_gb": "0.35125732421875",
+      "sampled_peak_rss_gb": "1.4617462158203125",
+      "end_rss_gb": "1.3407135009765625",
+      "process_max_rss_gb": "1.4817390441894531",
+      "memory_limit_gb": "25.0",
+      "git_commit": "a73ae755af2c73cb19d7fcb0daa72161960b6000"
+    },
+    {
+      "run_id": "prerank-models-20261207T145015Z",
+      "arm": "lightgbm",
+      "step": "F4 train",
+      "rows": "15864744",
+      "array_gb": "0.0",
+      "seconds": "27.824438423000004",
+      "start_rss_gb": "1.3407096862792969",
+      "sampled_peak_rss_gb": "2.93927001953125",
+      "end_rss_gb": "1.1139945983886719",
+      "process_max_rss_gb": "3.0197105407714844",
+      "memory_limit_gb": "25.0",
+      "git_commit": "a73ae755af2c73cb19d7fcb0daa72161960b6000"
+    }
+  ],
+  "run": "m0-models",
+  "target": "F4",
+  "run_id": "prerank-models-20261207T145015Z",
+  "finished_at_utc": "2026-12-07T14:51:44+00:00",
+  "files": {
+    "model.txt": "088a56fcbf7ae6315618189657d9f497ccf977b1611f3b65e540161bf4328c6c"
+  }
+}

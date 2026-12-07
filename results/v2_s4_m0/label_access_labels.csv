@@ -1,0 +1,9 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-07T15:28:38,labels-20261207T152838Z,F1,F,label sets of the week: the ranker's samples (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:29:11,labels-20261207T152838Z,F2,F,label sets of the week: the ranker's samples (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:29:40,labels-20261207T152838Z,F3,F,label sets of the week: the ranker's samples (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:30:08,labels-20261207T152838Z,F4,F,label sets of the week: the ranker's samples (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:30:40,labels-20261207T152838Z,V1,V,label sets of the V week: the ranker's samples and the untrained baselines (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:31:19,labels-20261207T152838Z,V2,V,label sets of the V week: the ranker's samples and the untrained baselines (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:31:46,labels-20261207T152838Z,V3,V,label sets of the V week: the ranker's samples and the untrained baselines (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f
+2026-12-07T15:32:17,labels-20261207T152838Z,V4,V,label sets of the V week: the ranker's samples and the untrained baselines (v2-s4-m0),v2_rank_labels.py,84344a01080fe05c5a2a53965a593b70779a5c8f

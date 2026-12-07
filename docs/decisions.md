@@ -1699,3 +1699,40 @@ Phase 1 writes the design, the two configs, the documents and the job plan, then
   - the docstrings, the config's comments and `docs/proposal.md` §5.10 now say "value for value, except the float sums".
 - **A correction of the entry "v2-s4-m0 phase 1"**: the V path's check of F4 writes into `prerank/F4/` of stage 4's state, where stage 3's code writes a week's outputs, not into `check/F4/` as that entry says. The config's comment says so.
 - **Reason**: the user's notes of 2026-12-08.
+
+## 2026-12-08 v2-s4-m0: the results (the V panels, the wide table, the samples, the baselines, the unit time)
+
+- **The images**, each tagged after its commit's ci passed:
+  - `image-v2-s4-m0` on `a73ae75` (CPU `sha256:b995d920111a937973975f0b5632d4dc486f744e186567654f83ac731454a00a`, GPU `sha256:d65ab631e5312e0f762b15d7e58534a658e8cf0e27cdd7392026b25f4052d3a8`): the chain, the check of F4, the V weeks, the pre-ranker's models; wide-F1's first attempt;
+  - `image-v2-s4-m0-2` on `debfccf` (CPU `sha256:a6fb6d4e78d64651f5b16debd29bcb3947593ec3fc839fec168031cf6b97dfde`): the wide tables; the panels' first attempt;
+  - `image-v2-s4-m0-3` on `84344a0` (CPU `sha256:e83bda1afeebdb0d9b553ecc75592110ae55650d56250b8198782265644ec1c4`): the panels' report, the labels job, the unit time.
+- **R12's chain**: from stage 3's model that predicts F4 (sha256 `ca2f0282bac7b730d11a57a870fce9896722934a858fc869028be709c99f5b9d`), the locked update on F4, V1, V2 and V3 (19.1–22.8 s each, on the T4).
+- **The check of F4 passed, every value bit-equal** (`results/v2_s4_m0/check_F4.csv`): the table at depth ≤ 800 (63,112,037 rows, 41 columns) and the samples (3,336,962 rows, 44 columns) equal stage 3's, including the two recomputed columns and the four float sums. No tolerance was used.
+- **F4's model trained again has the lock's sha256** (`088a56fcbf7ae6315618189657d9f497ccf977b1611f3b65e540161bf4328c6c`). The models that predict V1–V4 are in `states/s4m0-ranking/prerank_search/m0-models/`, with their sha256 in `results/v2_s4_m0/prerank_models_m0-models.csv`.
+- **The panels of V1–V4**: 300 rows for each of 300,764 queries. Each panel equals the scoring's sums (within 3.1e-16; the new-article hits are equal). Pooled Recall@300 is 0.33183 (V1–V4: 0.31409, 0.34556, 0.33031, 0.33947), against F1–F4's 0.32055: +3.52% (derived). Both gates pass in every week: the new-article ratio is 1.018–1.147 and the no-history ratio 0.844–0.922. The lock is unchanged.
+- **The wide table**: 186,082,800 rows of the eight panels, 73 features, 80.1 bytes a row (14.9 GB). Every check passed in every week:
+  - the R6 article vectors have norm 1 within 2.4e-7;
+  - no R1 fill-in row exists, in the frozen file or generated again, as phase 1 said;
+  - `pop_bucket_score` equals `pop_score` exactly;
+  - every shared column is bit-equal;
+  - F3 equals R8's and R10's own output on the first part.
+- **The ranker's samples**: 349,464 of 620,276 queries have a positive in their panel (645,945 positives). The 40-negative reading holds 26,242,750 rows and the whole-panel reading 104,839,200.
+- **The untrained baselines on V1–V4, MAP@12 pooled**:
+  - the pre-ranker's order: 0.030259;
+  - the RRF order of the panel: 0.021597;
+  - the upper bound given the panel: 0.333968.
+
+  Against them, v1's trained ranker scores 0.032713 (stage 1's record), so the pre-ranker's order is 7.50% below it (derived).
+- **The unit time of the LightGBM ranker** (v1's locked hyperparameters on F0, V1 from F1–F4 at 40 negatives: 13,428,925 rows): 500 trees in 210.6 s, 1,000 in 382.8 s; V1's 24,840,600 rows scored in 138.9 s; a true peak of 6.91 GB.
+- **Two attempts stopped on bugs of the new code**, each fixed, tested, committed and run again from a new image:
+  - **wide-F1**: the view of stage 3's code named only F4 and the V weeks as F weeks;
+  - **the panels' report**: `pooled_slices` was given every week's rows for one week. The panels were committed before the report, so the second attempt read no label.
+- **The labels read**, each recorded first:
+  - F labels: F4 (the check), F1–F4 (the ranker's samples);
+  - V labels: V1–V4 (the pre-ranker's samples, the panels' recall, the ranker's samples, the baselines);
+  - the chain read F4's and V1–V3's purchases;
+  - no T week was touched.
+- **Cost**: 20 jobs, 5,989 s, **1.3037 USD computed** against 2.27 realistic and 5.33 worst case, and the cap of 6 (`results/v2_s4_m0/jobs.csv`). Stage 4 so far: 1.3037 of 30. v2 so far: 181 jobs, 34.7383 USD of 100.
+- **The state** `states/s4m0-ranking` holds 835 objects, 29,243,595,312 bytes (planned 25–35 GB).
+- **Next**: m1 (the LightGBM ranker) is not started; the user decides when.
+- **Reason**: the user's task of 2026-12-07 and the approval of 2026-12-08.
