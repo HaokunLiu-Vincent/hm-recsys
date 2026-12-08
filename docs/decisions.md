@@ -1867,3 +1867,20 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
   5. **The two rule changes are approved**: `hmrec.ranking.lgb_search` as an importer of `hmrec.ranker.v2_entry`, and the new label-read purpose of m1's evaluation. They are written into `AGENTS.md` with the code.
 - **Unchanged**: at the end, the plan against the actual time and cost, the merge to main with no tag when ci is green, and a stop. m2 is not started.
 - **Reason**: the user's review of 2026-12-08.
+
+## 2026-12-08 v2-s4-m1: the code of the search (written after the review, before any job)
+
+- **Decision**: the search is the modules `search_settings`, `search_rule`, `search_plan`, `search_records`, `search_inputs`, `search_measure` and `search_context` of `hmrec.ranking` (neither torch nor lightgbm) and `lgb_search` (LightGBM side), with `scripts/v2_rank_search.py --run <part>` (one part job; the LightGBM side imported inside the job) and `scripts/v2_rank_search_status.py` (the walk, on the laptop). `infra/operate.sh v2-submit` accepts the new part command. The two approved rule changes are written into `AGENTS.md` §5 and §13: `lgb_search` imports `hmrec.ranker.v2_entry`, and `hmrec.eval.label_access.RANK_SEARCH_LABELS_PURPOSE` is the purpose of m1's label reads (the config's text must equal it, or the job stops). No new Python or OS package.
+- **How the code reads the config** (none of it changes a rule of the config):
+  1. **The walk** (`search_plan.resolve`) reads the finished parts' tables of m1's state and stops at the first stage that waits for a run; a job runs only a part it names as runnable. A part's tables count only once its parts row, written last, exists.
+  2. **The measure** is m0's code (`hmrec.ranking.baselines`: v1's AP@12), applied part by part to each reading point's scores; a week's sums are (queries, sum of AP@12) per point and slice, so the pooled value is the sum over the targets divided by their queries.
+  3. **The z-scores of S2b** are computed in float64 over the query's non-NaN values in its whole panel part and stored as float32. "All values equal" is read as the query's smallest non-NaN value equal to its largest, not as a standard deviation of 0, which float sums can miss.
+  4. **The cost of a target up to a point** is the seconds of reading, the Dataset, training to the point, reading the target's panel and scoring to the point, times the machine's price; measuring is left out, as in stage 3. In an S0 part the three seeds share the reading and the Dataset, and each seed's rows carry them in full.
+  5. **The checks that stop a job**: the pre-ranker's order of each target against m0's record (1e-9); every query of the week measured; an extension's sums at its first run's points equal to them, exactly; the reader check in S0-V1 (the file-by-file Dataset and the one-array Dataset of m0's unit time, byte for byte); a step whose true peak passes the memory line; the final job's sums at k* equal to the run's, exactly.
+  6. **The final job** keeps the float64 scores (`query_id`, `article_idx`, `score`) of every V1–V4 panel row in `ranking_search/final-reference/` and `final-final/`. It also writes the gain importance by column, with the group (F0's v1 group A–E, F1, F2, F3, or S2b for an added z-score), the comparison table and the decision table.
+- **Tests**:
+  - v1's rules written again equal `hmrec.hpo.selection` on 500 random cases;
+  - the walk on hand-made books (S0's parts, the extension and the stop, S1's edges, S2's choice, S2b, D4, S5, the final job);
+  - the z-scores and the two readings by hand, and AP@12 by hand;
+  - on the LightGBM side: a seed changes the draws but not the shared bins; a longer training has the same first trees; and S0's four parts, an extension and the final job run on a fake m0 state. There, the reader check is byte-equal and the extension's sums equal the first run's.
+- **Reason**: the user's approval of phase 1 and the start of phase 2 (2026-12-08).

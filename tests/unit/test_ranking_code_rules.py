@@ -5,7 +5,8 @@
       loads torch or a torch-side module. No module loads the weekly pipeline, a module that
       tunes or selects, or a label entry of M6-M9 or of stages 2 and 3. Of v1's Ranker only
       hmrec.ranker.sampling (v1's draw, no LightGBM) is imported by a plain module, and only
-      timing imports hmrec.ranker.v2_entry (the user's answer 3 of 2026-12-08).
+      timing (v2-s4-m0) and lgb_search (v2-s4-m1) import hmrec.ranker.v2_entry (the user's
+      answer 3 and approval 5 of 2026-12-08).
     - Only answers.py reads label sets, through hmrec.eval.fv_week_labels (F and V weeks only,
       each read recorded first), and nothing else imports that entry. No module builds a
       week's query list: the lists are the frozen candidates'.
@@ -26,12 +27,15 @@ PLAIN = (
     "__init__.py", "answers.py", "baselines.py", "check.py", "columns.py", "context.py",
     "f3.py", "job.py", "labels_job.py", "records.py", "samples.py", "settings.py", "steps.py",
     "vpath.py",
+    # v2-s4-m1: the search of the LightGBM ranker.
+    "search_context.py", "search_inputs.py", "search_measure.py", "search_plan.py",
+    "search_records.py", "search_rule.py", "search_settings.py",
 )  # fmt: skip
 TORCH_SIDE = ("chain.py", "week.py", "wide.py")
-LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py")
+LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py", "lgb_search.py")
 SCRIPTS = {
     REPO / "scripts" / f"v2_rank_{name}.py"
-    for name in ("chain", "week", "prerank", "wide", "labels", "timing")
+    for name in ("chain", "week", "prerank", "wide", "labels", "timing", "search", "search_status")
 }
 RANKING_TORCH = (*TORCH_MODULES, *(f"hmrec.ranking.{n.removesuffix('.py')}" for n in TORCH_SIDE))
 NEVER = (
@@ -65,9 +69,10 @@ def test_each_side_loads_only_its_library() -> None:
         assert uses(imported_modules(PACKAGE / name), "lightgbm"), name
 
 
-def test_only_timing_imports_the_v2_entry_of_v1s_ranker() -> None:
+def test_only_timing_and_lgb_search_import_the_v2_entry_of_v1s_ranker() -> None:
     for name in (*PLAIN, *TORCH_SIDE, *LIGHTGBM_SIDE):
-        assert uses(imported_modules(PACKAGE / name), V2_ENTRY) == (name == "timing.py"), name
+        expected = name in ("timing.py", "lgb_search.py")
+        assert uses(imported_modules(PACKAGE / name), V2_ENTRY) == expected, name
 
 
 def test_only_answers_reads_label_sets_and_nothing_builds_a_query_list() -> None:
@@ -99,3 +104,9 @@ def test_the_scripts_load_one_side_each() -> None:
             assert not uses(imports, module), (name, module)
     for name in ("chain", "wide", "labels"):
         assert not uses(imported_modules(REPO / "scripts" / f"v2_rank_{name}.py"), "lightgbm")
+    # v2-s4-m1: the search's job imports the LightGBM side only inside the job; the status
+    # script on the laptop never does.
+    search = imported_modules(REPO / "scripts" / "v2_rank_search.py", top_level_only=True)
+    assert not uses(search, "hmrec.ranking.lgb_search") and not uses(search, "lightgbm")
+    status = imported_modules(REPO / "scripts" / "v2_rank_search_status.py")
+    assert not uses(status, "hmrec.ranking.lgb_search") and not uses(status, "lightgbm")

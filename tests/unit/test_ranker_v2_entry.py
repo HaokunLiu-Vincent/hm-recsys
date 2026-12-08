@@ -214,10 +214,16 @@ def test_the_batch_entry_gives_the_same_configuration_below_a_v2_state_root(
         load_locked_ranker_for_v2_batch(outside, v2_base, AMD64_RUNTIME, runtime)
 
 
-def test_only_the_weekly_ranker_steps_and_stage_4s_timing_import_the_v2_entry() -> None:
+def test_only_the_weekly_ranker_steps_and_stage_4s_ranker_modules_import_the_v2_entry() -> None:
     from test_weekly_code_rules import imported_modules, uses
 
-    allowed = {SRC / "weekly" / "ranker_steps.py", SRC / "ranking" / "timing.py"}
+    # Stage 4: the unit time of v2-s4-m0 and the search of v2-s4-m1 (the user's approval of
+    # 2026-12-08).
+    allowed = {
+        SRC / "weekly" / "ranker_steps.py",
+        SRC / "ranking" / "timing.py",
+        SRC / "ranking" / "lgb_search.py",
+    }
     files = [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]
     for path in files:
         if path in allowed:

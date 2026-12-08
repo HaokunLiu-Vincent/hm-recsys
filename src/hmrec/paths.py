@@ -1106,6 +1106,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "ranking.yaml"
 
     @property
+    def ranking_search_file(self) -> Path:
+        """configs/v2/ranking_search.yaml: the search of the LightGBM ranker (v2-s4-m1)."""
+        return self.v2_configs_dir / "ranking_search.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"
@@ -2018,6 +2023,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def ranking_output_dir(self, fold: str, name: str) -> Path:
         """{state}/ranking/{fold}/{name}/: one output of a panel week of stage 4 (v2-s4-m0)."""
         return self.state_root / "ranking" / _plain_name(fold) / _plain_name(name)
+
+    def ranking_search_dir(self, run: str, target: str) -> Path:
+        """{state}/ranking_search/{run}/{target}/: one target of a run of v2-s4-m1's search."""
+        return self.state_root / "ranking_search" / _plain_name(run) / _plain_name(target)
+
+    def ranking_search_staging_dir(self, run_id: str) -> Path:
+        """{state}/ranking_search/.staging/{run_id}/: a job's outputs until they are committed."""
+        return self.state_root / "ranking_search" / STAGING_DIR / _plain_name(run_id)
 
     def ranking_staging_dir(self, run_id: str) -> Path:
         """{state}/ranking/.staging/{run_id}/: a run's outputs until they are committed."""
