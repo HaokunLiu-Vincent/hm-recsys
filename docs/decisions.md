@@ -1736,3 +1736,112 @@ Phase 1 writes the design, the two configs, the documents and the job plan, then
 - **The state** `states/s4m0-ranking` holds 835 objects, 29,243,595,312 bytes (planned 25–35 GB).
 - **Next**: m1 (the LightGBM ranker) is not started; the user decides when.
 - **Reason**: the user's task of 2026-12-07 and the approval of 2026-12-08.
+
+## 2026-12-08 v2-s4-m1 starts: the user's decisions and the rules of the search of the LightGBM ranker
+
+- **What m1 is** (the user's task of 2026-12-08): the search config committed first, then the staged search of the LightGBM ranker on V1–V4, the pre-registered combined run, and the selected configuration. m1 runs no DCNv2 and no blend, and writes no lock: the lock is m3's. No label of a T week is read. Phase 1 (the config, the code plan, the documents and the job plan) stops for the review; phase 2 runs the stages one after another and stops only where the rules below say so.
+- **Decision** (the user's, 2026-12-08):
+  1. **The capacity stage is a cross around v1's point** (31 leaves, min_data_in_leaf 500), not the full 3 × 3. It is refined only where the surface is not flat (the edge rule, D3 below).
+  2. **The learning rates are 0.05, 0.1 and 0.2; the negatives are 40 per positive, 80 per positive and the whole panel.**
+  3. **m1's cost cap is 15 USD.** The advisor's earlier estimate of 3–6 USD was too low: it did not multiply by the four target weeks.
+  4. **The seed spread of the final configuration is measured in m3**, with the arms side by side. m1 measures the spread on the reference only.
+- **Why these grids** (the user's reasons):
+  - **The centre is v1's lock.** v1's own V-phase search (leaves 31, 63 and 127 by min_data_in_leaf 500 and 100; negatives 40, 60 and 80) kept its defaults, and its eight configurations lay between 0.0325 and 0.0330 pooled (`docs/v1/proposal.md` §9.7). So leaves go down to 15 as well as up to 63, and min_data_in_leaf moves by a factor of 4 each way (125 and 2,000).
+  - **The negatives**: a query with a positive has about 1.9 positives in its panel (645,945 positives in 349,464 queries over the eight panel weeks, `results/v2_s4_m0/ranker_samples_labels.csv`: 1.85, derived). So 40 per positive is about a quarter of the panel's negatives (74 of 298, derived), and 160 per positive would already be the whole panel (296, derived): the grid is 40, 80 and the whole panel.
+  - **The negatives come late** because the whole panel makes every later run about four times as large (104.8 M rows against 26.2 M over the eight weeks; 53.3 M against 13.3 M a target, derived from the same table).
+- **What a run is** (the user's section B):
+  - A configuration is trained once for each target: V1 from F1–F4, V2 from F2–F4 and V1, V3 from F3, F4, V1 and V2, V4 from F4 and V1–V3. It reads m0's samples and wide table without writing them, and scores every row of the target's panel.
+  - **The statistic** is MAP@12 pooled by query over V1–V4, every query in the denominator. The weekly values, the weekly mean and the two slices (no-history and new-article, m0's definitions) are reported next to it.
+  - **The trees, by v1's rule**: P(k) is the pooled MAP@12 with the first k trees at the configuration's reading points, and k* is the smallest k with (max P − P(k)) / max P < 1%. The scores at the reading points come from one pass over the trees (staged scoring, as v1's `staged_raw_scores`).
+  - **The extension**: if the k* of a configuration that would become the incumbent is its last reading point, it is trained once more to 1.5 times its trees and read again. If k* is still the last point, m1 stops and asks.
+  - **Fixed for every run, from v1's lock** (through `hmrec.ranker.v2_entry`): lambdarank, the truncation level, feature and bagging fractions 0.8, the six article codes as categories, the histogram mode, the four-week window. They are not searched.
+- **The stages** (`configs/v2/ranking_search.yaml`, committed before the first job; the grids are never extended after a result, and a run added later is labelled as added):
+  - **S0, the reference and the seed spread**: v1's locked hyperparameters (learning rate 0.05, 31 leaves, min_data_in_leaf 500) on F0's 64 columns, 40 negatives per positive, 1,000 trees read every 100, with LightGBM seeds 42, 43 and 44 (the sampling seed stays 42). Seed 42 is the first incumbent. The seed spread is the largest minus the smallest of the three pooled values, each at its own k*. The reference is reported next to the pre-ranker's order (0.030259), the RRF order (0.021597) and v1's two records (0.032713 of stage 1; 0.032724 on the v2 runtime, the like-for-like one), per week and pooled.
+  - **S1, the learning rate**: 0.1 (500 trees, read every 50) and 0.2 (250, read every 25), against 0.05.
+  - **S2, the feature groups**, on the incumbent: F0+F1, F0+F2, F0+F3 and F0+F1+F2+F3, in this order, against F0.
+  - **S3, the capacity**, a cross around the incumbent's (31, 500): num_leaves 15 and 63 at min_data_in_leaf 500; min_data_in_leaf 125 and 2,000 at 31 leaves.
+  - **S4, the negatives**: 80 per positive, then the whole panel, against 40. The whole panel's Dataset is built file by file, within the memory line. Queries are never sampled.
+  - **S5, the combined run** (D4), once.
+- **The rules**, with the user's reasons:
+  - **D1, the selection rule**: `configs/selection_rule.yaml` unchanged, with one addition: **the margin is the larger of 1% and the relative seed spread of S0**. Within a stage, v1's rule for several candidates applies in the listed order: a candidate passes if it beats the incumbent by the margin and is better in at least 3 of 4 weeks; among the passing ones, those within 1% of the best are about equal and the first listed wins. *Reason*: a difference smaller than one configuration's spread over seeds cannot be told from the seed (`docs/proposal.md` §3, §4: the seed spread is measured before any selection among stochastic models, and the margin is at least that).
+  - **D2, the incumbent changes only when a candidate passes.** A cheaper candidate that only ties does not replace it: it is reported with its cost and goes to D4. *Reason*: stage 3's lesson about "a tie goes to the cheaper option" for choices that cost almost nothing. In v2-s3-m1 the rule rejected six options that each scored above the incumbent they were compared with by less than 1% (G1, G2, G4, lambdarank, 63 leaves, more trees), and its cost-ordered form kept the cheaper value on such ties. Run A, which put them together, scored 3.41% above the rule's final configuration (`docs/decisions.md`, 2026-12-07).
+  - **D3, the edge rule, registered now**: if the winner of S1, S3 or S4 is at the edge of its grid, one more step outward is run and compared with the new incumbent by D1: the learning rate 0.025 with 2,000 trees or 0.4 with 125; num_leaves 7 or 127; min_data_in_leaf 31 or 8,000; the negatives have no step beyond the whole panel. *Reason*: the grids are coarse (decision 7 of 2026-12-07: refine only where the surface is not flat), and a winner at an edge says the surface may still rise beyond it.
+  - **D4, the combined run**: for each parameter (the learning rate, each feature group, num_leaves, min_data_in_leaf, the negatives), the value with the highest pooled MAP@12 among those that are above the incumbent of their stage in at least 3 weeks and were not adopted; all of them together with the incumbent's other values, in one run, compared with the final incumbent by D1. If no such value exists, S5 is not run. *Reason*: run A of stage 3 showed that options each below the margin can add up; registering the combination now keeps it from being chosen after the results (decision 7 of 2026-12-07).
+  - **D5**: every comparison uses one machine type and thread count (`c4-highcpu-16`, the v2 runtime's threads).
+- **Phase 2 stops only if** (the user's section E):
+  - the plan recomputed from S0's actual times puts the realistic cost of what is left above what the cap has left;
+  - a k* is the last reading point after the one extension;
+  - a check fails, or a job would pass the memory line.
+
+  Otherwise each stage starts when the plan names its runs as runnable from the state's tables. Up to 3 CPU jobs run side by side; no GPU job.
+- **What m1 keeps and reports** (the user's section F):
+  - a new kept state for m1's models, curves and records; m0's state is read only;
+  - the scores of every panel row of V1–V4 for the reference and for the final incumbent (m3 needs them for the blend); the other runs keep their sums and curves;
+  - for every run: the curve, k*, the pooled and weekly values, the two slices, the seconds and peak memory of each step, the cost per week;
+  - for the final incumbent: the gain importance by column and by group (F0's v1 groups A–E, F1, F2, F3), and its difference from the reference, from the pre-ranker's order and from v1's record on the v2 runtime, per week;
+  - a table of every stage's decision: candidate, pooled, difference, weeks better, passed or not, and why;
+  - the labels: V labels are read to evaluate every run, each read recorded. No T label.
+- **At the end of phase 2**: m1's section of `docs/final_report.md` with the plan against the actual time and cost, its §8 and §9, `docs/status.md` and the proposal's results. The selected configuration is reported, not locked. When ci is green, the branch is merged into main with no tag, and the work stops; m2 is not started.
+- **Reason**: the user's task and decisions for v2-s4-m1 of 2026-12-08.
+
+## 2026-12-08 v2-s4-m1 phase 1: the search config, the reader, the readings, the code plan and the job plan (stops for the review)
+
+Phase 1 writes the search config, the documents and the job plan, then **stops for the review**; no code of m1 is written and no job runs before it. The files:
+- `configs/v2/ranking_search.yaml`, the search: every run named, the rules, what is kept;
+- `results/v2_s4_m1/job_plan.csv`, the plan;
+- `docs/proposal.md` §5.11 (new) and §5, §5.10 and §6 brought up to date; `docs/status.md`; `AGENTS.md` §13 (the user's rules of m1).
+
+- **The reader (the user's question in section B): every column is read raw, the same for every run and for the final scoring.** No column is normalised within the query, and no column is added. The upstream scores this covers:
+  - the ranks: `pop_rank`, `rep_rank`, `sib_rank`, `wals_rank`, `tt_rank`, `r7_rank`, `best_rank`, `prerank_rank`;
+  - the functions of the ranks: `n_channels`, `rrf_score`;
+  - the channel scores: `pop_score`, `rep_score`, `sib_score`, `r7_score`, `pop_bucket_score`;
+  - the dots: `tt_dot`, `wals_dot`, `seq_dot`;
+  - the pair scores: `icf_pair_score`, `r8_pair_score`, `r10_pair_score`;
+  - the pre-ranker's `prerank_score`.
+
+  Why:
+  1. **It is stage 3's reader.** v2-s3-m0 timed LightGBM on raw values and left the choice to m1 (its reading 11); v2-s3-m1's search and the pre-ranker's lock read raw values. v1's ranker read raw values, and m0's unit time did.
+  2. **The table already holds the within-query form of every channel's score.** A channel's rank is its score normalised within the query over the channel's whole list, before the union's depth and before the panel's cut of 300: that is the "full candidate set before truncation" of `docs/proposal.md` §4. `best_rank`, `n_channels` and `rrf_score` are functions of those ranks, and `prerank_rank` is the pre-ranker's score normalised within the panel. A tree splits on these exactly as it would on a normalised score.
+  3. **The rest cannot be normalised as §4 says from the committed tables.** `prerank_score` and the F3 pair scores exist only on the panel's 300 rows, so a normalisation over the candidates before truncation is not available; one over the panel's rows would be a new definition.
+  4. **A transform in the reader would redefine columns** of `configs/v2/ranking_columns.yaml` after m0's results (the baselines), which that file forbids; normalised copies would add columns.
+
+  **A conflict to resolve at the review** (`AGENTS.md` asks to point it out): `docs/proposal.md` §4 says upstream scores are normalised within a query over the full candidate set before truncation, and §5.10 and the comment of `configs/v2/ranking_columns.yaml` say that the model that reads the table normalises them within the query over the panel's rows; no LightGBM reader of v2 has done so. This proposal keeps LightGBM's reader raw. If the user wants the normalisation tested, it can be registered now, before any result, as one more candidate of S2 (for example the incumbent's columns with every continuous upstream score among them, of the twelve listed above as channel scores, dots, pair scores and `prerank_score`, replaced by its z-score within the query over the panel's rows); it is not in the config. DCNv2 (m2) needs a transform of its inputs anyway, decided with its port; the blend standardises the two arms' outputs within the query (`configs/v2/ranking.yaml`).
+- **The readings I had to choose** (each open to the user's correction before phase 2):
+  1. **The state**: a new kept state, `states/s4m1-lgb`. m0's state `states/s4m0-ranking` is read and never written.
+  2. **A run is one job** that trains and measures V1–V4 in turn (a part job; up to 3 side by side). Each target's folder is committed with its record last, so a stopped run is resumed by its job again. **S0 is one job per target** (S0-V1 … S0-V4): the three seeds share one reading, one Dataset and one table read.
+  3. **The relative seed spread** is (the largest − the smallest of the three pooled values, each at its own k* on its 1,000-tree curve) / seed 42's pooled value. The margin max(1%, spread) applies to every comparison of m1: within a stage, the edge steps and S5. **Within one training** (the trees, k*) the tolerance stays 1%, and **"about equal" among passing candidates stays 1%**, as D1 writes it.
+  4. **The order of the candidates** is the task's: S1 0.1, 0.2; S2 F1, F2, F3, all three; S3 15 and 63 leaves, then min_data_in_leaf 125 and 2,000; S4 80, the whole panel.
+  5. **The trees of S2–S5**: a run trains to the maximum and step of its learning rate (1,000 by 100 at 0.05, 500 by 50 at 0.1, 250 by 25 at 0.2; the edge steps 2,000 by 200 and 125 by 5), times 1.5 when the incumbent it is compared with got its reading from an extension at the same rate. Every run reads its own k*.
+  6. **The extension** trains from scratch to 1.5 times the trees, rounded up to a multiple of the step, with the same seed and Dataset. LightGBM's deterministic mode gives the same first trees, so the extended curve must equal the first run's sums at every shared point; otherwise the job stops. The stage's decision is made again with the extended reading. **S0's spread is read on the three seeds' first curves**: only seed 42, the incumbent, is extended if its k* is 1,000.
+  7. **The edge rule**: "the winner" is the incumbent the stage leaves, kept or new. So S1 keeping 0.05 calls for 0.025, S1 choosing 0.2 calls for 0.4, and 0.1 calls for nothing. In S3 the centre (31, 500) is no edge, and the winner's arm of the cross names its step. **S4 has no edge step**: none is named below 40, and none exists beyond the whole panel.
+  8. **D4**: "above the incumbent of their stage in at least 3 weeks" means strictly higher than the incumbent the value was compared with, in at least 3 of the 4 weeks, at both runs' k*. A group's value comes from its own S2 run (F0 plus that group); the run with all three groups is reported and is a value of no single parameter. An edge step is a value of its parameter. Of several values of one parameter, the highest pooled one; on equal values, the first listed.
+  9. **The seeds**: LightGBM's `seed` is 42, 43 or 44, and `data_random_seed` 42 is passed to the Dataset and to training. So the three seeds share the bins and differ in the bagging and feature-sampling draws.
+  10. **The reader check** (S0-V1): the Dataset built from the files one at a time (`lightgbm.Sequence`, as stage 3) must equal, byte for byte, the Dataset m0's unit time built from one array; otherwise the job stops.
+  11. **The measure**: the scores are float64 sums of blocks of `read_every` trees (v1's `staged_raw_scores`), ordered by score DESC, then `article_idx` ASC; AP@12 is v1's (`hmrec.eval.metrics`), and every query of the week is in the denominator. Every target also measures the pre-ranker's order with the run's own code, and its sums must equal m0's record within 1e-9 relative; otherwise the job stops.
+  12. **The labels**: each target's V labels are read through `hmrec.ranking.answers` (`hmrec.eval.fv_week_labels`) with a new purpose, recorded first in `label_access_{part}.csv` of m1's state. Training reads m0's samples, whose labels m0 read and recorded.
+  13. **The final job** scores the reference and the final incumbent again at k* from their kept models (the sums must equal the runs' records exactly). It keeps both configurations' float64 scores of every V1–V4 panel row, and writes the gain importance (F0's columns by v1's groups A–E of `configs/features.yaml`, then F1, F2, F3), the comparisons and the decision table. Every other run keeps its models (one file a target, with its sha256), its sums at every reading point and its records.
+  14. **A run's cost per week** (D2's report) is the seconds of reading, the Dataset, training to k* and scoring one model at k*, the mean over the four targets, times the machine's price per hour.
+  15. **Rule E is checked after S0, as written, and again after every stage's decision**: the plan of what is left is recomputed from S0's measured rates and the path chosen so far. Without the later checks, a decision that doubles every later run (S1 adopting 0.025 with 2,000 trees) could pass the cap before the next check.
+  16. **Run names** write the decimal point as "p" (`S1-lr0p1`), as in stage 3.
+- **The code plan** (written in phase 2, after the review):
+  - **New modules of `hmrec.ranking`**, modelled on stage 3's search:
+    - `search_settings` (the config), `search_rule` (k*, D1–D4), `search_plan` (the walk: the runs, the incumbents, the runnable runs), `search_records` (the run tables, the costs, the decision table), `search_measure` (MAP@12 and the slices at every reading point, part by part), `search_context` (m1's state for writing, a view of m0's state for reading): neither torch nor lightgbm;
+    - `lgb_search` (LightGBM side): the training rows from m0's samples and wide parts, the Dataset file by file, training, staged scoring, the final job.
+  - **Reused by import**:
+    - v1's Ranker: `hmrec.ranker.v2_entry.load_locked_ranker_for_v2_batch` (the locked configuration with the v2 runtime's threads), `ranker.train.dataset_params`, `.training_params` and `.gain_importance`, `ranker.predict.staged_raw_scores`;
+    - stage 3: `preranking.search_rule.Value` and `.check`, the Sequence reader and the target commit of `preranking.lgb_search` and `.search_job`, `preranking.training_rows.tracked_step`, the cost helpers of `preranking.search_records`;
+    - m0: `ranking.samples` (the two readings), `ranking.answers`, `ranking.baselines` (AP@12 and the slices), `ranking.timing.training_arrays` (the reader check), `ranking.records.write_once`.
+  - **v1's rule for the trees and for several candidates** (`hmrec.hpo.selection.choose_num_trees`, `.choose_winner`) is written again in `search_rule`: `hmrec.ranking` may not import `hmrec.hpo`. A test compares the two on cases.
+  - **Scripts**: `scripts/v2_rank_search.py --run <run>` (one part job per run; the LightGBM side imported inside the job) and `scripts/v2_rank_search_status.py` (the walk, on the laptop). `infra/operate.sh v2-submit` accepts the new part command.
+  - **Rule changes this needs** (for approval; written into `AGENTS.md` with the code, as in m0):
+    - `hmrec.ranking.lgb_search` becomes a second importer of `hmrec.ranker.v2_entry` in stage 4 (today only `timing`);
+    - `hmrec.eval.label_access` gets the purpose of m1's evaluation;
+    - `tests/unit/test_ranking_code_rules.py` lists the new modules and scripts.
+  - **Memory**: the Dataset is built from the files one at a time, so the raw rows are never held whole. The largest Dataset is the whole panel with every group, at most 53.8 M rows × 73 columns, about as many cells as stage 3's 130.3 M × 30, whose training peaked at 17.2 GB (`results/v2_s3_m1/search_memory_L6-neg160.csv`), below the line of 25.0 GB of `c4-highcpu-16`. Scoring goes part by part.
+  - **Tests**: v1's k* rule and multi-candidate rule against `hmrec.hpo.selection` on cases; the margin, the edge steps and D4 on hand-made curves; the walk of the plan on fake records; the measure and the slices by hand; the two readings of the samples and the Dataset built from parts against one array; the seeds sharing a Dataset; the extension's equal first trees; a whole run on a small fixture.
+- **The job plan** (`results/v2_s4_m1/job_plan.csv`, from m0's unit time: reading 63.9 s, the Dataset 5.3 s, 1,000 trees 382.8 s on 13.43 M rows of 64 columns, 24.84 M rows scored in 138.9 s):
+  - **realistic: 19 jobs, 14.4 CPU hours, 11.28 USD** (the sum of the plan's rows). Its path: S0 1.54; S1 0.64 and its edge step 0.025, 0.97 (0.05 kept); S2 2.39; S3 2.39 (one group adopted, the centre kept); S4 2.56, of which the whole panel 1.66; S5 0.59; the final job 0.20. About 9 to 10 hours of wall clock with 3 jobs side by side.
+  - **worst: 23 jobs, 39.8 CPU hours, 31.14 USD**. Its path: the reference extended to 1,500 trees, so every later run at 0.05 trains to 1,500; all three groups adopted; S3's edge at 127 leaves; the whole panel adopted and extended to 2,250 trees; S5 on the whole panel with 63 leaves; one job run again; every time × 1.25.
+  - The worst case is above the cap of 15. Rule E stops phase 2 before the running cost passes it.
+  - **The costly branch**: if S1 adopts 0.025 (2,000 trees), the realistic cost of S2–S5 alone becomes about 13.6 USD (derived from the same rates), and the check after S1 (reading 15) would stop phase 2.
+- **Reason**: the user's task for v2-s4-m1 of 2026-12-08 (phase 1 stops for the review).

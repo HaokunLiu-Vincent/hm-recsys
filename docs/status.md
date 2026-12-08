@@ -1,11 +1,15 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-08, at the end of v2-s4-m0 (stage 4's first milestone).
+> Last written: 2026-12-08, at the end of phase 1 of v2-s4-m1 (stopped for the review).
 
 ## Milestone in progress
 
-None. **v2-s4-m0 is finished**; m1 (the LightGBM ranker) is not started.
+**v2-s4-m1, the LightGBM ranker** (`docs/proposal.md` §5.11; `docs/decisions.md`, the two entries of v2-s4-m1 of 2026-12-08), on branch `v2-s4-m1-lgb-ranker`. **Phase 1 is done and stopped for the review**; no code of m1 is written and no job has run.
+
+- **The search** (`configs/v2/ranking_search.yaml`): S0 the reference (v1's hyperparameters on F0) with three seeds; S1 the learning rate; S2 the feature groups; S3 a cross of the capacity; S4 the negatives; S5 the combined run; the final job keeps the reference's and the final incumbent's scores for m3's blend. The rule is `configs/selection_rule.yaml` with the margin max(1%, S0's relative seed spread).
+- **The reader**: every column raw, the same for every run (stage 3's reader). `docs/proposal.md` §4 and §5.10 say the model normalises upstream scores within the query: the review decides.
+- **The job plan** (`results/v2_s4_m1/job_plan.csv`): realistic 19 jobs, 11.28 USD; worst 23 jobs, 31.14 USD; the cap is 15 USD.
 
 ## Done
 
@@ -87,7 +91,7 @@ None. **v2-s4-m0 is finished**; m1 (the LightGBM ranker) is not started.
 
 ## Waits for the user
 
-- **The start of v2-s4-m1** (the LightGBM ranker: v1's hyperparameters on F0 with 3 seeds, then F1, F2, F3, the negatives, the coarse grid, the combined run). Its grid is committed before its first result.
+- **The review of v2-s4-m1's phase 1**: the reader of the upstream scores (raw, against the text of `docs/proposal.md` §4), the sixteen readings of the entry "v2-s4-m1 phase 1", the code plan and its rule changes (`hmrec.ranking.lgb_search` as a second importer of `hmrec.ranker.v2_entry`; a new label purpose), and the job plan.
 
 ## What exists in the cloud
 
@@ -121,7 +125,8 @@ None. **v2-s4-m0 is finished**; m1 (the LightGBM ranker) is not started.
 - The machine type of each later stage: `c4-highcpu-16` is provisional (`docs/proposal.md` §6).
 - Decided on 2026-12-06 and 2026-12-07 (`docs/proposal.md` §5.7–§5.9): the cheap features of the pre-ranker, the depth rule, the feature sources, and the pre-ranker itself (the lock).
 - Decided on 2026-12-07 (`docs/proposal.md` §5.10): how the V weeks get their panels, and the ranker's arms and blend. The T weeks get their panels the same way in the final stage.
-- The grids of m1 and m2, each committed before its first result.
+- The grid of m2 (DCNv2), committed before its first result. m1's is committed (`configs/v2/ranking_search.yaml`).
+- How the LightGBM ranker reads the upstream scores (raw, as phase 1 of m1 proposes, or normalised within the query): the review of m1's phase 1.
 - The other points of `docs/proposal.md` §6:
   - CPU or GPU for DCNv2;
   - whether the weekly pipeline and the service move to v2.

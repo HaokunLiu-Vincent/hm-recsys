@@ -1,0 +1,228 @@
+# Stage 4, v2-s4-m1: the search of the LightGBM ranker on V1-V4 (docs/proposal.md §5.11; the
+# user's task and decisions of 2026-12-08, docs/decisions.md). Read by
+# hmrec.ranking.search_settings.
+#
+# Committed before the first job of m1, and never extended after a result: NOTHING OUTSIDE
+# THIS FILE IS RUN. Every run is named here, or derived here from the results of the stages
+# before it (hmrec.ranking.search_plan), and a job runs only a run that the plan names as
+# runnable at that moment. A run added later is labelled as added. m1 runs no DCNv2, no blend
+# and writes no lock (the lock is m3's). No label of a T week is read; the labels of V1-V4 are
+# read to evaluate every run, each read recorded first.
+#
+# ------------------------------------------------------------------------- WHAT A RUN IS
+# A configuration is trained once for each target (`targets`: the four weeks before it) on
+# m0's samples and wide table (states/s4m0-ranking, read only), and it scores every row of the
+# target's panel (300 a query). Fixed for every run (not searched), from v1's lock
+# (configs/locks/ranker.lock.yaml, read through hmrec.ranker.v2_entry with the v2 runtime's
+# threads): objective lambdarank, lambdarank_truncation_level 30, lambdarank_norm,
+# feature_fraction 0.8, bagging_fraction 0.8 with bagging_freq 1, every other training and
+# Dataset parameter of the lock, the histogram mode (row-wise), the window of four weeks, and
+# the six article codes as categorical features (`categorical`). A run changes only the
+# values its stage names (learning rate, trees, groups, num_leaves, min_data_in_leaf,
+# negatives) and, in S0, the seed.
+#
+# THE READER (the same for every run, the final scoring included): every column is read RAW,
+# as the wide table stores it, cast to float32 (the category codes are exact in float32). No
+# column is normalised within the query, and no column is added. That covers the upstream
+# scores of the table:
+#   ranks          pop_rank, rep_rank, sib_rank, wals_rank, tt_rank, r7_rank, best_rank,
+#                  prerank_rank
+#   rank functions n_channels, rrf_score (k 60 over the ranks)
+#   channel scores pop_score, rep_score, sib_score, r7_score, pop_bucket_score
+#   dots           tt_dot, wals_dot, seq_dot
+#   pair scores    icf_pair_score, r8_pair_score, r10_pair_score
+#   the pre-ranker prerank_score
+# Why (docs/decisions.md, "v2-s4-m1 phase 1"): it is stage 3's reader (v2-s3-m0's reading 11;
+# the search of v2-s3-m1 and the pre-ranker's lock read raw values), v1's ranker's and m0's
+# unit time's; each channel's rank is its score normalised within the query over the
+# channel's whole list, before the union's depth and the panel's cut; and a transform in the
+# reader would redefine columns of configs/v2/ranking_columns.yaml after m0's results.
+#
+# THE STATISTIC: MAP@12 pooled by query over V1-V4, every query of each week in the
+# denominator (a query whose panel holds no positive scores 0), v1's AP@12 (hmrec.eval.metrics;
+# the denominator min(12, |G_q|)), the order score DESC then article_idx ASC. Reported next to
+# it: the four weekly values, the weekly mean, and the two slices of m0 (configs/v2/ranking.yaml:
+# slices), at every reading point.
+#
+# THE TREES (v1's rule, configs/hpo/v_phase.yaml; hmrec.hpo.selection.choose_num_trees): a run
+# trains each target's model to its maximum and reads it every `read_every` trees. With P(k) the
+# pooled MAP@12 with the first k trees,
+#
+#     k* = the smallest reading point k with (max P - P(k)) / max P < trees_tolerance
+#
+# and the run's values (pooled, weekly, slices) are its values at k*. The score with k trees is
+# the float64 sum of the raw scores of the blocks of read_every trees (v1's staged_raw_scores,
+# hmrec.ranker.predict): one pass over the trees.
+#
+# THE EXTENSION (the user's rule B): if the k* of a run that the rule would make the incumbent
+# is its last reading point, the run is trained once more, to `extension_factor` times its
+# trees, rounded up to a multiple of its step, read at the same step (run name: the run's
+# name with "-x"). Its curve up to the first maximum must equal the first run's sums exactly
+# (deterministic, the same seed and Dataset: the same trees); otherwise the job stops. Its k*
+# is read again and the stage's decision is made again with that reading. If k* is still the
+# last reading point, m1 stops and asks. S0's seed spread is read on the three seeds' first
+# curves (each to 1,000 trees), not on an extension.
+#
+# --------------------------------------------------------------------------- THE RULE
+# configs/selection_rule.yaml, unchanged (min_relative_improvement 0.01, min_folds_better 3 of
+# n_folds 4), with one addition, the margin (the user's rule D1). With pooled(a) the pooled
+# MAP@12 of a at its k* and week_w(a) its value in week w:
+#
+#   a beats b  <=>  pooled(a) - pooled(b) >= margin x pooled(b)  and
+#                   week_w(a) > week_w(b) in at least 3 of the 4 weeks (strictly higher)
+#   margin     =  max(min_relative_improvement, s),  s = the relative seed spread of S0:
+#                 (the largest - the smallest of S0's three pooled values, each at its own k*
+#                 on its maximum of trees) / S0 seed 42's pooled value
+#
+# Within a stage (v1's rule for several candidates, docs/v1/decisions.md 2026-11-17,
+# hmrec.hpo.selection.choose_winner): the candidates are compared with the stage's incumbent
+# in the order listed here; of those that beat it, those whose pooled value is less than
+# `about_equal` (relative) below the best passing one are about equal, and the first of them in
+# the listed order wins. The incumbent changes only when a candidate passes (rule D2): a
+# cheaper candidate that only ties does not replace it; it is reported with its measured cost
+# per week and goes to rule D4.
+#
+# THE EDGE RULE (D3): if the winner of S1, S3 or S4 (the incumbent the stage leaves, whether
+# kept or new) is at an edge of its stage's grid, one more step outward is run (`edges`) and
+# compared with that winner by the rule above; it becomes the incumbent if it beats it. One
+# step only. S2 has no edge; S4 has none (no step beyond the whole panel, and none is named
+# below 40).
+#
+# THE COMBINED RUN (D4, S5): for each parameter (the learning rate; each feature group F1, F2,
+# F3; num_leaves; min_data_in_leaf; the negatives), the value with the highest pooled MAP@12
+# among those that were above the incumbent they were compared with in at least 3 of the 4
+# weeks (strictly) and were not adopted; all of them together with the final incumbent's other
+# values, in one run, compared with the final incumbent by the rule. A group's value is "added"
+# and comes from its own S2 run (F0 + that group); the run with all three groups is reported
+# and is a value of no single parameter. An edge step's value is a value of its parameter. If
+# no parameter has such a value, S5 is not run.
+#
+# Every comparison uses one machine type and thread count (rule D5): c4-highcpu-16 with the v2
+# runtime's threads (`machine`).
+
+milestone: v2-s4-m1
+state: states/s4m1-lgb               # m1's kept state: models, curves, sums, records, scores
+ranking_state: states/s4m0-ranking   # m0's wide table, samples and baselines: read only
+
+# To predict week w, the four weeks before w (docs/proposal.md §5.10).
+targets:
+  V1: [F1, F2, F3, F4]
+  V2: [F2, F3, F4, V1]
+  V3: [F3, F4, V1, V2]
+  V4: [F4, V1, V2, V3]
+
+measure:
+  k: 12
+  slices: [no_history, new_article]
+  trees_tolerance: 0.01          # k*: within one training the tolerance is 1%, as in v1
+  extension_factor: 1.5
+  about_equal: 0.01              # rule D1: within 1% of the best passing candidate
+  # Every target of every run also ranks its panel by the pre-ranker's order (prerank_rank)
+  # and measures it with the run's own code: its sums must equal m0's record
+  # (results/baselines_labels.csv of states/s4m0-ranking) within this relative difference,
+  # otherwise the job stops. A check of the labels, the slices and the measure.
+  prerank_check_tolerance: 1.0e-9
+  # Reported next to S0 and the final incumbent (read from their records, not run again):
+  # m0's baselines (the pre-ranker's order 0.030259, the RRF order 0.021597, the upper bound
+  # 0.333968) and v1's two records (stage 1's 0.032713; the like-for-like one on the v2
+  # runtime, 0.032724, derived by query count), per week and pooled
+  # (configs/v2/ranking.yaml: baselines.v1_record).
+
+lightgbm:
+  machine: c4-highcpu-16
+  categorical: [product_type_no, product_group_name, garment_group_no, index_group_no,
+                section_no, colour_group_code]   # v1's six article codes (configs/features.yaml)
+  # Added for every run (not in v1's lock; stage 3's reasons, docs/decisions.md 2026-12-06,
+  # "v2-s3-m1 phase 1", reading 11): the Dataset is built from the files one at a time
+  # (lightgbm.Sequence), and LightGBM drops `seed` from the parameters of such a Dataset, so the
+  # bin sample's seed is named. With it the Dataset equals the one m0's unit time built from one
+  # array (checked once, in S0's first job). It is also passed to training, so that S0's seeds
+  # 43 and 44 change only the bagging and feature-sampling draws, never the bins.
+  data_random_seed: 42
+  push_rows: 1000000             # rows per push into the Dataset (memory only)
+  # The reference: v1's tuned values (configs/locks/ranker.lock.yaml) on F0 at 40 negatives.
+  reference:
+    learning_rate: 0.05
+    max_trees: 1000
+    read_every: 100
+    num_leaves: 31
+    min_data_in_leaf: 500
+    negatives: 40                # per positive: m0's samples, negative_order < 40 x positives
+    groups: [f0]
+    seed: 42
+
+# Every run of S2-S5 trains to the maximum and step of its learning rate as listed in S0 and
+# S1 (and the edge steps), times extension_factor when the incumbent it is compared with got
+# its reading from an extension at the same rate.
+stages:
+  # S0: the reference and the seed spread. One job per target trains the three seeds on one
+  # Dataset (parts S0-V1 ... S0-V4). The sampling seed stays 42 (m0's samples). Seed 42 is the
+  # first incumbent (run S0-seed42).
+  S0:
+    seeds: [42, 43, 44]
+  # S1: the learning rate, against 0.05 (incumbent form, in this order).
+  S1:
+    candidates:
+      - {name: S1-lr0p1, learning_rate: 0.1, max_trees: 500, read_every: 50}
+      - {name: S1-lr0p2, learning_rate: 0.2, max_trees: 250, read_every: 25}
+    edges:
+      # if 0.05 wins S1 (kept): the next step down; if 0.2 wins: the next step up.
+      low: {name: S1-lr0p025, learning_rate: 0.025, max_trees: 2000, read_every: 200}
+      high: {name: S1-lr0p4, learning_rate: 0.4, max_trees: 125, read_every: 5}
+  # S2: the feature groups on the incumbent, against F0 (in this order).
+  S2:
+    candidates:
+      - {name: S2-f1, groups: [f0, f1]}
+      - {name: S2-f2, groups: [f0, f2]}
+      - {name: S2-f3, groups: [f0, f3]}
+      - {name: S2-f123, groups: [f0, f1, f2, f3]}
+  # S3: the capacity, a cross around the incumbent's (31, 500) (in this order).
+  S3:
+    candidates:
+      - {name: S3-leaves15, num_leaves: 15}
+      - {name: S3-leaves63, num_leaves: 63}
+      - {name: S3-mdl125, min_data_in_leaf: 125}
+      - {name: S3-mdl2000, min_data_in_leaf: 2000}
+    edges:
+      # the winner's arm of the cross decides the step (the centre (31, 500) is no edge)
+      S3-leaves15: {name: S3-leaves7, num_leaves: 7}
+      S3-leaves63: {name: S3-leaves127, num_leaves: 127}
+      S3-mdl125: {name: S3-mdl31, min_data_in_leaf: 31}
+      S3-mdl2000: {name: S3-mdl8000, min_data_in_leaf: 8000}
+  # S4: the negatives, against 40 per positive (in this order). Both are readings of m0's
+  # samples: negative_order < 80 x positives, and every row of a query with a positive. The
+  # whole panel is about four times the rows (104.8 M against 26.2 M over the eight weeks);
+  # the Dataset is built file by file. Queries are never sampled.
+  S4:
+    candidates:
+      - {name: S4-neg80, negatives: 80}
+      - {name: S4-whole, negatives: whole_panel}
+  # S5: the combined run (rule D4), once, if any parameter has a value.
+  S5:
+    name: S5-combined
+
+# The final job (part `final`), after the last decision: the reference (S0-seed42) and the
+# final incumbent, each scored again at its k* from its kept models, every row of the V1-V4
+# panels; the sums must equal the runs' records exactly (otherwise the job stops). It keeps:
+#   - both configurations' scores of every panel row (query_id, article_idx, score float64),
+#     for the blend of m3;
+#   - the final incumbent's gain importance at k*, by column and by group (F0's columns by v1's
+#     groups A-E of configs/features.yaml, then F1, F2, F3), per target and summed;
+#   - the final incumbent's MAP@12 and two slices per week and pooled next to the reference,
+#     the pre-ranker's order and v1's record on the v2 runtime, with the differences;
+#   - the table of every stage's decision (candidate, pooled, difference, weeks better, passed
+#     or not, and why).
+# Every other run keeps its models (one file a target, with its sha256), its sums at every
+# reading point and its records.
+
+labels:
+  # V labels only, through hmrec.ranking.answers (hmrec.eval.fv_week_labels), each read
+  # recorded first in label_access_{part}.csv of m1's state. Training reads m0's samples.
+  purpose: "label sets of the V week: the evaluation of a run of the LightGBM ranker's search (v2-s4-m1)"
+
+# The cost (the user's decision 3 of 2026-12-08): m1's cap. Up to 3 CPU jobs side by side, each
+# a part job writing only its own run; no GPU job. Phase 2 stops if the plan, recomputed from
+# S0's measured times (and again after every stage's decision), puts the realistic cost of what
+# is left above what the cap has left (the user's section E).
+parallel_cpu_jobs: 3
+cap_usd: 15.0

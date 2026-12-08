@@ -72,7 +72,7 @@ The details of a stage are written when the stage starts.
 | s1 Foundation | m0 cloud environment setting (§7); m1 v1 baseline and recall diagnosis on the v2 runtime (§5.1; it replaces the planned m1 "v1 configuration on the v2 runtime" and m2 "recall diagnosis"); m2 GPU profile and compute optimisation (§5.2; before stage 2) |
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
 | s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
-| s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker: v1's hyperparameters on F0 with 3 seeds, then F1, F2 and F3, the negatives, the coarse grid and the combined run; m2 DCNv2: the port, the unit times on both devices, 3 seeds, a stop for the user, then the search and the ablations (without the cross layers, item ID embedding, attention over the recent purchases); m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07). Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
+| s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker (§5.11): v1's hyperparameters on F0 with 3 seeds (S0), then the learning rate (S1), the feature groups F1, F2 and F3 (S2), a cross of the capacity (S3), the negatives (S4) and the pre-registered combined run (S5); m2 DCNv2: the port, the unit times on both devices, 3 seeds, a stop for the user, then the search and the ablations (without the cross layers, item ID embedding, attention over the recent purchases); m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07). Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
 | s5 Final | m0 final test; m1 full-customer run and one Kaggle late submission; m2 report |
 
 ### 5.1 v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime
@@ -477,7 +477,7 @@ The user's task and eight decisions of 2026-12-07 (`docs/decisions.md`, "Stage 4
   - the seed spread is measured before any selection among stochastic models;
   - every cost plan gives a realistic and a worst-case number from whole-training rates.
 - **DCNv2** (decision 4) is ported and timed at the start of m2, not in m0. Then the reference settings run with 3 seeds, read after every epoch, and the work stops for the user before any search.
-- **Milestones** (decision 8): m0 (this section); m1 the LightGBM ranker; m2 DCNv2; m3 the arms side by side, the slices and the lock.
+- **Milestones** (decision 8): m0 (this section); m1 the LightGBM ranker (§5.11); m2 DCNv2; m3 the arms side by side, the slices and the lock.
 - **What "v1's configuration" means in m1**: v1's hyperparameters on F0, not v1's features column by column (decision 5). The v1 comparison of the final test keeps v1's 71 features (§5.1).
 
 **m0's design** (`configs/v2/ranking.yaml`; **planned**; no learned ranker is evaluated in m0):
@@ -544,16 +544,60 @@ The user's task and eight decisions of 2026-12-07 (`docs/decisions.md`, "Stage 4
   - v1's record, for comparison: 0.032713.
 - **The unit time**: v1's hyperparameters on F0 train 1,000 trees on 13.4 M rows in 382.8 s and score a V week in 138.9 s.
 - **Cost**: 20 jobs (two stopped and run again), 1.3037 USD against 2.27–5.33 planned.
-- **m0 is finished.** m1 is not started.
+- **m0 is finished.** m1 started on 2026-12-08 (§5.11).
+
+### 5.11 v2-s4-m1: the search of the LightGBM ranker (phase 1, stopped for the review)
+
+The user's task and decisions of 2026-12-08 (`docs/decisions.md`, "v2-s4-m1 starts: the user's decisions and the rules of the search of the LightGBM ranker"); its config is `configs/v2/ranking_search.yaml`, committed before the first job; phase 1's readings, reader and code plan: the entry "v2-s4-m1 phase 1". m1's cost cap is 15 USD (decision 3). Up to 3 CPU jobs run side by side; no GPU job. **m1 runs no DCNv2 and no blend, and writes no lock** (the lock is m3's). **No label of a T week is read**; the V labels are read to evaluate every run, each read recorded first.
+
+**A run** (**planned**):
+
+- **Training**: a configuration is trained once for each target (V1 from F1–F4, V2 from F2–F4 and V1, V3 from F3, F4, V1 and V2, V4 from F4 and V1–V3) on m0's samples and wide table, read without writing them. It scores every row of the target's panel.
+- **Fixed from v1's lock** (through `hmrec.ranker.v2_entry`; not searched): lambdarank, the truncation level 30, feature and bagging fractions 0.8, the six article codes as categories, the row-wise histograms, the four-week window. A run changes only what its stage names.
+- **The reader**: every column is read raw, the same for every run, as stage 3's reader did; no column is normalised within the query (phase 1's answer; see the conflict with §4 below).
+- **The statistic**: MAP@12 pooled by query over V1–V4, every query in the denominator; the weekly values, the weekly mean and m0's two slices are reported next to it.
+- **The trees, by v1's rule**: with P(k) the pooled MAP@12 with the first k trees at the reading points, k* is the smallest k with (max P − P(k)) / max P < 1%. The scores come from one pass over the trees (v1's staged scoring).
+- **The extension**: a run the rule would make the incumbent whose k* is its last reading point is trained once more to 1.5 times its trees; if k* is still the last point, m1 stops and asks.
+
+**The stages** (**planned**):
+
+| Stage | Candidates, in order | Against | Edge step (D3) |
+|---|---|---|---|
+| S0 | v1's hyperparameters (0.05, 31 leaves, min_data_in_leaf 500) on F0, 40 negatives, 1,000 trees read every 100, LightGBM seeds 42, 43, 44 | — (seed 42 is the first incumbent) | — |
+| S1 | learning rate 0.1 (500 trees by 50), 0.2 (250 by 25) | 0.05 | 0.025 with 2,000 trees if 0.05 wins; 0.4 with 125 if 0.2 wins |
+| S2 | F0+F1, F0+F2, F0+F3, F0+F1+F2+F3 | F0 | — |
+| S3 | num_leaves 15, 63 (min_data_in_leaf 500); min_data_in_leaf 125, 2,000 (31 leaves) | (31, 500) | 7 or 127 leaves; min_data_in_leaf 31 or 8,000 |
+| S4 | 80 negatives per positive, the whole panel | 40 | none |
+| S5 | the combined run (D4), once | the final incumbent | — |
+
+**The rules** (the user's, D1–D5):
+
+- **D1**: `configs/selection_rule.yaml` unchanged, with the margin max(1%, the relative seed spread of S0). Within a stage, v1's rule for several candidates in the listed order: those within 1% of the best passing one are about equal, and the first listed wins.
+- **D2**: the incumbent changes only when a candidate passes; a cheaper candidate that only ties is reported with its cost and goes to D4.
+- **D3**: if a stage's winner is at an edge of its grid, one more step outward, compared with the winner by D1.
+- **D4**: for each parameter, the best value above its stage's incumbent in at least 3 weeks that was not adopted; all of them together, in one run, against the final incumbent by D1. No such value, no S5.
+- **D5**: one machine type and thread count for every comparison (`c4-highcpu-16`).
+- **The seed spread** is measured on the reference only; the final configuration's is measured in m3, with the arms side by side (decision 4).
+
+**Phase 2 stops only if** the plan, recomputed from S0's measured times, puts the realistic cost of what is left above what the cap has left (checked after S0 and after every stage's decision); a k* is the last reading point after the extension; or a check fails or a job would pass the memory line.
+
+**What m1 keeps**: a new state, `states/s4m1-lgb`. For every run: the curves, k*, the pooled and weekly values, the slices, the seconds, the memory and the cost per week. The reference's and the final incumbent's scores of every V1–V4 panel row (for m3's blend); the final incumbent's gain importance by column and group, and its differences from the reference, the pre-ranker's order and v1's record on the v2 runtime; a table of every stage's decision. The selected configuration is reported, not locked.
+
+**The reader and §4** (an open point for the review): §4 says that upstream scores are normalised within a query over the full candidate set before truncation, and §5.10 that the model normalises them. No LightGBM reader of v2 has done so: stage 3's search and the pre-ranker's lock read raw values. Phase 1 proposes raw values for every run. Each channel's rank is its score normalised within the query over its whole list, `prerank_rank` is the pre-ranker's score normalised within the panel, and a transform in the reader would redefine committed columns after m0's results. The review decides; if the normalisation is wanted, it is registered as a candidate before any result.
+
+**The job plan** (`results/v2_s4_m1/job_plan.csv`, from m0's unit time; **planned**): realistic 19 jobs, 14.4 CPU hours, 11.28 USD; worst 23 jobs, 39.8 CPU hours, 31.14 USD, above the cap, which rule E guards. If S1 adopts 0.025 with 2,000 trees, S2–S5 alone would cost about 13.6 USD (derived) and the check after S1 stops phase 2.
+
+**Phase 1 stopped for the review.** No code of m1 is written and no job has run.
 
 ## 6. What is not decided yet
 
-Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features.
+Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features. Decided on 2026-12-08 and moved to §5.11: the search of the LightGBM ranker (its stages, grids, rules and cap; m1's phase 1 waits for the review).
 
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - CPU or GPU for DCNv2 (measured on both devices when it is ported; v2-s1-m2 measured one R6 fine-tune, which the rule moves to the GPU; R12 trains on the T4 by the user's rule of 2026-12-04).
 - Whether the weekly pipeline and the service of v1 move to v2.
-- The searches of stage 4: the grids of m1 (LightGBM) and of m2 (DCNv2, after the stop for the user), each committed before its first result (§5.10).
+- The search of m2 (DCNv2, after the stop for the user), committed before its first result (§5.10). m1's is `configs/v2/ranking_search.yaml` (§5.11).
+- How the LightGBM ranker reads the upstream scores: raw, as proposed in m1's phase 1, or normalised within the query as §4 and §5.10 say; the review of m1's phase 1 decides (§5.11).
 - The T4 quota of 4 was granted on 2026-12-08 (it was requested in the user's decision 6 of 2026-12-07). `configs/v2/runtime.yaml` still lets `v2-submit` run 2 T4 jobs at once; it is raised when a milestone plans more than 2.
 
 ## 7. The cloud environment and the runtime
