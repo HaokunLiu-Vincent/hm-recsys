@@ -21,10 +21,11 @@
 # values its stage names (learning rate, trees, groups, num_leaves, min_data_in_leaf,
 # negatives) and, in S0, the seed.
 #
-# THE READER (the same for every run, the final scoring included): every column is read RAW,
-# as the wide table stores it, cast to float32 (the category codes are exact in float32). No
-# column is normalised within the query, and no column is added. That covers the upstream
-# scores of the table:
+# THE READER (the default of every run, the final scoring included; the user's answer 1 of
+# 2026-12-08): every column is read RAW, as the wide table stores it, cast to float32 (the
+# category codes are exact in float32). No column is normalised within the query. Only S2b (and
+# S5 or the final job if S2b's value is adopted or combined) ADDS within-query z-scores next to
+# the raw columns (`stages.S2b`). That covers the upstream scores of the table:
 #   ranks          pop_rank, rep_rank, sib_rank, wals_rank, tt_rank, r7_rank, best_rank,
 #                  prerank_rank
 #   rank functions n_channels, rrf_score (k 60 over the ranks)
@@ -37,6 +38,8 @@
 # unit time's; each channel's rank is its score normalised within the query over the
 # channel's whole list, before the union's depth and the panel's cut; and a transform in the
 # reader would redefine columns of configs/v2/ranking_columns.yaml after m0's results.
+# S2b tests the normalisation docs/proposal.md §4 names, as ADDED columns (the user's answer 2
+# of 2026-12-08, before any result).
 #
 # THE STATISTIC: MAP@12 pooled by query over V1-V4, every query of each week in the
 # denominator (a query whose panel holds no positive scores 0), v1's AP@12 (hmrec.eval.metrics;
@@ -89,7 +92,7 @@
 # below 40).
 #
 # THE COMBINED RUN (D4, S5): for each parameter (the learning rate; each feature group F1, F2,
-# F3; num_leaves; min_data_in_leaf; the negatives), the value with the highest pooled MAP@12
+# F3; the reader (S2b); num_leaves; min_data_in_leaf; the negatives), the value with the highest pooled MAP@12
 # among those that were above the incumbent they were compared with in at least 3 of the 4
 # weeks (strictly) and were not adopted; all of them together with the final incumbent's other
 # values, in one run, compared with the final incumbent by the rule. A group's value is "added"
@@ -176,6 +179,37 @@ stages:
       - {name: S2-f2, groups: [f0, f2]}
       - {name: S2-f3, groups: [f0, f3]}
       - {name: S2-f123, groups: [f0, f1, f2, f3]}
+  # S2b: the reader. ADDED on 2026-12-08 at the review of phase 1, before any result (the
+  # user's answer 2). Right after S2's decision, one run: the incumbent's columns plus, for each
+  # continuous upstream score among them (`zscore_columns` that the incumbent's groups hold),
+  # one added column "<name>__zq" with its z-score within the query over the panel's rows:
+  #   z = (x - mean_q) / std_q   over the query's non-NaN values of x in its panel (300 rows,
+  #   every row of the wide part, not only the sampled rows), std the population std;
+  #   NaN stays NaN; a query whose non-NaN values are all equal gets 0.
+  # The raw columns stay. Compared with the incumbent by rule D1. If it is above the incumbent
+  # in at least 3 weeks without passing, the reader is a parameter of rule D4. No edge step.
+  # Why: the scale of these scores drifts from week to week (weekly chains of R6 and R12, a
+  # pre-ranker retrained every week): m0's weekly means of prerank_score are 0.216, 0.105 and
+  # -0.123 in F1, V1 and V4, and of tt_dot 0.464, 0.447 and 0.422
+  # (results/v2_s4_m0/wide_stats_{F1,V1,V4}.csv). Ranks do not drift, but seq_dot, wals_dot and
+  # the pair scores have no rank column.
+  S2b:
+    name: S2b-zscore
+    added: "2026-12-08, at the review of phase 1, before any result"
+    zscore_columns:
+      - pop_score          # f0: the channel scores
+      - rep_score
+      - sib_score
+      - pop_bucket_score
+      - tt_dot             # f0: the dots
+      - wals_dot
+      - r7_score           # f1: R7's channel score
+      - icf_pair_score     # f1: a pair score
+      - seq_dot            # f1: a dot
+      - prerank_score      # f2: the pre-ranker
+      - r8_pair_score      # f3: the pair scores
+      - r10_pair_score
+    suffix: "__zq"
   # S3: the capacity, a cross around the incumbent's (31, 500) (in this order).
   S3:
     candidates:

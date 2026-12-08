@@ -1845,3 +1845,25 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
   - The worst case is above the cap of 15. Rule E stops phase 2 before the running cost passes it.
   - **The costly branch**: if S1 adopts 0.025 (2,000 trees), the realistic cost of S2–S5 alone becomes about 13.6 USD (derived from the same rates), and the check after S1 (reading 15) would stop phase 2.
 - **Reason**: the user's task for v2-s4-m1 of 2026-12-08 (phase 1 stops for the review).
+
+## 2026-12-08 v2-s4-m1: the review of phase 1 (the user's five answers); S2b added before any result
+
+- **Decision** (the user's, approving phase 1 with five answers):
+  1. **The reader**: raw for every run, as phase 1 proposed. It is the default.
+  2. **One run is added now, before any result**, to test the normalisation that `docs/proposal.md` §4 names: **stage S2b**, right after S2's decision (`configs/v2/ranking_search.yaml`, `stages.S2b`, labelled as added).
+     - **The run** (`S2b-zscore`): the incumbent's columns plus, for each continuous upstream score among them, one added column with its z-score within the query over the panel's rows. The raw columns stay.
+       - The scores: the channel scores (`pop_score`, `rep_score`, `sib_score`, `pop_bucket_score`, `r7_score`), the dots (`tt_dot`, `wals_dot`, `seq_dot`), the pair scores (`icf_pair_score`, `r8_pair_score`, `r10_pair_score`) and `prerank_score`, as far as the incumbent's groups hold them.
+       - z = (x − mean) / std over the query's non-NaN values in its panel (all 300 rows of the wide part, not only the sampled rows), with the population std. NaN stays NaN, and a query whose values are all equal gets 0.
+       - The added column is named `<column>__zq`.
+     - **It is compared with the incumbent by rule D1.** If it is above the incumbent in at least 3 weeks without passing, "the reader" is a parameter of rule D4. It has no edge step.
+     - **Reason** (the user's): the scale of these scores drifts from week to week (the weekly chains, a pre-ranker retrained every week). m0's weekly means of `prerank_score` are 0.216, 0.105 and −0.123 in F1, V1 and V4, and of `tt_dot` 0.464, 0.447 and 0.422 (`results/v2_s4_m0/wide_stats_{F1,V1,V4}.csv`). Ranks do not drift, but `seq_dot`, `wals_dot` and the pair scores have no rank column.
+     - **Its row in the job plan** (`results/v2_s4_m1/job_plan.csv`): 0.63 USD realistic (F0+F2 with 7 z-score columns, 73) and 1.16 worst (all groups with 12, 85). The worst path now carries S2b's 12 columns from S3 on.
+     - **The plan's totals** move from 19 jobs and 11.28 USD to **20 jobs and 11.91 USD realistic**, and from 23 jobs and 31.14 USD to **24 jobs and 34.59 USD worst** (the sums of the plan's rows).
+  3. **The documents**:
+     - `docs/proposal.md` §4 now says what is done: the tables store upstream scores raw; the neural models normalise their inputs; the tree models read raw values, and whether the ranker also gets within-query z-scores is decided by S2b.
+     - §8 gets a limit: the locked pre-ranker reads raw upstream scores, and the normalisation was not tested in stage 3. **The lock does not change.**
+     - The sentences of §3 and §8 that said the drift is "handled by normalising upstream scores within a query" now say what holds: the rank columns, and S2b's test.
+  4. **Readings 1–16 of phase 1 stand**, including the edge rule (0.05 kept calls for 0.025) and the cost check after every stage.
+  5. **The two rule changes are approved**: `hmrec.ranking.lgb_search` as an importer of `hmrec.ranker.v2_entry`, and the new label-read purpose of m1's evaluation. They are written into `AGENTS.md` with the code.
+- **Unchanged**: at the end, the plan against the actual time and cost, the merge to main with no tag when ci is green, and a stop. m2 is not started.
+- **Reason**: the user's review of 2026-12-08.
