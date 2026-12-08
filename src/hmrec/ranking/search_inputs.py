@@ -183,9 +183,23 @@ def read_index(m0: RankingRun, weeks: Sequence[str], negatives: int | None) -> T
         ValueError: If a sample part is not aligned with its wide part, or the rows hold no
             positive.
     """
+    return index_of([(week, week_parts(m0, week)) for week in weeks], negatives)
+
+
+def index_of(
+    weeks: Sequence[tuple[str, Sequence[tuple[Path, Path]]]], negatives: int | None
+) -> TrainingIndex:
+    """The training rows of (week, its (wide part, sample part) pairs), in the given order.
+
+    read_index gives it m0's folders; v2-s4-m2 gives it their local copies.
+
+    Raises:
+        ValueError: If a sample part is not aligned with its wide part, or the rows hold no
+            positive.
+    """
     parts, labels, queries = [], [], []
-    for week in weeks:
-        for wide, sample in week_parts(m0, week):
+    for week, pairs in weeks:
+        for wide, sample in pairs:
             frame = pl.read_parquet(sample)
             if not same_keys(frame, pl.read_parquet(wide, columns=list(KEYS))):
                 raise ValueError(f"{week} {sample.name}: not aligned with the wide part")
@@ -195,7 +209,7 @@ def read_index(m0: RankingRun, weeks: Sequence[str], negatives: int | None) -> T
             queries.append(kept[QUERY_ID].to_numpy().astype(np.int32))
     label_array = np.concatenate(labels)
     if not label_array.any():
-        raise ValueError(f"the training rows of {list(weeks)} hold no positive")
+        raise ValueError(f"the training rows of {[week for week, _ in weeks]} hold no positive")
     return TrainingIndex(tuple(parts), label_array, np.concatenate(queries), negatives)
 
 

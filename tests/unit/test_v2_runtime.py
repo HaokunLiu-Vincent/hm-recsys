@@ -112,8 +112,10 @@ def test_the_repository_config_plans_three_machine_types_with_a_line_below_their
     assert machines["c4-highcpu-16"].memory_limit_gb == 25.0
     assert machines["c4-highcpu-24"].memory_limit_gb == 38.0
     assert machines["n1-standard-8"].memory_limit_gb == 24.0
-    # The region's quotas (the user's decision 2 of 2026-12-02): 48 C4 CPUs, 2 T4 GPUs.
-    assert [machines[name].max_parallel_jobs for name in sorted(machines)] == [3, 2, 2]
+    # The region's quotas (the user's decision 2 of 2026-12-02): 48 C4 CPUs, 2 T4 GPUs; the
+    # T4 quota raised to 4 on 2026-12-08, and the GPU profile's limit with it in v2-s4-m2 (the
+    # user's approval of 2026-12-09).
+    assert [machines[name].max_parallel_jobs for name in sorted(machines)] == [3, 2, 4]
     # The GPU profile carries one T4; the C4 machine types carry none.
     assert machines["n1-standard-8"].accelerator == Accelerator("NVIDIA_TESLA_T4", 1, 16.0)
     assert machines["c4-highcpu-16"].accelerator is None

@@ -30,12 +30,31 @@ PLAIN = (
     # v2-s4-m1: the search of the LightGBM ranker.
     "search_context.py", "search_inputs.py", "search_measure.py", "search_plan.py",
     "search_records.py", "search_rule.py", "search_settings.py",
+    # v2-s4-m2: phase A of DCNv2 (its settings, walk, records, context, gate job and report).
+    "dcn_settings.py", "dcn_plan.py", "dcn_records.py", "dcn_context.py", "dcn_gate.py",
+    "dcn_report.py",
 )  # fmt: skip
-TORCH_SIDE = ("chain.py", "week.py", "wide.py")
-LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py", "lgb_search.py")
+TORCH_SIDE = (
+    "chain.py", "week.py", "wide.py",
+    # v2-s4-m2: DCNv2 (the model, its inputs, order, training, scoring and job).
+    "dcn_model.py", "dcn_inputs.py", "dcn_order.py", "dcn_train.py", "dcn_score.py",
+    "dcn_job.py",
+)  # fmt: skip
+LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py", "lgb_search.py", "lgb_rescore.py")
 SCRIPTS = {
     REPO / "scripts" / f"v2_rank_{name}.py"
-    for name in ("chain", "week", "prerank", "wide", "labels", "timing", "search", "search_status")
+    for name in (
+        "chain",
+        "week",
+        "prerank",
+        "wide",
+        "labels",
+        "timing",
+        "search",
+        "search_status",
+        "dcn",
+        "dcn_status",
+    )
 }
 RANKING_TORCH = (*TORCH_MODULES, *(f"hmrec.ranking.{n.removesuffix('.py')}" for n in TORCH_SIDE))
 NEVER = (
@@ -110,3 +129,11 @@ def test_the_scripts_load_one_side_each() -> None:
     assert not uses(search, "hmrec.ranking.lgb_search") and not uses(search, "lightgbm")
     status = imported_modules(REPO / "scripts" / "v2_rank_search_status.py")
     assert not uses(status, "hmrec.ranking.lgb_search") and not uses(status, "lightgbm")
+    # v2-s4-m2: the DCNv2 job imports its part's side only inside the job; the status script
+    # loads neither side.
+    dcn = imported_modules(REPO / "scripts" / "v2_rank_dcn.py", top_level_only=True)
+    for module in (*RANKING_TORCH, "hmrec.ranking.lgb_rescore", "lightgbm", "torch"):
+        assert not uses(dcn, module), module
+    dcn_status = imported_modules(REPO / "scripts" / "v2_rank_dcn_status.py")
+    for module in (*RANKING_TORCH, "hmrec.ranking.lgb_rescore", "lightgbm", "torch"):
+        assert not uses(dcn_status, module), module

@@ -72,6 +72,9 @@ RANK_SAMPLES_BASELINES_LABELS_PURPOSE = (
 RANK_SEARCH_LABELS_PURPOSE = (
     "label sets of the V week: the evaluation of a run of the LightGBM ranker's search (v2-s4-m1)"
 )
+RANK_DCN_LABELS_PURPOSE = (
+    "label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2)"
+)
 PRERANK_DRAW_LABELS_PURPOSE = (
     "label sets of the week: a new draw of its training samples with more negatives (v2-s3-m1)"
 )

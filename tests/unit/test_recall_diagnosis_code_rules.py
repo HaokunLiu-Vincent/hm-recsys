@@ -155,6 +155,8 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_rank_timing.py",
         # v2-s4-m1: the search of the LightGBM ranker.
         "v2_rank_search.py",
+        # v2-s4-m2: phase A of DCNv2.
+        "v2_rank_dcn.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);

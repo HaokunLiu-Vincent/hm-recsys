@@ -997,6 +997,7 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     #   a run of the search of stage 3 (v2-s3-m1)  scripts/v2_prerank_search.py --run <run>
     #   a run of the lock of stage 3 (v2-s3-m2)    scripts/v2_prerank_panels.py --run <run>
     #   a part of the search of stage 4 (v2-s4-m1) scripts/v2_rank_search.py --run <part>
+    #   a part of phase A of DCNv2 (v2-s4-m2)      scripts/v2_rank_dcn.py --run <part>
     part_label=""
     if [ -n "$part" ]; then
       if ! printf '%s' "$part" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'; then
@@ -1030,7 +1031,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
         *" scripts/v2_rank_labels.py --part ${part} ") ;;
         *" scripts/v2_rank_timing.py --part ${part} ") ;;
         *" scripts/v2_rank_search.py --run ${part} ") ;;
-        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py --run ${part}"; exit 1 ;;
+        *" scripts/v2_rank_dcn.py --run ${part} ") ;;
+        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py or v2_rank_dcn.py --run ${part}"; exit 1 ;;
       esac
       part_label="$(printf '%s' "$part" | tr 'A-Z' 'a-z')"
     fi

@@ -27,6 +27,9 @@
 # C4 CPUs and 2 NVIDIA T4 GPUs, so 3 jobs of c4-highcpu-16, 2 of c4-highcpu-24 and 2 of
 # the GPU profile. infra/operate.sh v2-submit refuses a job above it; jobs of different
 # state roots may run side by side, one job at a time per state root stays the rule.
+# The T4 quota was raised to 4 on 2026-12-08, and the GPU profile's limit to 4 in v2-s4-m2
+# (the user's approval of 2026-12-09). The region's N1 vCPU quota for custom training is not
+# recorded here: if a fourth job cannot start, the jobs run two or three at a time.
 #
 # accelerator (v2-s1-m2): the GPU profile. A job on a machine type with an accelerator
 # runs the GPU image and sets HMREC_V2_DEVICE=cuda (infra/operate.sh v2-submit). memory_gb
@@ -47,7 +50,7 @@ machine_types:
     vcpus: 8
     memory_gb: 30
     memory_limit_gb: 24.0
-    max_parallel_jobs: 2
+    max_parallel_jobs: 4
     accelerator:
       type: NVIDIA_TESLA_T4
       count: 1

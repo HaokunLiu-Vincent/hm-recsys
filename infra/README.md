@@ -644,6 +644,24 @@ bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcp
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m1-lgb --milestone v2-s4-m1 --name s4m1-final --part final -- python scripts/v2_rank_search.py --run final
 ```
 
+**v2-s4-m2: phase A of DCNv2** (`docs/proposal.md` §5.12, `configs/v2/ranking_dcnv2.yaml`). Its
+jobs run on m2's state `states/s4m2-dcn` (new) and read m0's state `states/s4m0-ranking` and m1's
+state `states/s4m1-lgb` without writing them. A job runs one part, and only a part the walk names
+as runnable at that moment: `unit-gpu` (the T4) and `unit-cpu` (the CPU) first; after the plan
+is recomputed from their times, `lgb600` (the CPU) and `ref-V1` … `ref-V4` (the T4, up to four
+side by side; two at a time if a quota stops the third); then `gate` (the CPU). A T4 job runs the
+GPU image (`v2-submit` picks it for `n1-standard-8`). The status script prints the walk and the
+gate report from the downloaded records. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-download-records states/s4m2-dcn
+uv run python scripts/v2_rank_dcn_status.py
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-unit-gpu --part unit-gpu -- python scripts/v2_rank_dcn.py --run unit-gpu
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-unit-cpu --part unit-cpu -- python scripts/v2_rank_dcn.py --run unit-cpu
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-ref-v1 --part ref-V1 -- python scripts/v2_rank_dcn.py --run ref-V1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-gate --part gate -- python scripts/v2_rank_dcn.py --run gate
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
