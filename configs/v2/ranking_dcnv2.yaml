@@ -1,0 +1,171 @@
+# Stage 4, v2-s4-m2, PHASE A: DCNv2, ported, timed, and run at the reference settings with
+# three seeds on V1-V4 (docs/proposal.md §5.12; the user's task and decisions of 2026-12-09,
+# docs/decisions.md). Read by hmrec.ranking.dcn_settings.
+#
+# Committed before the first job of m2, and never extended after a result: NOTHING OUTSIDE
+# THIS FILE IS RUN. Every part is named below, and a job runs only a part that the walk
+# (hmrec.ranking.dcn_plan) names as runnable at that moment. Phase A SELECTS NOTHING, searches
+# nothing and writes no lock: it ends with the gate report and a stop for the user, who decides
+# whether DCNv2 is searched (phase B) and with which grid. No label of a T week is read; the
+# labels of V1-V4 are read to evaluate every run, each read recorded first.
+#
+# ------------------------------------------------------------------------- THE INPUTS
+# The LightGBM arm's inputs (the user's task, C), so the two arms differ in the model only:
+# the 69 columns of F0+F1 of m0's wide table (states/s4m0-ranking, read only), of which 63 are
+# numeric and 6 are article codes; the training rows of m0's samples at 40 negatives per
+# positive (v1's sampling: a query with a positive keeps its positives and the negatives with
+# negative_order < 40 x its positives); the targets and windows of m1 (`targets`). Every
+# folder is copied to the local disk first and each file's sha256 checked against the folder's
+# record (the bucket's mount is slow on the T4's machine: 96 MB/s, v2-s3-m1's
+# timing_read_n1-standard-8.csv).
+#
+# THE TRANSFORM (the reference's; stage 3's port, hmrec.preranking.cold_timing.transform):
+#   value v of numeric column j, with mean_j and std_j the float64 moments of the column's
+#   finite values over the TARGET'S TRAINING ROWS ONLY (never a row of the target week),
+#   std_j the population std (1 for a constant or empty column):
+#       z_j = clip((v - mean_j) / std_j, -10, 10)     if v is finite, else 0
+#       m_j = 1 if v is missing (not finite), else 0
+#   code c of category column k: the row c of an 8-dimensional embedding table of
+#   len(vocabulary_k) + 1 rows (artifacts/features/category_codes.json); row 0 (padding, zero)
+#   for a missing, negative or unknown code.
+#   The input is [z_1..z_63, m_1..m_63, e_1..e_6]: 2 x 63 + 6 x 8 = 174 numbers.
+#
+# ------------------------------------------------------------------------- THE MODEL
+# The reference's low-rank DCNv2 with a parallel deep branch (hm_recsys_v2, commit 1de8da3,
+# src/hmrec/neural_ranker/model.py), with x_0 the 174 inputs:
+#   cross layer l:  x_{l+1} = LayerNorm(x_l + x_0 * (U_l (V_l x_l) + b_l))
+#                   V_l: 174 -> 32 without bias, U_l: 32 -> 174 with bias b_l; * elementwise
+#   deep branch:    [Linear, LayerNorm, SiLU, Dropout(0.15)] to 256, then to 128, from x_0
+#   output:         s = w . [x_3, deep(x_0)] + b, one logit per row (Linear 174 + 128 -> 1)
+# Parameters (derived from the vocabularies; measured in unit-gpu): 113,741 dense and 2,320 in
+# the six embeddings, 116,061 in all.
+#
+# THE LOSS (the reference's ranking_loss; stage 3's port, hmrec.preranking.cold_mlp), on a
+# batch of N rows in G whole queries, s_i the logit and y_i in {0, 1} the label of row i,
+# P_g the positives of query g (every training query has one), w = listwise_weight:
+#   L = (1 - w) * (1/N) * sum_i BCE(s_i, y_i)
+#     + w * (1/G) * sum_g [ log sum_{i in g} exp(s_i) - (1/|P_g|) * sum_{i in P_g} s_i ]
+#   BCE(s, y) = -[y log sigmoid(s) + (1 - y) log(1 - sigmoid(s))]
+# The second term is the softmax cross-entropy of the query with a target uniform over its
+# positives. With w = 0.7: 0.3 row-wise BCE and 0.7 per-query softmax cross-entropy.
+#
+# THE TRAINING: AdamW (learning rate, weight decay below; PyTorch's defaults otherwise), the
+# learning rate decayed by a cosine over the run, stepped once per epoch (the reference's
+# CosineAnnealingLR with T_max = epochs): epoch e of E (1-based) trains at
+#   lr_e = learning_rate * (1 + cos(pi * (e - 1) / E)) / 2
+# so 1.0, 0.905, 0.655, 0.345 and 0.095 times the rate for E = 5. THE DATA ORDER (the
+# reference's `shuffled`; not searched): every epoch draws one permutation of all queries of
+# the four training weeks with the seed's NumPy generator, and packs consecutive queries
+# whole into batches of at most batch_rows rows (a longer query is a batch of its own).
+# torch.manual_seed(seed) sets the initial weights and the dropout.
+#
+# THE VALUE of a training is its MAP@12 after the last epoch (`epochs`, the configured
+# length). Every epoch's model is scored and reported, but the cosine spans the whole run, so
+# the reading after epoch k is not a training of k epochs. The statistic is m1's: MAP@12
+# pooled by query over V1-V4, every query in the denominator, v1's AP@12, the order score DESC
+# then article_idx ASC, with the weekly values, the weekly mean and m0's two slices.
+#
+# A MODEL TRAINED ON A GPU IS NOT BIT-REPRODUCIBLE (docs/proposal.md §4): two trainings with
+# the same seed can differ. The seed spread is the largest minus the smallest of the three
+# pooled values after the last epoch; unit-gpu's model (V1, seed 42) is a second training of
+# ref-V1's seed 42, and their difference on V1 is reported as the same-seed repeat.
+
+milestone: v2-s4-m2
+state: states/s4m2-dcn             # new; m2 writes only here
+ranking_state: states/s4m0-ranking # m0's state: the wide table and the samples, read only
+lgb_state: states/s4m1-lgb         # m1's state: S2-f1's models and records, read only
+
+# Target -> the four weeks it trains on (m1's windows).
+targets:
+  V1: [F1, F2, F3, F4]
+  V2: [F2, F3, F4, V1]
+  V3: [F3, F4, V1, V2]
+  V4: [F4, V1, V2, V3]
+
+inputs:
+  groups: [f0, f1]                 # S2-f1's columns: 69, in the wide table's order
+  negatives: 40                    # m0's samples at 40 negatives per positive
+  categorical:                     # embedded; every other column of the groups is numeric
+    - product_type_no
+    - product_group_name
+    - garment_group_no
+    - index_group_no
+    - section_no
+    - colour_group_code
+  embedding_dim: 8
+  clip: 10.0
+  read_block_rows: 262144          # rows per block of the moments and the transform (memory only)
+
+model:                             # the reference settings (hm_recsys_v2/configs/v2_m2_dcnv2.yaml)
+  cross_layers: 3
+  cross_rank: 32
+  deep_dims: [256, 128]
+  dropout: 0.15
+
+training:
+  data_order: shuffled             # whole queries of the four weeks, permuted every epoch
+  batch_rows: 4096
+  epochs: 5
+  learning_rate: 0.001
+  weight_decay: 1.0e-4
+  schedule: cosine_per_epoch
+  listwise_weight: 0.7
+  seeds: [42, 43, 44]
+
+measure:
+  k: 12
+  score_batch_rows: 32768          # rows per forward pass when scoring (the reference's)
+  prerank_check_tolerance: 1.0e-9  # the pre-ranker's order against m0's record (m1's check)
+
+# The LightGBM arm (the user's decision 1 of 2026-12-09): S2-f1 from m1's kept models, read at
+# 600 trees for the gate report and m3 (chosen after m1's results; m1's rule read it at 400).
+lightgbm_arm:
+  run: S2-f1
+  trees: 600
+  rule_trees: 400
+
+# ------------------------------------------------------------------------- THE PARTS
+# One job per part (scripts/v2_rank_dcn.py --run <part>). The walk: unit-gpu and unit-cpu
+# first; lgb600 and ref-V1 ... ref-V4 once both unit parts are finished and the plan was
+# recomputed from their times on the laptop (results/v2_s4_m2/plan_checks.csv; if the realistic
+# cost of the ref parts is above what the cap has left, m2 stops and asks); gate once lgb600 and
+# the four ref parts are finished.
+parts:
+  unit-gpu:                        # D1: the unit time on the T4
+    machine: n1-standard-8
+    device: cuda
+    targets: [V1]
+    seeds: [42]
+    epochs: 5                      # the whole training, every epoch scored and measured
+    keep: [model, last_scores]     # kept as the same-seed repeat of ref-V1's seed 42
+  unit-cpu:                        # D1: the speed record on the CPU (the user's decision 4)
+    machine: c4-highcpu-16
+    device: cpu
+    targets: [V1]
+    seeds: [42]
+    epochs: 1                      # epoch 1 of the 5-epoch schedule (rate 0.001), then stop
+    score_parts: 1                 # one wide part of V1 scored; NO label read, nothing kept
+    keep: []
+  lgb600:                          # D3: S2-f1 at 600 trees, every row of the V1-V4 panels
+    machine: c4-highcpu-16
+    device: cpu
+    targets: [V1, V2, V3, V4]
+    keep: [scores]                 # float64; the sums at 600 must equal m1's record exactly
+  ref-V1: {machine: n1-standard-8, device: cuda, targets: [V1], seeds: [42, 43, 44], epochs: 5, keep: [models, last_scores]}
+  ref-V2: {machine: n1-standard-8, device: cuda, targets: [V2], seeds: [42, 43, 44], epochs: 5, keep: [models, last_scores]}
+  ref-V3: {machine: n1-standard-8, device: cuda, targets: [V3], seeds: [42, 43, 44], epochs: 5, keep: [models, last_scores]}
+  ref-V4: {machine: n1-standard-8, device: cuda, targets: [V4], seeds: [42, 43, 44], epochs: 5, keep: [models, last_scores]}
+  gate:                            # F: the gate report's tables (comparisons, blends, overlaps)
+    machine: c4-highcpu-16
+    device: cpu
+    targets: [V1, V2, V3, V4]
+    keep: []
+
+# THE PRELIMINARY BLEND of the gate report: configs/v2/ranking.yaml's form (`blend`: equal
+# weights of within-query z-scores of each arm's scores over the panel's rows, ties by
+# article_idx ASC), with S2-f1 at 600 trees and DCNv2 after the last epoch, once per seed. It is
+# PRELIMINARY: it selects nothing, and m3's blend is made from the selected configurations.
+
+labels_purpose: "label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2)"
+parallel_gpu_jobs: 4               # the T4 quota of 4 (configs/v2/runtime.yaml)
+cap_usd: 8.0                       # phase A's cap (the user's decision 3 of 2026-12-09)

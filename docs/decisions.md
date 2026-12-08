@@ -1911,3 +1911,124 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
 - **Cost**: 20 jobs on `c4-highcpu-16` with 13 threads, 12.903 CPU hours, **10.0964 USD computed** of the cap of 15. The plan was 11.91 realistic and 34.59 worst, so m1 came at 0.85 of its realistic plan. v2 so far: 201 jobs, 44.8347 USD of the budget of 100.
 - **Limits** (`docs/final_report.md` §8): the value is on the weeks it was selected on. Changes between the seed spread and the margin are neither selected nor shown to be noise. The seed spread covers LightGBM's seed only. S2b did not test the z-score of `prerank_score`, because F2 was not adopted.
 - **Reason**: the committed search and rule, run as the user's task of 2026-12-08 asked. m1 ends here; m2 is not started.
+
+## 2026-12-09 v2-s4-m2 starts: the user's decisions of 2026-12-09 (the LightGBM arm at 600 trees, m3's two diagnostic runs, phase A of DCNv2, the device)
+
+- **Decision** (the user's, with their reasons):
+  1. **At the lock (m3), the LightGBM arm S2-f1 is read at 600 trees, not at the rule's 400.**
+     - Its pooled MAP@12 is 0.033916, 0.034132, 0.034208 and 0.034226 at 400, 500, 600 and 900 trees (`results/v2_s4_m1/search_sums_S2-f1.csv`). 600 is 0.86% above 400 (derived) and higher in all four weeks: 0.031074, 0.032747, 0.036343 and 0.037220 against 0.030766, 0.032526, 0.036116 and 0.036807. After 600 the curve is flat: 0.034192–0.034226 from 700 to 1,000 trees.
+     - The 200 trees cost 0.0153 USD a week (derived: the cost per week of `search_timing_S2-f1.csv` is 0.0649 at 600 and 0.0496 at 400). The task said "about 0.02".
+     - This is stage 3's lesson again: the 1% tolerance on the trees saves almost nothing.
+     - **It is chosen after m1's results were seen**, and it is stated so wherever it is used.
+     - **The like-for-like comparison with v1 stays +3.64%**: both are read by v1's rule. +4.54% at 600 trees (derived: 0.034208 / 0.032724 − 1) is reported, and is not like-for-like.
+  2. **Two diagnostic runs are added to m3**: F0+F1+F2 and F0+F1+F3, on S2-f1's settings.
+     - They are reported only, select nothing, and are labelled as added after m1's results.
+     - Their question: all four groups together are 1.18% below F0+F1 at the rule's readings (0.033515 at 500 trees against 0.033916 at 400, derived), worse in 3 weeks. That is 7.1 times the seed spread (derived: 0.0118 / 0.00166). m1's runs cannot say which group causes it.
+  3. **m2's phase A** (this task): the port, the unit times, the reference settings with three seeds, the gate report, then a stop for the user. Its cost cap is 8 USD. The advisor's earlier estimate for the whole of m2 (5–10 USD) was too low.
+  4. **The device: DCNv2 trains and scores on the T4.** Its training is measured on the CPU for speed only (one epoch), as under the user's rule for R12 (2026-12-04). The equivalence part of the device rule is not applied. This closes "CPU or GPU for DCNv2" of `docs/proposal.md` §6.
+- **Unchanged**: the selection rule and its margin are m1's, and nothing is selected in phase A. No label of a T week is read. m0's and m1's states are read only. One machine type per comparison, and every record names the machine and the device.
+- **Reason**: the user's task of 2026-12-09, with the reasons given above.
+
+## 2026-12-09 v2-s4-m1: the curves read again at equal reading points (the advisor's note, checked against the tables)
+
+- **Decision**: `docs/final_report.md` §6.2 gets a table of every m1 run's pooled MAP@12 at equal reading points and its curve's maximum (Table 62), and §8 says what it shows. Nothing of m1's decisions changes: the rule read each run at its own k*, and that stays the record.
+- **What the tables show** (`results/v2_s4_m1/search_sums_*.csv`; the differences are derived):
+  - **At a run's own k*, the configuration and the reading point both change.** min_data_in_leaf 2,000 is "+0.59%" because it is read at 500 trees and S2-f1 at 400: at 500 trees the two are 0.034115 and 0.034132 (−0.05%).
+  - **The advisor's note said the seven runs above S2-f1 at their own k* coincide with it at equal trees. That holds for min_data_in_leaf 2,000 only.** At equal trees the seven runs lie −0.85% to +1.17% from S2-f1:
+    - S2b +0.38% (both at 400);
+    - 15 leaves −0.85% (at 600);
+    - 63 leaves +1.17% (at 300, where it rises faster);
+    - min_data_in_leaf 125 +0.20% (at 400);
+    - min_data_in_leaf 2,000 −0.05% (at 500);
+    - 80 negatives +0.66% (at 300).
+
+    S5 has no equal-tree counterpart: its rate is 0.025.
+  - **The maxima**: S2-f1's maximum is 0.034226 at 900 trees.
+    - Every other run on F0+F1, except the whole panel, has its maximum within −0.09% to +0.43% of it: S2b +0.39%, 15 leaves −0.09%, 63 leaves +0.19%, min_data_in_leaf 125 +0.21%, 2,000 +0.43%, 80 negatives +0.06%, S5 +0.11%.
+    - The whole panel is −1.72% and the four groups together −1.40%. The runs without F1 lie 2.25–3.88% below: S0's three seeds, S1's three rates, F0+F2 and F0+F3.
+    - **The advisor's note said "the maxima of all runs except F0+F1, the whole panel and the four groups together lie within about 0.45%". Corrected: within 0.45% are the runs that hold F0+F1, except the whole panel.**
+  - **So the surface around S2-f1 is flat**, and the combined run's +0.20% (+0.11% at the maxima) agrees with it.
+- **Reason**: the advisor's reading of the curves (the user's task of 2026-12-09, B), checked number by number against the tables; two statements are corrected as above.
+
+## 2026-12-09 v2-s4-m2 phase 1: phase A's config, the transform and the loss, what is reused, the code plan and the job plan (stops for the review)
+
+- **The config**: `configs/v2/ranking_dcnv2.yaml`, committed before the first job and never extended after a result.
+  - **Every part is named**: `unit-gpu`, `unit-cpu`, `lgb600`, `ref-V1` … `ref-V4` and `gate`.
+  - **The model, the inputs, the transform, the loss, the schedule and the data order** are written out in its header, and `docs/proposal.md` §5.12 repeats them.
+  - **The state** is `states/s4m2-dcn` (new). m0's state (`states/s4m0-ranking`) and m1's (`states/s4m1-lgb`) are read only.
+- **The port** (the reference repository `../hm_recsys_v2`, read only, commit `1de8da3`):
+  - **The model**: `src/hmrec/neural_ranker/model.py` (`DCNv2Ranker`, `_CrossLayer`, `train_batch`), with its settings from `configs/v2_m2_dcnv2.yaml` (`reference`).
+  - **The training**: `src/hmrec/neural_ranker/train.py` (`train_dcnv2`: AdamW, the cosine stepped per epoch, the loop).
+  - **The preprocessing**: `src/hmrec/neural_ranker/preprocess.py` (`HeavyPreprocessor`, `fit_heavy_preprocessor`: training-only moments, the clip at 10, a flag per column).
+  - **The scoring**: `src/hmrec/neural_ranker/score.py` (eval mode, bounded batches, a checkpoint checked before it is loaded).
+  - **The data order**: `src/hmrec/neural_ranker/data_order.py` (`QueryPool.batches`, `shuffled`).
+  - **Departures**:
+    - the inputs are m0's 69 columns of F0+F1, not the reference's 86 Heavy columns, and the six codes are those of `configs/v2/ranking_columns.yaml`;
+    - the reference's device benchmark (`benchmark_device`, the MPS choice) is dropped, because the device is the user's decision 4;
+    - its artifact layer (`phase2_artifacts`) is replaced by m1's records and folders.
+- **What is reused from stage 3's port** (`hmrec.preranking`, by import; the user's answer 3 of 2026-12-08):
+  - **the loss**: `cold_mlp.ranking_loss_from`, `bucket_gathers`, `softmax_from_gathers` (the reference's `ranking_loss`, ported in v2-s3-m0);
+  - **the transform and its moments**: `cold_timing.Inputs`, `add_moments`, `finish_moments`, `transform` (the reference's moments, clip and flags);
+  - **the arrays allocated once**: the layout of `cold_search.Prepared` (float32 values, uint8 flags, int16 codes, float32 labels);
+  - **the local copies with sha256**: `search_job.LocalCopies`, `local_copies`;
+  - **the GPU's peak**: `gpu_compute.device`.
+- **What is reused from m1** (`hmrec.ranking`):
+  - the training rows and the target's panel: `search_inputs.read_index`, `part_values`, `target_parts`, `read_target_part`, `features_of` (with the raw reader and no z-scores);
+  - the measure and its checks: `search_measure.week_labels`, `part_labels`, `add_sums`, `add_prerank`, `check_all_queries`, `prerank_check`, `point_sums`, `order_by_score`;
+  - the labels through `answers.py`, and the records' table helpers;
+  - for `lgb600`: `lgb_search.load_model` and `score_at`.
+- **What is new**:
+  - the DCNv2 model (the cross layers and the deep branch);
+  - the shuffled whole-query batches (the reference's packing over a permutation of all queries, with the loss's gathers made per batch);
+  - the cosine schedule;
+  - one scoring pass over the target's panel for every epoch's model of the three seeds;
+  - the kept models and scores;
+  - the walk of the parts;
+  - the gate job (the preliminary blend, the Top-12 overlaps, the comparisons).
+- **The code plan** (new modules of `hmrec.ranking`; written in phase 2, each with its tests):
+  - **neither torch nor lightgbm**:
+    - `dcn_settings` (the config into dataclasses);
+    - `dcn_plan` (the parts and the walk);
+    - `dcn_records` (the tables `dcn_sums_*`, `dcn_timing_*`, `dcn_memory_*`, `dcn_checks_*`, `dcn_parts_*` and the gate's tables);
+    - `dcn_gate` (the gate job: z-scores, blends, Top-12, overlaps, comparisons; numpy and polars).
+  - **the torch side**:
+    - `dcn_model` (the port, and the parameter count);
+    - `dcn_inputs` (local copies, moments, the prepared arrays);
+    - `dcn_order` (the shuffled batches; it uses the loss's gathers, whose module loads torch);
+    - `dcn_train` (the loop and the cosine, keeping each epoch's weights);
+    - `dcn_score` (one pass over the panel's parts, every model, the sums, the kept scores, the pre-ranker check);
+    - `dcn_job` (the parts unit-gpu, unit-cpu and ref-V*, with the device check: cuda on the T4's parts, the CPU on `unit-cpu`).
+  - **the LightGBM side**: `lgb_rescore` (lgb600).
+  - **Scripts**:
+    - `scripts/v2_rank_dcn.py --run <part>`: a part job, `run_once`, with the side imported inside the job;
+    - `scripts/v2_rank_dcn_status.py`: the walk and the gate report, on the laptop, from the downloaded records.
+  - **Other files**:
+    - `hmrec.paths` (the config and the state's folders);
+    - `infra/operate.sh` (the part command);
+    - `infra/README.md` (the commands);
+    - the code-rule tests (`test_ranking_code_rules.py`, `test_recall_diagnosis_code_rules.py`).
+  - **Tests**:
+    - **the torch side** (`test_ranking_dcn_*.py`): the model's shapes and parameter count by hand; the loss equal to stage 3's; the transform of training rows only, with a poison row of the target week that changes nothing; the shuffled batches (every row once, queries whole, the same permutation for the same seed); the cosine's five rates; a small training on the CPU whose losses fall; and the walk.
+    - **the LightGBM side** (`test_ranker_dcn_rescore.py`): lgb600's sums equal to a fake m1 record at 600.
+- **Rule changes, for the review**:
+  1. `configs/v2/runtime.yaml`: `max_parallel_jobs` of `n1-standard-8` from 2 to 4, the T4 quota granted on 2026-12-08 (`configs/v2/ranking.yaml` already plans 4). Four such jobs also need 32 N1 vCPUs of the region's quota for custom training, which is not recorded in the repository. If a job cannot start for a quota, m2 stops and gives the owner the command; nothing is worked around.
+  2. A new purpose for label reads, `RANK_DCN_LABELS_PURPOSE` of `hmrec.eval.label_access` (the config's `labels_purpose` must equal it, or the job stops). The reads go through `hmrec.ranking.answers` (V weeks only), each recorded first in m2's state.
+  3. `AGENTS.md` §5 and §13: the m2 modules and their sides; the test files `test_ranking_dcn_*` (torch side) and `test_ranker_dcn_rescore.py` (LightGBM side); m2's state, cap and device. `lgb_rescore` imports `lgb_search`, and no new module imports `hmrec.ranker.v2_entry`.
+- **Readings of the task, for the review**:
+  1. **unit-gpu's model is kept and measured** on V1 after every epoch. It is a second training of ref-V1's seed 42 on the same device: its difference from ref-V1's seed 42 is reported as the same-seed repeat, which shows how far a GPU training is from bit-reproducible. It is not a fourth seed and does not enter the spread.
+  2. **unit-cpu reads no label and computes no MAP** ("its MAP is not a result"): it times the copy, the inputs, one epoch (the first of the five-epoch schedule) and the scoring of one wide part of V1.
+  3. **The plan is recomputed after unit-gpu (D2) on the laptop**, from its measured seconds, and recorded in `results/v2_s4_m2/plan_checks.csv`. The walk names lgb600 and the ref parts runnable once both unit parts are finished, and they are submitted only after that check. If the realistic cost of the ref parts is above what the cap has left, m2 stops and asks.
+  4. **The ref parts run one job per target**: the three seeds are trained one after another on one prepared input (as m1's S0 and stage 3's C1), and every epoch's models are scored in one pass over the panel. Up to 4 such jobs run side by side.
+  5. **The kept scores are the model's float32 logits** after the last epoch, for every panel row. The blend's z-scores are computed in float64.
+  6. **The gate's blend, overlaps and comparisons run in a CPU job** (`gate`), because the kept scores (1.4 GB for S2-f1 at 600, 1.1 GB per DCNv2 seed) stay in the bucket. Only its small tables come to the laptop.
+  7. **The Top-12 overlap** of two arms in a query is the number of articles in both Top-12 lists (0–12). It is reported as the mean over the queries per week and pooled, and as a share of 12.
+  8. **The cost per week of one model** follows m1's convention: one target's training and scoring for one seed, with the shared steps (the copy, the moments, the transform, the panel's reading) in full. So it compares with S2-f1's 0.0496 at 400 trees and 0.0649 at 600.
+  9. **The seed spread** is reported as the largest minus the smallest pooled value after epoch 5, and relative to seed 42's pooled value (m1's convention for 0.166%).
+  10. **A job's time limit is twice its worst case** (m1's rule). Phase B's grid is proposed in the gate report from the measured times; nothing of it is committed or run.
+- **The job plan** (`results/v2_s4_m2/job_plan.csv`; **planned**, from stage 3's COLD-MLP on the same T4 machine, m1's measured rates and m1's final job):
+  - **realistic**: 8 jobs, 1.66 machine hours, 1.37 USD;
+  - **worst**: 9 jobs (a ref job run again), 5.69 machine hours, 4.73 USD;
+  - **the cap** is 8 USD.
+
+  **Unknown until unit-gpu**: the seconds of a shuffled batch on the T4 (the plan takes 10 ms realistic and 27 ms worst, i.e. 32–88 s an epoch), the scoring and transform rates with 5 CPUs, the GPU's memory, and whether four T4 jobs start side by side.
+- **Reason**: the user's task of 2026-12-09, phase 1 (G): the design, the config, the documents and the job plan, then a stop for the review.

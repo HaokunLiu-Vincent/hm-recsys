@@ -1,11 +1,24 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-09, at the end of v2-s4-m1 (phase 2 finished; merged into `main` with no tag).
+> Last written: 2026-12-09, at phase 1 of v2-s4-m2 (stops for the review).
 
 ## Milestone in progress
 
-None. **v2-s4-m1 is finished**; v2-s4-m2 (DCNv2) is not started. It starts with the user's task.
+**v2-s4-m2, DCNv2, phase A** (`docs/proposal.md` §5.12; `docs/decisions.md`, the three entries of 2026-12-09), on branch `v2-s4-m2-dcnv2`. **Phase 1 is written and waits for the review**; no job has run.
+
+- **The user's decisions of 2026-12-09**:
+  - the LightGBM arm S2-f1 is read at 600 trees at the lock (0.034208, chosen after m1's results; the like-for-like comparison with v1 stays +3.64%);
+  - m3 gets two diagnostic runs, F0+F1+F2 and F0+F1+F3, which select nothing;
+  - phase A's cap is 8 USD;
+  - DCNv2 trains and scores on the T4, with one CPU epoch for speed only.
+- **Phase A** (`configs/v2/ranking_dcnv2.yaml`):
+  - the reference's DCNv2 (3 cross layers of rank 32, deep 256 and 128) on S2-f1's 69 columns and training rows;
+  - the unit times on the T4 and the CPU, then S2-f1 scored again at 600 trees;
+  - the reference settings with seeds 42, 43 and 44 on V1–V4, up to 4 T4 jobs side by side;
+  - the gate report, then a stop for the user. Nothing is selected.
+- **The job plan** (`results/v2_s4_m2/job_plan.csv`): realistic 8 jobs, 1.37 USD; worst 9 jobs, 4.73 USD; the cap is 8 USD.
+- **m1's curves read again** (`docs/final_report.md` §6.2, Table 62): at the maxima, the runs on F0+F1 lie within −0.09% to +0.43% of S2-f1's, so the surface is flat. Two statements of the advisor's note were corrected (`docs/decisions.md`, 2026-12-09).
 
 ## Done
 
@@ -98,7 +111,7 @@ None. **v2-s4-m1 is finished**; v2-s4-m2 (DCNv2) is not started. It starts with 
 
 ## Waits for the user
 
-- The task of v2-s4-m2 (DCNv2: ported and timed at its start, then 3 seeds and a stop before any search; `docs/proposal.md` §5.10).
+- The review of v2-s4-m2's phase 1: the config, the code plan, the readings and the three rule changes (`docs/decisions.md`, "v2-s4-m2 phase 1").
 
 ## What exists in the cloud
 
@@ -133,8 +146,8 @@ None. **v2-s4-m1 is finished**; v2-s4-m2 (DCNv2) is not started. It starts with 
 - The machine type of each later stage: `c4-highcpu-16` is provisional (`docs/proposal.md` §6).
 - Decided on 2026-12-06 and 2026-12-07 (`docs/proposal.md` §5.7–§5.9): the cheap features of the pre-ranker, the depth rule, the feature sources, and the pre-ranker itself (the lock).
 - Decided on 2026-12-07 (`docs/proposal.md` §5.10): how the V weeks get their panels, and the ranker's arms and blend. The T weeks get their panels the same way in the final stage.
-- The grid of m2 (DCNv2), committed before its first result. m1's is committed (`configs/v2/ranking_search.yaml`).
+- Whether DCNv2 is searched (phase B of m2) and with which grid: the user decides from phase A's gate report.
+- Decided on 2026-12-09 (`docs/proposal.md` §4, §5.12): DCNv2 trains and scores on the T4.
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
 - The other points of `docs/proposal.md` §6:
-  - CPU or GPU for DCNv2;
   - whether the weekly pipeline and the service move to v2.

@@ -2579,6 +2579,35 @@ Stage 4 ranks each query's top-300 panel and keeps its Top-12 (`docs/proposal.md
 - **V labels only**: 68 reads, 17 of each of V1–V4 (one per run part and target, and the final job's four), with the purpose of m1's evaluation.
 - **No F label** was read again: the samples are m0's. **No T week** was touched.
 
+**Table 62: the curves at equal reading points** (added on 2026-12-09, from the advisor's note: the user's task of v2-s4-m2, B; `search_sums_*.csv`). The table gives each run's pooled MAP@12 at the reading points it shares with the runs at rate 0.05, and its curve's maximum. Runs at other rates read at other points: 0.1 every 50, 0.2 every 25, and 0.025 and S5 every 200. The last two columns are derived.
+
+| Run | 200 | 300 | 400 | 500 | 600 | 800 | 1,000 | Maximum (trees) | Maximum against S2-f1's | k* against S2-f1 at the same trees |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S0-seed42 | 0.032377 | 0.032767 | 0.032963 | 0.033040 | 0.033178 | 0.033230 | 0.033301 | 0.033301 (1,000) | −2.70% | −3.20% |
+| S0-seed43 | 0.032456 | 0.032840 | 0.033057 | 0.033172 | 0.033201 | 0.033359 | 0.033347 | 0.033365 (900) | −2.52% | −2.53% |
+| S0-seed44 | 0.032420 | 0.032828 | 0.033002 | 0.033062 | 0.033163 | 0.033194 | 0.033197 | 0.033197 (1,000) | −3.01% | −2.69% |
+| S1-lr0p1 | 0.032911 | 0.033077 | 0.033099 | 0.033181 |  |  |  | 0.033181 (500) | −3.06% | −1.25% |
+| S1-lr0p2 | 0.032898 |  |  |  |  |  |  | 0.032898 (200) | −3.88% | no equal reading |
+| S1-lr0p025 | 0.031504 |  | 0.032491 |  | 0.032896 | 0.033142 | 0.033268 | 0.033418 (2,000) | −2.36% | −3.13% |
+| **S2-f1** | 0.033328 | 0.033715 | 0.033916 | 0.034132 | 0.034208 | 0.034214 | 0.034213 | 0.034226 (900) | – | – |
+| S2-f2 | 0.032822 | 0.033065 | 0.033238 | 0.033363 | 0.033328 | 0.033372 | 0.033389 | 0.033389 (1,000) | −2.45% | −1.93% |
+| S2-f3 | 0.032456 | 0.032902 | 0.033108 | 0.033246 | 0.033352 | 0.033450 | 0.033456 | 0.033456 (1,000) | −2.25% | −2.59% |
+| S2-f123 | 0.032927 | 0.033208 | 0.033402 | 0.033515 | 0.033512 | 0.033696 | 0.033747 | 0.033747 (1,000) | −1.40% | −1.81% |
+| S2b-zscore | 0.033391 | 0.033793 | 0.034044 | 0.034174 | 0.034273 | 0.034298 | 0.034350 | 0.034359 (900) | +0.39% | +0.38% |
+| S3-leaves15 | 0.032841 | 0.033304 | 0.033548 | 0.033779 | 0.033919 | 0.034083 | 0.034196 | 0.034196 (1,000) | −0.09% | −0.85% |
+| S3-leaves63 | 0.033726 | 0.034110 | 0.034226 | 0.034242 | 0.034290 | 0.034232 | 0.034186 | 0.034290 (600) | +0.19% | +1.17% |
+| S3-mdl125 | 0.033358 | 0.033785 | 0.033982 | 0.034092 | 0.034142 | 0.034242 | 0.034300 | 0.034300 (1,000) | +0.21% | +0.20% |
+| S3-mdl2000 | 0.033287 | 0.033747 | 0.033978 | 0.034115 | 0.034229 | 0.034328 | 0.034364 | 0.034374 (900) | +0.43% | −0.05% |
+| S4-neg80 | 0.033498 | 0.033937 | 0.034068 | 0.034142 | 0.034195 | 0.034188 | 0.034188 | 0.034246 (900) | +0.06% | +0.66% |
+| S4-whole | 0.032444 | 0.033034 | 0.033220 | 0.033439 | 0.033550 | 0.033611 | 0.033638 | 0.033638 (1,000) | −1.72% | −2.03% |
+| S5-combined | 0.031885 |  | 0.032898 |  | 0.033440 | 0.033722 | 0.033900 | 0.034264 (2,000) | +0.11% | no equal reading |
+
+- **At a run's own k*, the configuration and the reading point both change.** min_data_in_leaf 2,000 is "+0.59%" in Table 58 because it is read at 500 trees and S2-f1 at 400. At 500 trees the two are 0.034115 and 0.034132.
+- **At equal trees, the seven runs above S2-f1 lie −0.85% to +1.17% from it**, so they do not all coincide with it. 63 leaves rises fastest and is +1.17% at 300 trees, then flat. S2b is +0.38% at the same 400 trees.
+- **At the maxima, the surface around S2-f1 is flat.** Every run on F0+F1 except the whole panel has its maximum within −0.09% to +0.43% of S2-f1's (0.034226 at 900 trees). The whole panel is −1.72%, and the four groups together −1.40%. The runs without F1 lie 2.25–3.88% below.
+- **The combined run agrees with the flat surface**: it is +0.20% at its k* and +0.11% at its maximum.
+- **S2-f1 at 600 trees**: 0.034208, 0.86% above its rule reading at 400, higher in all four weeks. The user reads it at 600 at the lock (m3; `docs/decisions.md`, 2026-12-09), a choice made after m1's results. The like-for-like comparison with v1 stays +3.64%, both read by v1's rule. At 600 trees it is +4.54% (derived), which is not like-for-like.
+
 **The limits of m1**:
 - **The values are on the weeks they were selected on.** S2-f1 was selected among 18 runs on V1–V4, so its value is optimistic in the way §8 describes for R6. Its value on other weeks is first seen at the final test.
 - **The seed spread was measured on the reference only** (0.166%, three seeds). The selected configuration's own spread is measured in m3 (the user's decision 4).
@@ -2626,7 +2655,8 @@ Written before any result of v2; the section grows with the results.
 - **The panels' scores come from a pre-ranker chosen on F1–F4** (§5.3): each week's panel is out of sample, but the ranker that predicts V1 trains on F1–F4, the weeks the pre-ranker's configuration was chosen on.
 - **R8 and R10 score only pairs already in the panel** (F3): they add no candidate, so their pairs outside the union are never ranked, and `r10_pair_score` is missing for 54–58% of the panel's pairs (§6.1).
 - **The LightGBM ranker was selected on the weeks it is reported on** (v2-s4-m1, §6.2): S2-f1 was chosen among 18 runs on V1–V4, so its 0.033916 is optimistic in the same way as R6's values. Its value on other weeks is first seen at the final test.
-- **Small gains of the ranker's search were neither selected nor shown to be noise** (§6.2, Table 58). Seven runs lie 0.01–0.59% above S2-f1 and below the 1% margin, which is six times the reference's seed spread (0.166%). The five values of rule D4 together gave +0.20%: unlike the pre-ranker's search (§5.2), the small gains did not add up.
+- **Small gains of the ranker's search were neither selected nor shown to be noise** (§6.2, Tables 58 and 62). Seven runs lie 0.01–0.59% above S2-f1 at their own k*, below the 1% margin, which is six times the reference's seed spread (0.166%). Part of each difference is the reading point: at equal trees they lie −0.85% to +1.17% from S2-f1, and at the curves' maxima within −0.09% to +0.43%. The five values of rule D4 together gave +0.20%: unlike the pre-ranker's search (§5.2), the small gains did not add up, as a flat surface implies.
+- **v1's rule for the trees reads early** (§6.2, Table 62): S2-f1's k* is 400, and 600 trees are 0.86% higher in all four weeks for 0.0153 USD a week more. The user reads the LightGBM arm at 600 at the lock, a choice made after the results (`docs/decisions.md`, 2026-12-09).
 - **The ranker's seed spread covers LightGBM's seed only**: three seeds of the reference on one draw of the negatives (m0's samples). The selected configuration's own spread is measured in m3.
 - **S2b did not test the z-score of `prerank_score`** (§6.2): it added z-scores of the incumbent's continuous scores (F0 and F1), and F2, which holds `prerank_score`, was not adopted. The locked pre-ranker also reads raw upstream scores (`docs/proposal.md` §8).
 
