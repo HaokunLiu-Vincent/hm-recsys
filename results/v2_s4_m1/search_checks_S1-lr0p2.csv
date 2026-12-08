@@ -1,0 +1,5 @@
+run,target,check,passed,detail
+S1-lr0p2,V1,prerank,True,V1: the pre-ranker's order equals m0's record within 2.02e-16
+S1-lr0p2,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+S1-lr0p2,V3,prerank,True,V3: the pre-ranker's order equals m0's record within 1.97e-16
+S1-lr0p2,V4,prerank,True,V4: the pre-ranker's order equals m0's record within 0

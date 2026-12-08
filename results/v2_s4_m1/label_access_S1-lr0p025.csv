@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-08T07:24:13,S1-lr0p025-20261208T072411Z,V1,V,label sets of the V week: the evaluation of a run of the LightGBM ranker's search (v2-s4-m1),v2_rank_search.py,98fec089ad632d97827af03e9ed9d943086997a1
+2026-12-08T07:41:20,S1-lr0p025-20261208T072411Z,V2,V,label sets of the V week: the evaluation of a run of the LightGBM ranker's search (v2-s4-m1),v2_rank_search.py,98fec089ad632d97827af03e9ed9d943086997a1
+2026-12-08T07:57:28,S1-lr0p025-20261208T072411Z,V3,V,label sets of the V week: the evaluation of a run of the LightGBM ranker's search (v2-s4-m1),v2_rank_search.py,98fec089ad632d97827af03e9ed9d943086997a1
+2026-12-08T08:13:15,S1-lr0p025-20261208T072411Z,V4,V,label sets of the V week: the evaluation of a run of the LightGBM ranker's search (v2-s4-m1),v2_rank_search.py,98fec089ad632d97827af03e9ed9d943086997a1

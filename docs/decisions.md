@@ -1884,3 +1884,30 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
   - the z-scores and the two readings by hand, and AP@12 by hand;
   - on the LightGBM side: a seed changes the draws but not the shared bins; a longer training has the same first trees; and S0's four parts, an extension and the final job run on a fake m0 state. There, the reader check is byte-equal and the extension's sums equal the first run's.
 - **Reason**: the user's approval of phase 1 and the start of phase 2 (2026-12-08).
+
+## 2026-12-09 v2-s4-m1: the results (the search of the LightGBM ranker; m1 closed)
+
+- **Decision**: by the committed search (`configs/v2/ranking_search.yaml`) and its rule (`configs/selection_rule.yaml` with the margin max(1%, S0's relative seed spread)), **the selected LightGBM ranker is S2-f1 at 400 trees**. It is v1's hyperparameters (lambdarank, rate 0.05, 31 leaves, min_data_in_leaf 500, the fixed settings of v1's lock) on F0+F1 (69 columns), with the raw reader and 40 negatives per positive. It is **reported, not locked**: the lock is m3's, after DCNv2 and the blend (the user's task of 2026-12-08). No DCNv2 and no blend was run, and no lock was written.
+- **What the search found** (`docs/final_report.md` §6.2, Tables 57–61; `results/v2_s4_m1/`): MAP@12 pooled by query over V1–V4, every query in the denominator.
+  - **S0, the reference** (seed 42, k* 500): 0.033040. Seeds 43 and 44: 0.033057 and 0.033002. The relative spread is 0.001660, so the margin is 1%.
+  - **S1**: 0.1 −0.39% (2 weeks better), 0.2 −1.17% (0 weeks); 0.05 stays. Its edge step, 0.025 with 2,000 trees, was +0.31% (3 weeks) and did not pass.
+  - **S2**: **F0+F1 +2.65% in all four weeks, adopted**. F0+F2 +0.08% (2 weeks), F0+F3 +0.62% (4), F0+F1+F2+F3 +1.44% (2).
+  - **S2b**: the z-scores of S2-f1's nine continuous upstream scores, as added columns, gave +0.38% (4 weeks), below the margin. The ranker reads raw values.
+  - **S3**: 15 leaves +0.01% (3 weeks), 63 leaves +0.57% (2), min_data_in_leaf 125 +0.20% (2), 2,000 +0.59% (4). The centre stays, so no edge step ran.
+  - **S4**: 80 negatives +0.06% (2 weeks), the whole panel −1.40% (1 week; −47.0% on the customers without history, +5.3% on the new articles, derived).
+  - **S5**: the five values of rule D4 together (0.025 with 2,000 trees, F3, the z-scores, 15 leaves, min_data_in_leaf 2,000; 82 columns) gave +0.20% in all four weeks, below the margin. S2-f1 stays.
+  - **No extension** was needed, and rule E never stopped phase 2. It was checked after S0 and after every stage (`results/v2_s4_m1/plan_checks.csv`).
+- **The selected configuration against the baselines** (the final job, `final_comparison_final.csv`):
+  - 0.033916 against 0.032724 for v1's trained ranker on the v2 runtime: +3.64%, higher in every week;
+  - against 0.030259 for the pre-ranker's order of the same panels: +12.09%, higher in every week and both slices.
+
+  F1 takes 12.2% of its gain (`seq_dot` 5.6%, `item_momentum_3d` 4.8%).
+- **The checks**: every check passed, and no step passed the memory line (the highest true peak was 17.36 GB, S4-whole).
+  - The reader check was byte-equal.
+  - All 68 checks of the pre-ranker's order were within 2.12e-16.
+  - The final job's sums equal the runs' records exactly.
+- **Kept for m3**: the float64 scores of every V1–V4 panel row for the reference at 500 trees and for S2-f1 at 400, in `states/s4m1-lgb/ranking_search/final-reference/` and `final-final/`.
+- **Labels**: V labels only, 68 reads, each recorded first with m1's purpose. No T week was touched.
+- **Cost**: 20 jobs on `c4-highcpu-16` with 13 threads, 12.903 CPU hours, **10.0964 USD computed** of the cap of 15. The plan was 11.91 realistic and 34.59 worst, so m1 came at 0.85 of its realistic plan. v2 so far: 201 jobs, 44.8347 USD of the budget of 100.
+- **Limits** (`docs/final_report.md` §8): the value is on the weeks it was selected on. Changes between the seed spread and the margin are neither selected nor shown to be noise. The seed spread covers LightGBM's seed only. S2b did not test the z-score of `prerank_score`, because F2 was not adopted.
+- **Reason**: the committed search and rule, run as the user's task of 2026-12-08 asked. m1 ends here; m2 is not started.

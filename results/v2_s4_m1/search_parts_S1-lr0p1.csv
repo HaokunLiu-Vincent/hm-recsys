@@ -1,0 +1,2 @@
+part,runs,targets,configs,machine_type,num_threads,image_digest,git_commit,finished_at_utc
+S1-lr0p1,S1-lr0p1,V1 V2 V3 V4,"{""S1-lr0p1"": {""groups"": [""f0""], ""learning_rate"": 0.1, ""max_trees"": 500, ""min_data_in_leaf"": 500, ""negatives"": 40, ""num_leaves"": 31, ""read_every"": 50, ""seed"": 42, ""zscore"": false}}",c4-highcpu-16,13,sha256:a49d0696e91ca2f1807b24f43d52f2f20a7d6bcd3c27f9243964338525b1cf4f,98fec089ad632d97827af03e9ed9d943086997a1,2026-12-08T07:22:31+00:00

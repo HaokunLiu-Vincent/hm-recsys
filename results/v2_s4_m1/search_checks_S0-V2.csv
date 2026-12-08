@@ -1,0 +1,4 @@
+run,target,check,passed,detail
+S0-seed42,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+S0-seed43,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+S0-seed44,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16

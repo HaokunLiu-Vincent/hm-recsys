@@ -1,0 +1,2 @@
+part,runs,targets,configs,machine_type,num_threads,image_digest,git_commit,finished_at_utc
+S5-combined,S5-combined,V1 V2 V3 V4,"{""S5-combined"": {""groups"": [""f0"", ""f1"", ""f3""], ""learning_rate"": 0.025, ""max_trees"": 2000, ""min_data_in_leaf"": 2000, ""negatives"": 40, ""num_leaves"": 15, ""read_every"": 200, ""seed"": 42, ""zscore"": true}}",c4-highcpu-16,13,sha256:a49d0696e91ca2f1807b24f43d52f2f20a7d6bcd3c27f9243964338525b1cf4f,98fec089ad632d97827af03e9ed9d943086997a1,2026-12-08T14:48:23+00:00
