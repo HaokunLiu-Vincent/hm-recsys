@@ -628,6 +628,22 @@ bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcp
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m0-ranking --milestone v2-s4-m0 --name s4m0-timing --part timing -- python scripts/v2_rank_timing.py --part timing
 ```
 
+**v2-s4-m1: the search of the LightGBM ranker** (`docs/proposal.md` §5.11,
+`configs/v2/ranking_search.yaml`). Its jobs run on m1's state `states/s4m1-lgb` (new; made by the
+first job's writes) and read m0's state `states/s4m0-ranking` without writing it. A job runs one
+part, and only a part the search's plan names as runnable at that moment: S0's four targets
+(`S0-V1` … `S0-V4`, the three seeds each), then one part per run, then `final`. Up to three CPU
+jobs run side by side. The status script prints the walk and the runnable parts from the
+downloaded records. No change of `setup.sh` is needed.
+
+```bash
+bash infra/operate.sh v2-download-records states/s4m1-lgb
+uv run python scripts/v2_rank_search_status.py
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m1-lgb --milestone v2-s4-m1 --name s4m1-s0-v1 --part S0-V1 -- python scripts/v2_rank_search.py --run S0-V1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m1-lgb --milestone v2-s4-m1 --name s4m1-s1-lr0p1 --part S1-lr0p1 -- python scripts/v2_rank_search.py --run S1-lr0p1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m1-lgb --milestone v2-s4-m1 --name s4m1-final --part final -- python scripts/v2_rank_search.py --run final
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
