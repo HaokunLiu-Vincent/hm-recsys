@@ -190,6 +190,17 @@ def test_the_parts_and_the_gate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert spread >= 0
     for mean, identical in overlap_means(book, run.settings).values():
         assert 0 <= mean <= 12 and 0 <= identical <= 1
+    # The kept scores' check: the queries exactly, the sums within the tolerance of a second
+    # measurement (the per-query values are summed in polars' group_by order, which is not fixed).
+    queries, total = book.sums[("ref-seed42", "V1", 2, "all")]
+    close: Sums = {(2, "all"): [float(queries), total * (1 + 1e-12)]}
+    assert dcn_gate.equal_to_records(run, "V1", {"ref-seed42": close})[0]["passed"] == "True"
+    with pytest.raises(ValueError, match="in the record"):
+        far: Sums = {(2, "all"): [float(queries), total * (1 + 1e-6)]}
+        dcn_gate.equal_to_records(run, "V1", {"ref-seed42": far})
+    with pytest.raises(ValueError, match="queries"):
+        other: Sums = {(2, "all"): [float(queries + 1), total]}
+        dcn_gate.equal_to_records(run, "V1", {"ref-seed42": other})
 
 
 def test_a_blend_of_equal_scores_is_the_order_of_either(tmp_path: Path) -> None:

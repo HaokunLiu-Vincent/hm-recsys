@@ -6,8 +6,13 @@ seed, float32) for every row of the V1-V4 panels, each folder checked against it
 and the targets' V labels (each read recorded first). For each target, part by part (the parts
 of the kept scores are the wide table's, row for row; the keys are checked):
 
-    checks     each arm measured again from its kept scores (m1's measure) must equal its part's
-               record exactly: lgb600's sums at 600 trees and each seed's sums at its last epoch
+    checks     each arm measured again from its kept scores (m1's measure) must give its part's
+               record: lgb600's sums at 600 trees and each seed's sums at its last epoch, the
+               queries exactly and each sum of AP@12 within the measure's tolerance of a second
+               measurement (measure.prerank_check_tolerance, 1e-9 relative). The sum is not
+               exact across two measurements: hmrec.ranking.baselines.ap_sum adds the per-query
+               values in the order polars' group_by returns them, which is not fixed (the first
+               gate job stopped on a difference of 2.4e-16, relative)
     the blend  configs/v2/ranking.yaml's form (`blend`): within each query, each arm's scores
                over the panel's rows become z = (s - mean) / std (population std, float64; 0 for
                a query whose scores are all equal), and blend = 0.5 z_lightgbm + 0.5 z_dcnv2;
@@ -173,23 +178,32 @@ def gate_target(
 
 
 def equal_to_records(run: DcnRun, target: str, sums: Mapping[str, Sums]) -> list[dict[str, str]]:
-    """Each arm's sums from its kept scores equal its part's record exactly.
+    """Each arm's sums from its kept scores give its part's record (see the module docstring).
 
     Raises:
-        ValueError: If a sum differs.
+        ValueError: If a slice's queries differ, or its sum differs by more than the tolerance.
     """
     book = load_dcn_book(run.results)
+    tolerance = run.settings.measure.prerank_check_tolerance
     rows = []
     for name, entry in sums.items():
         if name.startswith("blend-"):
             continue
-        for (point, slice_name), mine in point_sums(entry).items():
+        worst = 0.0
+        for (point, slice_name), (queries, total) in point_sums(entry).items():
             recorded = book.sums.get((name, target, point, slice_name))
-            if recorded != mine:
-                raise ValueError(f"{name} {target} {point} {slice_name}: {mine} from the kept "
-                                 f"scores, {recorded} in the record")  # fmt: skip
+            if recorded is None or queries != recorded[0]:
+                raise ValueError(f"{name} {target} {point} {slice_name}: {queries} queries from "
+                                 f"the kept scores, {recorded} in the record")  # fmt: skip
+            difference = abs(total - recorded[1]) / max(abs(recorded[1]), 1e-300)
+            if difference > tolerance:
+                raise ValueError(f"{name} {target} {point} {slice_name}: {total} from the kept "
+                                 f"scores, {recorded[1]} in the record")  # fmt: skip
+            worst = max(worst, difference)
+        detail = (f"the kept scores give the record's sums: the queries exactly, the sums within "
+                  f"{worst:.3g} (tolerance {tolerance:g})")  # fmt: skip
         rows.append({"run": name, "target": target, "check": "kept_scores", "passed": "True",
-                     "detail": "the kept scores give the record's sums exactly"})  # fmt: skip
+                     "detail": detail})  # fmt: skip
     return rows
 
 
