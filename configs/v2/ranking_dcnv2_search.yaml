@@ -1,0 +1,227 @@
+# Stage 4, v2-s4-m2, PHASE B: the search of DCNv2 (docs/proposal.md §5.12; the user's task and
+# decisions of 2026-12-09, docs/decisions.md). Read by hmrec.ranking.dcn_search_settings.
+#
+# Committed before the first job of phase B, and never extended after a result: NOTHING
+# OUTSIDE THIS FILE IS RUN. Every candidate and every part is named below, and a job runs only a
+# part that the walk (hmrec.ranking.dcn_search_plan) names as runnable at that moment. Phase B
+# writes no lock (the lock is m3's). No label of a T week is read; the labels of V1-V4 are read
+# to evaluate every training, each read recorded first.
+#
+# ------------------------------------------------------------------------- WHAT IS UNCHANGED
+# Phase A's config (`phase_a`, checked by its sha256) gives everything a candidate does not
+# change: the inputs (S2-f1's 69 columns of m0's wide table, m0's samples at 40 negatives, m1's
+# targets and windows, the local copies), the transform (z-scores with the training rows'
+# moments, clip 10, the missing flags, the six 8-dimensional code embeddings: 174 inputs), the
+# model (3 low-rank cross layers of rank 32, the deep branch 256/128 with dropout 0.15), the
+# loss (0.3 row BCE + 0.7 query softmax cross-entropy), the training (AdamW, learning rate
+# 0.001, weight decay 1e-4, batches of at most 4,096 rows of whole queries, the cosine over
+# the run stepped once per epoch, 5 epochs), the data order (whole queries shuffled every
+# epoch by the seed's generator, so the same seed gives every candidate the same batches), the
+# measure (m1's MAP@12 pooled by query, every query in the denominator, the two slices) and the
+# checks (the copies' sha256, the pre-ranker's order against m0's record, no unknown code, the
+# memory line). Every training runs on n1-standard-8 with one T4 (phase A's machine and device).
+#
+# ------------------------------------------------------------------------- A CANDIDATE
+# A candidate is one configuration trained with the seeds 42, 43 and 44 for each of V1-V4.
+#   its value      the mean of its three seeds' pooled MAP@12 after its last epoch
+#   its weeks      the weekly means: week w's value is the mean of the three seeds' values of w
+#   reported       every seed's value, every epoch's reading, the two slices (no-history,
+#                  new-article), the parameters, the seconds of an epoch, the cost per week of
+#                  one model (m1's convention); with an ID, for every target: the vocabulary's
+#                  size, the share of training rows whose article is rare (the unknown row
+#                  without the dropout), and at the target the share of the panel's rows and of
+#                  the panel's positives whose article is unknown
+#   kept           each seed's model after its last epoch (with its sha256) and its scores of
+#                  every row of the target's panel after its last epoch (for section E's blends
+#                  and for m3)
+# THE FIRST INCUMBENT is phase A's reference, read from its records (not run again): the runs
+# ref-seed42, ref-seed43 and ref-seed44 of states/s4m2-dcn, 5 epochs; mean 0.032877 (seeds
+# 0.033200, 0.032838, 0.032594); weekly means 0.030705, 0.030952, 0.034356, 0.035914 (derived
+# from docs/final_report.md Table 64).
+#
+# ------------------------------------------------------------------------- THE RULES
+# THE RULE OF B1 (for this stage only; fewer epochs are cheaper and simpler):
+#   a candidate is adopted  <=>  mean(candidate) >= mean(incumbent)
+#   of the adopted ones the higher mean wins; if the lower is less than `fewer_epochs_within`
+#   (1%) below the higher, the one with fewer epochs wins. If none is adopted, the incumbent
+#   keeps its 5 epochs. Every later stage trains at the epochs B1 leaves (`E`).
+# THE RULE OF B2, A1, A2, A3 and C: configs/selection_rule.yaml unchanged, on the means:
+#   a beats b  <=>  mean(a) - mean(b) >= 0.01 x mean(b)  and
+#                   weekmean_w(a) > weekmean_w(b) in at least 3 of the 4 weeks (strictly)
+#   B2, A1 and A2 are each compared with the incumbent B1 leaves (the same one), in this order.
+#   If several beat it, v1's rule for several candidates decides (docs/v1/decisions.md
+#   2026-11-17, as m1 applies it): those whose mean is less than `about_equal` (1%) below the
+#   best passing mean are about equal, and the first of them in the listed order wins. The
+#   incumbent changes only when a candidate passes.
+#   A3 runs after that decision. It is compared with the incumbent the B2/A1/A2 decision leaves
+#   (the rule decides) and with A2 (reported only: what the attention adds to the ID; A2
+#   against the incumbent B1 leaves says what the ID adds).
+# THE COMBINED RUN, C (m1's rule D4 on the means): for each parameter (the epochs, the learning
+#   rate, the cross layers, the item ID, the attention), the value with the highest mean among
+#   those that were strictly above the incumbent they were compared with in at least 3 of the 4
+#   weeks (weekly means) and were not adopted. All of them together, with the final incumbent's
+#   other values, in one candidate of three seeds, compared with the final incumbent by the
+#   rule. The attention's value carries the item ID with it (A3 is A2 plus the attention). If no
+#   parameter has such a value, C is not run.
+# THE SELECTED CONFIGURATION is the incumbent after the last decision. It is reported, not
+#   locked.
+#
+# ------------------------------------------------------------------------- THE ITEM ID (A2, A3)
+# THE VOCABULARY of a target is built from the target's TRAINING ROWS ONLY (the four weeks
+# before it, the 40-negative reading); the target week's rows are never read for it:
+#   n(i)   = the number of training rows whose article is i
+#   vocab  = the articles with n(i) >= min_rows (20), in ascending article_idx
+#   row(i) = 2 + the position of i in vocab      if i is in vocab
+#          = 1  (the shared unknown row)          otherwise (n(i) < 20, or i never in the rows)
+#   row 0  = padding: zero and never trained (nn.Embedding's padding_idx); only an empty slot
+#            of a history uses it
+# The table E has K + 2 rows of width 16 (K = |vocab|). The candidate's embedding is
+# e_c = E[row(article)]; x_0 gets these 16 numbers after the 174 of phase A: width 190.
+# THE ID DROPOUT (the user's change at the review of 2026-12-09, set before any result): in
+# training, each row's candidate ID is replaced by the unknown row with probability `dropout`
+# (0.1), drawn anew every epoch by a NumPy generator of the seed's own for the dropout
+# (default_rng([seed, 1])), apart from the data order's generator, so that every candidate
+# with the same seed still gets the same batches. Never when scoring; the IDs of a history are
+# never dropped. In A3 a dropped candidate's row is also the attention's query.
+# THE UNKNOWN ROW IS TRAINED by the dropped rows (mostly ordinary articles), by every training
+# row whose article has fewer than 20 training rows, and, in A3, by every purchase whose
+# article is outside the vocabulary; with the dropout it means "no ID information" rather
+# than "a rarely seen article". When the target is scored, every article its training rows
+# hold fewer than 20 times gets it: in particular every article that first appears in a panel
+# in the target week. (A new article that the training weeks' panels already held 20 times or
+# more, proposed before its first sale, has its own row, trained on those rows, all negatives
+# until it sells.) The vocabulary is kept with each model (its file and sha256); A3's
+# vocabulary of a target must equal A2's (the same function of the same rows; checked).
+# WIDTH 16: the code embeddings use 8 for vocabularies of up to a few hundred values; the ID's
+# is two to three orders of magnitude larger, so it gets twice the width, while the table stays
+# at most 16 x 105,544 = 1,688,704 parameters (every article of the catalogue), about 8 training
+# rows a table parameter at that bound. MIN_ROWS 20: an article's row has 16 parameters, so an
+# article needs more training rows than its row has parameters to be fitted rather than
+# memorised; 20 is the next round number above 16.
+#
+# ------------------------------------------------------------------------- THE ATTENTION (A3)
+# THE HISTORY of a row of week w (a training week or the target) is its query customer's last
+# 20 purchases BEFORE w's own anchor, read by R6's function (hmrec.data.histories.
+# recent_purchase_histories: one purchase per (customer, day, article), most recent day first,
+# ascending article_idx within a day, padded at the end), from the processed transactions
+# copied to the local disk and checked against the data manifest; the week's query list
+# (query_id -> customer_idx) is the candidates' state's. h_1..h_20 are the purchases' table
+# rows (row(i) above; empty slots row 0) and m_j = 1 for a filled slot. With d = 16 and
+# W_q, W_k two d x d matrices without bias:
+#   q   = W_q e_c                 k_j = W_k E[h_j]                 v_j = E[h_j]
+#   a_j = exp(q . k_j / sqrt(d)) / sum_{l: m_l = 1} exp(q . k_l / sqrt(d))   for m_j = 1,
+#         a_j = 0 for m_j = 0 (the padding is masked)
+#   u   = sum_j a_j v_j    if the customer has a purchase before the anchor, else u = 0
+#   f   = 1 if the customer has no purchase before the anchor, else 0
+# x_0 gets [e_c, u, f] after phase A's 174: width 207. The purchases' embeddings come from the
+# same table as the candidate's (A2's table, trained from scratch with A3's seeds). The form is
+# one head of scaled dot-product attention: the cheapest standard form; the two projections let
+# relevance differ from the raw similarity of two IDs (512 parameters); the values stay in the
+# table's space, so the cross layers' x_0 * (...) terms can multiply e_c with u. No position is
+# encoded: the order within the 20 is not used (F0 holds the recency features).
+#
+# ------------------------------------------------------------------------- THE PARAMETERS
+# With W the input width, the dense part of phase A's model is 458 W + 34,049 (3 cross layers
+# of rank 32: 201 W; the deep branch: 256 W + 33,920; the output: W + 129), and the deep branch
+# alone with its output is 256 W + 34,049. The six code embeddings hold 2,320.
+#   reference, B1, B2   W = 174: 113,741 + 2,320                        = 116,061 (measured)
+#   A1                  W = 174, no cross layer: 78,593 + 2,320         = 80,913
+#   A2                  W = 190: 121,069 + 2,320 + 16 (K + 2)           <= 1,812,093
+#   A3                  W = 207: 128,855 + 2,320 + 512 + 16 (K + 2)     <= 1,820,391
+# K is measured for each target and recorded (the bounds take K = 105,542, every article).
+
+milestone: v2-s4-m2
+phase_a:
+  config: configs/v2/ranking_dcnv2.yaml
+  sha256: 1f9c11ee409487d62993397bab15fe44f2b765c43a521c3931800dd06fe23f88
+state: states/s4m2-dcn             # m2's state: phase B writes under names of its own
+                                   # (ranking_dcn_search/, results/dcn_search_*); phase A's
+                                   # outputs are read only
+
+incumbent:                         # phase A's reference, read from its records
+  runs: [ref-seed42, ref-seed43, ref-seed44]
+  epochs: 5
+
+rule:
+  min_relative_improvement: 0.01   # configs/selection_rule.yaml (checked equal on load)
+  min_folds_better: 3
+  about_equal: 0.01                # v1's rule for several candidates
+  fewer_epochs_within: 0.01        # B1's rule
+
+item_id:
+  width: 16
+  min_rows: 20
+  unknown_row: 1
+  padding_row: 0
+  dropout: 0.1                     # a conventional value with no source in this project; not searched
+  dropout_stream: 1                # the dropout's generator: default_rng([seed, 1])
+
+history:
+  length: 20                       # the plan's value; not searched (docs/proposal.md §8)
+
+attention:
+  form: scaled_dot_product         # one head; W_q, W_k of d x d without bias; values E[h_j]
+
+# The candidates, each a change of the incumbent it is compared with (names are run prefixes:
+# a training is "<candidate>-seed<n>").
+candidates:
+  B1-e1: {stage: B1, change: {epochs: 1}}
+  B1-e3: {stage: B1, change: {epochs: 3}}
+  B2-lr0p0005: {stage: B2, change: {learning_rate: 0.0005}}
+  A1-deep: {stage: A1, change: {cross_layers: 0}}           # the deep branch alone: s = w . deep(x_0) + b
+                                                            # (no x_0 term in the output either)
+  A2-id: {stage: A2, change: {item_id: true}}
+  A3-attention: {stage: A3, change: {item_id: true, attention: true}}  # A2's configuration + attention
+  C-combined: {stage: C, change: rule_d4}                   # resolved by the rule from the records
+
+seeds: [42, 43, 44]
+
+# ------------------------------------------------------------------------- THE PARTS
+# One job per part (scripts/v2_rank_dcn_search.py --run <part>), each on one prepared input of
+# its target, its candidates' trainings one after another. The walk:
+#   b1-V1 ... b1-V4                 at the start
+#   b2-a1-a2-V1 ... -V4             once the four b1 parts are finished (B1's decision gives E)
+#   a3-unit                         once the four b2-a1-a2 parts are finished (their decision)
+#   a3-V1 ... a3-V4                 once a3-unit is finished and the plan was recomputed from its
+#                                   times on the laptop (results/v2_s4_m2/plan_checks_b.csv)
+#   c-V1 ... c-V4                   once the four a3 parts are finished, if rule D4 gives a value
+#   blends                          once the last decision is made (C's, or A3's without C)
+# After every stage's decision and after a3-unit, the plan is recomputed on the laptop; phase 2
+# stops if the realistic cost of what is left is above what the cap has left, or if a check
+# fails, or if a job would pass the memory line.
+parts:
+  b1-V1: {machine: n1-standard-8, device: cuda, targets: [V1], candidates: [B1-e1, B1-e3]}
+  b1-V2: {machine: n1-standard-8, device: cuda, targets: [V2], candidates: [B1-e1, B1-e3]}
+  b1-V3: {machine: n1-standard-8, device: cuda, targets: [V3], candidates: [B1-e1, B1-e3]}
+  b1-V4: {machine: n1-standard-8, device: cuda, targets: [V4], candidates: [B1-e1, B1-e3]}
+  b2-a1-a2-V1: {machine: n1-standard-8, device: cuda, targets: [V1], candidates: [B2-lr0p0005, A1-deep, A2-id]}
+  b2-a1-a2-V2: {machine: n1-standard-8, device: cuda, targets: [V2], candidates: [B2-lr0p0005, A1-deep, A2-id]}
+  b2-a1-a2-V3: {machine: n1-standard-8, device: cuda, targets: [V3], candidates: [B2-lr0p0005, A1-deep, A2-id]}
+  b2-a1-a2-V4: {machine: n1-standard-8, device: cuda, targets: [V4], candidates: [B2-lr0p0005, A1-deep, A2-id]}
+  a3-unit: {machine: n1-standard-8, device: cuda, targets: [V1], candidates: [A3-attention], seeds: [42]}
+  a3-V1: {machine: n1-standard-8, device: cuda, targets: [V1], candidates: [A3-attention], seeds: [43, 44]}
+  a3-V2: {machine: n1-standard-8, device: cuda, targets: [V2], candidates: [A3-attention]}
+  a3-V3: {machine: n1-standard-8, device: cuda, targets: [V3], candidates: [A3-attention]}
+  a3-V4: {machine: n1-standard-8, device: cuda, targets: [V4], candidates: [A3-attention]}
+  c-V1: {machine: n1-standard-8, device: cuda, targets: [V1], candidates: [C-combined]}
+  c-V2: {machine: n1-standard-8, device: cuda, targets: [V2], candidates: [C-combined]}
+  c-V3: {machine: n1-standard-8, device: cuda, targets: [V3], candidates: [C-combined]}
+  c-V4: {machine: n1-standard-8, device: cuda, targets: [V4], candidates: [C-combined]}
+  blends: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4]}
+# a3-unit is the unit time of A3 (its cost is not known): one full training of A3 for V1 with
+# seed 42, every epoch scored, its model and scores kept; it is A3's V1 seed 42, so a3-V1 trains
+# seeds 43 and 44 only.
+
+# ------------------------------------------------------------------------- SECTION E (reported)
+# THE BLENDS (part `blends`): for every candidate that ran and for the first incumbent, the
+# preliminary blend with S2-f1 at 600 trees (phase A's kept scores, run S2-f1-600) in the
+# registered form of configs/v2/ranking.yaml (0.5 x each arm's within-query z-score over the
+# panel's rows, ties by article_idx ASC): per seed, and as the mean of the three seeds' pooled
+# values, with the weekly means, the two slices and the number of articles the two arms' Top-12
+# share. Nothing is selected by a blend. If the candidate with the highest mean blend is not the
+# selected DCNv2 configuration, the report says so and gives both (m3 shows both, and the user
+# decides).
+
+labels_purpose: "label sets of the V week: the evaluation of a DCNv2 run of phase B (v2-s4-m2)"
+parallel_gpu_jobs: 4               # the T4 quota of 4 (configs/v2/runtime.yaml); fewer if a quota stops it
+cap_usd: 11.0                      # phase B's cap (the user's decision 3 of 2026-12-09)

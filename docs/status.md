@@ -1,11 +1,17 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-09, at the end of v2-s4-m2's phase A (merged into `main` with no tag; stops for the user).
+> Last written: 2026-12-09, at phase 1 of v2-s4-m2's phase B (stops for the review).
 
 ## Milestone in progress
 
-**v2-s4-m2, DCNv2**: phase A is finished (`docs/final_report.md` §6.3). **Phase B waits for the user's decision**: whether DCNv2 is searched, and with which grid. m3 is not started.
+**v2-s4-m2, DCNv2**: phase A is finished (`docs/final_report.md` §6.3). **Phase B, the search of DCNv2** (the user's decisions of 2026-12-09: the compact grid and the two structure experiments, the cap of 11 USD):
+- **Phase 1 was approved on 2026-12-09**, with an ID dropout of 0.1 added to A2 and A3:
+  - the config `configs/v2/ranking_dcnv2_search.yaml`, with every candidate and part named;
+  - the design of the item ID embedding and of the attention over the last 20 purchases, with formulas, sizes and tests;
+  - the job plan `results/v2_s4_m2/job_plan_b.csv`: 22 jobs, 6.02 USD realistic and 17.15 worst;
+  - the documents.
+- **Phase 2 is running**: the code, then the stages in order. m3 is not started.
 
 ## Done
 
@@ -97,15 +103,16 @@
 - v2-s4-m2, phase A: DCNv2 ported, timed and run at the reference settings with three seeds (`docs/final_report.md` §6.3; `docs/decisions.md`, the entries of v2-s4-m2), on branch `v2-s4-m2-dcnv2`.
   - **The user's decisions of 2026-12-09**: the LightGBM arm is read at 600 trees at the lock (a choice made after m1's results); m3 gets two diagnostic runs, F0+F1+F2 and F0+F1+F3; DCNv2 trains on the T4; phase A's cap is 8 USD.
   - **DCNv2 at the reference settings** (three cross layers of rank 32, deep 256 and 128, 5 epochs, on S2-f1's 69 columns): 0.033200, 0.032838 and 0.032594 MAP@12 pooled on V1–V4 after epoch 5. That is 2.95–4.72% below S2-f1 at 600 trees (0.034208), with a seed spread of 1.83%. Its value is highest after epoch 3 (the mean of the seeds) and falls after.
-  - **The preliminary blend** with S2-f1 at 600 trees: 0.034517–0.034745, +0.90% to +1.57% over S2-f1. It selects nothing.
+  - **The preliminary blend** with S2-f1 at 600 trees: 0.034517–0.034745, +0.91% to +1.57% over S2-f1. It selects nothing.
   - **The kept scores** of every V1–V4 panel row: DCNv2's three seeds after epoch 5 and S2-f1 at 600 trees, in `states/s4m2-dcn` (440 objects, 2,266,551,237 bytes).
   - **Cost**: 9 jobs, 1.4025 USD of the cap of 8, against 1.37 realistic and 4.73 worst planned. The four T4 jobs ran side by side. The gate's first job stopped on its own check (float sums compared exactly), which was corrected and run again.
+  - **Merged into `main` on 2026-12-09** (fast-forward, no tag), after the branch was rewritten: a pushed commit had held a private name in four record copies. The publication-rule tests now gate every commit through a pre-commit hook (`make install-hooks`), and a record written by a job stores paths relative to the state (`docs/decisions.md`, the entries of 2026-12-09).
 
 - **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s4-m2's phase A: 210 jobs, 46.2372 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- **Whether DCNv2 is searched (phase B of v2-s4-m2), and with which grid**: the gate report is `docs/final_report.md` §6.3 (Tables 64–66: the values, the blend, the proposed grids of 11.71 or 3.78 USD realistic).
+- Nothing while phase 2 runs. It stops for the user only if the realistic cost of what is left passes what the cap has left, or a check fails.
 
 ## What exists in the cloud
 
@@ -141,7 +148,7 @@
 - The machine type of each later stage: `c4-highcpu-16` is provisional (`docs/proposal.md` §6).
 - Decided on 2026-12-06 and 2026-12-07 (`docs/proposal.md` §5.7–§5.9): the cheap features of the pre-ranker, the depth rule, the feature sources, and the pre-ranker itself (the lock).
 - Decided on 2026-12-07 (`docs/proposal.md` §5.10): how the V weeks get their panels, and the ranker's arms and blend. The T weeks get their panels the same way in the final stage.
-- Whether DCNv2 is searched (phase B of m2) and with which grid: the user decides from phase A's gate report.
+- Decided on 2026-12-09 (`docs/proposal.md` §5.10, §5.12): DCNv2 is searched in phase B over the compact grid and two structure experiments, and m3 judges the blend on the mean of three seeds.
 - Decided on 2026-12-09 (`docs/proposal.md` §4, §5.12): DCNv2 trains and scores on the T4.
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
 - The other points of `docs/proposal.md` §6:

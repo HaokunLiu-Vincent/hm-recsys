@@ -2107,3 +2107,134 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
   - **Free text that can carry a path**: an exception's message written into a record (a tick's `failure`, the `implicit_gpu` row of the smoke test) holds whatever path the error names.
   - **No code was changed by the search.**
 - **Reason**: the user's rules after the private name of `e94b1ac` (the entry before); AGENTS.md §12 (the names of the project are in no tracked file).
+
+## 2026-12-09 v2-s4-m2 phase B starts: the user's decisions of 2026-12-09 (the grid, the blend judged on three seeds, the cap) and phase B's phase 1 (stops for the review)
+
+**The user's decisions of 2026-12-09** (made after phase A's gate report):
+
+1. **Phase B is the compact grid plus the two structure experiments**: the epochs (1 and 3), the learning rate 0.0005, without the cross layers, an item ID embedding, attention over the recent purchases, and one combined run.
+   - **Reason**: DCNv2 is worth having only for the structures LightGBM cannot use. On the same tabular inputs it is 2.95–4.72% below S2-f1 at 600 trees, with a seed spread of 1.83% (`docs/final_report.md` §6.3).
+   - **Not run**: the learning rate 0.002, the listwise weight, the capacity and 8 epochs. Under a seed spread of 1.83%, and after m1's flat surface, they are unlikely to show a difference that passes; phase A's values fall after epoch 3.
+2. **In m3 the blend is judged on three seeds**.
+   - **Its statistic** is the mean of the three blends' pooled MAP@12 (S2-f1 at 600 trees with each seed's DCNv2), and its weeks are the weekly means.
+   - **The rule**: it replaces the best single arm only if that mean is at least 1% higher and higher in at least 3 of 4 weeks.
+   - **Reason**: the three preliminary blends are +1.57%, +1.25% and +0.91% (the last is 0.905% from the sums of `dcn_sums_gate.csv` and `dcn_sums_lgb600.csv`; Table 65 and the entry of phase A's results wrote +0.90%, from the six-digit values; the summary and Table 65 of `docs/final_report.md`, `docs/proposal.md` §5.12 and `docs/status.md` now write +0.91%), so one seed would decide by chance.
+   - **The final system serves one DCNv2 model a week (seed 42)**; the three seeds are for the selection.
+   - The rule is written next to the blend's form in `docs/proposal.md` §5.10.
+3. **Phase B's cost cap is 11 USD.** Stage 4 has spent 12.80 of its 30 (m0 1.3037, m1 10.0964, phase A 1.4025; derived).
+
+**What a candidate is** (the user's task, B): one configuration trained with seeds 42, 43 and 44 for each of V1–V4. It uses phase A's inputs, transform, loss, data order and checks, except what the candidate changes.
+- **Its value** is the mean of the three seeds' pooled MAP@12 after its last epoch; **its weeks** are the weekly means.
+- **Reported next to it**: every seed's value, every epoch's reading and the two slices.
+- **Kept**: each seed's model after its last epoch and its scores of every panel row after the last epoch, for section E's blends and for m3.
+- **The first incumbent** is phase A's reference (5 epochs; mean 0.032877; seeds 0.033200, 0.032838, 0.032594; weekly means 0.030705, 0.030952, 0.034356, 0.035914, derived from Table 64), read from its records and not run again.
+
+**The rules of the stages** (the user's task, C; `configs/v2/ranking_dcnv2_search.yaml`), in this order:
+- **B1, the epochs 1 and 3**, each with its own cosine over its run. **Its rule is for this stage only**: fewer epochs are cheaper and simpler.
+  - A candidate is adopted if its mean is not below the incumbent's.
+  - Of the adopted ones the higher mean wins. If the two are within 1% of each other, the one with fewer epochs wins.
+  - Later stages train at the adopted number of epochs (5 if none is adopted).
+- **B2 (learning rate 0.0005), A1 (without the cross layers: the deep branch alone on the same inputs) and A2 (an item ID embedding)** follow `configs/selection_rule.yaml` unchanged, on the means: at least 1% above the incumbent and higher in at least 3 of 4 weeks.
+  - All three are compared with the incumbent B1 leaves, and they share one job per target.
+  - If several pass, v1's rule for several candidates decides, as m1 applies it: those within 1% of the best passing mean are about equal, and the first in the order B2, A1, A2 wins.
+  - The incumbent changes only when a candidate passes.
+- **A3 (attention over the recent purchases, on top of A2)** runs after the decision of B2/A1/A2.
+  - It is compared with the incumbent that decision leaves, by the rule.
+  - It is also compared with A2, reported only. A2 against the incumbent says what the ID adds, and A3 against A2 what the attention adds on top of it.
+- **C, the combined run**, follows m1's rule D4 on the means:
+  - For each parameter (the epochs, the learning rate, the cross layers, the item ID, the attention), it takes the value with the highest mean among those that were above the incumbent they were compared with in at least 3 weeks (weekly means) and were not adopted.
+  - All of them run together, three seeds, compared with the final incumbent by the rule. The attention's value carries the ID with it.
+  - C is not run if no parameter has such a value.
+- **The selected configuration** is the incumbent after the last decision. It is reported, not locked; the lock is m3's.
+
+**What is reported and not selected** (the user's task, E):
+- **The blends**: for every candidate (and the first incumbent), the preliminary blend with S2-f1 at 600 trees in the registered form. It is given per seed and as the mean of three, with the weekly means, the two slices and the overlap of the two arms' Top-12.
+- **The selection**: the DCNv2 arm is selected by its own MAP@12. If the candidate with the highest blend is not the selected one, the report says so plainly and gives both; m3 shows both and the user decides.
+- **For every candidate**: the cost per week of one model, the parameters and the seconds of an epoch.
+
+**The two new input paths** (the user's task, D; designed in this phase, with the formulas in the config):
+- **Time**: a row of week w uses only what exists before w's own anchor.
+  - **The ID**: the vocabulary of a target is built from the target's training rows only (the four weeks before it, the 40-negative reading); the target week's rows are never read for it.
+  - **The history**: a row's history is its query customer's purchases before its own week's anchor. A training row of F1 uses F1's anchor, not the target's. It is read by R6's function, `hmrec.data.histories.recent_purchase_histories`, which the history features also call.
+- **Unknown articles**: articles with at least 20 training rows get their own row (rows 2…K+1, in `article_idx` order). Every other article maps to one shared row (row 1), and row 0 is the padding of an empty history slot (zero, never trained).
+  - **The threshold of 20**: a row has 16 parameters, so an article needs more training rows than its row has parameters to be fitted rather than memorised; 20 is the next round number above 16.
+  - **How the shared row is trained**: by every training row of an article below the threshold (and, in A3, every purchase outside the vocabulary). It learns the effect of a rarely seen article, and that is what an article unknown to the target's model gets.
+  - **New articles**: an article that first appears in a panel in the target week is always unknown. A new article that the training weeks' panels already held 20 times, proposed before its first sale, has its own row, trained on its rows (negatives until it sells). The new-article slice of A2 and A3 is reported next to the incumbent's, not only the pooled value.
+- **Sizes**: the ID's width is 16. The code embeddings use 8 for vocabularies of up to a few hundred values; the ID's vocabulary is two to three orders of magnitude larger, so it gets twice the width. The table stays at most 16 × 105,544 = 1,688,704 parameters (every article of the catalogue).
+  - **The parameters** (with W the input width: 458 W + 34,049 dense for phase A's model, 256 W + 34,049 for the deep branch alone, plus 2,320 in the code embeddings; checked against the model's layers):
+    - reference, B1, B2: 116,061;
+    - A1: 80,913;
+    - A2 (W = 190): 123,389 + 16 (K + 2), at most 1,812,093;
+    - A3 (W = 207): 131,687 + 16 (K + 2), at most 1,820,391.
+  - K, the vocabulary's size, is measured for each target and recorded.
+  - **The history length** is 20, the plan's value; it is not searched (`docs/proposal.md` §8).
+- **The attention** is one head of scaled dot-product attention over the 20 purchases, with the candidate's embedding as the query:
+  - q = W_q e_c, k_j = W_k E[h_j], v_j = E[h_j], a_j = softmax over the filled slots of q · k_j / √16;
+  - u = Σ a_j v_j, with u = 0 and a flag f = 1 for a customer without a purchase before the anchor;
+  - x_0 gets [e_c, u, f] after phase A's 174 inputs (width 207).
+  - **The padding** is masked (a padded slot gets weight 0).
+  - **Why this form**: it is the cheapest standard form. The two 16 × 16 projections (512 parameters) let relevance differ from the raw similarity of two IDs. The values stay in the table's space, so the cross layers can multiply e_c with u.
+  - **No position is encoded**; F0 holds the recency features.
+- **Tests (phase 2)**:
+  - a poison-row test of the vocabulary: an article of the target week's rows does not enter it, and neither does an article below the threshold;
+  - a poison-row test of the histories: a purchase on or after a week's anchor, and a purchase between a training week's anchor and the target's, leave that week's rows unchanged;
+  - the attention's mask: a padded slot's content changes nothing, and a customer without history gets u = 0 and f = 1 with no NaN;
+  - each model's parameter count against the formulas above, with phase A's model unchanged (116,061, the same outputs) when no option is set.
+- **A3's cost is not known**: its first job (`a3-unit`) is one full training of A3 for V1 with seed 42, and the plan is recomputed from its times before the rest of A3 runs.
+
+**The job plan** (`results/v2_s4_m2/job_plan_b.csv`; from phase A's measured rates: about 400 s fixed a target job and 45 s a seed and epoch on the T4):
+- **Realistic**: 22 jobs, 6.0159 USD (7.04 T4 hours and 0.14 CPU hours, derived). The epochs after B1 are taken as 5, so no result is presumed; 3 epochs make it 4.52 USD and 1 epoch 3.02.
+- **Worst**: 17.1512 USD, above the cap of 11. It assumes the copy at unit-gpu's 29.5 MB/s, epochs 1.25 times slower, then 1.25 times the whole. A3 is taken at 4 times an epoch, C at A3's worst, and one A3 job run again.
+- **Unknown until a3-unit**: A3's epoch, scoring and history times, its GPU memory, and K.
+- **The stops**: the plan is recomputed on the laptop after every stage's decision and after a3-unit (`results/v2_s4_m2/plan_checks_b.csv`). Phase 2 stops if the realistic cost of what is left is above what the cap has left, if a check fails, or if a job would pass the memory line.
+- **Up to 4 T4 jobs run side by side**; fewer if a quota stops them, and the report says so.
+
+**The code plan of phase 2** (`hmrec.ranking`; nothing is written in phase 1):
+- **Neither torch nor lightgbm**:
+  - `dcn_search_settings`: the config and its checks, including phase A's sha256 and the rule against `configs/selection_rule.yaml`;
+  - `dcn_search_rule`: B1's rule, the rule on the means, v1's rule for several candidates, D4;
+  - `dcn_search_plan`: the walk, and the configuration each candidate resolves to from the records;
+  - `dcn_search_records`: the tables `dcn_search_*` and the folders `ranking_dcn_search/{run}/{target}/` of m2's state;
+  - `dcn_ids`: the vocabulary, the mapping and its file;
+  - `dcn_history`: the histories of a week's queries mapped to the table's rows;
+  - `dcn_search_blends`: section E from the kept scores, reusing the gate's functions;
+  - `dcn_search_report`: the report on the laptop.
+- **Torch side**:
+  - `dcn_model` gains the deep-only output, the ID table and the attention; phase A's model is unchanged when none is set;
+  - `dcn_train` and `dcn_score` pass the new inputs;
+  - `dcn_search_job` runs a part's candidates one after another on one prepared input.
+- **Scripts**: `scripts/v2_rank_dcn_search.py --run <part>` and `scripts/v2_rank_dcn_search_status.py`.
+- **Rule changes**: a new label-read purpose (`RANK_DCN_SEARCH_LABELS_PURPOSE`), the part pattern of `infra/operate.sh`, and the module lists of `tests/unit/test_ranking_code_rules.py`.
+
+**Points for the review** (readings of the task that the design takes):
+1. **A3 is A2's configuration plus the attention**, trained from scratch with its own seeds (the table is A2's in form, not A2's trained weights). If the decision of B2/A1/A2 leaves B2 or A1 as the incumbent, A3 differs from that incumbent in more than the attention. A3 against A2 stays the clean measure of the attention.
+2. **A1 drops the x_0 term of the output too**: s = w · deep(x_0) + b. Phase A's output reads [x_3, deep(x_0)], and with no cross layer x_3 would be x_0 itself.
+3. **a3-unit counts as A3's V1 seed 42**, so a3-V1 trains seeds 43 and 44 only. Phase A ran its unit model again as a same-seed repeat; phase B does not.
+4. **The history reads the processed transactions** (purchases before each week's anchor) in a DCNv2 job. That is not a label read; the query lists are the candidates' state's.
+5. **Phase B's own label-read purpose** is new (phase A's text names phase A).
+
+**Phase 1 stops here for the review.** Nothing is committed, and no job runs before the user's approval.
+
+## 2026-12-09 v2-s4-m2 phase B: phase 1 approved, with the ID dropout (set before any result)
+
+The user approved phase 1 of phase B with one change to A2 and A3.
+
+- **The five readings stand**:
+  - A3 is A2's configuration plus the attention, and A3 against A2 is the clean measure of the attention.
+  - A1 is the deep branch alone.
+  - `a3-unit` is A3's V1 seed 42.
+  - The histories are purchases before each week's anchor, not a label read.
+  - Phase B has its own label-read purpose.
+- **The change: ID dropout** (`configs/v2/ranking_dcnv2_search.yaml`, `item_id.dropout`).
+  - In training, each row's candidate ID is replaced by the unknown row with probability 0.1, drawn anew every epoch.
+  - It is never applied when scoring, and the IDs of a history are never dropped.
+  - **Reason** (the user's): as designed, the unknown row is trained only by articles with fewer than 20 training rows, so it learns "a rarely recalled article". At the target, every article that first appears in the target week gets that row, new and popular ones included: a combination the model never saw in training. With the dropout, the unknown row is trained mostly by ordinary articles and means "no ID information". It also limits how far the model leans on an embedding fitted on the same weeks' labels.
+  - **The rate 0.1 has no source in this project**: it is a conventional value, it is not searched, and `docs/proposal.md` §8 says so.
+- **The generator** (a reading of "drawn by the seed's generator"): the dropout's draws come from a NumPy generator of the seed's own, `default_rng([seed, 1])`, apart from the data order's. So a candidate with the ID gets the same batches as every other candidate with the same seed.
+- **Reported for every target, next to A2's and A3's results** (the user's point 3):
+  - the vocabulary's size;
+  - the share of training rows whose article is rare (the unknown row without the dropout);
+  - at the target, the share of the panel's rows, and of the panel's positives, whose article is unknown;
+  - the new-article slice, as already asked.
+- **Unchanged**: the plan is recomputed after every stage's decision and after `a3-unit`. Phase 2 stops only if the realistic cost of what is left is above what the cap has left, or a check fails. At the end: plan against actual in time and cost, a merge to `main` with no tag when ci is green, and a stop; m3 is not started.
+- **The job plan stands** (`results/v2_s4_m2/job_plan_b.csv`): drawing one mask of 13.4 M rows an epoch is within its allowance for A2.
