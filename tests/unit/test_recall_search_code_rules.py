@@ -129,6 +129,12 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
                        "hmrec.recall_v2.settings", "hmrec.recall_v2.sequential.infer")  # fmt: skip
             assert all(module.startswith(allowed) for module in used), (path, used)
             continue
+        if SRC / "final_test" in path.parents:
+            # v2-s5-m0: the week's labels as arrays (measure) and R12's vectors (infer) only.
+            used = {m for m in imports if m.startswith(("hmrec.recall_search", "hmrec.recall_v2"))}
+            allowed = ("hmrec.recall_search.measure", "hmrec.recall_v2.sequential.infer")
+            assert all(module.startswith(allowed) for module in used), (path, used)
+            continue
         if SRC / "ranking" in path.parents:
             # v2-s4-m0: the week's labels as arrays (measure), R12's vectors (infer), and R8's
             # and R10's own code for F3's pair scores (no channel adds a pair).

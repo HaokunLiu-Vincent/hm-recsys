@@ -1126,6 +1126,16 @@ class ProjectPaths:
         return self.v2_configs_dir / "ranking_final.yaml"
 
     @property
+    def final_test_config_file(self) -> Path:
+        """configs/v2/final_test.yaml: the stage-5 path, its rehearsal, the frozen predictions."""
+        return self.v2_configs_dir / "final_test.yaml"
+
+    @property
+    def final_eval_config_file(self) -> Path:
+        """configs/v2/final_eval.yaml: the one evaluation of T1-T4 (written and rehearsed in m0)."""
+        return self.v2_configs_dir / "final_eval.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"
@@ -2070,6 +2080,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def ranking_final_staging_dir(self, run_id: str) -> Path:
         """{state}/ranking_final/.staging/{run_id}/: m3's outputs until they are committed."""
         return self.state_root / "ranking_final" / STAGING_DIR / _plain_name(run_id)
+
+    def final_test_dir(self, kind: str, week: str) -> Path:
+        """{state}/final_test/{kind}/{week}/: one week of an output of stage 5 (v2-s5-m0)."""
+        return self.state_root / "final_test" / _plain_name(kind) / _plain_name(week)
+
+    def final_test_staging_dir(self, run_id: str) -> Path:
+        """{state}/final_test/.staging/{run_id}/: stage 5's outputs until they are committed."""
+        return self.state_root / "final_test" / STAGING_DIR / _plain_name(run_id)
 
     def ranking_staging_dir(self, run_id: str) -> Path:
         """{state}/ranking/.staging/{run_id}/: a run's outputs until they are committed."""

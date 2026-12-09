@@ -45,6 +45,10 @@ class FrozenSettings:
         chain_records: "r6" / "r12" -> where the lock reads its kept models' records.
         d_weeks: The D weeks copied from part A's second run at the locked quotas.
         query_chunk_size: Queries per part of a channel's file of a week.
+        stage5_t_weeks: True only in stage 5's view (hmrec.final_test.context, v2-s5-m0):
+            its chains and candidates may then name T weeks. Part C, stage 3 and stage 4
+            never set it, so for them a T week is still refused
+            (tests/unit/test_final_test_code_rules.py checks who sets it).
     """
 
     weeks: tuple[str, ...]
@@ -53,6 +57,7 @@ class FrozenSettings:
     chain_records: Mapping[str, ChainRecords]
     d_weeks: tuple[str, ...] = ()
     query_chunk_size: int = 5000
+    stage5_t_weeks: bool = False
 
     def check_d_weeks(self, manifest: FoldManifest) -> None:
         """The copied weeks must be D weeks and none a generated week.
@@ -76,9 +81,10 @@ class FrozenSettings:
         expected = tuple(names[start : start + len(self.weeks) + 1])
         if expected[1:] != self.weeks:
             raise ValueError(f"the weeks {self.weeks} must follow {self.first_update_week}")
-        # No T week is generated or trained on: T1-T4 are read once in v2, by the final test.
+        # No T week is generated or trained on before stage 5: T1-T4 are read once in v2, by
+        # the final test, whose view alone sets stage5_t_weeks.
         t_weeks = [name for name in expected if manifest.get(name).phase == T_PHASE]
-        if t_weeks:
+        if t_weeks and not self.stage5_t_weeks:
             raise ValueError(f"part C never touches a T week: {t_weeks}")
         return expected[:-1]
 

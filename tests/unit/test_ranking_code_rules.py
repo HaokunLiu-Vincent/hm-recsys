@@ -130,8 +130,12 @@ def test_only_answers_reads_label_sets_and_nothing_builds_a_query_list() -> None
 
 
 def test_only_the_milestones_scripts_import_the_package() -> None:
+    # v2-s5-m0: stage 5 reuses stage 4's code by import (AGENTS.md §5).
+    stage5 = SRC / "final_test"
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
-        if PACKAGE in path.parents or path in SCRIPTS:
+        if PACKAGE in path.parents or path in SCRIPTS or stage5 in path.parents:
+            continue
+        if path.name.startswith("v2_final_"):
             continue
         assert not uses(imported_modules(path), "hmrec.ranking"), path
 

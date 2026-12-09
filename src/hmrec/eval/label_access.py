@@ -84,6 +84,13 @@ RANK_FINAL_LABELS_PURPOSE = (
 PRERANK_DRAW_LABELS_PURPOSE = (
     "label sets of the week: a new draw of its training samples with more negatives (v2-s3-m1)"
 )
+FINAL_REHEARSAL_LABELS_PURPOSE = (
+    "label sets of V4: the rehearsal of the stage-5 path and of its evaluation (v2-s5-m0)"
+)
+FINAL_TRAINING_LABELS_PURPOSE = (
+    "label sets of T1, T2 or T3: the training samples of later weeks only, no metric (v2-s5-m0)"
+)
+FINAL_EVAL_LABELS_PURPOSE = "label sets of a T week: the one evaluation of T1-T4 (v2-s5-m1)"
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

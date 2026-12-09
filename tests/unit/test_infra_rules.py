@@ -709,8 +709,8 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     common = ["16", "3600", "runtime@example", "/gcs/b/inputs", "/gcs/b/scratch/x", "sha256:0"]
     key = "s1m2-x-20261203t000000z-0a1b2c3d"
     cpu = _submit_spec(
-        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", key, "none", "python"]
-        + ["a.py"]
+        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", key, "none", "v2-s5-m0"]
+        + ["python", "a.py"]
     )
     pool = cpu["workerPoolSpecs"][0]
     assert pool["machineSpec"] == {"machineType": "c4-highcpu-16"}
@@ -718,6 +718,8 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     assert pool["containerSpec"]["args"] == ["a.py"]
     cpu_environment = {item["name"]: item["value"] for item in pool["containerSpec"]["env"]}
     assert cpu_environment["HMREC_V2_JOB_KEY"] == key
+    # v2-s5-m0: every job carries its milestone (the gate of stage 5's evaluation reads it).
+    assert cpu_environment["HMREC_V2_MILESTONE"] == "v2-s5-m0"
     gpu_only = (
         "HMREC_V2_DEVICE",
         "CUBLAS_WORKSPACE_CONFIG",
@@ -735,6 +737,7 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
             "1",
             key,
             "/usr/local/nvidia/lib64:/usr/local/nvidia/lib",
+            "v2-s5-m0",
             "python",
             "a.py",
         ]

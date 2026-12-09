@@ -103,8 +103,9 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             }
             assert used <= {"settings", "ceiling_settings", "parts"}, (path, used)
             continue
-        if SRC / "preranking" in path.parents or SRC / "ranking" in path.parents:
-            # v2-s3-m0 and v2-s4-m0: the label key's layout (pairs) and the parts of files.
+        stages = (SRC / "preranking", SRC / "ranking", SRC / "final_test")
+        if any(stage in path.parents for stage in stages):
+            # v2-s3-m0, v2-s4-m0, v2-s5-m0: the label key's layout (pairs) and the parts of files.
             used = {m.split(".")[2] for m in imports if m.startswith("hmrec.union_search.")}
             assert used <= {"pairs", "parts"}, (path, used)
             continue

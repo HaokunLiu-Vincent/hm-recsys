@@ -1000,6 +1000,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     #   a part of phase A of DCNv2 (v2-s4-m2)      scripts/v2_rank_dcn.py --run <part>
     #   a part of phase B of DCNv2 (v2-s4-m2)      scripts/v2_rank_dcn_search.py --run <part>
     #   a part of the lock of stage 4 (v2-s4-m3)   scripts/v2_rank_final.py --run <part>
+    #   a part of stage 5's path (v2-s5-m0)        scripts/v2_final_test.py --run <part>
+    #   the one evaluation of T1-T4 (v2-s5-m1)     scripts/v2_final_eval.py --run <part>
     part_label=""
     if [ -n "$part" ]; then
       if ! printf '%s' "$part" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'; then
@@ -1036,7 +1038,9 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
         *" scripts/v2_rank_dcn.py --run ${part} ") ;;
         *" scripts/v2_rank_dcn_search.py --run ${part} ") ;;
         *" scripts/v2_rank_final.py --run ${part} ") ;;
-        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py, v2_rank_dcn.py, v2_rank_dcn_search.py or v2_rank_final.py --run ${part}"; exit 1 ;;
+        *" scripts/v2_final_test.py --run ${part} ") ;;
+        *" scripts/v2_final_eval.py --run ${part} ") ;;
+        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py, v2_rank_dcn.py, v2_rank_dcn_search.py, v2_rank_final.py, v2_final_test.py or v2_final_eval.py --run ${part}"; exit 1 ;;
       esac
       part_label="$(printf '%s' "$part" | tr 'A-Z' 'a-z')"
     fi
@@ -1081,6 +1085,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     # serviceAccount: the runtime account of v2 jobs, ALWAYS (without it a job would run
     # as the Vertex AI Custom Code Service Agent, which reaches every bucket).
     # HMREC_V2_JOB_KEY: the job's own key (hmrec.job_once).
+    # HMREC_V2_MILESTONE: the job's milestone (v2-s5-m0): the gate of stage 5's evaluation
+    # opens a T week only in a job of the milestone that may (hmrec.final_test.gate).
     # A GPU job (v2-s1-m2): its accelerator in machineSpec, HMREC_V2_DEVICE=cuda,
     # CUBLAS_WORKSPACE_CONFIG, which torch requires for its deterministic algorithms on
     # CUDA (the R6 fine-tune switches them on, hmrec.recall.twotower.fine_tune_runtime),
@@ -1088,8 +1094,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     # by which the NVIDIA container runtime gives a container the GPUs and the driver's
     # compute and utility (nvidia-smi) libraries.
     python3 -c 'import json, sys
-image, machine, threads, seconds, account, inputs, state, digest, accelerator, count, job_key, driver_library_path = sys.argv[1:13]
-command = sys.argv[13:]
+image, machine, threads, seconds, account, inputs, state, digest, accelerator, count, job_key, driver_library_path, milestone = sys.argv[1:14]
+command = sys.argv[14:]
 environment = {
     "HMREC_PIPELINE_INPUTS_ROOT": inputs,
     "HMREC_PIPELINE_STATE_ROOT": state,
@@ -1097,6 +1103,7 @@ environment = {
     "HMREC_V2_MACHINE_TYPE": machine,
     "HMREC_V2_THREADS": threads,
     "HMREC_V2_JOB_KEY": job_key,
+    "HMREC_V2_MILESTONE": milestone,
 }
 machine_spec = {"machineType": machine}
 if accelerator != "none":
@@ -1130,7 +1137,7 @@ spec = {
 print(json.dumps(spec, indent=2))' \
       "$image" "$machine" "$threads" "$((minutes * 60))" \
       "$V2_RUNTIME_SA" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" "${V2_MOUNT}/${state}" "$digest" \
-      "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$@" > "$config_file"
+      "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$milestone" "$@" > "$config_file"
     g ai custom-jobs create --region "$REGION" --display-name "$name" \
       --config "$config_file" --service-account "$V2_RUNTIME_SA" \
       --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}${part_label:+,part=${part_label}}" \

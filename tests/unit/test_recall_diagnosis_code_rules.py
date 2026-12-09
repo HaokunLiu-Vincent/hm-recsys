@@ -161,6 +161,10 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_rank_dcn_search.py",
         # v2-s4-m3: the arms side by side and the lock.
         "v2_rank_final.py",
+        # v2-s5-m0: the stage-5 path, its walk, and the one evaluation (run in m1).
+        "v2_final_test.py",
+        "v2_final_test_status.py",
+        "v2_final_eval.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);
@@ -175,6 +179,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "frozen_candidates",
         SRC / "preranking",
         SRC / "ranking",
+        SRC / "final_test",
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):

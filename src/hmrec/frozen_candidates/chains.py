@@ -211,9 +211,18 @@ def r6_update(run: FrozenRun, channel: TwoTowerChainChannel, files: dict[str, Pa
     return update
 
 
-def continue_r6(run: FrozenRun, chain: ChainModel) -> None:
-    """R6's chain over the remaining weeks (see the module docstring)."""
-    start = chain_start(run, chain)
+def continue_r6(run: FrozenRun, chain: ChainModel, start: ChainStart | None = None) -> None:
+    """R6's chain over the remaining weeks (see the module docstring).
+
+    Args:
+        run: The job.
+        chain: The lock's R6 chain.
+        start: Where the chain resumes; by default chain_start (the last committed model of
+            this state, or the lock's start). Stage 5 (hmrec.final_test.chains) passes the
+            model of part C's chain that predicts V4 (or, in its rehearsal, V3).
+    """
+    if start is None:
+        start = chain_start(run, chain)
     if not start.weeks:
         LOGGER.info("r6: every week is committed")
         return

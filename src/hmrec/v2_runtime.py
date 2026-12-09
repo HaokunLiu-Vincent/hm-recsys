@@ -98,6 +98,9 @@ IMAGE_DIGEST_VARIABLE = "HMREC_IMAGE_DIGEST"
 ALL_CPUS = "all"
 IMAGE_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 DEVICE_VARIABLE = "HMREC_V2_DEVICE"
+# The job's milestone (v2-s5-m0): infra/operate.sh v2-submit sets it in every v2 job; the gate
+# of stage 5's evaluation reads it (hmrec.final_test.gate) through read_v2_milestone.
+MILESTONE_VARIABLE = "HMREC_V2_MILESTONE"
 CPU_DEVICE = "cpu"
 CUDA_DEVICE = "cuda"
 DEVICES = (CPU_DEVICE, CUDA_DEVICE)
@@ -725,6 +728,19 @@ def read_v2_runtime(
         read_process_resources(),
         read_torch_build(),
     )
+
+
+def read_v2_milestone(environment: Mapping[str, str] | None = None) -> str:
+    """The milestone of THIS job (HMREC_V2_MILESTONE), or "" outside a v2 job.
+
+    infra/operate.sh v2-submit sets it in every v2 job from --milestone. A process started
+    another way (the laptop, a test) has none.
+
+    Args:
+        environment: The environment; None means os.environ.
+    """
+    environment = os.environ if environment is None else environment
+    return environment.get(MILESTONE_VARIABLE, "")
 
 
 # ---------------------------------------------------------------- applying it

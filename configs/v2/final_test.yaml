@@ -195,6 +195,12 @@ rehearsal:
       what: the blend and its Top-12 (they follow the DCNv2 arm)
       compared: the AP@12 sums within 1.0e-5 relative of blend-C-combined-seed42's record of V4;
         the Top-12's overlap with the served Top-12 of V4 (s4m3-final) reported
+  # The numbers of the comparisons above, as the code reads them (relative differences):
+  tolerances:
+    r5_recall: 0.01                 # R5's Recall@100 and the union's recall at 800 and 1,500
+    float_sums: 1.0e-6              # the four float-sum columns
+    sums_if_inputs_differ: 1.0e-9   # LightGBM's AP@12 sums if a float-sum value is not bit-equal
+    gpu_sums: 1.0e-5                # the DCNv2 arm's and the blend's AP@12 sums (the lock's)
   # THE CHAIN UPDATE (the user's addition 2 of 2026-12-09). From each chain's kept model that
   # predicts V3 (R6: part C's chains/r6/V2/V2.pt; R12: stage 4's chains/r12/V2/V2.pt), the update
   # on V3 by the stage-5 path (the new start from another state), then compared on V4 with the
