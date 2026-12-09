@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8), on 2026-12-08 with the results of v2-s4-m0 (§5.10), on 2026-12-08 with phase 1 of v2-s4-m1 and its review (§4, §5.11, §6, §8), on 2026-12-09 with the results of v2-s4-m1 (§5.11, §6), on 2026-12-09 with phase 1 of v2-s4-m2 (§4, §5.10, §5.12, §6, §8), on 2026-12-09 with the results of its phase A (§5.12), on 2026-12-09 with phase 1 of its phase B (§5.10, §5.12, §6, §8), on 2026-12-09 with the results of phase B (§5.12, §8), on 2026-12-09 with phase 1 of v2-s4-m3 (§5, §5.13, §6, §8), and on 2026-12-09 with its results and the close of stage 4 (§5, §5.13, §6, §8). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); the first ranking models, the LightGBM ranker's search of v2-s4-m1, on 2026-12-08 (§5.11). It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8), on 2026-12-08 with the results of v2-s4-m0 (§5.10), on 2026-12-08 with phase 1 of v2-s4-m1 and its review (§4, §5.11, §6, §8), on 2026-12-09 with the results of v2-s4-m1 (§5.11, §6), on 2026-12-09 with phase 1 of v2-s4-m2 (§4, §5.10, §5.12, §6, §8), on 2026-12-09 with the results of its phase A (§5.12), on 2026-12-09 with phase 1 of its phase B (§5.10, §5.12, §6, §8), on 2026-12-09 with the results of phase B (§5.12, §8), on 2026-12-09 with phase 1 of v2-s4-m3 (§5, §5.13, §6, §8), on 2026-12-09 with its results and the close of stage 4 (§5, §5.13, §6, §8), and on 2026-12-09 with the start of stage 5 and phase 1 of v2-s5-m0 (§5, §5.14, §6, §8). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); the first ranking models, the LightGBM ranker's search of v2-s4-m1, on 2026-12-08 (§5.11). It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -73,7 +73,7 @@ The details of a stage are written when the stage starts.
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
 | s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
 | s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker (§5.11): v1's hyperparameters on F0 with 3 seeds (S0), then the learning rate (S1), the feature groups F1, F2 and F3 (S2), within-query z-scores (S2b, added at the review), a cross of the capacity (S3), the negatives (S4) and the pre-registered combined run (S5), done on 2026-12-08; m2 DCNv2: phase A the port, the unit times (the T4, and one CPU epoch for speed), 3 seeds and the gate report, a stop for the user (§5.12); phase B (the user's decision 1 of 2026-12-09) the epochs, a lower learning rate, the ablation without the cross layers, an item ID embedding, attention over the recent purchases and one combined run, three seeds a candidate; m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07), with LightGBM read at 600 trees and two diagnostic runs added after m1's results (the user's decisions 1 and 2 of 2026-12-09), C as the DCNv2 arm and two DCNv2 runs added after phase B's results (§5.13); done on 2026-12-09: the blend serves by the registered rule, the lock `configs/v2/rank.lock.yaml` is written, and stage 4 is closed. Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
-| s5 Final | m0 final test: on T1–T4 it reports the locked ranker (the blend, if the lock serves it) and the LightGBM arm alone, next to v1; the blend was chosen among eight candidates' blends on V1–V4, so its gain there is optimistic, and the T weeks show whether it holds (the user's decision 4 of 2026-12-09); m1 full-customer run and one Kaggle late submission; m2 report |
+| s5 Final | m0 the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4, **with no metric of a T week** (§5.14); m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks (the final test: the locked ranker and the LightGBM arm alone next to v1, with the predictions and descriptions fixed in m0); m2 the full-customer run and one Kaggle late submission; m3 the final report (the user's decision 1 of 2026-12-09: the T weeks are opened once, and m0's new code can be fixed freely while nothing has been seen) |
 
 ### 5.1 v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime
 
@@ -837,10 +837,120 @@ sources: [{path: <a committed table or config>, sha256: <...>}, ...]
 - **The lock** `configs/v2/rank.lock.yaml` was written once on 2026-12-09 from committed tables (32 sources). Its check reproduced every sum from the locked models exactly: LightGBM's, DCNv2's (difference 0 against the tolerance of 1e-5) and the blend's. The served Top-12 of V1–V4 is in `states/s4m3-final/ranking_final/lock-blend/`.
 - **Cost**: 17 jobs, 3.4479 USD of the cap of 7 (0.97 of the realistic plan). Stage 4: 84 jobs, 19.2836 USD of its cap of 30. **Stage 4 is closed**; stage 5 is not started.
 
+### 5.14 Stage 5: the final test; v2-s5-m0: the path, the rehearsal on V4, the frozen predictions of T1–T4
+
+The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s5-m0 starts"). Stage 5's cap is 20 USD, m0's 8 USD. m0's config is `configs/v2/final_test.yaml`; the evaluation's, written and rehearsed in m0 and run in m1, is `configs/v2/final_eval.yaml`. Both are committed before m0's first job and never extended after a result. **No metric of a T week is computed in m0.**
+
+**What is said about the T weeks** (the user's section B; §3):
+- T1–T4 is used data: v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks.
+- v2 itself has read no label of a T week before stage 5.
+- The Kaggle submission is the only number on data nobody has looked at.
+
+**The user's decisions** (**planned**):
+- **Four milestones**: m0 the path, the rehearsal and the frozen predictions, no T metric; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks; m2 the full-customer run and one Kaggle late submission; m3 the final report.
+- **The predictions, written before the evaluation** (the advisor's; the user wrote no prediction), for pooled MAP@12 on T1–T4:
+  - the LightGBM arm alone is 2% to 4% above v1;
+  - the blend is 0.5% to 1.5% above the LightGBM arm alone.
+- **The descriptions, fixed now**:
+  - "the blend holds" if it is at least 1% above the LightGBM arm alone and higher in at least 3 of 4 weeks;
+  - "v2 is above v1" by the same rule against v1 (v2 is the order the lock serves).
+
+  Whatever the result, nothing is reselected, retuned or relocked after it.
+- **The Kaggle submission (m2)**: the blend if its pooled MAP@12 on T1–T4 is not below the LightGBM arm alone's, otherwise the LightGBM arm alone.
+
+**What m0 may read of a T week** (the user's section C, **planned**):
+- **Allowed**:
+  - the query list of a T week (who buys, the label sets dropped), as for every earlier week;
+  - the purchases of T1, T2 and T3 as history (the chains, R5's fit, the sources, the features);
+  - their label sets as training labels of later weeks (the samples of T1–T3), by the unchanged time rule.
+- **Not allowed**:
+  - the label sets of T4;
+  - any metric, recall, hit count or comparison of a T week's predictions with that week's purchases, in a job, a log, a check or a table.
+- **The label entry**: `hmrec.eval.t_train_labels` gives T1–T3's label sets for the samples only. It refuses every other week (T4 included) before anything is read and records each read first. Only `hmrec.final_test.samples` imports it.
+- **Blind records**: no record or log of m0 holds a count of a T week's labelled rows (positives, sample rows, the training rows or batches of a set that holds a T week), or a training loss over such a set. A T week's samples and a training that reads them are recorded by their files' bytes and sha256 only.
+- **Label-free checks**: a T week's outputs are checked against their own records. Stage 4's checks that read labels (a panel's recall, the baselines) are not run for T weeks. No module of m0 that touches a T week imports a metric.
+
+**The path of a week** (every step is stage 2's, 3's or 4's code by import, on m0's state):
+1. **The chains**: R6's from part C's model that predicts V4, R12's from stage 4's. Each has one locked update before each week (V4, T1, T2, T3), giving the models of T1–T4.
+2. **The candidates**: part C's week, the six channels at the lock's quotas, R5's weekly fit kept.
+3. **The pre-ranking table and the pre-ranker's samples**: the table at depth 800 by stage 4's V path; the samples for T1–T3 only.
+4. **The pre-ranker's model and panel**: the model by the lock on the four weeks before the target, and its panel (top 300) by a label-free builder.
+5. **The wide table and the ranker's samples**: the wide table for every week, the samples for T1–T3 only.
+6. **The LightGBM arm**: S2-f1 trained as m1 trained it (1,000 trees, so the rehearsal can compare its sha256 with m1's) and read at the lock's 600 trees.
+7. **The DCNv2 arm**: C seed 42 on the T4.
+8. **The predictions**: the blend, then the Top-12 of the blend, the LightGBM arm alone, the DCNv2 arm alone, the pre-ranker's order and the RRF order, written once with their sha256.
+
+The windows are the locks' rule: T1 from V1–V4, T2 from V2–V4 and T1, T3 from V3, V4, T1 and T2, T4 from V4 and T1–T3. T4's samples are never built.
+
+**The rehearsal on V4, before anything of a T week** (**planned**):
+- **The candidates step in full on V4** (into `rehearsal/`) is compared with part C's V4: the query list and R1, R2, R3, R6 and R7 exactly; R5 by tolerance (below).
+- **The rest of the path runs from V4's frozen candidates and R5 factors**, the inputs stage 4 used. Every output is compared with its record:
+  - the table and the pre-ranker's samples;
+  - the pre-ranker's model (sha256) and panel;
+  - the wide table and the ranker's samples;
+  - S2-f1's model (sha256 = m1's) and its scores at 600 trees (= `lock-lgb`'s);
+  - the Top-12 of LightGBM alone, the pre-ranker's order and RRF.
+- **Not comparable bit for bit, and why**:
+  - **R5's refit**: implicit's ALS on several threads is not bit-reproducible on Linux (`docs/decisions.md`, 2026-12-02). R5's Recall@100 and the union's recall at 800 and 1,500 are compared within 1.0% of part C's V4, and the share of the frozen list kept is reported.
+  - **The four float-sum columns** (`configs/v2/ranking.yaml`, `float_sums`): within 1e-6, as stage 4 allowed. If one is not bit-equal, the LightGBM scores are compared exactly on the other rows and the AP@12 sums within 1e-9.
+  - **The DCNv2 arm trained again on the T4, and the blend that follows it**: within the lock's 1e-5 of C seed 42's and the blend's records.
+- **The chain update is rehearsed** (the user's addition 2 of 2026-12-09; parts `r-chain-r6`, `r-chain-r12`): from each chain's kept model that predicts V3, the update on V3 by the stage-5 path, compared on V4 with the kept model that predicts V4.
+  - **Exact**: the start's sha256 is the record's parent; the update's new and replay rows equal the record's (the right week).
+  - **Within a tolerance**, since an update on the T4 is not bit-reproducible:
+    - R6's recall on V4 at the lock's quota within 1.0e-3 relative (v2-s1-m2 measured one fine-tune on the T4 within 4.73e-4 of the CPU's);
+    - R12's seq_dot on V4's panel with a correlation of at least 0.999 and a mean absolute difference of at most 1.0e-3 of the mean absolute value (no same-seed repeat of R12 exists in v2; its update's seeds moved its statistic by 0.65–0.90%).
+- **Anything else that differs stops m0.** A bug of the new path is fixed and its job run again, said in the report: m0 holds no result that a rerun could bias.
+- **Then the evaluation's rehearsal** (part `r-eval`): the evaluation code on V4's predictions with V4's labels. It must reproduce the lock's values (LightGBM, prerank, RRF, upper bound, the stages and v1's V4 within 1e-9; DCNv2 and the blend within 1e-5), and it writes the rehearsal row the gate reads.
+
+**The label-free table of the T weeks** (the user's addition 3 of 2026-12-09; part `t-table`, **planned**). For each of T1–T4, next to the minimum and maximum over V1–V4, it reports:
+- the queries;
+- the candidates a query at depth 800 and each channel's rows a query;
+- every wide column's non-missing share, mean, minimum and maximum;
+- the score means of the pre-ranker and both arms;
+- the articles the two arms' Top-12 share.
+
+It reads no label and goes into m0's report; the advisor reads it before the user opens the T weeks. **m0 stops on its own only for a gross break**: a wide column all missing or constant in a T week where it is not in V1–V4, or a channel with no rows.
+
+**The evaluation (m1)** (`configs/v2/final_eval.yaml`, **planned**): pooled over T1–T4 and per week, with the two slices, it measures:
+- the blend, the LightGBM arm alone, v1 on the v2 runtime (its ticks T1–T4 continued from `states/s1m1-v1-after-v4`, measured by the same code), the DCNv2 arm alone, the pre-ranker's order, the RRF order and the upper bound given the panel;
+- per stage: the union recall at depth 800, the panel's Recall@300 and the retention.
+
+Next to each stands its value on V1–V4. The predictions and the descriptions are applied by the config, not by judgement.
+
+**The gate** (`hmrec.final_test.gate`, **planned**; v1's M9 gate is its model). The T evaluation's label entry, `hmrec.eval.t_final_labels`, opens a T week only with a permit. The gate issues it only if, in this order:
+1. the job is a job of m1: `HMREC_V2_MILESTONE`, which `infra/operate.sh v2-submit` would set, is `v2-s5-m1`. So no job of m0 can open a T week's labels.
+2. the latest rehearsal row in m0's state passed, with the same fingerprint of `src/`, `scripts/` and `configs/` as the running process. That fingerprint is the code-tree hash of those entries: a commit of documents or records leaves it unchanged, any change of code or configs changes it.
+3. every frozen prediction file of T1–T4 has the sha256 of its record.
+4. the evaluation's result table does not exist yet.
+5. a row is appended FIRST to the access table.
+
+**The states**:
+- **Written**: m0 writes only `states/s5m0-test`. m1 will write `states/s5m1-eval` and v1's ticks the v1 copy.
+- **Read, never written**: `states/s2m3-candidates`, `states/s2m0-recall`, `states/s3m0-prerank`, `states/s3m1-search`, `states/s4m0-ranking`, `states/s4m1-lgb`, `states/s4m2-dcn` and `states/s4m3-final`.
+
+**The code** (**planned**):
+- **A new package, `hmrec.final_test`**, which composes the steps of stages 2–4 by import, through views of their contexts on m0's state.
+- **Changes to existing code**, each leaving its current behaviour unchanged when the new argument is not given:
+  - R6's chain continuation takes a start from another state, as R12's already does;
+  - part C's settings refuse T weeks unless stage 5's view names them;
+  - LightGBM scoring and the panel builder get label-free variants;
+  - `v2-submit` exports `HMREC_V2_MILESTONE`, and `hmrec.v2_runtime` reads it.
+- **New label entries**: `hmrec.eval.t_train_labels`, `hmrec.eval.t_final_labels`, and three label purposes.
+- **Scripts**: `scripts/v2_final_test.py --run <part>` and `scripts/v2_final_test_status.py`; `scripts/v2_final_eval.py --run t` (m1, written and tested in m0, not run).
+
+**Phase 1 was approved on 2026-12-09** with the user's two additions (the chain update rehearsed, the label-free table of the T weeks; `docs/decisions.md`, "v2-s5-m0: phase 1 approved"). A non-finite training loss still stops a job, without its value being recorded.
+
+**The job plan** (`results/v2_s5_m0/job_plan.csv`, **planned**):
+- 36 jobs: 10 of the rehearsal and 26 of T1–T4.
+- 2.8477 USD realistic and 5.9826 worst, within the cap of 8 (with the user's two additions).
+- Up to 3 CPU jobs and 4 T4 jobs side by side.
+
 ## 6. What is not decided yet
 
 Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features. Decided on 2026-12-08 and moved to §5.11: the search of the LightGBM ranker (its stages, grids, rules and cap), and, by its S2b, that the LightGBM ranker reads raw upstream scores. Decided on 2026-12-09 and moved to §4 and §5.12: DCNv2 trains and scores on the T4 (the user's decision 4), and phase A of m2; `configs/v2/runtime.yaml` lets 4 T4 jobs run at once (the quota of 4 granted on 2026-12-08). Decided on 2026-12-09 and moved to §5.10 and §5.12: DCNv2 is searched in phase B, with its grid, and m3 judges the blend on three seeds. Decided on 2026-12-09 and moved to §5.13 and the stage table (the user's decisions of m3's start): the DCNv2 arm of the blend is C; two DCNv2 runs are added (the ID and the attention at C's training); the final test reports the locked ranker and the LightGBM arm alone. Decided on 2026-12-09 by m3's registered rule and moved to §5.13: the blend serves (the lock `configs/v2/rank.lock.yaml`), with LightGBM alone as the alternative the final test also reports.
 
+- Decided on 2026-12-09 and moved to §5.14 and the stage table (the user's decisions of stage 5's start): stage 5's four milestones, the predictions and the descriptions of the final test, the Kaggle choice, and the caps (stage 5 20 USD, m0 8 USD).
+- Not decided yet for stage 5: the design of m2 (the full-customer run and the Kaggle submission) and of m3.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - Whether the weekly pipeline and the service of v1 move to v2.
 
@@ -992,6 +1102,10 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 - **The locked ranker's gain over v1 is +6.13% on V1–V4, +3.64% of it like-for-like** (**measured**, `docs/final_report.md` §6.5, Table 75): the reading at 600 trees (+0.86%) and the blend with C (+1.52%) are choices made after results.
 - **The pre-ranker's score lowers the LightGBM ranker on top of F0+F1** (**measured**, one seed, `docs/final_report.md` §6.5, Table 76): −1.70% at 600 trees. It is not one of the lock's columns; why it lowers the ranker is not measured.
 - **The blend costs 2.26 times LightGBM alone per week and needs a T4** (**measured**, computed from run times and list prices: 0.1466 against 0.0649 USD).
+- **T1–T4 is used data** (§3, §5.14): v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks. v2 has read no T label before stage 5. Only the Kaggle submission is on data nobody has looked at.
+- **m0 reads the label sets of T1–T3 before the evaluation**, as training labels of later weeks (the user's section C, §5.14). They are read through a label entry that refuses T4, and blind: no count, recall or loss of a T week is recorded or logged.
+- **The T weeks' candidates rest on R5 fits that cannot be repeated bit for bit** (§5.14): implicit's ALS on several threads is not bit-reproducible on Linux. The candidates are frozen once and never generated again.
+- **The T weeks' chain updates are checked by one rehearsed update each** (§5.14): the update on V3 from the kept models, compared within a tolerance, since an update on the T4 is not bit-reproducible; R12's tolerance has no same-seed repeat in v2 behind it.
 - **Three rules that prefer the cheaper option on a tie chose the worse one for almost no saving** (`docs/decisions.md`, "v2-s4-m3 starts"): the pre-ranker's depth, the trees of S2-f1 and the epochs of DCNv2.
 - **DCNv2 was selected with a margin near its seed spread** (§5.12): the rule's 1% is about the spread of the selected configuration's three seeds (1.02%), and C missed it by 0.03 points. The ID and the attention were tried in one form each; their negative results hold for those forms.
 - **DCNv2 is trained on a GPU and is not bit-reproducible** (§4): its seed spread is measured on three seeds, and the same-seed repeat on V1 shows how far two trainings with one seed differ. Phase A selects nothing. Phase B selects on the means of three seeds with the rule's 1% (the user's task, C), so a difference between two means can still come from the seeds alone; where it is small, the report says so.

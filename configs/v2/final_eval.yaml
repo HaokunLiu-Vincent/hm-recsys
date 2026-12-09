@@ -1,0 +1,136 @@
+# Stage 5: the one evaluation of T1-T4 (v2-s5-m1), written and rehearsed on V4 in v2-s5-m0
+# (docs/proposal.md §5.14, §5.15; the user's task and decisions of 2026-12-09, docs/decisions.md).
+# Read by hmrec.final_test.eval_settings.
+#
+# Committed in m0, before any prediction of a T week exists, and never changed after: m1 runs
+# the evaluation at m0's commit with no new code. THE LIST OF WHAT IS MEASURED, THE PREDICTIONS
+# AND THE DESCRIPTIONS ARE FIXED HERE; the evaluation applies them to its numbers by this file,
+# not by judgement. Whatever the result, nothing is reselected, retuned or relocked after it.
+#
+# What is said about the T weeks wherever their results stand (the user's section B):
+#   T1-T4 is used data: v1 read its labels on several occasions, and some design choices of v2
+#   come from v1's diagnostics of those weeks. v2 itself has read no label of a T week before
+#   stage 5. The Kaggle submission is the only number on data nobody has looked at.
+
+# ------------------------------------------------------------------------- THE RUNS
+# rehearsal  m0, part r-eval: the evaluation code on V4's predictions of m0's rehearsal, with
+#            V4's labels; every value must reproduce its record (`rehearsal` below). It writes
+#            the rehearsal row the gate reads.
+# t          m1, ONCE: T1-T4, after v1's ticks T1-T4 have run (their own state). Its job is a part
+#            job of m1's state; it is refused unless the gate passes (`gate` below).
+runs:
+  rehearsal: {milestone: v2-s5-m0, weeks: [V4], state: states/s5m0-test}
+  t: {milestone: v2-s5-m1, weeks: [T1, T2, T3, T4], state: states/s5m1-eval}
+# Read, never written by the evaluation:
+predictions_state: states/s5m0-test        # the frozen Top-12s, scores, panels and candidates
+v1_state: states/s1m1-v1-after-v4          # v1's ticks (V4's prediction set; T1-T4's in m1)
+
+# ------------------------------------------------------------------------- THE STATISTIC
+# MAP@12 with v1's AP@12 (hmrec.eval.metrics, the denominator min(12, |G_q|)), every query of
+# the week in the denominator (a query without a prediction or a hit scores 0). Per week, pooled
+# by query over the run's weeks (THE statistic), and the weekly mean. The two slices are stage
+# 4's (configs/v2/ranking.yaml, slices):
+#   no_history    the queries whose customer bought nothing before the anchor
+#   new_article   per query with at least one label first sold at most 28 days before the
+#                 anchor, AP@12 of the same top 12 against those labels only
+k: 12
+slices: [all, no_history, new_article]
+
+# ------------------------------------------------------------------------- WHAT IS MEASURED
+# The user's section E. Each with its value on V1-V4 next to it (`v_values`).
+orders:
+  blend: m0's Top-12 of the locked ranker (configs/v2/rank.lock.yaml serve)
+  lightgbm: m0's Top-12 of the LightGBM arm alone (the lock's alternative)
+  v1: v1's configuration on the v2 runtime, continued from states/s1m1-v1-after-v4 (its ticks'
+    prediction sets, measured here by the same code; each tick's own MAP@12 is compared with
+    this one, within 1.0e-9 relative)
+  dcnv2: m0's Top-12 of the DCNv2 arm alone (C, seed 42)
+  prerank: m0's Top-12 of the pre-ranker's order of the panel
+  rrf: m0's Top-12 of the RRF order of the panel
+  upper_bound: every positive of the panel ranked first; AP@12 = min(h, 12) / min(12, |G_q|)
+stages:
+  union_recall_800: the labels in the locked union at depth 800 / all labels (the candidates)
+  panel_recall_300: the labels in the panel (the top 300 of depth 800) / all labels
+  retention: panel_recall_300 / union_recall_800
+# Each stage per week, pooled by label, and in the two slices (for a stage, a slice is the
+# labels of its queries, as stage 4's panel report).
+
+# The values on V1-V4 quoted next to each (records, checked by their sha256; not run again).
+v_values:
+  blend: {source: configs/v2/rank.lock.yaml, key: measured.blend.blend-C-combined-seed42}
+  lightgbm: {source: configs/v2/rank.lock.yaml, key: measured.lightgbm.S2-f1}
+  dcnv2: {source: configs/v2/rank.lock.yaml, key: measured.dcnv2.C-combined-seed42}
+  v1: {source: configs/v2/ranking.yaml, key: baselines.v1_record.v2_runtime}
+  orders_and_bound: {source: results/v2_s4_m0/baselines_labels.csv,
+    sha256: d6f14375d268376cab1af28257e91e2c591cc66e2de0b2df4bb3b658f30e1cea}
+  stages: {source: results/v2_s4_m0/panel_report_m0-panels.csv,
+    sha256: a7e040f023b2a9356bfd6740de83b0ab78c9fe9ca5d1350333fed631954e7269}
+
+# ------------------------------------------------------------------------- THE PREDICTIONS (A2)
+# Written down before the evaluation (the user's decision 2 of 2026-12-09). The advisor's; the
+# user wrote no prediction. Each is a range of the relative difference of the pooled MAP@12 on
+# T1-T4 (the first over the second, minus 1); the evaluation writes, for each, the measured
+# difference and "inside", "below" or "above".
+predictions:
+  author: the advisor
+  lightgbm_over_v1: {first: lightgbm, second: v1, low: 0.02, high: 0.04}
+  blend_over_lightgbm: {first: blend, second: lightgbm, low: 0.005, high: 0.015,
+    note: less than its +1.52% on V1-V4, where it was chosen among eight candidates' blends}
+
+# ------------------------------------------------------------------------- THE DESCRIPTIONS (A3)
+# How the result is described, fixed now (the user's decision 3 of 2026-12-09). Each is true
+# only if the first is at least `margin` above the second in the pooled MAP@12 on T1-T4 (relative)
+# AND higher in at least `weeks` of the 4 weeks; the evaluation writes true or false with the
+# numbers. "v2" is the locked ranker, the order that the lock serves (the blend).
+descriptions:
+  the_blend_holds: {first: blend, second: lightgbm, margin: 0.01, weeks: 3}
+  v2_is_above_v1: {first: blend, second: v1, margin: 0.01, weeks: 3}
+
+# ------------------------------------------------------------------------- THE KAGGLE SUBMISSION (A4)
+# One submission only, in m2 (the user's decision 4 of 2026-12-09): the blend if its pooled
+# MAP@12 on T1-T4 is not below the LightGBM arm alone's; otherwise the LightGBM arm alone. The
+# evaluation writes which, from its numbers.
+kaggle:
+  first_choice: blend
+  otherwise: lightgbm
+  rule: first_choice unless its pooled MAP@12 on T1-T4 is below the otherwise's
+
+# ------------------------------------------------------------------------- THE REHEARSAL (m0)
+# The evaluation code on V4 (m0's rehearsal predictions, V4's labels, recorded first) must
+# reproduce each record within its tolerance (relative); any value outside it fails the
+# rehearsal, and the gate refuses the T evaluation.
+rehearsal:
+  week: V4
+  exact_within: 1.0e-9    # a sum of per-query values in another order (stage 4's measuring)
+  gpu_within: 1.0e-5      # the lock's tolerance: the DCNv2 arm is trained again in m0
+  records:
+    lightgbm: {within: exact_within, record: the lock's measured S2-f1, V4 and the slices}
+    dcnv2: {within: gpu_within, record: the lock's measured C-combined-seed42, V4}
+    blend: {within: gpu_within, record: the lock's measured blend-C-combined-seed42, V4}
+    prerank: {within: exact_within, record: results/v2_s4_m0/baselines_labels.csv, V4}
+    rrf: {within: exact_within, record: results/v2_s4_m0/baselines_labels.csv, V4}
+    upper_bound: {within: exact_within, record: results/v2_s4_m0/baselines_labels.csv, V4}
+    v1: {within: exact_within, record: v1's tick V4 (results/v2_s1_m1/s1m1-v1-baseline/metrics.csv)}
+    stages: {within: exact_within, record: results/v2_s4_m0/panel_report_m0-panels.csv, V4}
+
+# ------------------------------------------------------------------------- THE GATE (m1)
+# hmrec.final_test.gate issues the permit that hmrec.eval.t_final_labels requires before it
+# opens a T week's labels. It refuses unless ALL hold, checked in this order, nothing read before:
+#   1. the job is a job of m1: HMREC_V2_MILESTONE (set by infra/operate.sh v2-submit) equals
+#      runs.t.milestone; so no job of m0 can open a T week's labels
+#   2. the latest row of the rehearsal table in m0's state says "passed", and its code
+#      fingerprint equals this process's: the sha256 of the code tree of `fingerprint_entries`
+#      (hmrec.code_tree with these entries; docs/, tests/ and results/ are left out, so a
+#      commit of documents or records after the rehearsal does not change it, and any change of
+#      code or configs does)
+#   3. every frozen prediction file of T1-T4 in m0's state has the sha256 of its record
+#   4. the evaluation's result table does not exist yet in m1's state (it is written once);
+#      a job that stopped before writing it may run again with the same fingerprint
+#   5. a row is appended FIRST to the access table (time, the image's commit and digest, the
+#      fingerprint, purpose, script), and only then the permit is given
+gate:
+  fingerprint_entries: [src, scripts, configs]
+  rehearsal_table: results/final_eval_rehearsal.csv
+  access_table: results/t_label_access.csv
+  result_table: results/final_eval_t.csv
+  purpose: the one evaluation of T1-T4 of v2's locked ranker (reported only)

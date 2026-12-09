@@ -1,11 +1,18 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-09, at the end of v2-s4-m3 (stage 4 closed).
+> Last written: 2026-12-09, at the start of v2-s5-m0's phase 2.
 
 ## Milestone in progress
 
-None. **Stage 4 is closed**; stage 5 (the final test, the full-customer run and the Kaggle late submission) is next and **not started**. It starts only on the user's task.
+**v2-s5-m0, the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4** (the user's task and decisions of 2026-12-09; branch `v2-s5-m0-frozen-predictions`). **No metric of a T week is computed in m0.**
+- **The decisions**:
+  - stage 5 has four milestones: m0 the path, the rehearsal and the frozen predictions; m1 the one evaluation and v1's ticks; m2 the full-customer run and one Kaggle submission; m3 the report;
+  - the predictions and the descriptions of the result are written before the evaluation;
+  - the Kaggle choice is fixed;
+  - the caps: stage 5 20 USD, m0 8 USD.
+- **Phase 1 was approved on 2026-12-09** with two additions: the chain update rehearsed on V3, and a label-free table of the T weeks for the advisor to read before the T weeks are opened. The configs are `configs/v2/final_test.yaml` and `configs/v2/final_eval.yaml`; the job plan has 36 jobs, 2.85 USD realistic and 5.98 worst.
+- **Phase 2 is running**: the code, then the rehearsal, then T1–T4 up to the frozen predictions and the table. No label of a T week has been read.
 
 ## Done
 
@@ -123,7 +130,7 @@ None. **Stage 4 is closed**; stage 5 (the final test, the full-customer run and 
 
 ## Waits for the user
 
-- **The merge of v2-s4-m3 into `main`** is done when ci is green (fast-forward, no tag). Stage 5 waits for the user's task.
+- Nothing while phase 2 runs. It stops if the rehearsal fails outside what the config names as not comparable, if a check fails or a gross break shows in the T table, if a job would pass the memory line, or if the plan's realistic remainder passes what the cap has left. At its end, the user opens the T weeks (m1); the agent does not.
 
 ## What exists in the cloud
 

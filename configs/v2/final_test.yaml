@@ -1,0 +1,282 @@
+# Stage 5, v2-s5-m0: the stage-5 path, its rehearsal on V4, and the frozen predictions of T1-T4
+# (docs/proposal.md §5.14; the user's task and decisions of 2026-12-09, docs/decisions.md).
+# Read by hmrec.final_test.settings.
+#
+# Committed before the first job of m0, and never extended after a result: NOTHING OUTSIDE THIS
+# FILE IS RUN. Every part is named below, and a job runs only a part that the walk
+# (hmrec.final_test.plan) names as runnable at that moment.
+#
+# NO METRIC OF A T WEEK IS COMPUTED IN m0 (the user's task, section C). m0 builds the path,
+# rehearses it on V4 with V4's labels, and writes the predictions of T1-T4 once, with their
+# sha256. The one evaluation of T1-T4 is m1's: configs/v2/final_eval.yaml, run once at m0's
+# commit through the gate of hmrec.final_test.gate.
+#
+# T1-T4 is used data: v1 read its labels on several occasions, and some design choices of v2
+# come from v1's diagnostics of those weeks. v2 itself has read no label of a T week before
+# stage 5. The Kaggle submission (m2) is the only number on data nobody has looked at.
+
+milestone: v2-s5-m0
+
+# ------------------------------------------------------------------------- THE STATES
+# m0 writes only its own new state. Everything else is read, never written.
+state: states/s5m0-test
+read_states:
+  candidates: states/s2m3-candidates  # V4's frozen candidates, query list, R5 factors and R6
+                                      # vectors; R6's chain model that predicts V4 (chains/r6/V3)
+  stage2: states/s2m0-recall          # R6's and R12's settings and tables as part C read them
+  prerank: states/s3m0-prerank        # stage 3's F4 samples (V4's pre-ranker trains on F4-V3)
+  prerank_search: states/s3m1-search  # the pre-ranker's lock models (configs/v2/prerank.lock.yaml)
+  ranking: states/s4m0-ranking        # R12's chain model that predicts V4 (chains/r12/V3); the
+                                      # V weeks' tables, pre-ranker samples, panels, wide tables
+                                      # and ranker samples; the pre-ranker's models of V1-V4
+  lgb: states/s4m1-lgb                # S2-f1's model of V4 (the rehearsal's sha256)
+  dcn: states/s4m2-dcn                # C seed 42's record of V4 (the rehearsal's sums)
+  final: states/s4m3-final            # the lock's check: lock-lgb's and lock-dcn's kept scores
+                                      # of V4 and the served Top-12 of V4
+
+# ------------------------------------------------------------------------- THE LOCKS
+# Read and checked by their sha256 before any part uses them; nothing of them is chosen again.
+locks:
+  - {path: configs/v2/recall.lock.yaml, sha256: 87bdb01814f42d4339229f16886d37dc713b9af6dd7d68380563881e07b9332e}
+  - {path: configs/v2/prerank.lock.yaml, sha256: 3483d0465d0473feb751abe406152eb368198a900da514d032fab33506597880}
+  - {path: configs/v2/rank.lock.yaml, sha256: 7d9ade81f81c11261815ce3c6f3a9dac3ddf4fd51b4341d80fdcf38dbccb5ef4}
+# The configs of stages 3 and 4 whose code the path runs (checked by their sha256):
+sources:
+  - {path: configs/v2/ranking.yaml, sha256: cd4c7c852ffa9ff8d5b896ed240d15262f99dfb371ae8dcb0f07de5b70816930}
+  - {path: configs/v2/ranking_columns.yaml, sha256: d52d908749716085d24f0ef6c9ade702c735deb964e101b1d35cb782ad25b7cc}
+  - {path: configs/v2/ranking_search.yaml, sha256: 942f1a4c603f270252f23dc14d0edb921cea225755534b8d635f38e548788d25}
+  - {path: configs/v2/ranking_dcnv2.yaml, sha256: 1f9c11ee409487d62993397bab15fe44f2b765c43a521c3931800dd06fe23f88}
+  - {path: configs/v2/ranking_dcnv2_search.yaml, sha256: 13140097245b199859a90098655c1d791ef2e0bb6e9bf03eecdb58a202bb5baa}
+  - {path: configs/v2/preranking.yaml, sha256: a6dbc8e71f3bf7d81a6594c5df1fa7770d088e5fd9ba7e23965bf4ec365fd46b}
+
+# ------------------------------------------------------------------------- THE WEEKS
+# The training rule of the locks: to predict week w, the four weeks before w. Every model of
+# m0 is trained only on samples whose week ends before its target's anchor.
+rehearsal_week: V4
+targets: [T1, T2, T3, T4]
+windows:                     # the pre-ranker's and both rankers' training weeks
+  V4: [F4, V1, V2, V3]       # the rehearsal: the windows stage 4 used
+  T1: [V1, V2, V3, V4]
+  T2: [V2, V3, V4, T1]
+  T3: [V3, V4, T1, T2]
+  T4: [V4, T1, T2, T3]
+# The samples of V1-V4 (pre-ranker and ranker) and of F4 are read from stage 3's and stage 4's
+# states, where they were written; T1-T3's are m0's own. T4's samples are never built: no later
+# week needs them, and the label entry refuses T4 (hmrec.eval.t_train_labels).
+
+# ------------------------------------------------------------------------- THE CHAINS
+# One locked update before each week, from the kept models that predict V4. The model after the
+# update on week w predicts the week after w; each update reads only that week's purchases,
+# recorded first (CHAIN_ROWS_PURPOSE). The start model's sha256 is checked against its record.
+chains:
+  r6:  {start: candidates/chains/r6/V3/V3.pt, start_predicts: V4, update_weeks: [V4, T1, T2, T3]}
+  r12: {start: ranking/chains/r12/V3/V3.pt, start_predicts: V4, update_weeks: [V4, T1, T2, T3]}
+
+# ------------------------------------------------------------------------- THE PATH OF A WEEK
+# Every step is stage 2's, 3's or 4's code by import, on m0's state; nothing is chosen again.
+#   candidates   part C's week (hmrec.frozen_candidates.week): the query list (who buys in the
+#                week, the label sets dropped), v2's R6 vectors from the chain, R5's weekly fit
+#                (its factors kept), the six channels of configs/v2/recall.lock.yaml at their
+#                quotas; one part per 5,000 queries
+#   week         stage 4's V path (hmrec.ranking.vpath): R12's vectors from the chain, R4's
+#                source, the lookups, the pre-ranking table at depth 800; the pre-ranker's
+#                samples by the lock's sampling (T1-T3 and the rehearsal's V4 only)
+#   prerank      the pre-ranker's model of the target by the lock (LightGBM, run A, 50 trees,
+#                40 negatives, depth 800) on its window's samples; its panel (the top 300 of
+#                each query), written by a label-free builder
+#   wide         the ranker's wide table of the panel (configs/v2/ranking_columns.yaml); the
+#                ranker's samples (40 negatives per positive, seed 42) for T1-T3 and V4
+#   lgb          the lock's LightGBM arm: S2-f1 trained on the window's samples as m1 trained it
+#                (1,000 trees, so that the rehearsal can compare the model file's sha256 with
+#                m1's; the extra 400 trees cost about 0.03 USD a week), then the target's panel
+#                scored at the lock's 600 trees, without labels
+#   dcn          the lock's DCNv2 arm: C with seed 42 (3 epochs at the rate 0.0005) trained on
+#                the window's samples on the T4 by phase B's code, the target's panel scored
+#                without labels
+#   predictions  from the two arms' kept scores, the lock's blend (equal weights of within-query
+#                z-scores, ties by article_idx); then, written ONCE with the sha256 of every
+#                file, the Top-12 of each query for each of `orders`
+model:
+  lightgbm: {train_trees: 1000, read_trees: 600, seed: 42}
+  dcnv2: {seed: 42}
+orders:
+  blend: the locked ranker (rank.lock.yaml serve)
+  lightgbm: the LightGBM arm alone (the lock's alternative)
+  dcnv2: the DCNv2 arm alone
+  prerank: the pre-ranker's order of the panel (prerank_rank 1..12)
+  rrf: rrf_score DESC, best_rank ASC, article_idx ASC over the panel's rows
+top_k: 12
+
+# ------------------------------------------------------------------------- WHAT m0 MAY READ OF A T WEEK
+# The user's section C. Allowed: the query list of a T week (who buys, the label sets dropped),
+# as for every earlier week; the purchases of T1, T2 and T3 as history (chains, R5's fit, the
+# sources, the features) and as training labels of later weeks (the samples of T1-T3), by the
+# unchanged time rule. Not allowed: the label sets of T4; any metric, recall, hit count or
+# comparison of a T week's predictions with that week's purchases, in a job, a log, a check or
+# a table. Therefore:
+#   - T1-T3's label sets are read only through hmrec.eval.t_train_labels, which refuses T4 and
+#     every week that is not a T week before anything is read, and records the read first;
+#     only hmrec.final_test.samples imports it (tests/unit/test_final_test_code_rules.py)
+#   - BLIND RECORDS: no record or log of m0 holds a count of a T week's labelled rows: the
+#     positives, the sample rows, the training rows or batches of a set that holds a T week,
+#     or a training loss over such a set. A T week's samples and a training that reads them
+#     are recorded by their files' bytes and sha256 only
+#   - the checks of a T week are label-free: each output against its own record (files,
+#     sha256, columns, the query list, the panel's 300 rows a query); stage 4's checks that
+#     read labels (a panel's recall, the baselines, check_all_queries' label side) are not run
+#     for a T week
+#   - no module of m0 that touches a T week imports a metric (hmrec.eval.metrics, the
+#     measuring modules of stages 2-4); the evaluation (hmrec.final_test.evaluate) reads T
+#     labels only with the gate's permit, which m0 never gets
+#   - a non-finite training loss still stops a job (the user's approval of 2026-12-09), with a
+#     message that names the target and the epoch but not the value
+blind_t_records: true
+
+# ------------------------------------------------------------------------- THE LABEL-FREE TABLE OF THE T WEEKS
+# The user's addition 3 of 2026-12-09 (part t-table, after the predictions). It reads NO label.
+# For each of T1-T4, next to the minimum and the maximum over V1-V4 (computed by the same code
+# from stage 4's states and the lock's check):
+#   - the queries;
+#   - the candidates a query at depth 800, and each channel's rows a query (the lock's six);
+#   - every column of the wide table: its non-missing share, mean, minimum and maximum;
+#   - the score means of the pre-ranker (on the panel) and of both arms (LightGBM at 600 trees,
+#     DCNv2 C seed 42);
+#   - the number of articles the two arms' Top-12 share, a query.
+# It goes into m0's report, and the advisor reads it before the user opens the T weeks. m0
+# stops on its own only for a GROSS BREAK: a wide column all missing or constant in a T week
+# where it is in no week of V1-V4, or a channel with no rows in a T week. Everything else is
+# reported.
+t_table:
+  columns: configs/v2/ranking_columns.yaml
+  stop_if: [column_all_missing, column_constant, channel_without_rows]
+
+# ------------------------------------------------------------------------- THE REHEARSAL ON V4
+# Before anything of a T week, V4 goes through the stage-5 path from the kept chain models and
+# every output is compared with its record. ANYTHING THAT DIFFERS STOPS m0, except what is named
+# under not_bit_comparable, which is compared within the tolerance given there.
+#
+# The candidates step runs twice on V4: once in full (its own query list, R6 vectors, R5 fit and
+# six channels, into rehearsal/), compared with part C's V4; and the rest of the path runs from
+# V4's FROZEN candidates and R5 factors (the inputs stage 4 used), so that every later output can
+# be compared bit for bit despite R5's refit.
+rehearsal:
+  exact:
+    candidates: the query list; R6's vectors; the lists of R1, R2, R3, R6 and R7, rank and score
+    week: R12's vectors (from the kept chain model); R4's source; the lookups; the table at
+      depth 800; the pre-ranker's samples (every column, value for value, NaN equal to NaN)
+    prerank: the model file's sha256 (= stage 4's m0-models/V4); the panel's parts
+    wide: the wide table (except float_sums below); the ranker's samples
+    lgb: the model file's sha256 (= m1's S2-f1/V4/model.txt); the scores at 600 trees
+      (= lock-lgb's kept scores of V4, value for value)
+    predictions: the Top-12 of the LightGBM arm alone, of the pre-ranker's order and of the RRF
+      order (= the same orders made from the records' scores and panel)
+  not_bit_comparable:
+    r5:
+      what: R5's weekly fit and its list (the candidates step in full only)
+      why: implicit's ALS with several OpenMP threads is not bit-reproducible on Linux
+        (docs/decisions.md, 2026-12-02, "two R5 fits on Linux are not bit-identical")
+      compared: the share of the frozen list's pairs kept, reported; R5's Recall@100 and the
+        union's recall at depths 800 and 1,500 within 1.0% relative of part C's V4 (V4's labels
+        read, recorded first); the other five channels exactly
+    float_sums:
+      what: the four float-sum columns of configs/v2/ranking.yaml (float_sums) in the table and
+        the wide table
+      why: float64 sums of a multi-threaded group_by cast to float32; their order is not fixed
+      compared: within 1.0e-6 relative, as stage 4's checks allowed; the not bit-equal values
+        reported (stage 4's check of F4 found none). If one is not bit-equal, the LightGBM
+        scores of the rows that read it may differ, and then the scores are compared exactly on the
+        other rows and the AP@12 sums within 1.0e-9 relative
+    dcnv2:
+      what: the DCNv2 arm trained again for V4 (C, seed 42, on the T4)
+      why: a training on a GPU is not bit-reproducible (docs/proposal.md §4)
+      compared: the queries exactly; each AP@12 sum within the lock's 1.0e-5 relative of C seed
+        42's record of V4; the largest score difference from lock-dcn's kept scores reported
+    blend:
+      what: the blend and its Top-12 (they follow the DCNv2 arm)
+      compared: the AP@12 sums within 1.0e-5 relative of blend-C-combined-seed42's record of V4;
+        the Top-12's overlap with the served Top-12 of V4 (s4m3-final) reported
+  # THE CHAIN UPDATE (the user's addition 2 of 2026-12-09). From each chain's kept model that
+  # predicts V3 (R6: part C's chains/r6/V2/V2.pt; R12: stage 4's chains/r12/V2/V2.pt), the update
+  # on V3 by the stage-5 path (the new start from another state), then compared on V4 with the
+  # kept model that predicts V4. Exact: the start model's sha256 is the record's parent of the
+  # kept V4 model; the update's new rows (V3's purchases) and replay rows equal the record's
+  # (R6: 238,334 and 238,334; R12: 226,185 and 226,185, chain_r6.csv and chain_r12.csv), so the
+  # update read the right week. Not bit for bit, because an update on the T4 is not
+  # bit-reproducible; the tolerances, from v2's repeatability measurements:
+  #   R6   the recall on V4 of the rehearsed model's list at the lock's quota (1,350) within
+  #        1.0e-3 relative of the kept model's (part C's V4 file of R6, V4's labels read, recorded
+  #        first). v2-s1-m2 measured one R6 fine-tune on the T4 within 4.73e-4 of the same
+  #        fine-tune on the CPU at every cutoff (docs/final_report.md §3.3, Table 3); a same-seed
+  #        repeat should differ less, and 1.0e-3 is about twice that. A wrong start model or week
+  #        moves it by the size of a seed's spread or more (the update's seeds moved R6's
+  #        statistic by up to 0.23%, §4.2). Reported: the share of queries whose list differs.
+  #   R12  seq_dot on V4's panel (stage 4's m0-panels/V4, 21.6 M pairs): the rehearsed model's
+  #        vectors against the kept model's (stage 4's prerank/V4/r12_vectors). The Pearson
+  #        correlation at least 0.999, and the mean absolute difference at most 1.0e-3 of the
+  #        mean absolute value. v2 never repeated an R12 update with one seed; its update's seeds
+  #        moved R12's statistic by 0.65-0.90% (§4.3), so these are proposals about ten times
+  #        tighter than a seed's effect. Reported: both numbers, the largest difference, and the
+  #        same two numbers between the kept models that predict V3 and V4 (one week apart), for
+  #        scale.
+  chains:
+    r6:  {start: candidates/chains/r6/V2/V2.pt, update_week: V3, compare_with: candidates/chains/r6/V3/V3.pt,
+          recall_quota: 1350, recall_relative_tolerance: 1.0e-3}
+    r12: {start: ranking/chains/r12/V2/V2.pt, update_week: V3, compare_with: ranking/chains/r12/V3/V3.pt,
+          min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}
+  # The evaluation's rehearsal (configs/v2/final_eval.yaml) runs last: the evaluation code on
+  # V4's predictions with V4's labels must reproduce the lock's values and stage 4's records.
+
+# ------------------------------------------------------------------------- THE PARTS
+# A job runs one part (scripts/v2_final_test.py --run <part>), only when the walk names it as
+# runnable: every part in `after` finished and checked. NO PART OF A T WEEK IS RUNNABLE before
+# r-eval has written a passed rehearsal row. Up to 3 CPU jobs and 4 T4 jobs side by side, each
+# writing only its own part's files and tables.
+parts:
+  r-candidates:   {side: torch,    machine: cpu, weeks: [V4], after: []}
+  r-week:         {side: torch,    machine: cpu, weeks: [V4], after: []}
+  r-prerank:      {side: lightgbm, machine: cpu, weeks: [V4], after: [r-week]}
+  r-wide:         {side: torch,    machine: cpu, weeks: [V4], after: [r-prerank]}
+  r-lgb:          {side: lightgbm, machine: cpu, weeks: [V4], after: [r-wide]}
+  r-dcn:          {side: torch,    machine: gpu, weeks: [V4], after: [r-wide]}
+  r-predictions:  {side: plain,    machine: cpu, weeks: [V4], after: [r-lgb, r-dcn]}
+  r-chain-r6:     {side: torch,    machine: gpu, weeks: [V4], after: []}
+  r-chain-r12:    {side: torch,    machine: gpu, weeks: [V4], after: []}
+  r-eval:         {side: plain,    machine: cpu, weeks: [V4], after: [r-candidates, r-predictions, r-chain-r6, r-chain-r12]}
+  chain-r6:       {side: torch,    machine: gpu, after: [r-eval]}
+  chain-r12:      {side: torch,    machine: gpu, after: [r-eval]}
+  candidates-T1:  {side: torch,    machine: cpu, weeks: [T1], after: [chain-r6, chain-r12]}
+  candidates-T2:  {side: torch,    machine: cpu, weeks: [T2], after: [chain-r6, chain-r12]}
+  candidates-T3:  {side: torch,    machine: cpu, weeks: [T3], after: [chain-r6, chain-r12]}
+  candidates-T4:  {side: torch,    machine: cpu, weeks: [T4], after: [chain-r6, chain-r12]}
+  week-T1:        {side: torch,    machine: cpu, weeks: [T1], after: [candidates-T1]}
+  week-T2:        {side: torch,    machine: cpu, weeks: [T2], after: [candidates-T2]}
+  week-T3:        {side: torch,    machine: cpu, weeks: [T3], after: [candidates-T3]}
+  week-T4:        {side: torch,    machine: cpu, weeks: [T4], after: [candidates-T4]}
+  prerank-T:      {side: lightgbm, machine: cpu, weeks: [T1, T2, T3, T4], after: [week-T1, week-T2, week-T3, week-T4]}
+  wide-T1:        {side: torch,    machine: cpu, weeks: [T1], after: [prerank-T]}
+  wide-T2:        {side: torch,    machine: cpu, weeks: [T2], after: [prerank-T]}
+  wide-T3:        {side: torch,    machine: cpu, weeks: [T3], after: [prerank-T]}
+  wide-T4:        {side: torch,    machine: cpu, weeks: [T4], after: [prerank-T]}
+  samples-T:      {side: plain,    machine: cpu, weeks: [T1, T2, T3], after: [wide-T1, wide-T2, wide-T3]}
+  lgb-T1:         {side: lightgbm, machine: cpu, weeks: [T1], after: [wide-T1]}
+  lgb-T2:         {side: lightgbm, machine: cpu, weeks: [T2], after: [wide-T2, samples-T]}
+  lgb-T3:         {side: lightgbm, machine: cpu, weeks: [T3], after: [wide-T3, samples-T]}
+  lgb-T4:         {side: lightgbm, machine: cpu, weeks: [T4], after: [wide-T4, samples-T]}
+  dcn-T1:         {side: torch,    machine: gpu, weeks: [T1], after: [wide-T1]}
+  dcn-T2:         {side: torch,    machine: gpu, weeks: [T2], after: [wide-T2, samples-T]}
+  dcn-T3:         {side: torch,    machine: gpu, weeks: [T3], after: [wide-T3, samples-T]}
+  dcn-T4:         {side: torch,    machine: gpu, weeks: [T4], after: [wide-T4, samples-T]}
+  predictions-T:  {side: plain,    machine: cpu, weeks: [T1, T2, T3, T4], after: [lgb-T1, lgb-T2, lgb-T3, lgb-T4, dcn-T1, dcn-T2, dcn-T3, dcn-T4]}
+  t-table:        {side: plain,    machine: cpu, weeks: [T1, T2, T3, T4], after: [predictions-T]}
+
+# ------------------------------------------------------------------------- THE JOBS
+machine: c4-highcpu-16             # every CPU job, with the v2 runtime's threads
+gpu_machine: n1-standard-8         # with one T4: the chains and the DCNv2 arm
+parallel_cpu_jobs: 3
+parallel_gpu_jobs: 4
+# The labels' purpose of m0 (hmrec.eval.label_access): every read recorded first in
+# {state}/results/label_access_{part}.csv.
+labels_purposes:
+  v4: FINAL_REHEARSAL_LABELS_PURPOSE      # V4's labels: the rehearsal's samples and checks
+  t_training: FINAL_TRAINING_LABELS_PURPOSE  # T1-T3's label sets, for the samples only
+cap_usd: 8.0                       # m0's cap; stage 5's is 20 USD

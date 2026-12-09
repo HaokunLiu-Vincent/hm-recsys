@@ -3178,7 +3178,29 @@ Stage 4 (v2-s4-m0 to m3) is closed with the lock of 2026-12-09. Every value belo
 
 ## 7. Stage 5: Final test, full-customer run and Kaggle late submission
 
-No result exists yet. This section will say that T1–T4 is used data (`docs/proposal.md` §3).
+**No metric of a T week exists yet.** Stage 5 started on 2026-12-09 (`docs/proposal.md` §5.14; `docs/decisions.md`, "v2-s5-m0 starts").
+
+**What is said about the T weeks**:
+- T1–T4 is used data: v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks.
+- v2 itself has read no label of a T week before stage 5.
+- The Kaggle submission is the only number on data nobody has looked at.
+
+**What this section will hold**, one subsection per milestone:
+- **v2-s5-m0**:
+  - the rehearsal on V4, its table of every output against its record, and what was not comparable bit for bit;
+  - what was built for T1–T4, with its sizes and sha256: the chains, the candidates, the tables, the panels, the models and the frozen predictions;
+  - the label reads (T1–T3's label sets for the samples only, each recorded first);
+  - the plan against actual in time and cost;
+  - a plain statement that no metric of a T week exists at its end.
+- **v2-s5-m1, the one evaluation of T1–T4** (`configs/v2/final_eval.yaml`):
+  - MAP@12 pooled over T1–T4 and per week, with the two slices, for the blend, the LightGBM arm alone, v1 on the v2 runtime, the DCNv2 arm alone, the pre-ranker's order, the RRF order and the upper bound given the panel;
+  - per stage, the union recall at depth 800, the panel's Recall@300 and the retention;
+  - next to each, its value on V1–V4;
+  - the advisor's predictions written before the evaluation (the LightGBM arm alone 2–4% above v1; the blend 0.5–1.5% above the LightGBM arm alone), each with its measured difference and whether it falls inside;
+  - the two descriptions applied by rule ("the blend holds", "v2 is above v1");
+  - the Kaggle choice that follows.
+- **v2-s5-m2**: the full-customer run and the one Kaggle late submission, with its score.
+- **v2-s5-m3**: the final report.
 
 ## 8. Limitations
 

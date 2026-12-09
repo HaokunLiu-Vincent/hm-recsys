@@ -2401,3 +2401,88 @@ The user approved m3's phase 1 as written.
 - **The records**: m3's 110 JSON records hold no absolute path (the user's rule of 2026-12-09).
 - **Stage 4 is closed** (`docs/final_report.md` §6.6). Stage 5 is not started.
 - **Reason**: the user's task of 2026-12-09 for m3 (sections B, C, D, G and H) and the approval of its phase 1.
+
+## 2026-12-09 v2-s5-m0 starts: the user's decisions of 2026-12-09 for stage 5 (four milestones, predictions written first, how the result is described, the Kaggle choice, the caps) and m0's phase 1 (stops for the review)
+
+- **Decision 1, stage 5 has four milestones** (the proposal's stage table is replaced):
+  - **m0**: the path, the rehearsal and the frozen predictions of T1–T4, **with no T metric**;
+  - **m1**: the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks;
+  - **m2**: the full-customer run and one Kaggle late submission;
+  - **m3**: the final report.
+  - **Reason**: the T weeks are opened once. m0's code path is new, and new code has stopped on bugs in every milestone of stage 4. With no metric in m0, a bug there can be fixed freely, because nothing has been seen.
+- **Decision 2, predictions are written down before the evaluation**, so that nothing can be argued after the fact.
+  - **The advisor's predictions**, for pooled MAP@12 on T1–T4: the LightGBM arm alone is 2% to 4% above v1. The blend is 0.5% to 1.5% above the LightGBM arm alone, less than its +1.52% on V1–V4, where it was chosen among eight candidates' blends.
+  - The user wrote no prediction.
+  - Both are in `configs/v2/final_eval.yaml` (`predictions`), and the evaluation writes for each the measured difference and whether it is inside, below or above the range.
+- **Decision 3, how the result is described, fixed now**:
+  - **"The blend holds"** if it is at least 1% above the LightGBM arm alone and higher in at least 3 of 4 weeks.
+  - **"v2 is above v1"** by the same rule against v1. "v2" is the locked ranker, the order the lock serves (the blend); this reading is the advisor's and is listed for the review.
+  - Whatever the result, nothing is reselected, retuned or relocked after it. Both descriptions are in `configs/v2/final_eval.yaml` (`descriptions`) and are applied by the evaluation, not by judgement.
+- **Decision 4, the Kaggle submission, one only**: the blend if its pooled MAP@12 on T1–T4 is not below the LightGBM arm alone's; otherwise the LightGBM arm alone (`configs/v2/final_eval.yaml`, `kaggle`).
+- **Decision 5, the caps**: stage 5's cap is 20 USD, m0's 8 USD. m0's realistic plan is 2.6175 USD and its worst case 5.5221 (`results/v2_s5_m0/job_plan.csv`), both under 8.
+- **What is said about the T weeks** (the user's section B, repeated wherever the results stand):
+  - T1–T4 is used data: v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks.
+  - v2 itself has read no label of a T week before stage 5.
+  - The Kaggle submission is the only number on data nobody has looked at.
+- **The rules of m0 for data of a T week** (the user's section C):
+  - **Allowed**: the query list of a T week (who buys, the label sets dropped), as for every earlier week; and the purchases of T1, T2 and T3 as history and as training labels of later weeks, by the unchanged time rule. This is the user's consent to the reads of T1–T3's label sets for the samples of m0 (AGENTS.md §13: a read of a T label needs the user's consent and a record).
+  - **Not allowed in m0**: the label sets of T4, and any metric, recall, hit count or comparison of a T week's predictions with that week's purchases, in a job, a log, a check or a table. The checks that stage 4's m0 ran with labels (a panel's recall, a baseline) are not run for T weeks.
+- **m0's phase 1** (the user's section F), for the review. Nothing ran:
+  - **The configs**: `configs/v2/final_test.yaml` (m0: the states, the locks, the windows, the chains, the path, the rehearsal, every part) and `configs/v2/final_eval.yaml` (the evaluation: what is measured, the V1–V4 values, the predictions, the descriptions, the Kaggle rule, the rehearsal's tolerances, the gate).
+  - **The label entries** (proposed):
+    - `hmrec.eval.t_train_labels` gives the label sets of T1, T2 and T3 for the samples only. It refuses every other week, T4 included, before anything is read, and records each read first. Only `hmrec.final_test.samples` imports it.
+    - `hmrec.eval.t_final_labels` gives a T week's labels to the evaluation only, with a permit that only `hmrec.final_test.gate` issues.
+    - **Blind records**: no record or log of m0 holds a count of a T week's labelled rows, or a training loss over a set that holds a T week.
+  - **The rehearsal on V4** (proposed): the candidates step in full on V4, compared with part C's (R1, R2, R3, R6, R7 and the query list exactly; R5 by tolerance). Then the rest of the path from V4's frozen candidates, every output compared with its record.
+    - **Not comparable bit for bit**:
+      - R5's refit (implicit's ALS on several threads is not bit-reproducible on Linux);
+      - the four float-sum columns (within 1e-6, as stage 4 allowed);
+      - the DCNv2 arm trained again on the T4, and the blend that follows it (within the lock's 1e-5).
+    - **Not rehearsed**: the chain update itself; the rehearsal starts from the kept models, as the task says.
+    - **Then the evaluation's rehearsal**: its code on V4's predictions with V4's labels must reproduce the lock's values and stage 4's records.
+  - **The gate of the T evaluation** (proposed; v1's M9 gate is its model). It refuses unless:
+    1. the job is a job of m1 (`HMREC_V2_MILESTONE`, which `v2-submit` would set);
+    2. the latest rehearsal row passed with the same fingerprint of `src/`, `scripts/` and `configs/`;
+    3. every frozen prediction of T1–T4 has its recorded sha256;
+    4. the result table does not exist yet.
+
+    A row of the access table is appended first.
+  - **The states**: m0 writes only `states/s5m0-test`. It reads part C's, stage 2's, stage 3's and stage 4's states without writing them. m1 will write `states/s5m1-eval`.
+  - **The job plan**: 33 jobs (8 of the rehearsal, 25 of T1–T4); 2.6175 USD realistic and 5.5221 worst.
+- **Reason**: the user's task of 2026-12-09 for v2-s5-m0 (sections A to F). Phase 2 waits for the advisor's review.
+
+## 2026-12-09 v2-s5-m0: phase 1 approved, with two additions (the chain update rehearsed, a label-free table of the T weeks)
+
+The user approved m0's phase 1 with two additions, set before any job of m0.
+
+- **The five points stand**:
+  - "v2" in "v2 is above v1" is the served blend;
+  - the LightGBM arm is trained to 1,000 trees and read at 600;
+  - the blind records cover the DCNv2 training loss of T2–T4. A non-finite loss still stops the job, without its value being recorded;
+  - R5's tolerance in the rehearsal is 1%;
+  - `v2-submit` exports the milestone in `infra/operate.sh`.
+- **Addition 2, the chain update is rehearsed**:
+  - **Why**: "the chain starts from another state's model" is new code, T1–T4 depend on four updates of each chain, and m0 computes no metric that would show a wrong start model or a wrong week's purchases.
+  - **The models that predict V3 are kept**: R6's `chains/r6/V2/V2.pt` in part C's state and R12's `chains/r12/V2/V2.pt` in stage 4's, with their records (`results/v2_s2_m3/chain_r6.csv`, `results/v2_s4_m0/chain_r12.csv`).
+  - **Two rehearsal parts before `r-eval`** (`r-chain-r6`, `r-chain-r12`): from each, the update on V3 by the stage-5 path, compared on V4 with the kept model that predicts V4.
+  - **Exact**:
+    - the start's sha256 is the kept V4 model's recorded parent;
+    - the update's new and replay rows equal the record's (R6 238,334; R12 226,185): the right week.
+  - **The tolerances, from v2's repeatability measurements** (an update on the T4 is not bit-reproducible):
+    - **R6**: the rehearsed model's list at the lock's quota (1,350), its recall on V4 within 1.0e-3 relative of the kept model's. v2-s1-m2 measured one R6 fine-tune on the T4 within 4.73e-4 of the same fine-tune on the CPU at every cutoff; the update's seeds moved R6's statistic by up to 0.23%.
+    - **R12**: seq_dot on V4's panel, with a Pearson correlation of at least 0.999 and a mean absolute difference of at most 1.0e-3 of the mean absolute value. v2 never repeated an R12 update with one seed, and its update's seeds moved R12's statistic by 0.65–0.90%; these are proposals about ten times tighter than a seed's effect.
+    - The differences are reported, with the same numbers between the kept models one week apart for scale.
+- **Addition 3, a label-free table of the T weeks** (part `t-table`, after the predictions). For each of T1–T4, next to the minimum and maximum over V1–V4, it reports:
+  - the queries;
+  - the candidates a query at depth 800 and each channel's rows a query;
+  - every wide column's non-missing share and mean;
+  - the score means of the pre-ranker and both arms;
+  - the articles the two arms' Top-12 share.
+
+  It reads no label, it goes into m0's report, and the advisor reads it before the user opens the T weeks. **m0 stops on its own only for a gross break**: a column all missing or constant in a T week where it is not in V1–V4, or a channel with no rows. Everything else is reported.
+- **The job plan**: 36 jobs, 2.8477 USD realistic and 5.9826 worst (`results/v2_s5_m0/job_plan.csv`), under the cap of 8.
+- **Unchanged**:
+  - no metric of a T week in m0, and no T part before the rehearsal has passed;
+  - at the end, the plan against actual in time and cost, and a merge to `main` with no tag when ci is green, then a stop.
+
+  The evaluation is not run and m1 is not started: the user opens the T weeks.
