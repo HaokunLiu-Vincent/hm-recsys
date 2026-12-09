@@ -1,0 +1,10 @@
+run,target,point,slice,queries,ap_sum
+C-attention-seed42,V1,1,all,82802,2528.710066101127
+C-attention-seed42,V1,1,new_article,25524,571.8991015168693
+C-attention-seed42,V1,1,no_history,5589,43.12246723184223
+C-attention-seed42,V1,2,all,82802,2544.842453705005
+C-attention-seed42,V1,2,new_article,25524,572.97974740317
+C-attention-seed42,V1,2,no_history,5589,45.004636658535475
+C-attention-seed42,V1,3,all,82802,2533.7310608598355
+C-attention-seed42,V1,3,new_article,25524,555.5782159059675
+C-attention-seed42,V1,3,no_history,5589,43.53700355440614

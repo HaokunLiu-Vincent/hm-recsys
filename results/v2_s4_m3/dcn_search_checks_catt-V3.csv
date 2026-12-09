@@ -1,0 +1,16 @@
+run,target,check,passed,detail
+C-attention-seed42,V3,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+C-attention-seed42,V3,prerank,True,V3: the pre-ranker's order equals m0's record within 1.97e-16
+C-attention-seed42,V3,all_queries,True,V3: every query of the week measured at every epoch
+C-attention-seed42,V3,vocabulary,True,11304 articles with at least 20 training rows (the target week's rows not read); sha256 75bd36912b1a003f9160c4690e577ddca1bddc2057f8b4b2ed41fe2735d2bb05
+C-attention-seed42,V3,histories,True,"each week's histories end before its own anchor (R6's function raises otherwise); without a purchase: F3 4952/77277, F4 5351/80591, V1 5589/82802, V2 5275/74833, V3 4446/71094"
+C-attention-seed43,V3,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+C-attention-seed43,V3,prerank,True,V3: the pre-ranker's order equals m0's record within 1.97e-16
+C-attention-seed43,V3,all_queries,True,V3: every query of the week measured at every epoch
+C-attention-seed43,V3,vocabulary,True,11304 articles with at least 20 training rows (the target week's rows not read); sha256 75bd36912b1a003f9160c4690e577ddca1bddc2057f8b4b2ed41fe2735d2bb05
+C-attention-seed43,V3,histories,True,"each week's histories end before its own anchor (R6's function raises otherwise); without a purchase: F3 4952/77277, F4 5351/80591, V1 5589/82802, V2 5275/74833, V3 4446/71094"
+C-attention-seed44,V3,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+C-attention-seed44,V3,prerank,True,V3: the pre-ranker's order equals m0's record within 1.97e-16
+C-attention-seed44,V3,all_queries,True,V3: every query of the week measured at every epoch
+C-attention-seed44,V3,vocabulary,True,11304 articles with at least 20 training rows (the target week's rows not read); sha256 75bd36912b1a003f9160c4690e577ddca1bddc2057f8b4b2ed41fe2735d2bb05
+C-attention-seed44,V3,histories,True,"each week's histories end before its own anchor (R6's function raises otherwise); without a purchase: F3 4952/77277, F4 5351/80591, V1 5589/82802, V2 5275/74833, V3 4446/71094"

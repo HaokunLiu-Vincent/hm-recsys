@@ -1,0 +1,402 @@
+# The lock of the ranker of v2 (v2-s4-m3; docs/proposal.md §5.13). Written once by
+# scripts/v2_rank_lock.py write from committed tables and configs; never edited or replaced.
+milestone: v2-s4-m3
+written_at: '2026-12-09'
+serve: blend
+decision:
+  rule: the mean of the three blends at least 1% above S2-f1 at 600 trees and higher in at least 3 of
+    4 weeks
+  blend_mean: 0.034728615
+  lightgbm_600: 0.034207845
+  relative_difference: 0.015223705
+  weeks_higher: 4
+  passes: true
+chosen_after_results:
+- the LightGBM arm read at 600 trees; v1's rule read S2-f1 at 400 (the user's decision 1 of 2026-12-09)
+- the DCNv2 arm C (3 epochs, learning rate 0.0005), not the rule's selection (1 epoch) (the user's decision
+  1 of 2026-12-09, at m3's start)
+- the blend, chosen among eight candidates' blends on V1-V4
+not_bit_reproducible: 'the DCNv2 arm is trained on a GPU: two trainings with one seed agree within about
+  1e-5 in MAP@12, not bit for bit'
+training:
+  rule: to predict week w, the four weeks before w
+  windows:
+    V1:
+    - F1
+    - F2
+    - F3
+    - F4
+    V2:
+    - F2
+    - F3
+    - F4
+    - V1
+    V3:
+    - F3
+    - F4
+    - V1
+    - V2
+    V4:
+    - F4
+    - V1
+    - V2
+    - V3
+lightgbm:
+  source:
+    config: configs/v2/ranking_search.yaml
+    sha256: 942f1a4c603f270252f23dc14d0edb921cea225755534b8d635f38e548788d25
+    run: S2-f1
+  columns:
+  - pop_rank
+  - rep_rank
+  - sib_rank
+  - wals_rank
+  - tt_rank
+  - pop_score
+  - rep_score
+  - sib_score
+  - n_channels
+  - best_rank
+  - rrf_score
+  - tt_dot
+  - wals_dot
+  - pop_bucket_score
+  - img_sim_hist
+  - txt_sim_hist
+  - tt_sim_max_hist
+  - tt_sim_top5_hist
+  - item_cnt_1w
+  - item_cnt_prev_1w
+  - item_cnt_4w
+  - item_uniq_buyers_4w
+  - item_days_since_first_sale
+  - item_days_since_last_sale
+  - item_price_mean_4w
+  - item_online_share_4w
+  - item_buyer_age_mean_4w
+  - item_repurchase_ratio_52w
+  - item_discount_ratio
+  - product_type_no
+  - product_group_name
+  - garment_group_no
+  - index_group_no
+  - section_no
+  - colour_group_code
+  - age
+  - user_cnt_4w
+  - user_cnt_52w
+  - user_days_since_last_purchase
+  - user_price_mean_52w
+  - user_online_share_52w
+  - user_uniq_items_52w
+  - user_purchase_days_52w
+  - ui_cnt_item
+  - ui_days_since_item
+  - ui_cnt_pcode
+  - ui_days_since_pcode
+  - ui_share_ptype_52w
+  - ui_share_garment_52w
+  - ui_share_index_52w
+  - ui_share_colour_52w
+  - ui_price_ratio
+  - ui_age_gap
+  - ui_decay_ptype
+  - ui_decay_garment
+  - ui_decay_section
+  - ui_decay_colour
+  - ui_days_since_ptype
+  - ui_days_since_section
+  - ui_share_section_52w
+  - ui_share_pgroup_52w
+  - ui_lift_ptype_52w
+  - ui_channel_gap
+  - ui_attr_match_cnt
+  - r7_rank
+  - r7_score
+  - item_momentum_3d
+  - icf_pair_score
+  - seq_dot
+  groups:
+  - f0
+  - f1
+  reader: raw
+  negatives: 40
+  hyperparameters:
+    ranker_lock: configs/locks/ranker.lock.yaml
+    ranker_lock_sha256: e5309f504e6af9750f585cd108e48fd42f585edc369e653258a6d760f091fb5c
+    ranker_config_id: ca1a3cdfce49
+    learning_rate: 0.05
+    num_leaves: 31
+    min_data_in_leaf: 500
+    data_random_seed: 42
+    note: every other parameter is v1's lock's, read through hmrec.ranker.v2_entry
+  trees: 600
+  seed: 42
+  models:
+    V1:
+      key: states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt
+      sha256: 096ff1ba29f60ab8f2262129396553a60a4fdef20a09e767a1f1b9ad25d3956f
+    V2:
+      key: states/s4m1-lgb/ranking_search/S2-f1/V2/model.txt
+      sha256: 523de8ea70da6aecc38c3a1e78871d78f5b049c23778f3c38b6ab5edb7b6f923
+    V3:
+      key: states/s4m1-lgb/ranking_search/S2-f1/V3/model.txt
+      sha256: cb5ba99c28464e95367ab9da23504915d33b8df85d25d9201161d87bbffc1afb
+    V4:
+      key: states/s4m1-lgb/ranking_search/S2-f1/V4/model.txt
+      sha256: 4c2db164786668aa622c9c3692d93060df41fd429fff22a86213409f7b8109e3
+dcnv2:
+  source:
+    config: configs/v2/ranking_dcnv2_search.yaml
+    sha256: 13140097245b199859a90098655c1d791ef2e0bb6e9bf03eecdb58a202bb5baa
+    run: C-combined
+    phase_a: configs/v2/ranking_dcnv2.yaml
+  inputs:
+    groups:
+    - f0
+    - f1
+    negatives: 40
+    categorical:
+    - product_type_no
+    - product_group_name
+    - garment_group_no
+    - index_group_no
+    - section_no
+    - colour_group_code
+    embedding_dim: 8
+    clip: 10.0
+  transform: 'z = clip((v - mean) / std, -clip, clip) with the float64 moments of the target''s training
+    rows, 0 where v is missing, with a missing flag; each code embedded (row 0: padding)'
+  model:
+    cross_layers: 3
+    cross_rank: 32
+    deep_dims:
+    - 256
+    - 128
+    dropout: 0.15
+    parameters: 116061
+  loss:
+    listwise_weight: 0.7
+  training:
+    epochs: 3
+    learning_rate: 0.0005
+    weight_decay: 0.0001
+    batch_rows: 4096
+    schedule: cosine_per_epoch
+    data_order: shuffled
+    optimiser: AdamW
+  seed: 42
+  device:
+    machine: n1-standard-8
+    accelerator: one NVIDIA T4
+  models:
+    V1:
+      key: states/s4m2-dcn/ranking_dcn_search/C-combined-seed42/V1/model.pt
+      sha256: 5ce250591adf536a334baf963c0e9639d0d9970323a77f8b4685f9f10c55708e
+    V2:
+      key: states/s4m2-dcn/ranking_dcn_search/C-combined-seed42/V2/model.pt
+      sha256: 38e4e0fa721b2113ceac0b5cdae68f9b544b03b7e3d564a6b92d6fbc61a6db0e
+    V3:
+      key: states/s4m2-dcn/ranking_dcn_search/C-combined-seed42/V3/model.pt
+      sha256: d5c9831c779c9bf75fb1dfb8ff0538d41f2f0d229cc1c84090a04fc351be90a2
+    V4:
+      key: states/s4m2-dcn/ranking_dcn_search/C-combined-seed42/V4/model.pt
+      sha256: 62ef3f18da70fbe0b74460aed2727204b692c16d5e6cc221d38090e8b43c7e9a
+blend:
+  arms:
+  - lightgbm
+  - dcnv2
+  weights:
+  - 0.5
+  - 0.5
+  normalisation: within_query_zscore
+  tie_order: article_idx_ascending
+measured:
+  lightgbm:
+    S2-f1:
+      pooled: 0.034207845
+      weeks:
+      - 0.031074484
+      - 0.032747285
+      - 0.03634279
+      - 0.037219782
+      no_history: 0.008437128
+      new_article: 0.02778746
+    S2-f1-seed43:
+      pooled: 0.034068392
+      weeks:
+      - 0.031070112
+      - 0.03264401
+      - 0.036180712
+      - 0.036909803
+      no_history: 0.008267688
+      new_article: 0.027567161
+    S2-f1-seed44:
+      pooled: 0.034043239
+      weeks:
+      - 0.030977775
+      - 0.032520571
+      - 0.03605729
+      - 0.037160965
+      no_history: 0.008422797
+      new_article: 0.027833766
+    spread:
+      absolute: 0.000164606
+      relative: 0.004811935
+  dcnv2:
+    C-combined-seed42:
+      pooled: 0.033843637
+      weeks:
+      - 0.030846757
+      - 0.032169407
+      - 0.035770382
+      - 0.037126145
+      no_history: 0.008052063
+      new_article: 0.027834122
+    C-combined-seed43:
+      pooled: 0.033590902
+      weeks:
+      - 0.030955971
+      - 0.031861204
+      - 0.035652992
+      - 0.036381403
+      no_history: 0.008418846
+      new_article: 0.026779745
+    C-combined-seed44:
+      pooled: 0.033466729
+      weeks:
+      - 0.031345491
+      - 0.031214596
+      - 0.035603666
+      - 0.036135614
+      no_history: 0.008193695
+      new_article: 0.026892209
+    mean:
+      pooled: 0.033633756
+      weeks:
+      - 0.031049406
+      - 0.031748402
+      - 0.03567568
+      - 0.036547721
+  blend:
+    blend-C-combined-seed42:
+      pooled: 0.034793485
+      weeks:
+      - 0.031459523
+      - 0.033339747
+      - 0.036870289
+      - 0.038086302
+      no_history: 0.008463619
+      new_article: 0.028275131
+    blend-C-combined-seed43:
+      pooled: 0.03474876
+      weeks:
+      - 0.031655957
+      - 0.033410062
+      - 0.036868797
+      - 0.037602194
+      no_history: 0.008465971
+      new_article: 0.027638199
+    blend-C-combined-seed44:
+      pooled: 0.0346436
+      weeks:
+      - 0.031817227
+      - 0.033142555
+      - 0.036887745
+      - 0.037236947
+      no_history: 0.00864415
+      new_article: 0.02754177
+    mean:
+      pooled: 0.034728615
+      weeks:
+      - 0.031644236
+      - 0.033297455
+      - 0.03687561
+      - 0.037641814
+added_runs:
+  C-id:
+    mean: 0.033294786
+    difference: -0.00033897
+    weeks_higher: 0
+    beats_c: false
+  C-attention:
+    mean: 0.033320773
+    difference: -0.000312983
+    weeks_higher: 1
+    beats_c: false
+cost_per_week_usd:
+  lightgbm: 0.064894
+  dcnv2: 0.081723
+  blend: 0.146617
+  note: computed from run times and list prices, not the bill
+alternative:
+  serve: lightgbm
+  note: stage 5 reports it too (the user's decision 4 of 2026-12-09)
+check:
+  lgb_sums: exact
+  dcn_sum_tolerance: 1.0e-05
+sources:
+- path: configs/locks/ranker.lock.yaml
+  sha256: e5309f504e6af9750f585cd108e48fd42f585edc369e653258a6d760f091fb5c
+- path: configs/v2/ranking.yaml
+  sha256: cd4c7c852ffa9ff8d5b896ed240d15262f99dfb371ae8dcb0f07de5b70816930
+- path: results/v2_s4_m1/search_sums_S2-f1.csv
+  sha256: 0ec5c125db0152fe78aa471ae8f4299e3ca52828a6ca006d85f1f2533657b0d1
+- path: results/v2_s4_m1/search_timing_S2-f1.csv
+  sha256: 1d7422a3eec954f62cd271bef55767be17f589d011abe1aafd93813dd08bfdee
+- path: results/v2_s4_m1/state_records/s4m1-lgb/ranking_search/S2-f1/V1.json
+  sha256: d97624d54f83e00213f1a603efd45604ab0ae008162a8d121b3deab30de6d5a4
+- path: results/v2_s4_m1/state_records/s4m1-lgb/ranking_search/S2-f1/V2.json
+  sha256: 244b5f64eaa135b89f9e6d67a552e5c27856e02baa6c36fad813f9f4ace05732
+- path: results/v2_s4_m1/state_records/s4m1-lgb/ranking_search/S2-f1/V3.json
+  sha256: 637fcd1eec94eece2b6683ef7af5cbac619888275fd367a28243f196b4a2c98d
+- path: results/v2_s4_m1/state_records/s4m1-lgb/ranking_search/S2-f1/V4.json
+  sha256: fd788379cf69aa86d67816faa240972b708fee82064c6ad7f196ab2b06d6664b
+- path: results/v2_s4_m2/dcn_search_models_c-V1.csv
+  sha256: a4425d8947acbaad2a821843043b172fda374f618ff4605788c51f922944da49
+- path: results/v2_s4_m2/dcn_search_models_c-V2.csv
+  sha256: 9e4d96e77e6a8696ad1c626f1da25334dc78b3bf60bb08cb79013cda8ee718f4
+- path: results/v2_s4_m2/dcn_search_models_c-V3.csv
+  sha256: 03d60c2936f95b0fba1ab39acde3dbd20322076e64f776c4de418b1008ecf41b
+- path: results/v2_s4_m2/dcn_search_models_c-V4.csv
+  sha256: 7eeae7c1f486b4bcef981191eccd540d3861b8bde22a8c50c547a064256dcce2
+- path: results/v2_s4_m2/dcn_search_sums_blends.csv
+  sha256: a2b1a28e00d130ac43fc4bbe3e0d3f9cdb19485a722ab6dba5cef0b62b219408
+- path: results/v2_s4_m2/dcn_search_sums_c-V1.csv
+  sha256: 40851d2c47411ba34d9170f9ec435a1336de21b5b83934fb0dbbfac3362691b4
+- path: results/v2_s4_m2/dcn_search_sums_c-V2.csv
+  sha256: 83fb7c9a7783fd18ac494ca8d0a8de1d5680d774f0a1dc62835099b94aa59eed
+- path: results/v2_s4_m2/dcn_search_sums_c-V3.csv
+  sha256: 2d9b7a0b6bc6482830d4a1372a40a4beecc85c8bc968d1cfda8e2cf58c094547
+- path: results/v2_s4_m2/dcn_search_sums_c-V4.csv
+  sha256: 1313fd6f9fd86c55241ab9c37ad465751ee1fed3957c0fb2f4f518bf06b3a77b
+- path: results/v2_s4_m2/dcn_search_timing_c-V1.csv
+  sha256: bb76a6d0f284833d51b6db6bf9abea5b12cbfbb61257c299fbd8ee90759ded2f
+- path: results/v2_s4_m2/dcn_search_timing_c-V2.csv
+  sha256: 97d70c3bb9a54f1d49b509e8b8afcce271ead709be5b8403d8acd9fae782e315
+- path: results/v2_s4_m2/dcn_search_timing_c-V3.csv
+  sha256: 2a84db156011a4e8b8b451d70f40a5d37d81569b9e6ffb52ee0043739e5ebe89
+- path: results/v2_s4_m2/dcn_search_timing_c-V4.csv
+  sha256: c39764edb9436e8fdf85570d9aa4e50b5b09a7556afc264a8f1e456b2c7eb280
+- path: results/v2_s4_m3/dcn_search_sums_catt-V1.csv
+  sha256: b8a3d2f329f8e1dadb8e0c3df7f59a381a4320e42e059866ec962ac02cbd25e7
+- path: results/v2_s4_m3/dcn_search_sums_catt-V2.csv
+  sha256: 8daf8f087529ae5b267b97bc4327b46c4a428894725efe691f6f03ea4d94b21f
+- path: results/v2_s4_m3/dcn_search_sums_catt-V3.csv
+  sha256: 6cb876cc705b6f77b1351e6e31fee816a663108034c04321e49866f1ec58ca03
+- path: results/v2_s4_m3/dcn_search_sums_catt-V4.csv
+  sha256: 538e383b42766b0ecd7c67134e856ffeaf01a2ad389c46956b50bc516aa887e7
+- path: results/v2_s4_m3/dcn_search_sums_catt-unit.csv
+  sha256: ab56546746cd503ec28d30402ca5846faa191353e0b726e66046f4c43086787e
+- path: results/v2_s4_m3/dcn_search_sums_cid-V1.csv
+  sha256: 4441cc76609dd979979f3e44aa7c9b5e06d08f79ac9b675fa28616c21a1c4276
+- path: results/v2_s4_m3/dcn_search_sums_cid-V2.csv
+  sha256: eacf763545efeb6443fcb2f0670cc3811f3127f686d6a7d01628351521aba6bc
+- path: results/v2_s4_m3/dcn_search_sums_cid-V3.csv
+  sha256: 874ba9cc72449a031e54cace0a7e426f2fd8cd0a90267ac190876d3778268ff9
+- path: results/v2_s4_m3/dcn_search_sums_cid-V4.csv
+  sha256: 50ed3ea724525191e97eb782035f0de2c8b30d2f7bcd26388fcafe4b8445ac06
+- path: results/v2_s4_m3/search_sums_seed43.csv
+  sha256: 4138a8b1f132cc52d73ba4137f8a508d51b791381f2d67a79b4d6c8eeebcb66b
+- path: results/v2_s4_m3/search_sums_seed44.csv
+  sha256: 496db1dac6a2dad5475a0ef50ac2556edd5fc3bbefec2ec6fc7edef663e78a85

@@ -1,0 +1,2 @@
+candidate,target,vocabulary_size,vocabulary_sha256,min_rows,train_rows,rare_train_rows,rare_train_share,panel_rows,unknown_panel_rows,unknown_panel_share,panel_positives,unknown_positives,unknown_positive_share
+C-id,V1,11315,d724c1ff68b014dd10f2af1e265ae278ece9d6262c767ea8dc97f47f4aa8662d,20,13428925,56438,0.004202719130533531,24840600,844380,0.03399193256201541,83279,3792,0.045533687964552885

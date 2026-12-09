@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-09T05:30:32,seed44-20261209T053022Z,V1,V,"label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3",v2_rank_final.py,0f65e4434741ed7e072784b8379080eb9c58d535
+2026-12-09T05:37:10,seed44-20261209T053022Z,V2,V,"label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3",v2_rank_final.py,0f65e4434741ed7e072784b8379080eb9c58d535
+2026-12-09T05:44:27,seed44-20261209T053022Z,V3,V,"label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3",v2_rank_final.py,0f65e4434741ed7e072784b8379080eb9c58d535
+2026-12-09T05:50:20,seed44-20261209T053022Z,V4,V,"label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3",v2_rank_final.py,0f65e4434741ed7e072784b8379080eb9c58d535

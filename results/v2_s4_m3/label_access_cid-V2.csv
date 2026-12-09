@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-09T05:04:56,cid-V2-20261209T050212Z,V2,V,"label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3",v2_rank_final.py,0f65e4434741ed7e072784b8379080eb9c58d535

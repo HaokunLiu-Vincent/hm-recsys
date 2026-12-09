@@ -1,0 +1,2 @@
+candidate,target,vocabulary_size,vocabulary_sha256,min_rows,train_rows,rare_train_rows,rare_train_share,panel_rows,unknown_panel_rows,unknown_panel_share,panel_positives,unknown_positives,unknown_positive_share
+C-attention,V2,11386,8254b72930ae830afa36bfb0a345b75a2919bbe80a5894dc44598ced578891c3,20,13115513,55765,0.004251835212240649,22449900,1056648,0.047066935710181335,83380,4372,0.05243463660350204

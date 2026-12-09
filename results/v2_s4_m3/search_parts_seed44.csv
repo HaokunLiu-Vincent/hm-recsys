@@ -1,0 +1,2 @@
+part,runs,targets,configs,machine_type,num_threads,image_digest,git_commit,finished_at_utc
+seed44,S2-f1-seed44,V1 V2 V3 V4,"{""S2-f1-seed44"": {""groups"": [""f0"", ""f1""], ""learning_rate"": 0.05, ""max_trees"": 600, ""min_data_in_leaf"": 500, ""negatives"": 40, ""num_leaves"": 31, ""read_every"": 100, ""seed"": 44, ""zscore"": false}}",c4-highcpu-16,13,sha256:ddd7f8098dd7d30327bad126943df8f184e8f0c07cf01ee60aca797eddf39557,0f65e4434741ed7e072784b8379080eb9c58d535,2026-12-09T05:56:18+00:00
