@@ -136,12 +136,16 @@ def same_as_m1(
 
 def rescore_target(
     run: DcnRun, target: str, model: tuple[lgb.Booster, RunConfig, Features],
-    memory: list[dict[str, str]],
+    memory: list[dict[str, str]], part: str = LGB600,
 ) -> tuple[Sums, Sums, dict[str, float], int]:  # fmt: skip
-    """Score and keep the target's panel; return (sums, pre-ranker's sums, seconds, rows)."""
+    """Score and keep the target's panel; return (sums, pre-ranker's sums, seconds, rows).
+
+    The scores are written into the run's staging folder of the target; the label read is
+    recorded under `part` (lgb600, or v2-s4-m3's lock-lgb).
+    """
     booster, config, features = model
     k, threads = run.settings.measure.k, run.m0.base.num_threads
-    labels = week_labels(target_answers(run, LGB600, target), target, run.slices)
+    labels = week_labels(target_answers(run, part, target), target, run.slices)
     staging = run.paths.ranking_dcn_staging_dir(run.m0.run_id) / target
     staging.mkdir(parents=True, exist_ok=False)
     sums: Sums = {}

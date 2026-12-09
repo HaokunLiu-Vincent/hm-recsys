@@ -1121,6 +1121,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "ranking_dcnv2_search.yaml"
 
     @property
+    def ranking_final_file(self) -> Path:
+        """configs/v2/ranking_final.yaml: the arms side by side and the lock (v2-s4-m3)."""
+        return self.v2_configs_dir / "ranking_final.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"
@@ -2057,6 +2062,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def ranking_dcn_search_staging_dir(self, run_id: str) -> Path:
         """{state}/ranking_dcn_search/.staging/{run_id}/: phase B's outputs until committed."""
         return self.state_root / "ranking_dcn_search" / STAGING_DIR / _plain_name(run_id)
+
+    def ranking_final_dir(self, name: str, target: str) -> Path:
+        """{state}/ranking_final/{name}/{target}/: one target of an output of v2-s4-m3."""
+        return self.state_root / "ranking_final" / _plain_name(name) / _plain_name(target)
+
+    def ranking_final_staging_dir(self, run_id: str) -> Path:
+        """{state}/ranking_final/.staging/{run_id}/: m3's outputs until they are committed."""
+        return self.state_root / "ranking_final" / STAGING_DIR / _plain_name(run_id)
 
     def ranking_staging_dir(self, run_id: str) -> Path:
         """{state}/ranking/.staging/{run_id}/: a run's outputs until they are committed."""

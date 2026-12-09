@@ -78,6 +78,9 @@ RANK_DCN_LABELS_PURPOSE = (
 RANK_DCN_SEARCH_LABELS_PURPOSE = (
     "label sets of the V week: the evaluation of a DCNv2 run of phase B (v2-s4-m2)"
 )
+RANK_FINAL_LABELS_PURPOSE = (
+    "label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3"
+)
 PRERANK_DRAW_LABELS_PURPOSE = (
     "label sets of the week: a new draw of its training samples with more negatives (v2-s3-m1)"
 )

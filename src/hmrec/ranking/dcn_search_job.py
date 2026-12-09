@@ -535,23 +535,35 @@ def committed(run: DcnSearchRun, candidate: str, seed: int, target: str) -> bool
     return output_is_done(run.paths.ranking_dcn_search_dir(training_run(candidate, seed), target))
 
 
-def check_vocabulary(
-    run: DcnSearchRun, target: str, todo: Sequence[Any], inputs: TargetInputs
-) -> None:
-    """A3's and C's vocabulary equal A2's of the same target (the same rows, the same function).
+def a2_vocabulary(run: DcnSearchRun, target: str, todo: Sequence[Any]) -> str | None:
+    """The sha256 of A2's vocabulary of the target, if a later candidate with the ID needs it.
+
+    A3's and C's vocabulary must equal A2's of the same target (the same rows, the same function).
 
     Raises:
-        ValueError: If A2's record of the target is missing or names another vocabulary.
+        ValueError: If a later candidate needs it and A2's record of the target is missing.
     """
-    if inputs.vocabulary is None:
-        return
     a2 = run.settings.of_stage(A2_STAGE)[0].name
     later = [name for name, config, _ in todo if config.item_id and name != a2]
     if not later:
-        return
+        return None
     row = context.search_book(run).ids.get((a2, target))
-    if row is None or row["vocabulary_sha256"] != inputs.vocabulary.sha256():
-        raise ValueError(f"{target}: the vocabulary of {later} differs from A2's record {row}")
+    if row is None:
+        raise ValueError(f"{target}: {later} need A2's record of the vocabulary, which is missing")
+    return row["vocabulary_sha256"]
+
+
+def check_vocabulary(target: str, inputs: TargetInputs, expected: str | None) -> None:
+    """The target's vocabulary has the expected sha256 (None: nothing to compare with).
+
+    Raises:
+        ValueError: If it differs.
+    """
+    if expected is None or inputs.vocabulary is None:
+        return
+    if inputs.vocabulary.sha256() != expected:
+        raise ValueError(f"{target}: the vocabulary {inputs.vocabulary.sha256()} differs from the "
+                         f"recorded {expected}")  # fmt: skip
 
 
 def pending(
@@ -568,8 +580,25 @@ def pending(
 
 
 def run_target(run: DcnSearchRun, part: SearchPart, target: str, decisions: Decisions) -> None:
-    """Every candidate of the part on one target (see the module docstring)."""
+    """Every candidate of the part on one target, configured by the walk's decisions."""
     todo = pending(run, part, target, decisions)
+    run_target_configs(run, part, target, (todo, lambda: a2_vocabulary(run, target, todo)))
+
+
+def run_target_configs(
+    run: DcnSearchRun, part: SearchPart, target: str,
+    work: tuple[Sequence[tuple[str, DcnConfig, list[int]]], Callable[[], str | None]],
+) -> None:  # fmt: skip
+    """Candidates with their configurations and seeds on one target (see the module docstring).
+
+    Args:
+        run: The context (phase B's, or a view of it on another state: v2-s4-m3).
+        part: The part.
+        target: The V week.
+        work: (the candidates to train: name, configuration, seeds not committed; a function
+            giving the sha256 the target's vocabulary must have, or None).
+    """
+    todo, expected_vocabulary = work
     if not todo:
         return
     device, memory = torch.device(part.device), []
@@ -578,7 +607,7 @@ def run_target(run: DcnSearchRun, part: SearchPart, target: str, decisions: Deci
         inputs, index = read_training(run, target, copies, memory)
         if any(config.item_id for _, config, _ in todo):
             add_ids(run, inputs, index)
-            check_vocabulary(run, target, todo, inputs)
+            check_vocabulary(target, inputs, expected_vocabulary())
         if any(config.attention for _, config, _ in todo):
             add_histories(run, target, inputs)
         answers = context.search_answers(run, part.name, target)
@@ -614,8 +643,16 @@ def model_rows(run: DcnSearchRun, part: SearchPart) -> list[dict[str, str]]:
     return rows
 
 
-def write_part_tables(run: DcnSearchRun, part: SearchPart, decisions: Decisions) -> None:
-    """The part's tables from its committed records, each once; the parts row last."""
+def write_part_tables(
+    run: DcnSearchRun, part: SearchPart, configs_of: Mapping[str, DcnConfig]
+) -> None:
+    """The part's tables from its committed records, each once; the parts row last.
+
+    Args:
+        run: The context.
+        part: The part.
+        configs_of: Each candidate's configuration (for the parts row).
+    """
     records = [output_record(run.paths.ranking_dcn_search_dir(training_run(name, seed), target))
                for target in part.targets for name in part.candidates
                for seed in part.seeds]  # fmt: skip
@@ -627,7 +664,7 @@ def write_part_tables(run: DcnSearchRun, part: SearchPart, decisions: Decisions)
         if rows or table not in (IDS, HISTORY):
             write_once(table_file(run.results, table, part.name), columns, rows)
     write_once(table_file(run.results, MODELS, part.name), MODEL_COLUMNS, model_rows(run, part))
-    configs = {training_run(name, seed): candidate_config(run.settings, decisions, name).as_dict()
+    configs = {training_run(name, seed): configs_of[name].as_dict()
                for name in part.candidates for seed in part.seeds}  # fmt: skip
     runtime = run.dcn.m0.runtime
     row = {
@@ -655,4 +692,6 @@ def run_search_part(run: DcnSearchRun, name: str) -> None:
     torch.set_num_threads(run.dcn.m0.base.num_threads)
     for target in part.targets:
         run_target(run, part, target, status.decisions)
-    write_part_tables(run, part, status.decisions)
+    configs = {name: candidate_config(run.settings, status.decisions, name)
+               for name in part.candidates}  # fmt: skip
+    write_part_tables(run, part, configs)

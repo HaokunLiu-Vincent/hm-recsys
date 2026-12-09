@@ -25,6 +25,7 @@ This module imports neither torch nor lightgbm.
 import json
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 
 import polars as pl
 
@@ -83,13 +84,18 @@ def ran(run: DcnSearchRun, decisions: Decisions) -> list[tuple[str, DcnConfig]]:
 
 def blend_target(
     run: DcnSearchRun, target: str, candidates: Sequence[tuple[str, DcnConfig]],
-    labels: Mapping[str, pl.DataFrame],
+    labels: Mapping[str, pl.DataFrame], lightgbm_folder: Path | None = None,
 ) -> tuple[dict[str, Sums], list[dict[str, str]]]:  # fmt: skip
-    """A target's sums (each training's last epoch, each blend) and its overlap rows."""
+    """A target's sums (each training's last epoch, each blend) and its overlap rows.
+
+    lightgbm_folder is the folder of lgb600's kept scores of the target (None: the run's own
+    state's, as in phase B; v2-s4-m3 gives m2's).
+    """
     arm = run.settings.phase_a.lightgbm_arm
     k = run.settings.phase_a.measure.k
     weights = blend_weights(run.dcn)
-    lightgbm = read_kept(run.paths.ranking_dcn_dir(lgb_run_name(arm.run, arm.trees), target))
+    folder = lightgbm_folder or run.paths.ranking_dcn_dir(lgb_run_name(arm.run, arm.trees), target)
+    lightgbm = read_kept(folder)
     sums: dict[str, Sums] = {}
     overlap: dict[str, list[int]] = {}
     for name, config in candidates:

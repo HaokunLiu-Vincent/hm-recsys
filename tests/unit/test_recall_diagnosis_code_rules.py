@@ -159,6 +159,8 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_rank_dcn.py",
         # v2-s4-m2: phase B of DCNv2.
         "v2_rank_dcn_search.py",
+        # v2-s4-m3: the arms side by side and the lock.
+        "v2_rank_final.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);

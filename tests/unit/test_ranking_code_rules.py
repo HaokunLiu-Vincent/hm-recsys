@@ -38,6 +38,10 @@ PLAIN = (
     "dcn_search_settings.py", "dcn_search_rule.py", "dcn_search_plan.py",
     "dcn_search_records.py", "dcn_search_context.py", "dcn_search_blends.py",
     "dcn_search_report.py", "dcn_ids.py", "dcn_history.py",
+    # v2-s4-m3: the arms side by side and the lock (its settings, records, walk, context, lock,
+    # arms job, lock-blend job and report).
+    "final_settings.py", "final_records.py", "final_plan.py", "final_context.py",
+    "final_lock.py", "final_arms.py", "final_lock_blend.py", "final_report.py",
 )  # fmt: skip
 TORCH_SIDE = (
     "chain.py", "week.py", "wide.py",
@@ -46,8 +50,14 @@ TORCH_SIDE = (
     "dcn_job.py",
     # v2-s4-m2: phase B's training parts.
     "dcn_search_job.py",
+    # v2-s4-m3: the added DCNv2 runs and lock-dcn.
+    "final_dcn.py",
 )  # fmt: skip
-LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py", "lgb_search.py", "lgb_rescore.py")
+LIGHTGBM_SIDE = (
+    "prerank_lgb.py", "timing.py", "lgb_search.py", "lgb_rescore.py",
+    # v2-s4-m3: the LightGBM runs and lock-lgb.
+    "final_lgb.py",
+)  # fmt: skip
 SCRIPTS = {
     REPO / "scripts" / f"v2_rank_{name}.py"
     for name in (
@@ -63,6 +73,9 @@ SCRIPTS = {
         "dcn_status",
         "dcn_search",
         "dcn_search_status",
+        "final",
+        "final_status",
+        "lock",
     )
 }
 RANKING_TORCH = (*TORCH_MODULES, *(f"hmrec.ranking.{n.removesuffix('.py')}" for n in TORCH_SIDE))
@@ -154,3 +167,12 @@ def test_the_scripts_load_one_side_each() -> None:
     search_status = imported_modules(REPO / "scripts" / "v2_rank_dcn_search_status.py")
     for module in (*RANKING_TORCH, "lightgbm", "torch"):
         assert not uses(search_status, module), module
+    # v2-s4-m3: the job imports its part's side only inside the job; the status and lock
+    # scripts on the laptop load neither side.
+    final = imported_modules(REPO / "scripts" / "v2_rank_final.py", top_level_only=True)
+    for module in (*RANKING_TORCH, "hmrec.ranking.final_lgb", "lightgbm", "torch"):
+        assert not uses(final, module), module
+    for name in ("v2_rank_final_status.py", "v2_rank_lock.py"):
+        imports = imported_modules(REPO / "scripts" / name)
+        for module in (*RANKING_TORCH, "hmrec.ranking.final_lgb", "lightgbm", "torch"):
+            assert not uses(imports, module), (name, module)
