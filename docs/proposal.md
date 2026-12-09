@@ -837,7 +837,7 @@ sources: [{path: <a committed table or config>, sha256: <...>}, ...]
 - **The lock** `configs/v2/rank.lock.yaml` was written once on 2026-12-09 from committed tables (32 sources). Its check reproduced every sum from the locked models exactly: LightGBM's, DCNv2's (difference 0 against the tolerance of 1e-5) and the blend's. The served Top-12 of V1–V4 is in `states/s4m3-final/ranking_final/lock-blend/`.
 - **Cost**: 17 jobs, 3.4479 USD of the cap of 7 (0.97 of the realistic plan). Stage 4: 84 jobs, 19.2836 USD of its cap of 30. **Stage 4 is closed**; stage 5 is not started.
 
-### 5.14 Stage 5: the final test; v2-s5-m0: the path, the rehearsal on V4, the frozen predictions of T1–T4
+### 5.14 Stage 5: the final test; v2-s5-m0: the path, the rehearsal on V4, the frozen predictions of T1–T4; v2-s5-m1: the one evaluation
 
 The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s5-m0 starts"). Stage 5's cap is 20 USD, m0's 8 USD. m0's config is `configs/v2/final_test.yaml`; the evaluation's, written and rehearsed in m0 and run in m1, is `configs/v2/final_eval.yaml`. Both are committed before m0's first job and never extended after a result. **No metric of a T week is computed in m0.**
 
@@ -911,13 +911,13 @@ The windows are the locks' rule: T1 from V1–V4, T2 from V2–V4 and T1, T3 fro
 
 It reads no label and goes into m0's report; the advisor reads it before the user opens the T weeks. **m0 stops on its own only for a gross break**: a wide column all missing or constant in a T week where it is not in V1–V4, or a channel with no rows.
 
-**The evaluation (m1)** (`configs/v2/final_eval.yaml`, **planned**): pooled over T1–T4 and per week, with the two slices, it measures:
+**The evaluation (m1)** (`configs/v2/final_eval.yaml`; run once in v2-s5-m1, below): pooled over T1–T4 and per week, with the two slices, it measures:
 - the blend, the LightGBM arm alone, v1 on the v2 runtime (its ticks T1–T4 continued from `states/s1m1-v1-after-v4`, measured by the same code), the DCNv2 arm alone, the pre-ranker's order, the RRF order and the upper bound given the panel;
 - per stage: the union recall at depth 800, the panel's Recall@300 and the retention.
 
 Next to each stands its value on V1–V4. The predictions and the descriptions are applied by the config, not by judgement.
 
-**The gate** (`hmrec.final_test.gate`, **planned**; v1's M9 gate is its model). The T evaluation's label entry, `hmrec.eval.t_final_labels`, opens a T week only with a permit. The gate issues it only if, in this order:
+**The gate** (`hmrec.final_test.gate`, written in m0 and used once in m1; v1's M9 gate is its model). The T evaluation's label entry, `hmrec.eval.t_final_labels`, opens a T week only with a permit. The gate issues it only if, in this order:
 1. the job is a job of m1: `HMREC_V2_MILESTONE`, which `infra/operate.sh v2-submit` would set, is `v2-s5-m1`. So no job of m0 can open a T week's labels.
 2. the latest rehearsal row in m0's state passed, with the same fingerprint of `src/`, `scripts/` and `configs/` as the running process. That fingerprint is the code-tree hash of those entries: a commit of documents or records leaves it unchanged, any change of code or configs changes it.
 3. every frozen prediction file of T1–T4 has the sha256 of its record.
@@ -925,7 +925,7 @@ Next to each stands its value on V1–V4. The predictions and the descriptions a
 5. a row is appended FIRST to the access table.
 
 **The states**:
-- **Written**: m0 writes only `states/s5m0-test`. m1 will write `states/s5m1-eval` and v1's ticks the v1 copy.
+- **Written**: m0 writes only `states/s5m0-test`. m1 wrote `states/s5m1-eval`, and v1's ticks the v1 copy (`states/s1m1-v1-after-v4`).
 - **Read, never written**: `states/s2m3-candidates`, `states/s2m0-recall`, `states/s3m0-prerank`, `states/s3m1-search`, `states/s4m0-ranking`, `states/s4m1-lgb`, `states/s4m2-dcn` and `states/s4m3-final`.
 
 **The code** (**planned**):
@@ -949,9 +949,23 @@ Next to each stands its value on V1–V4. The predictions and the descriptions a
 - **The rehearsal on V4 passed** before any T part. Every output equals its record, the two rehearsed chain updates included. What was named as not comparable bit for bit reproduced within its tolerances: R5's refit gave part C's list, no float sum differed, and the DCNv2 arm trained again was within 5.2e-6 of lock-dcn's scores. The evaluation's code reproduced the records on V4 within 3.9e-16 (28 checks). The passed row holds the fingerprint of `82e8236`.
 - **The frozen predictions of T1–T4**: five orders a week, 310 files named with their sha256 in `frozen_predictions.csv` of `states/s5m0-test`.
 - **The label-free table of the T weeks** found no gross break. The inputs drift with the season: more new articles and fewer customers with a history than in V1–V4.
-- **A conflict in the approved design**: the chains' update code, reused unchanged, recorded counts and training losses of T1–T3's updates. They stay unread until m1's evaluation has run (the user's decision of 2026-12-09).
+- **A conflict in the approved design**: the chains' update code, reused unchanged, recorded counts and training losses of T1–T3's updates. They stayed unread until m1's evaluation had run (the user's decision of 2026-12-09) and are reported in `docs/final_report.md` §7.2.
 - **One rerun**: the first `r-eval` stopped on a bug and was run again after the fix (`82e8236`).
-- **Cost**: 37 jobs, 2.6171 USD of the cap of 8 (0.92 of the realistic plan). **No metric of a T week exists.** Until m1's evaluation, `src/`, `scripts/` and `configs/` do not change: m1's gate compares their fingerprint with the rehearsal's.
+- **Cost**: 37 jobs, 2.6171 USD of the cap of 8 (0.92 of the realistic plan). m0 computed no metric of a T week; until m1's evaluation, `src/`, `scripts/` and `configs/` did not change.
+
+**v2-s5-m1: the one evaluation of T1–T4** (the user's task of 2026-12-10, which opened the T weeks; `docs/final_report.md` §7.2; `docs/decisions.md`, "v2-s5-m1: the results"; **measured**). T1–T4 is used data, and the Kaggle submission is the only number on data nobody has looked at.
+- **What ran** (2026-12-09 UTC, 6 jobs on `c4-highcpu-16` with the image of `82e8236`):
+  - v1's ticks T1–T4 on `states/s1m1-v1-after-v4`;
+  - a close-only tick at 2020-09-23 that closed T4 (the one exception to the rule that a close-only tick never closes a T week; the task and `configs/v2/final_eval.yaml` required T4 closed);
+  - the evaluation, once, through the gate.
+- **Pooled MAP@12 on T1–T4**: the blend 0.041464, LightGBM alone 0.040898, DCNv2 alone 0.039891, v1 0.039163, the pre-ranker's order 0.036718, RRF 0.024735; the upper bound 0.382879.
+- **v1**: each tick's own value equals the evaluation's exactly, and it is −0.08% against stage 1's record (0.039194).
+- **The predictions**: LightGBM alone over v1 is +4.43%, **above** the range of 2–4%. The blend over LightGBM alone is +1.39%, **inside** the range of 0.5–1.5%.
+- **The descriptions**: "the blend holds" is **true** and "v2 is above v1" is **true** (+5.88%), each higher in all four weeks.
+- **The Kaggle submission of m2 will be the blend.**
+- **What held**: the step from v1 to the LightGBM arm held (+4.43% against +4.53% on V1–V4). The step to the blend shrank (+1.39% against +1.71% for the served seed on V1–V4).
+- **What was not done**: nothing was reselected, retuned or relocked.
+- **Cost**: 0.9672 USD of the cap of 3 (1.09 of the realistic plan).
 
 ## 6. What is not decided yet
 
@@ -1110,11 +1124,12 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 - **The locked ranker's gain over v1 is +6.13% on V1–V4, +3.64% of it like-for-like** (**measured**, `docs/final_report.md` §6.5, Table 75): the reading at 600 trees (+0.86%) and the blend with C (+1.52%) are choices made after results.
 - **The pre-ranker's score lowers the LightGBM ranker on top of F0+F1** (**measured**, one seed, `docs/final_report.md` §6.5, Table 76): −1.70% at 600 trees. It is not one of the lock's columns; why it lowers the ranker is not measured.
 - **The blend costs 2.26 times LightGBM alone per week and needs a T4** (**measured**, computed from run times and list prices: 0.1466 against 0.0649 USD).
-- **T1–T4 is used data** (§3, §5.14): v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks. v2 has read no T label before stage 5. Only the Kaggle submission is on data nobody has looked at.
-- **The chains of the T weeks recorded counts and training losses of T1–T3's updates** (v2-s5-m0, §5.14): the approved design reused the chains' update code unchanged. The values stay unread until m1's evaluation; every other record of a T week is blind.
+- **T1–T4 is used data** (§3, §5.14): v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks. v2 read no T label before stage 5. Only the Kaggle submission is on data nobody has looked at. The one evaluation of T1–T4 (v2-s5-m1) is a result on used data.
+- **The chains of the T weeks recorded counts and training losses of T1–T3's updates** (v2-s5-m0, §5.14): the approved design reused the chains' update code unchanged. The values stayed unread until m1's evaluation and were reported after it (`docs/final_report.md` §7.2); every other record of a T week was blind.
 - **m0 reads the label sets of T1–T3 before the evaluation**, as training labels of later weeks (the user's section C, §5.14). They are read through a label entry that refuses T4, and blind: no count, recall or loss of a T week is recorded or logged.
 - **The T weeks' candidates rest on R5 fits that cannot be repeated bit for bit** (§5.14): implicit's ALS on several threads is not bit-reproducible on Linux. The candidates are frozen once and never generated again.
 - **The T weeks' chain updates are checked by one rehearsed update each** (§5.14): the update on V3 from the kept models, compared within a tolerance, since an update on the T4 is not bit-reproducible; R12's tolerance has no same-seed repeat in v2 behind it.
+- **The T result is one evaluation of one seed** (**measured**, `docs/final_report.md` §7.2): the served DCNv2 is seed 42's, so the blend's +1.39% over LightGBM alone on T1–T4 has no seed spread on T. Its reading of the new-article slice (LightGBM alone +15.03% over v1 there; 53.4% of T's queries buy a new article, against 36.6% of V's) is an interpretation: v1 has no slice value on V1–V4.
 - **Three rules that prefer the cheaper option on a tie chose the worse one for almost no saving** (`docs/decisions.md`, "v2-s4-m3 starts"): the pre-ranker's depth, the trees of S2-f1 and the epochs of DCNv2.
 - **DCNv2 was selected with a margin near its seed spread** (§5.12): the rule's 1% is about the spread of the selected configuration's three seeds (1.02%), and C missed it by 0.03 points. The ID and the attention were tried in one form each; their negative results hold for those forms.
 - **DCNv2 is trained on a GPU and is not bit-reproducible** (§4): its seed spread is measured on three seeds, and the same-seed repeat on V1 shows how far two trainings with one seed differ. Phase A selects nothing. Phase B selects on the means of three seeds with the rule's 1% (the user's task, C), so a difference between two means can still come from the seeds alone; where it is small, the report says so.

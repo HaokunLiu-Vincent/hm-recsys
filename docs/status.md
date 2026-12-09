@@ -1,11 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-10, at the end of v2-s5-m0.
+> Last written: 2026-12-10, at the end of v2-s5-m1.
 
 ## Milestone in progress
 
-**None.** v2-s5-m0 is finished; v2-s5-m1, the one evaluation of T1–T4, starts only when the user opens the T weeks.
+**None.** v2-s5-m1, the one evaluation of T1–T4, is finished. v2-s5-m2 (the full-customer run and the one Kaggle late submission) starts only on the user's task, after the user has read the result.
 
 ## Done
 
@@ -118,7 +118,7 @@
   - **The state** `states/s4m3-final`: 1,026 objects, 3,990,438,783 bytes.
   - **Cost**: 17 jobs, 3.4479 USD of the cap of 7, against 3.55 realistic and 6.72 worst. Every check passed; 41 V label reads, no T week.
 - **Stage 4 is closed** (`docs/final_report.md` §6.6): 84 jobs, 19.2836 USD of its cap of 30.
-- v2-s5-m0: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (`docs/final_report.md` §7.1; `docs/decisions.md`, the entries of v2-s5-m0), on branch `v2-s5-m0-frozen-predictions`. **No metric of a T week exists.**
+- v2-s5-m0: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (`docs/final_report.md` §7.1; `docs/decisions.md`, the entries of v2-s5-m0), on branch `v2-s5-m0-frozen-predictions`. m0 computed no metric of a T week.
   - **The user's decisions of 2026-12-09** start stage 5:
     - four milestones: m0 the path, m1 the one evaluation and v1's ticks, m2 the full-customer run and one Kaggle submission, m3 the report;
     - the advisor's predictions and the descriptions of the result are written before the evaluation (`configs/v2/final_eval.yaml`), as is the Kaggle choice;
@@ -128,26 +128,40 @@
   - **The rehearsal on V4 passed** before any T part. Every output equals its record, the chains' rehearsed updates included. What was named as not comparable bit for bit reproduced within its tolerances: R5's refit gave part C's list, and the DCNv2 arm trained again was within 5.2e-6. The evaluation's code reproduced the records on V4 within 3.9e-16 (28 checks). Its passed row holds the fingerprint `7b84b920…` of `82e8236`.
   - **The frozen predictions** of T1–T4: five orders a week (the blend, LightGBM alone, DCNv2 alone, the pre-ranker's order, RRF), 310 files named with their sha256 in `frozen_predictions.csv` of `states/s5m0-test`. T4's label sets were never read; T1–T3's were read for the samples only.
   - **The label-free table of the T weeks** found no gross break. The inputs drift with the season: more new articles, fewer customers with a history.
-  - **The chains' records** (a conflict in the approved design): the reused update code recorded counts and training losses of T1–T3's updates. They are named in `docs/final_report.md` §7.1 and stay unread until m1's evaluation has run. `chain_r6.csv` and `chain_r12.csv` of m0's state are not copied into `results/v2_s5_m0/` before then.
+  - **The chains' records** (a conflict in the approved design): the reused update code recorded counts and training losses of T1–T3's updates. They are named in `docs/final_report.md` §7.1, stayed unread until m1's evaluation had run, and are reported in §7.2. `chain_r6.csv` and `chain_r12.csv` are now in `results/v2_s5_m0/`.
   - **One rerun**: the first `r-eval` stopped on a bug (it read v1's quoted records as orders). It was fixed in `82e8236` and run again.
   - **The state** `states/s5m0-test`: 2,287 objects, 27,735,202,455 bytes.
   - **Cost**: 37 jobs (one stopped and run again), 2.6171 USD of the cap of 8, against 2.85 realistic and 5.98 worst. Every check passed.
+- v2-s5-m1: the one evaluation of T1–T4 (`docs/final_report.md` §7.2; `docs/decisions.md`, "v2-s5-m1: the results"), on branch `v2-s5-m1-evaluation`. The user opened the T weeks with its task. **T1–T4 is used data; the Kaggle submission is the only number on data nobody has looked at.**
+  - **What ran** (2026-12-09 UTC, at `82e8236`, nothing in `src/`, `scripts/` or `configs/` changed):
+    - v1's ticks T1–T4 on `states/s1m1-v1-after-v4`;
+    - a close-only tick at 2020-09-23 that closed T4. This is the one exception to the close-only rule in AGENTS.md: the task and `configs/v2/final_eval.yaml` required T4 closed, and the design reference prevails (`docs/decisions.md`);
+    - the evaluation, once, through the gate. Its access row was appended first, with the rehearsal's fingerprint.
+  - **Pooled MAP@12 on T1–T4**: the blend 0.041464, LightGBM alone 0.040898, DCNv2 alone 0.039891, v1 0.039163, the pre-ranker's order 0.036718, RRF 0.024735; the upper bound 0.382879. Every order is 14.5–21.4% above its V1–V4 value.
+  - **v1 on the v2 runtime**: each tick's own MAP@12 equals the evaluation's exactly, and it is −0.08% against stage 1's record (0.039194). Every acceptance quantity is inside 1.0% of stage 1's.
+  - **The predictions**: LightGBM alone over v1 is +4.43%, **above** 2–4%; the blend over LightGBM alone is +1.39%, **inside** 0.5–1.5%.
+  - **The descriptions**: "the blend holds" is **true**, and "v2 is above v1" is **true** (+5.88%).
+  - **The Kaggle submission of m2 is the blend.**
+  - **The steps**: the step from v1 to LightGBM held (+4.43% against +4.53% on V1–V4). The step to the blend shrank (+1.39% against +1.71%), most on the new articles. The report's link to m0's label-free table (53.4% of T's queries buy a new article, against 36.6% of V's) is an interpretation, not a finding.
+  - **The chains' records of T1–T3** were read after the result table existed and are reported in §7.2, Table 96.
+  - **Nothing was reselected, retuned or relocked**, and no job ran twice.
+  - **The states**: `states/s5m1-eval` holds the result table, the verdicts, the access row and the job's records (8 objects, 15,884 bytes). v1's ticks grew `states/s1m1-v1-after-v4` to 804 objects and 23,688,189,615 bytes.
+  - **Cost**: 6 jobs, 0.9672 USD of the cap of 3, against 0.89 realistic and 1.59 worst.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m0: 282 jobs, 55.3352 USD of the budget of 100 USD.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m1: 288 jobs, 56.3024 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- **The user opens the T weeks** (v2-s5-m1). The agent does not run the evaluation and does not start m1.
-- **Until m1's evaluation has run, nothing in `src/`, `scripts/` or `configs/` changes.** m1's gate compares their fingerprint with the passed rehearsal's (`82e8236`); any change means the rehearsal must run again. m1's gate also checks every frozen file's sha256 and requires the milestone `v2-s5-m1`.
-- **After the evaluation**, the chains' records of T1–T3 (`docs/final_report.md` §7.1) are reported normally.
+- **The user reads the result of v2-s5-m1** (`docs/final_report.md` §7.2). m2's plan comes after it: the full-customer run and the one Kaggle late submission, which by `configs/v2/final_eval.yaml` is the blend. The agent does not start m2.
+- **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-09, at the end of v2-s5-m0: `inputs/` 2,539,357,104 bytes, `states/` 173,977,011,943 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-10, at the end of v2-s5-m1: `inputs/` 2,539,357,104 bytes, `states/` 186,021,933,466 bytes, `scratch/` 0 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
-  - `states/s1m1-v1-after-v4/`: the copy of part A after V4; the final test continues from it after `v2-verify-state`;
+  - `states/s1m1-v1-after-v4/`: the copy of part A after V4. In v2-s5-m1, v1's ticks T1–T4 continued it, and a close-only tick closed T4; its pointer names T4's prediction set (804 objects, 23,688,189,615 bytes, `v2-state-size` on 2026-12-10);
   - `states/s1m1-d-recall/`: parts B and C of v2-s1-m1;
   - `states/s2m0-recall/`: the stage-2 state (442 objects, 13,702,821,485 bytes, `v2-state-size` on 2026-12-04, after part A): v1's frozen files, R1 at 300, v1's R6 vectors and files at 700, the defaults and selected configurations of R7–R11, since v2-s2-m1 v2's R6 for D1–D4, since v2-s2-m2 R12 for D1–D4, and since v2-s2-m3 v2's R6 at 1,000 (`r6_twotower.v2_1000`). It is what v2-s2-m3 builds the union from;
   - `states/s2m3-candidates/`: the frozen candidates of v2-s2-m3 (1,870 objects, 10,123,722,287 bytes, `v2-state-size` on 2026-12-06): the six channels of the lock at their locked quotas for D1–D4 (copied) and F1–F4, V1–V4 (generated), one part per chunk of 5,000 queries; the query lists; R6's chain models of D4–V3 and its vectors of F1–V4; R5's factors of F1–V4; the tables. It is what stage 3 reads;
@@ -163,14 +177,15 @@
     It is what m1 reads;
   - `states/s4m1-lgb/`: m1's state (708 objects, 1,896,277,641 bytes, `v2-state-size` on 2026-12-09): every run's models and records; the final job's scores of every V1–V4 panel row for the reference and the selected configuration (`ranking_search/final-reference/`, `final-final/`). It is what m3's blend reads;
   - `states/s4m3-final/`: m3's state (1,026 objects, 3,990,438,783 bytes, `v2-state-size` on 2026-12-09): the added DCNv2 runs' models and kept scores, the LightGBM runs' models (the diagnostic runs and S2-f1's seeds 43 and 44), the lock's re-scored arms (`ranking_final/lock-lgb/`, `lock-dcn/`) and the served Top-12 of V1–V4 (`ranking_final/lock-blend/`), and the tables. It is what stage 5 reads;
-  - `states/s5m0-test/`: v2-s5-m0's state (2,287 objects, 27,735,202,455 bytes, `v2-state-size` on 2026-12-09). It holds the rehearsal's outputs on V4, the chains of R6 and R12 over V4–T3, and for T1–T4 the candidates, the pre-ranking tables, the panels, the wide tables and the arms' models and kept scores. The frozen predictions are in `final_test/top12-{order}/{week}/`, named by `frozen_predictions.csv`. m1's evaluation reads it, never writes it;
+  - `states/s5m0-test/`: v2-s5-m0's state (2,287 objects, 27,735,202,455 bytes, `v2-state-size` on 2026-12-09). It holds the rehearsal's outputs on V4, the chains of R6 and R12 over V4–T3, and for T1–T4 the candidates, the pre-ranking tables, the panels, the wide tables and the arms' models and kept scores. The frozen predictions are in `final_test/top12-{order}/{week}/`, named by `frozen_predictions.csv`. m1's evaluation read it without writing it;
+  - `states/s5m1-eval/`: v2-s5-m1's state (8 objects, 15,884 bytes), holding the evaluation's result table `final_eval_t.csv`, its verdicts, the gate's access row and the job's records;
   - `states/s4m2-dcn/`: m2's state (2,418 objects, 11,586,359,252 bytes, `v2-state-size` on 2026-12-09 after phase B): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables; phase B's models, vocabularies and last-epoch scores of every candidate's seeds (`ranking_dcn_search/`) and its tables (`results/dcn_search_*`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 282 jobs, 55.3352 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 3.29 USD a month: 164.39 GiB (the sum of `v2-bucket-size` on 2026-12-09 after v2-s5-m0: 176,516,369,047 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 288 jobs, 56.3024 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 3.51 USD a month: 175.61 GiB (the sum of `v2-bucket-size` on 2026-12-10 after v2-s5-m1: 188,561,290,570 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 

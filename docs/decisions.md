@@ -2524,3 +2524,48 @@ The user approved m0's phase 1 with two additions, set before any job of m0.
 - **Cost**: 37 jobs, 2.6171 USD computed, 0.92 of the realistic plan (2.8477) and 0.33 of the cap of 8. GPU hours 0.806, CPU hours 2.480. v2 to the end of m0: 282 jobs, 55.3352 USD of the budget of 100.
 - **No metric of a T week exists.** The predictions are frozen. m1's gate checks the rehearsal's fingerprint and every file's sha256 before it opens T1–T4's labels. So **`src/`, `scripts/` and `configs/` must not change before m1's evaluation**, or the rehearsal must run again. The documents and `results/` are outside the fingerprint.
 - **m0 is closed.** The evaluation is not run and m1 is not started: the user opens the T weeks.
+
+## 2026-12-10 v2-s5-m1: the results (the one evaluation of T1–T4)
+
+- **What ran** (2026-12-09 UTC). The user opened the T weeks with the task of v2-s5-m1. The job plan (`results/v2_s5_m1/job_plan.csv`) was committed before the first job: 0.8868 USD realistic and 1.5911 worst, under the cap of 3. Every job ran on `c4-highcpu-16` with the CPU image of `82e8236`, the rehearsed commit. `src/`, `scripts/` and `configs/` did not change in m1.
+  - **v1's ticks T1–T4** ran on `states/s1m1-v1-after-v4` (after `v2-verify-state`: 337 files, 0 differences), with v1's configuration, lock files and code unchanged.
+  - **A close-only tick at 2020-09-23** closed and evaluated T4. It opened nothing, and the state's pointer still names T4's prediction set.
+  - **The one evaluation** (`scripts/v2_final_eval.py --run t`) ran once, through the gate. The gate's access row was appended at 2026-12-09T15:31:46 UTC, with the fingerprint `7b84b920…d9f4` of the passed rehearsal. The evaluation wrote `final_eval_t_verdicts.csv`, then `final_eval_t.csv` in `states/s5m1-eval` (copies in `results/v2_s5_m1/s5m1-eval/`).
+  - Nothing was reselected, retuned or relocked, and no job ran twice.
+- **The result, pooled MAP@12 on T1–T4** (`docs/final_report.md` §7.2, Table 91). T1–T4 is used data: v1 read its labels on several occasions, and v2 read none of them before stage 5. The Kaggle submission is the only number on data nobody has looked at.
+  - the blend, the locked ranker: 0.041464;
+  - the LightGBM arm alone: 0.040898;
+  - the DCNv2 arm alone: 0.039891;
+  - v1 on the v2 runtime: 0.039163;
+  - the pre-ranker's order: 0.036718;
+  - RRF: 0.024735;
+  - the upper bound given the panel: 0.382879.
+
+  Every order is 14.53–21.35% above its V1–V4 value (v1 +19.68%).
+- **The predictions, the descriptions and the Kaggle choice**, applied by `configs/v2/final_eval.yaml` (Table 93):
+  - **The advisor's prediction "LightGBM alone 2–4% above v1" is above its range**: +4.43%, against +4.53% on V1–V4.
+  - **The prediction "the blend 0.5–1.5% above LightGBM alone" is inside**: +1.39%, against +1.71% for the served seed on V1–V4 (+1.52% the mean of three).
+  - **"The blend holds" and "v2 is above v1" (+5.88%) are both true**, each higher in all four weeks.
+  - **The one Kaggle submission of m2 will be the blend.**
+- **v1 on the v2 runtime** (Table 94):
+  - Each tick's own MAP@12 equals the evaluation's v1 value exactly in all four weeks (the tolerance was 1e-9 relative).
+  - Against stage 1's record of T1–T4 (`results/t_phase_metrics.csv`, 0.039194 pooled), it is −0.08% pooled and −0.57% to +0.51% per week.
+  - `scripts/m12_replay_compare.py --v2` found every acceptance quantity of T1–T4 inside 1.0%: channel recall within 0.081%, union recall within 0.018%, MAP@12 within 0.573%. Both structural checks pass.
+- **The steps** (Table 95):
+  - **The step from v1 to the LightGBM arm holds.** On the new-article slice it is +15.03% on T1–T4. 53.4% of T's queries buy a new article, against 36.6% of V's.
+  - **The step to the blend shrinks**, most on the new articles (+0.50% against +1.76%). There the DCNv2 arm alone is −3.42% against LightGBM alone (+0.17% on V).
+  - **The report reads the link to m0's label-free table as an interpretation, not a finding.** v1 has no slice value on V1–V4 to check it against.
+- **The chains' records of T1–T3's updates** were read only after `final_eval_t.csv` existed, as the user decided on 2026-12-09, and are reported normally (Table 96). `chain_r6.csv` and `chain_r12.csv` are now copied into `results/v2_s5_m0/`.
+  - R6's alarm loss on T1–T3's updates is 5.5364–5.7085, against 5.3502 on V4's.
+  - The training losses fall a little with each update.
+  - Nothing used them.
+- **A conflict with AGENTS.md, resolved by the design reference** (AGENTS.md §1):
+  - AGENTS.md §13 says of the close-only tick: "never use it to close a T week".
+  - The task of m1 ("v1's ticks T1-T4 …, T4 closed too") and `configs/v2/final_eval.yaml` (each tick's own MAP@12 compared with the evaluation's) needed T4 closed by v1's pipeline. Only a later tick closes a week. A full `eval` tick at 2020-09-23 would open a week that has no fold in the manifest, and its query list is refused.
+  - So the close-only tick closed T4, as the job plan committed before the first job named it (`close-T4`). It read T4's label sets in C2 and C3, each read recorded first in the v1 state's `label_access.csv`, and published nothing.
+  - The rule was written for v2-s1-m1, when no T label was to be read. AGENTS.md now names this one use.
+- **The label reads of m1**, each recorded first:
+  - v1's ticks: 14 rows (V4's label sets; T1–T3's query lists and label sets; T4's query list and label sets);
+  - the evaluation: the gate's one access row, then T1–T4's label sets.
+- **Cost**: 6 jobs, 0.9672 USD computed: 1.09 of the realistic plan, 0.61 of the worst case and 0.32 of the cap of 3. The ticks ran 996–1,029 s against the 15 minutes planned. Stage 5 so far: 3.5843 of its cap of 20 USD. v2 to the end of m1: 288 jobs, 56.3024 USD of the budget of 100.
+- **m1 is closed.** m2 (the full-customer run and the one Kaggle late submission) is not started: its plan comes after the user has read this result.
