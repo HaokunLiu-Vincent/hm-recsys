@@ -1,0 +1,14 @@
+{
+  "fold": "T2",
+  "users": 63010,
+  "items": 50059,
+  "lock_sha256": "a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031",
+  "run_id": "candidates-T2-20261209T113818Z",
+  "files": {
+    "item_article_idx.npy": "c2e920a4a11595f7352ee1d5e68edc167af00bec4ff4a7bfe0359c87a04985e2",
+    "item_vectors.npy": "ca2428f01466de9880a659707727e52289fe31a4de88f118417909c09c43e0f0",
+    "user_customer_idx.npy": "f9e33a8340692de263eb8143930c4fe14e244389de65c62454437f232de11115",
+    "user_vectors.npy": "68d16a5c07d650edb4f104e3fb8e9a6436a3a2c40372fa91ad8fb7fd7b7716ed",
+    "vectors.json": "fdf717f8b940c332f1a16ed3f3a61c957a38d51b97abeebd43bf44b89137e3af"
+  }
+}

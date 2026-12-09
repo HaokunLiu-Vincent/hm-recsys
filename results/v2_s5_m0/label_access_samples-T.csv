@@ -1,0 +1,4 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-09T12:18:45,samples-T-20261209T121845Z,T1,T,"label sets of T1, T2 or T3: the training samples of later weeks only, no metric (v2-s5-m0)",v2_final_test.py,82e823647567be31cad70a44ae3d0d7011dd15ac
+2026-12-09T12:19:15,samples-T-20261209T121845Z,T2,T,"label sets of T1, T2 or T3: the training samples of later weeks only, no metric (v2-s5-m0)",v2_final_test.py,82e823647567be31cad70a44ae3d0d7011dd15ac
+2026-12-09T12:19:45,samples-T-20261209T121845Z,T3,T,"label sets of T1, T2 or T3: the training samples of later weeks only, no metric (v2-s5-m0)",v2_final_test.py,82e823647567be31cad70a44ae3d0d7011dd15ac

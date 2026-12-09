@@ -1,0 +1,6 @@
+part,week,check,passed,detail
+r-week,V4,r12_vectors,True,every array equal
+r-week,V4,r4_source,True,2 files equal
+r-week,V4,lookups,True,5 files equal
+r-week,V4,table,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-week,V4,samples,True,15 parts equal; float sums not bit-equal: 0 (largest 0)

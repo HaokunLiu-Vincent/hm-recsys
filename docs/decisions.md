@@ -2486,3 +2486,41 @@ The user approved m0's phase 1 with two additions, set before any job of m0.
   - at the end, the plan against actual in time and cost, and a merge to `main` with no tag when ci is green, then a stop.
 
   The evaluation is not run and m1 is not started: the user opens the T weeks.
+
+## 2026-12-09 v2-s5-m0: the evaluation's rehearsal stopped on a bug, was fixed and run again
+
+- **What stopped**: the first `r-eval` job (the evaluation's code on V4, image `image-v2-s5-m0`, commit `e798963`) stopped with a `KeyError`. It took every row of stage 4's `baselines_labels.csv` as an order to measure, but that table also quotes v1's records (orders `v1_record_*`), which no part measures.
+- **The fix** (`82e8236`, with a test): the evaluation reads only stage 4's three orders from that table (`prerank`, `rrf`, `upper_bound`). The stopped attempt had written its values table (`final_eval_rehearsal_values.csv` of m0's state). Since nothing in a state is replaced, each attempt now writes its values and checks under its run id, and the rehearsal row names the run.
+- **The rerun**: `r-eval` ran again on the image `image-v2-s5-m0-2` (`82e8236`; tagged after the branch's ci passed) and passed its 28 checks. Every T part then ran on that image, so the fingerprint of the passed rehearsal row is the code of `82e8236`.
+- **Why a rerun is allowed**: the task's rule for m0 (a bug of the new path is fixed and its job run again). m0 holds no result that a rerun could bias, and the stopped job read V4's labels only. The rerun cost 0.0130 USD, the stopped attempt 0.0135 USD (`results/v2_s5_m0/jobs.csv`).
+
+## 2026-12-09 v2-s5-m0: the T chains recorded counts and losses of T1-T3's updates (a conflict in the approved design); the user's decision to continue
+
+- **What happened**: the chains of T1-T4 (parts chain-r6 and chain-r12) ran part C's and R12's update code unchanged, as the approved design said (`docs/proposal.md` §5.14: "every step is stage 2's, 3's or 4's code by import"). That code records and logs, for every update, the week's new and replay purchase rows, its steps and its training loss. For the updates on T1, T2 and T3 these are counts and losses of training sets that hold a T week, which the approved blind-records rule forbids (`configs/v2/final_test.yaml`, blind_t_records). **The conflict was in the approved design**: the chains' update code was to be reused unchanged, and that code records these values. The rest of the T path records and logs no such count or loss (R5's fit computes no training loss; the samples, the pre-ranker's and both arms' records are blind by stage 5's code).
+- **Where the values are**, so that they can be found and left unread (their values are not printed here, in a report or in a conversation):
+  - `{states/s5m0-test}/results/chain_r6.csv` and `chain_r12.csv`: the rows whose `trained_week` is T1, T2 or T3, fields `n_new`, `n_replay` and `steps` (the rows of V3, the rehearsal, and of V4 hold V weeks only);
+  - R6's model files `{states/s5m0-test}/chains/r6/{T1,T2,T3}/{T1,T2,T3}.pt`: the checkpoint metadata `n_new`, `n_replay` and `fine_tune` (its `steps`, `n_train_samples`, `n_alarm_samples`, `mean_train_loss` and `alarm_loss`);
+  - the logs of the two jobs (Cloud Logging, job ids 8313860631153344512 and 767657243029012480): R6's lines "<week> fine-tune: ... new + ... replay rows, ..., loss ..., alarm loss ..." and "step ...: mean loss so far ...", and R12's lines "R12 epoch ...: ... steps in ... s, loss ...", for the updates on T1, T2 and T3.
+- **None of these values has been read.** No metric of the frozen predictions of a T week exists. The two chain tables are not copied into `results/v2_s5_m0/` before m1's evaluation has run.
+- **Decision (the user's, 2026-12-09)**: continue m0 in this state and report it. The values stay unread until the evaluation of m1 has run; after it they are reported normally. The advisor will not open the T rows of `chain_r6.csv` and `chain_r12.csv` before then.
+- **Reason**: the values are the chains' own training statistics, not a measure of the frozen predictions; redoing the T path blind would need a new state (nothing in a state is deleted) and leave these records where they are.
+
+## 2026-12-10 v2-s5-m0: the results (the stage-5 path rehearsed on V4, the frozen predictions of T1–T4; no metric of a T week)
+
+- **The rehearsal on V4 passed** (`docs/final_report.md` §7.1, Tables 85 and 86), before any part of a T week. Every output was compared with its record and was exact:
+  - the candidates, the pre-ranking table and samples, the pre-ranker's model and panel, the wide table and the ranker's samples;
+  - LightGBM's model (sha256 = m1's) and its scores (= lock-lgb's);
+  - the three orders.
+
+  What `configs/v2/final_test.yaml` named as not comparable bit for bit reproduced within its tolerances:
+  - R5's refit gave part C's list (recall difference 0);
+  - no float sum differed;
+  - the DCNv2 arm trained again scored within 5.2e-6 of lock-dcn's kept scores.
+
+  The two rehearsed chain updates (addition 2) were exact in their start and rows. R6's lists were identical. R12's seq_dot had a correlation of 0.99999987 and a mean absolute difference of 4.8e-5 of the mean (the kept models one week apart: 0.884 and 0.046). The evaluation's code reproduced the lock's and stage 4's records on V4 within 3.9e-16 (28 checks). Its passed row holds the fingerprint `7b84b920…` of `82e8236`.
+- **The T path ran to frozen predictions.** It ran the chains of R6 and R12 from the models that predict V4, then the candidates, tables, panels, wide tables, samples of T1–T3, and both arms for each of T1–T4, then the blend. `frozen_predictions.csv` names 310 files with their sha256: the blend, LightGBM alone, DCNv2 alone, the pre-ranker's order and RRF, for each week. The manifest's sha256 is `66831ee4…0bbd`. T4's label sets were never read. T1–T3's were read twice each, for the samples only, each read recorded first.
+- **The label-free table of the T weeks** (addition 3; `results/v2_s5_m0/t_table.csv`, 158 metrics) found **no gross break**, so m0 did not stop on it. 113 metrics have a T week outside V1–V4's range. The inputs drift with the season: more new articles (R7 on 14–18% of panel rows, against 7–10%), fewer customers with a history, and higher prices. The arms' score means stay inside V's range except in T4. The table describes inputs and scores only.
+- **The chains' records**: the counts and losses of T1–T3's updates exist, unread (the entry before this one).
+- **Cost**: 37 jobs, 2.6171 USD computed, 0.92 of the realistic plan (2.8477) and 0.33 of the cap of 8. GPU hours 0.806, CPU hours 2.480. v2 to the end of m0: 282 jobs, 55.3352 USD of the budget of 100.
+- **No metric of a T week exists.** The predictions are frozen. m1's gate checks the rehearsal's fingerprint and every file's sha256 before it opens T1–T4's labels. So **`src/`, `scripts/` and `configs/` must not change before m1's evaluation**, or the rehearsal must run again. The documents and `results/` are outside the fingerprint.
+- **m0 is closed.** The evaluation is not run and m1 is not started: the user opens the T weeks.

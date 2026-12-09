@@ -1,0 +1,3 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-09T10:18:33,r-eval-20261209T101832Z,V4,V,label sets of V4: the rehearsal of the stage-5 path and of its evaluation (v2-s5-m0),v2_final_test.py,e79896302ebd6593bd64503eaf1e2b14673413df
+2026-12-09T10:42:55,r-eval-20261209T104254Z,V4,V,label sets of V4: the rehearsal of the stage-5 path and of its evaluation (v2-s5-m0),v2_final_test.py,82e823647567be31cad70a44ae3d0d7011dd15ac

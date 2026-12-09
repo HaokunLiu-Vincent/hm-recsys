@@ -1,0 +1,3 @@
+part,week,check,passed,detail
+r-wide,V4,wide,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-wide,V4,samples,True,15 parts equal; float sums not bit-equal: 0 (largest 0)

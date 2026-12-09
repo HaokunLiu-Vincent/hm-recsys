@@ -1,0 +1,2 @@
+status,week,n_checks,failed_checks,fingerprint,image_commit,image_digest,git_commit,run_id,checked_at
+passed,V4,28,0,7b84b920faa3bcc349a4ac61d40e0483d21cb915be8edb614af5ce4e0c9bd9f4,82e823647567be31cad70a44ae3d0d7011dd15ac,sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1,82e823647567be31cad70a44ae3d0d7011dd15ac,r-eval-20261209T104254Z,2026-12-09T10:43:20+00:00

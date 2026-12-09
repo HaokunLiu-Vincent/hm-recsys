@@ -1,0 +1,14 @@
+{
+  "fold": "T4",
+  "model": "T3/T3.pt",
+  "model_sha256": "47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895",
+  "users": 63412,
+  "run_id": "week-T4-20261209T115442Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "65fa7bdc7cb425c3950ef6e7cbde07e8aa2c66b3c6d58123f63389325365b759",
+    "user_customer_idx.npy": "9e15afcaade0559f6d4f12abfbb48906fd07c44c9ea4215a4a3d4f8570cfcc08",
+    "user_vectors.npy": "5dce04c57652a910af56a0a8912493c70a323ac6dab7e1ef3f224ad6897f8c85",
+    "vectors.json": "5398093783716d18488e25552e2ccdc00e739d6685d4a9770b84b850804ca83e"
+  }
+}

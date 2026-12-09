@@ -1,0 +1,10 @@
+part,week,check,passed,detail
+candidates-T4,T4,queries,True,recorded
+candidates-T4,T4,r6v2_vectors,True,recorded
+candidates-T4,T4,r5_factors,True,recorded
+candidates-T4,T4,r1_popularity,True,recorded
+candidates-T4,T4,r2_repurchase,True,recorded
+candidates-T4,T4,r3_sibling,True,recorded
+candidates-T4,T4,r5_wals,True,recorded
+candidates-T4,T4,r6_twotower,True,recorded
+candidates-T4,T4,r7_coldstart,True,recorded

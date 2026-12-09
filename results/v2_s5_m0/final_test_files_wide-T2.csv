@@ -1,0 +1,17 @@
+part,kind,week,folder,file,sha256,bytes
+wide-T2,wide,T2,ranking/T2/wide,part-00000.parquet,764553005e572bc6a0a3b2a46fad6c1dd669cfc8e0943343d75a4e5caf74aa65,115213854
+wide-T2,wide,T2,ranking/T2/wide,part-00001.parquet,c1a076b289c026b18b14a92b94a732ea9afa9a63fd5939c51f2d8fdd5dc0b3af,116116144
+wide-T2,wide,T2,ranking/T2/wide,part-00002.parquet,0eb23636465c3041861779ddc2a155abc842022da84d311aae28d6bf600873b5,114946778
+wide-T2,wide,T2,ranking/T2/wide,part-00003.parquet,d8bdbb19825efe5b65e92b4be1779b4a414fc6e17975a6ab180d100b537a23b5,115093849
+wide-T2,wide,T2,ranking/T2/wide,part-00004.parquet,fea5bdf7f60199fab1923d74a3fb1d944d44e0f3017bd28795d52b9ebc6c2de3,115554774
+wide-T2,wide,T2,ranking/T2/wide,part-00005.parquet,dfaa5f77e3c1de75f4f58b5207e62b5906fbcf4a26827f5fa0672d90f3d890c2,114978534
+wide-T2,wide,T2,ranking/T2/wide,part-00006.parquet,6a9f5cf22faad7600a10f372aad0c90d5eb707fc5d5a9d6c2fed36fe75dcec19,114620528
+wide-T2,wide,T2,ranking/T2/wide,part-00007.parquet,504ed37a1b4277d1cdf942a84db5d0321b638f1bfedbeb04518c9417f942fd44,114679098
+wide-T2,wide,T2,ranking/T2/wide,part-00008.parquet,dcc45e3ea5508ef75dbad8a0e9a373935a8805955b2c8fd2fdcc4254880190b4,116206900
+wide-T2,wide,T2,ranking/T2/wide,part-00009.parquet,dea77e0553e7a4c50e04408b49ffe7e842ab0c2d6db36fdf7f0a2aeab10db3ae,115596384
+wide-T2,wide,T2,ranking/T2/wide,part-00010.parquet,9074eb0f1d61a5a37f76260e6298173df2edd5763b93068b4a1f54502480186a,114445016
+wide-T2,wide,T2,ranking/T2/wide,part-00011.parquet,479bed49f453c764842111abc745ac8c610ea16793d6094d9ee5426a3bb9d64c,115215519
+wide-T2,wide,T2,ranking/T2/wide,part-00012.parquet,180aca06b94d40bf217ea4a13494c1dc7f2e67f02e998dc3a0c70cee69c4b69f,115114164
+wide-T2,wide,T2,ranking/T2/wide,part-00013.parquet,6404c1af91db801a6612c1493be3f6bb89626b7d123f89ecb3eca2707c98b611,115268439
+wide-T2,wide,T2,ranking/T2/wide,part-00014.parquet,db92940a0458c41ad27f233f45200a7c463c9a7eb25051e1b0407024df8803b5,115737370
+wide-T2,wide,T2,ranking/T2/wide,part-00015.parquet,6d6dca3a9068d874ea801fd707c444aeca87d3b6a9d21de35c2a85359a461c8f,19034572

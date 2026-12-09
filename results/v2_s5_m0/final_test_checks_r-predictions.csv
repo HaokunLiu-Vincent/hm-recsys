@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+r-predictions,V4,orders,True,"lightgbm, prerank and rrf equal the records' orders"

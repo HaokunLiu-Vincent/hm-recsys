@@ -1,0 +1,5 @@
+part,kind,week,folder,file,sha256,bytes
+chain-r6,chain_r6,T1,chains/r6/V4,V4.pt,763a355d0eb967330cbcc0325577f0d8a2c00e581200c804a4e7fa47684e1ddc,35163437
+chain-r6,chain_r6,T2,chains/r6/T1,T1.pt,fe160936ff3e168286188d63626b9de3e982cb6e3bd688ae1978c11650217789,35163437
+chain-r6,chain_r6,T3,chains/r6/T2,T2.pt,c0a2c9b882a74e563b59f089a10ad5c1224d0787b92769f78f07f9fe8d6e667f,35163437
+chain-r6,chain_r6,T4,chains/r6/T3,T3.pt,d9c10427ebd9104732cbce726cd463db6bcbe386b1ba69ebe8bb2e2a4be67a19,35163437

@@ -1,0 +1,33 @@
+{
+  "training_weeks": [
+    "V1",
+    "V2",
+    "V3",
+    "V4"
+  ],
+  "config": {
+    "objective": "lambdarank",
+    "learning_rate": 0.1,
+    "num_trees": 50,
+    "read_every": 50,
+    "num_leaves": 63,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "base",
+      "g1",
+      "g2",
+      "g3",
+      "g4"
+    ],
+    "depth": 800
+  },
+  "read_seconds": 16.447924947000004,
+  "train_seconds": 25.534226198,
+  "run": "m0-models",
+  "target": "T1",
+  "run_id": "prerank-T-20261209T120301Z",
+  "files": {
+    "model.txt": "ebc4c284dcad6977fb5cda3009a4a98c108553ef794c77f7c71109701ff17786"
+  }
+}

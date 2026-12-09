@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-09T11:45:45,candidates-T4-20261209T114540Z,T4,T,"query list: who buys in the week, label sets dropped (v2-s2-m3)",v2_final_test.py,82e823647567be31cad70a44ae3d0d7011dd15ac

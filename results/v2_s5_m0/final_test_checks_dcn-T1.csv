@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+dcn-T1,T1,trained,True,"C, seed 42, 3 epochs, scored"

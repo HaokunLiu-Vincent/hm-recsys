@@ -1,0 +1,28 @@
+{
+  "week": "T3",
+  "order": "blend",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "run_id": "predictions-T-20261209T124540Z",
+  "files": {
+    "part-00000.parquet": "6334cc0045916dae85ad9cd341bb1c066fec14f67c7c546f445672138eb5320d",
+    "part-00001.parquet": "02d455601affa70c5668772017948d6614b9c3327665496fe3ff9352c247c577",
+    "part-00002.parquet": "af8562be1a4e024c3bf3f28773c8af994d81c7226fb65b8e601ade6b70c3bb17",
+    "part-00003.parquet": "eef2943082d914621c46442b85eb86c495c571d0e4047fe95920430780f581ce",
+    "part-00004.parquet": "8dd89423870b8fbf6e2a17a50f5b6daf8d6d0678a19af7e1ca04ab030609e4b4",
+    "part-00005.parquet": "257804fe2998d936fdaea3c1a6df3d06fe24eaf7f06b3a8c1df87b8beb63c985",
+    "part-00006.parquet": "903a5232b2808378bd6055fdc2025072e48c43327622426f3012e9b1c8e5cd00",
+    "part-00007.parquet": "c34bd65641ff840c03b6d8cd797eb51c622f585e2ac31ea8798da126828bb6ee",
+    "part-00008.parquet": "7a8647f8f270fcea1188116c74a04e1e049b5595301c7d555a0fabd644565dec",
+    "part-00009.parquet": "960822780af52073f3071adc6f2f86adcf743155af7cbc2d483348cb8b187cd1",
+    "part-00010.parquet": "31eb1aed0822f4e6fcb412b3e8176b16c3a531a8def10f4990781387cea9f3eb",
+    "part-00011.parquet": "349a88473f775f3f670f46f2917ee2ee421b001fbd1ae6e1c9f9ed3d2dcc2af2",
+    "part-00012.parquet": "829fd70b60647b6c1627a17d72db984d1211b5543a8bd4256644bdab0c19bdb1",
+    "part-00013.parquet": "f17d4a83d1f4f6511f714a19380644dfd8406094c071738b7dc8dca210488d2b",
+    "part-00014.parquet": "915bb8b08d970c8db57200746f093ef63856c237faa1382788fafa2cdf2f63d8"
+  }
+}

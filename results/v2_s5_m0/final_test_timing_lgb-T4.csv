@@ -1,0 +1,2 @@
+part,week,step,seconds,process_max_rss_gb,machine_type,num_threads,git_commit
+lgb-T4,T4,lgb,578.263768413,2.8478126525878906,c4-highcpu-16,13,82e823647567be31cad70a44ae3d0d7011dd15ac

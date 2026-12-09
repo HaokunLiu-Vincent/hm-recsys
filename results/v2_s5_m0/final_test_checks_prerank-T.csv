@@ -1,0 +1,5 @@
+part,week,check,passed,detail
+prerank-T,T1,panel,True,"300 rows a query at depth 800, ranked"
+prerank-T,T2,panel,True,"300 rows a query at depth 800, ranked"
+prerank-T,T3,panel,True,"300 rows a query at depth 800, ranked"
+prerank-T,T4,panel,True,"300 rows a query at depth 800, ranked"

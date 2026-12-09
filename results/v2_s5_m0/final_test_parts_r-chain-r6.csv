@@ -1,0 +1,2 @@
+part,weeks,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+r-chain-r6,"[""V4""]",n1-standard-8,cuda,5,sha256:26915606369cb3c5a8ef642cc2a61343bf8a34ad64b8ebe14563ff304f33cf01,e79896302ebd6593bd64503eaf1e2b14673413df,r-chain-r6-20261209T093105Z,2026-12-09T09:35:41+00:00

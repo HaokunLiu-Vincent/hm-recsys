@@ -1,0 +1,14 @@
+{
+  "fold": "T4",
+  "model": "T3.pt",
+  "model_sha256": "d9c10427ebd9104732cbce726cd463db6bcbe386b1ba69ebe8bb2e2a4be67a19",
+  "model_folder": "T3",
+  "run_id": "candidates-T4-20261209T114540Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "d1567c4a142c8d99f645fafcb918fd14d334497c91e09fc4d8b841f95b5f3012",
+    "user_customer_idx.npy": "9631d188a190db57c6b7075c6ea4f1f393acdb8009174e1a9f10229152627530",
+    "user_vectors.npy": "2eb06fdfc402139edd5cfadfc53504d43047ea7cb62fe0b6409f4da335553cc3",
+    "vectors.json": "47e97e07f5bf95244221349010285883013d42773b572ef1b237ad6af616d730"
+  }
+}

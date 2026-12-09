@@ -1,0 +1,3 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-09T09:27:37,r-candidates-20261209T092733Z,V4,V,"query list: who buys in the week, label sets dropped (v2-s2-m3)",v2_final_test.py,e79896302ebd6593bd64503eaf1e2b14673413df
+2026-12-09T09:31:14,r-week-20261209T092740Z,V4,V,label sets of V4: the rehearsal of the stage-5 path and of its evaluation (v2-s5-m0),v2_final_test.py,e79896302ebd6593bd64503eaf1e2b14673413df

@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+lgb-T4,T4,trained,True,"S2-f1 at 1,000 trees, read at 600"

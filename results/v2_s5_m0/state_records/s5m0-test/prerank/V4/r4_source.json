@@ -1,0 +1,12 @@
+{
+  "fold": "V4",
+  "seeds": 1893932,
+  "neighbors": 5264165,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "r-week-20261209T092740Z",
+  "files": {
+    "neighbors.parquet": "d35fb7655eb09ad18fd9024839c41e22619dbdbd8246f8933b60b6995456e40a",
+    "seeds.parquet": "5891676a739ecb73465a66693d005d0e95202a16a10479d74bb58f8a555c0854"
+  }
+}

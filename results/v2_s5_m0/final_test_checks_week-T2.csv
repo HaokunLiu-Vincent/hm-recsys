@@ -1,0 +1,6 @@
+part,week,check,passed,detail
+week-T2,T2,r12_vectors,True,committed and verified
+week-T2,T2,r4_source,True,committed and verified
+week-T2,T2,lookups,True,committed and verified
+week-T2,T2,table,True,committed and verified
+week-T2,T2,samples,True,committed and verified

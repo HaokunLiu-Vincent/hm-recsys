@@ -1,0 +1,2 @@
+part,weeks,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+wide-T3,"[""T3""]",c4-highcpu-16,cpu,13,sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1,82e823647567be31cad70a44ae3d0d7011dd15ac,wide-T3-20261209T121328Z,2026-12-09T12:16:59+00:00

@@ -1,0 +1,3 @@
+part,week,check,passed,detail
+r-chain-r6,V4,update_exact,True,"parent 311cd3c200dad53861a36a84d84f27bbe66bf691500216b71ae36458bfe3798c; new rows 238334, replay rows 238334"
+r-chain-r6,V4,r6_update_recall,True,"Recall@1350: rehearsed 0.5295620428274493, kept 0.5295620428274493, relative difference 0 (tolerance 0.001); identical lists 1.0000; the kept model's list scored here equals part C's in 0.9993 of the queries"

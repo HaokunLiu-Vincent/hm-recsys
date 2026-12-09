@@ -1,0 +1,5 @@
+part,week,check,passed,detail
+predictions-T,T1,frozen,True,5 orders written once
+predictions-T,T2,frozen,True,5 orders written once
+predictions-T,T3,frozen,True,5 orders written once
+predictions-T,T4,frozen,True,5 orders written once

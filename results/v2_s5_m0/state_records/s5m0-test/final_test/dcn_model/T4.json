@@ -1,0 +1,17 @@
+{
+  "target": "T4",
+  "window": [
+    "V4",
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "epochs": 3,
+  "seed": 42,
+  "train_seconds": 270.621377336,
+  "gpu_peak_gb": 0.08980941772460938,
+  "run_id": "dcn-T4-20261209T123238Z",
+  "files": {
+    "model.pt": "b4839dfa2b7a72fbad40a6d920c2bdcdc3f94952a4ec74cd73f6ef47c0768295"
+  }
+}

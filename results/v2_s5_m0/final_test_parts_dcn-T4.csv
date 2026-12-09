@@ -1,0 +1,2 @@
+part,weeks,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+dcn-T4,"[""T4""]",n1-standard-8,cuda,5,sha256:a05ce6d44f3ff3b4885cd9d65faa572e6ea431aaf8974a19323228a98e82d015,82e823647567be31cad70a44ae3d0d7011dd15ac,dcn-T4-20261209T123238Z,2026-12-09T12:38:37+00:00

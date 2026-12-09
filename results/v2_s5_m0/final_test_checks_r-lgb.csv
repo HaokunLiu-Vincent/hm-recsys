@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+r-lgb,V4,lgb_model_and_scores,True,model sha256 4c2db164786668aa622c9c3692d93060df41fd429fff22a86213409f7b8109e3 = m1's; scores equal to lock-lgb's on every equal-input row; rows with a float sum not bit-equal: 0

@@ -1,0 +1,2 @@
+part,weeks,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+r-lgb,"[""V4""]",c4-highcpu-16,cpu,13,sha256:7983a0ffc635aba8a7056515df678f918c57f611f39ee4876dd6af363bd8fc9c,e79896302ebd6593bd64503eaf1e2b14673413df,r-lgb-20261209T100049Z,2026-12-09T10:11:02+00:00

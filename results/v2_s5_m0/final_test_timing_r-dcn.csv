@@ -1,0 +1,2 @@
+part,week,step,seconds,process_max_rss_gb,machine_type,num_threads,git_commit
+r-dcn,V4,dcn,360.24123480599997,5.614036560058594,n1-standard-8,5,e79896302ebd6593bd64503eaf1e2b14673413df

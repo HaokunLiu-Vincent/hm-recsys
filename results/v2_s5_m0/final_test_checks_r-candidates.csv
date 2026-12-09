@@ -1,0 +1,8 @@
+part,week,check,passed,detail
+r-candidates,V4,queries_r6_vectors,True,query list and R6 vectors equal
+r-candidates,V4,r1_popularity,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-candidates,V4,r2_repurchase,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-candidates,V4,r3_sibling,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-candidates,V4,r6_twotower,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-candidates,V4,r7_coldstart,True,15 parts equal; float sums not bit-equal: 0 (largest 0)
+r-candidates,V4,r5_refit,True,r5_recall_at_100 0.09497285275770988 against 0.09497285275770988 (0); union_recall_800 0.4408975926214381 against 0.4408975926214381 (0); union_recall_1500 0.5674711181120312 against 0.5674711181120312 (0); the frozen R5 pairs kept 1.0000 (tolerance 0.01)

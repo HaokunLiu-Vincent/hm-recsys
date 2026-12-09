@@ -1,0 +1,21 @@
+{
+  "target": "T4",
+  "model_sha256": "b4839dfa2b7a72fbad40a6d920c2bdcdc3f94952a4ec74cd73f6ef47c0768295",
+  "run_id": "dcn-T4-20261209T123238Z",
+  "files": {
+    "part-00000.parquet": "2b7fba49ea255bed2e5ad9322bba5374a0dd576827f4b945ba4fd0b973d35778",
+    "part-00001.parquet": "6393d239561e8fb51c578564ff4a158a6df86fc36eaedd0d7c6a3ef203ffcec9",
+    "part-00002.parquet": "6c65d02b5be857733b762abc7de352e558c67d4ce806fefa9049a4f32d9b92b0",
+    "part-00003.parquet": "0f6ae0a23478f324d5a01033c812f5d3e85029a4ad70d92c1c0ae6339bf2cce2",
+    "part-00004.parquet": "904af65474a4d1690d64c1e819343f0ccb1b3cd6e83f80b74ae3ca76161bba22",
+    "part-00005.parquet": "f9ed539eebef2952f9288f7664eec4b2a311d433c8be44ff713491aa1e4cd0c3",
+    "part-00006.parquet": "b7c2a219eed25d22fab49067f1ee591bb4856dfbf5c8fc6b6a80abae65590211",
+    "part-00007.parquet": "30112ccd8d3b637168b8a964074574eff9cadf983fe9d4edcc95e75bbfa8a382",
+    "part-00008.parquet": "070ed47cb2025373ca75a6d195a9a4d3e5a61e5fc29a494f2030bd7bd701a4c3",
+    "part-00009.parquet": "45b21dd53cc2308e130e4536f023f0eb79b2977177f85a2843040188b6aca0cc",
+    "part-00010.parquet": "a38dba85a977e204b6893e4bede0d463cb72a4632da3de35e32bc06932b0c94c",
+    "part-00011.parquet": "7470a4797db378a6e5d2bd5b5083c6c18b94376d995d162a49d6f298088e8ee6",
+    "part-00012.parquet": "3cc458868e3e564755644787f6a15641fefa1e0d1c12a2a651f552e5c6e3dc5e",
+    "part-00013.parquet": "67ab79d4af08f62c7dbb027a0fc901004f3a1eecf04c4a5cdc71a07cc562a1d3"
+  }
+}

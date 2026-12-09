@@ -1,0 +1,16 @@
+part,kind,week,folder,file,sha256,bytes
+wide-T3,wide,T3,ranking/T3/wide,part-00000.parquet,1ebb2490de94daf7e2be8e98ff4921d132a24861449526f4fdacd929d2d639ff,114387782
+wide-T3,wide,T3,ranking/T3/wide,part-00001.parquet,3d83488c80c5a0f9f77ca2e108b3a97b6702bfcb431b557a33b5439773d27b57,114482809
+wide-T3,wide,T3,ranking/T3/wide,part-00002.parquet,f9b3aa7559b1e1144a580356dd36aa00ba84c3aa9c1758b36a810c9748525bf2,114983055
+wide-T3,wide,T3,ranking/T3/wide,part-00003.parquet,b92de0a8b905a87f912cdf81decab58eaa1cc3827f3563a0c2f633e7ce2921c3,113999353
+wide-T3,wide,T3,ranking/T3/wide,part-00004.parquet,a07effba951549e9d4386ac6e2a3f2361b2c25482852a4784f93c219c457289e,113855675
+wide-T3,wide,T3,ranking/T3/wide,part-00005.parquet,73331856a909983a93397a10d782cd35c0e716d2a479540308667aa224f80953,114530696
+wide-T3,wide,T3,ranking/T3/wide,part-00006.parquet,7a5d1dd10fe8614bcc7ee226532388769030df392ab06f301c7b05d7e0e00f7c,115118278
+wide-T3,wide,T3,ranking/T3/wide,part-00007.parquet,9e359bd6e4e1c74f9fd5e7bfb17fff5381d527bc9d1b815d82bb32c8dbae56f9,114933846
+wide-T3,wide,T3,ranking/T3/wide,part-00008.parquet,1aa446cf454b367d67b28de9c038dae47c0dcdcd866ef7d23c2d1388006df089,114895062
+wide-T3,wide,T3,ranking/T3/wide,part-00009.parquet,bcc73f647592dda6f5c92d9310d946b522b33507ded730e347f6ba7e82c242b6,113934795
+wide-T3,wide,T3,ranking/T3/wide,part-00010.parquet,bc3249d7ca690389aaaef84c195c32e6002e7b1b9d43df1633944f5f36333f52,115126980
+wide-T3,wide,T3,ranking/T3/wide,part-00011.parquet,881dadb5033c576d177f5abb628e7554afa6d4f3331b4d9adb5e62943837928e,115279180
+wide-T3,wide,T3,ranking/T3/wide,part-00012.parquet,05f2f3d224a6c775781016b8ae8e84ef14dfd9b0ab229881693b3b22b4cf0cd2,114651942
+wide-T3,wide,T3,ranking/T3/wide,part-00013.parquet,91f0aca40687f95a6e17afbfcc535d840277f10f5abd918f85ca8bf4442e2df1,114559740
+wide-T3,wide,T3,ranking/T3/wide,part-00014.parquet,1acfa74af1b49426dad1bd6e663d7882b4ffc1c5bacc7bde3a53234c1a7fb60b,46321987
