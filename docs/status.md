@@ -1,19 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-09, at phase 1 of v2-s4-m3 (stops for the review).
+> Last written: 2026-12-09, at the end of v2-s4-m3 (stage 4 closed).
 
 ## Milestone in progress
 
-**v2-s4-m3, the arms side by side and the lock of the ranker** (the user's task and decisions of 2026-12-09; branch `v2-s4-m3-lock`).
-- **The decisions**: C is the DCNv2 arm, chosen after the results. The item ID and the attention are tried again at C's training. m3's cap is 7 USD (raised from 6 at the review). The final test reports the blend and the LightGBM arm alone.
-- **Phase 1 was approved on 2026-12-09**:
-  - the config `configs/v2/ranking_final.yaml`, every run and part named;
-  - the lock's proposed layout (`docs/proposal.md` §5.13) and its check's tolerance;
-  - the code plan;
-  - the job plan `results/v2_s4_m3/job_plan.csv`: 17 jobs, 3.55 USD realistic and 6.72 worst;
-  - the documents.
-- **Phase 2 is running**: the code, then the runs, the lock and its check. Stage 5 is not started.
+None. **Stage 4 is closed**; stage 5 (the final test, the full-customer run and the Kaggle late submission) is next and **not started**. It starts only on the user's task.
 
 ## Done
 
@@ -116,16 +108,26 @@
   - **The blends** with S2-f1 at 600 trees: 1.06–1.52% above it in all four weeks, except the deep branch alone's. The highest is C's (+1.52%), not the selected configuration's (+1.06%); m3 shows both.
   - **The kept models and scores** of every candidate's seeds for every V1–V4 panel row are in `states/s4m2-dcn` (`ranking_dcn_search/`), which m3 reads, never writes.
   - **Cost**: 18 jobs, 3.0331 USD of the cap of 11, against 6.02 realistic and 17.15 worst. Every check passed; 21 V label reads, no T week.
+- v2-s4-m3: the arms side by side and the lock of the ranker (`docs/final_report.md` §6.5; `docs/decisions.md`, the entries of v2-s4-m3), on branch `v2-s4-m3-lock`.
+  - **The user's decisions of 2026-12-09**: the DCNv2 arm is C (3 epochs at 0.0005), chosen after phase B's results; the item ID and the attention are tried again at C's training (added runs); the cap is 7 USD; the final test reports the blend and LightGBM alone next to v1.
+  - **The added runs stayed below C**: `C-id` −1.01% (0 weeks), `C-attention` −0.93% (1 week), the means of three seeds. So the lock was written with C.
+  - **The blend serves**, by the registered rule: the mean of its three blends is 0.034729, +1.52% over S2-f1 at 600 trees (0.034208), higher in all four weeks. Seed 42's blend, the served model, scores 0.034793.
+  - **Against v1** (0.032724 on the v2 runtime): +3.64% like-for-like, +6.13% with the 600 trees and the blend (chosen after results).
+  - **The diagnostic runs**: F0+F1+F2 is 1.70% below S2-f1 at 600 trees, F0+F1+F3 0.06% below. **S2-f1's seed spread at 600 trees** is 0.481%.
+  - **The lock** `configs/v2/rank.lock.yaml` (written once at `212ec27`, 32 sources). Its check scored V1–V4 again from the locked models: every sum equals its record exactly, the DCNv2 arm's too. The served Top-12 of V1–V4 is in `states/s4m3-final/ranking_final/lock-blend/`.
+  - **The state** `states/s4m3-final`: 1,026 objects, 3,990,438,783 bytes.
+  - **Cost**: 17 jobs, 3.4479 USD of the cap of 7, against 3.55 realistic and 6.72 worst. Every check passed; 41 V label reads, no T week.
+- **Stage 4 is closed** (`docs/final_report.md` §6.6): 84 jobs, 19.2836 USD of its cap of 30.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s4-m2: 228 jobs, 49.2703 USD of the budget of 100 USD.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of stage 4 (v2-s4-m3): 245 jobs, 52.7182 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- Nothing while phase 2 runs. It stops for the user only if C-id or C-attention beats C, if the realistic cost of what is left passes what the cap has left, or if a check fails.
+- **The merge of v2-s4-m3 into `main`** is done when ci is green (fast-forward, no tag). Stage 5 waits for the user's task.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-09, at the end of v2-s4-m2: `inputs/` 2,539,357,104 bytes, `states/` 142,251,370,705 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-09, at the end of v2-s4-m3: `inputs/` 2,539,357,104 bytes, `states/` 146,241,809,488 bytes, `scratch/` 0 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -144,13 +146,14 @@
 
     It is what m1 reads;
   - `states/s4m1-lgb/`: m1's state (708 objects, 1,896,277,641 bytes, `v2-state-size` on 2026-12-09): every run's models and records; the final job's scores of every V1–V4 panel row for the reference and the selected configuration (`ranking_search/final-reference/`, `final-final/`). It is what m3's blend reads;
+  - `states/s4m3-final/`: m3's state (1,026 objects, 3,990,438,783 bytes, `v2-state-size` on 2026-12-09): the added DCNv2 runs' models and kept scores, the LightGBM runs' models (the diagnostic runs and S2-f1's seeds 43 and 44), the lock's re-scored arms (`ranking_final/lock-lgb/`, `lock-dcn/`) and the served Top-12 of V1–V4 (`ranking_final/lock-blend/`), and the tables. It is what stage 5 reads;
   - `states/s4m2-dcn/`: m2's state (2,418 objects, 11,586,359,252 bytes, `v2-state-size` on 2026-12-09 after phase B): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables; phase B's models, vocabularies and last-epoch scores of every candidate's seeds (`ranking_dcn_search/`) and its tables (`results/dcn_search_*`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 228 jobs, 49.2703 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 2.70 USD a month: 134.85 GiB (the sum of `v2-bucket-size` on 2026-12-09 after v2-s4-m2: 144,790,727,809 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 245 jobs, 52.7182 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 2.77 USD a month: 138.56 GiB (the sum of `v2-bucket-size` on 2026-12-09 after v2-s4-m3: 148,781,166,592 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 
@@ -159,6 +162,7 @@
 - Decided on 2026-12-07 (`docs/proposal.md` §5.10): how the V weeks get their panels, and the ranker's arms and blend. The T weeks get their panels the same way in the final stage.
 - Decided on 2026-12-09 (`docs/proposal.md` §5.10, §5.12): DCNv2 is searched in phase B over the compact grid and two structure experiments, and m3 judges the blend on the mean of three seeds.
 - Decided on 2026-12-09 (`docs/proposal.md` §4, §5.12): DCNv2 trains and scores on the T4.
+- Decided on 2026-12-09 by m3's registered rule (`docs/proposal.md` §5.13): the blend of S2-f1 at 600 trees and C serves; LightGBM alone is the alternative the final test also reports.
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
 - The other points of `docs/proposal.md` §6:
   - whether the weekly pipeline and the service move to v2.

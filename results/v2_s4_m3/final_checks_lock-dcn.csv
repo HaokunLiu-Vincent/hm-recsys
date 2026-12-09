@@ -1,0 +1,13 @@
+run,target,check,passed,detail
+lock-dcnv2,V1,record,True,within 0 of C-combined-seed42's record (tolerance 1e-05); the queries equal
+lock-dcnv2,V1,prerank,True,V1: the pre-ranker's order equals m0's record within 2.02e-16
+lock-dcnv2,V1,scores,True,the largest difference from the kept scores 0
+lock-dcnv2,V2,record,True,within 0 of C-combined-seed42's record (tolerance 1e-05); the queries equal
+lock-dcnv2,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+lock-dcnv2,V2,scores,True,the largest difference from the kept scores 0
+lock-dcnv2,V3,record,True,within 0 of C-combined-seed42's record (tolerance 1e-05); the queries equal
+lock-dcnv2,V3,prerank,True,V3: the pre-ranker's order equals m0's record within 1.97e-16
+lock-dcnv2,V3,scores,True,the largest difference from the kept scores 0
+lock-dcnv2,V4,record,True,within 0 of C-combined-seed42's record (tolerance 1e-05); the queries equal
+lock-dcnv2,V4,prerank,True,V4: the pre-ranker's order equals m0's record within 0
+lock-dcnv2,V4,scores,True,the largest difference from the kept scores 0

@@ -1,0 +1,95 @@
+{
+  "sums": [
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "point": "3",
+      "slice": "all",
+      "queries": "74833",
+      "ap_sum": "2407.3332044015187"
+    },
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "point": "3",
+      "slice": "new_article",
+      "queries": "23544",
+      "ap_sum": "554.059389960989"
+    },
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "point": "3",
+      "slice": "no_history",
+      "queries": "5275",
+      "ap_sum": "28.06704594257354"
+    }
+  ],
+  "timing": [
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "copy_seconds": "15.428892493999967",
+      "table_read_seconds": "9.908288270000014",
+      "transform_seconds": "32.54051332699953",
+      "score_seconds": "14.331421350999335",
+      "measure_seconds": "4.782821445000081",
+      "score_rows": "22449900",
+      "largest_score_difference": "0.0",
+      "process_max_rss_gb": "2.613323211669922",
+      "gpu_peak_memory_gb": "0.15046358108520508",
+      "machine_type": "n1-standard-8",
+      "device": "cuda",
+      "num_threads": "5",
+      "usd_per_hour": "0.8394977",
+      "cost_usd": "0.016838718425720142",
+      "git_commit": "212ec27bd4ccaba147a92365d5ef64ac2201f5b4",
+      "finished_at_utc": "2026-12-09T06:24:11+00:00"
+    }
+  ],
+  "checks": [
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "check": "record",
+      "passed": "True",
+      "detail": "within 0 of C-combined-seed42's record (tolerance 1e-05); the queries equal"
+    },
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "check": "prerank",
+      "passed": "True",
+      "detail": "V2: the pre-ranker's order equals m0's record within 2.12e-16"
+    },
+    {
+      "run": "lock-dcnv2",
+      "target": "V2",
+      "check": "scores",
+      "passed": "True",
+      "detail": "the largest difference from the kept scores 0"
+    }
+  ],
+  "model": "states/s4m2-dcn/ranking_dcn_search/C-combined-seed42/V2/model.pt",
+  "seconds": 108.681202332,
+  "run": "lock-dcnv2",
+  "target": "V2",
+  "run_id": "lock-dcn-20261209T062002Z",
+  "files": {
+    "part-00000.parquet": "556baa3fa36b4bfefe029cdb72cfb6faa6638f107756e9c751b771d3f0432c00",
+    "part-00001.parquet": "89a8063989cc7da91e853c99cc43fd8a3ac2a4fe4a2aa901059ffcff9583cb01",
+    "part-00002.parquet": "f6f60a3cc2c67715de036261e2b0c860cc16ba290d69ffa4a5bd95f72d69b2e8",
+    "part-00003.parquet": "8ae0b79fcba2e84f31b6eb324d4748ddb86aef7a68952cf9ff3e0a4ca06507ce",
+    "part-00004.parquet": "38d9a3d814e726ab9c6f8bc914342fcaf8e705be2fe4f9aafafcc0f52636fbb3",
+    "part-00005.parquet": "ba29e2e8094dc1598530d5775acaebfb7fc6dac2c4ec39495d52c595661c6c04",
+    "part-00006.parquet": "bd2a74142de91b1616fcc1ec66788a40bbf6d4d3851872a498afe2bd60f3e31c",
+    "part-00007.parquet": "09986cf5b423ac5f18cbcd1b86cb22f56f271f8695041b9e1715580411fcb6b6",
+    "part-00008.parquet": "27694215a24b8d16a6f3ddae9dfc1c21ee090944d6f044c1b1e1fea2095478a4",
+    "part-00009.parquet": "e5004a86122ad8ed1a5d9133abf7aa0644a098bb93fa840abc90ac390c214805",
+    "part-00010.parquet": "72282f2da732d7bbf5a13e8858faf95128f01f0e60fd89973cd1db5c31e4a8d3",
+    "part-00011.parquet": "e4a72869034819db769e0af0cb45541dabc67093991ca2bf498f9355f4181c9d",
+    "part-00012.parquet": "741e050c86fad286522ed35014720ed2d76af0729700de3fdb317da1fa7e8420",
+    "part-00013.parquet": "7b980436e56f733375f8511ab1f5822071cef7e7f0b704aa362498bc8d696c11",
+    "part-00014.parquet": "f96d0a28241273ce88fb4d7b133deab549e810171ccc7c0d628f84bde3d721d8"
+  }
+}

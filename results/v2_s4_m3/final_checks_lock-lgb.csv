@@ -1,0 +1,13 @@
+run,target,check,passed,detail
+lock-lightgbm,V1,m1_record,True,equal to m1's record of S2-f1 at 600 trees in 3 slices
+lock-lightgbm,V1,prerank,True,V1: the pre-ranker's order equals m0's record within 2.02e-16
+lock-lightgbm,V1,model,True,"sha256 096ff1ba29f60ab8f2262129396553a60a4fdef20a09e767a1f1b9ad25d3956f of states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt, the lock's"
+lock-lightgbm,V2,m1_record,True,equal to m1's record of S2-f1 at 600 trees in 3 slices
+lock-lightgbm,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+lock-lightgbm,V2,model,True,"sha256 523de8ea70da6aecc38c3a1e78871d78f5b049c23778f3c38b6ab5edb7b6f923 of states/s4m1-lgb/ranking_search/S2-f1/V2/model.txt, the lock's"
+lock-lightgbm,V3,m1_record,True,equal to m1's record of S2-f1 at 600 trees in 3 slices
+lock-lightgbm,V3,prerank,True,V3: the pre-ranker's order equals m0's record within 1.97e-16
+lock-lightgbm,V3,model,True,"sha256 cb5ba99c28464e95367ab9da23504915d33b8df85d25d9201161d87bbffc1afb of states/s4m1-lgb/ranking_search/S2-f1/V3/model.txt, the lock's"
+lock-lightgbm,V4,m1_record,True,equal to m1's record of S2-f1 at 600 trees in 3 slices
+lock-lightgbm,V4,prerank,True,V4: the pre-ranker's order equals m0's record within 0
+lock-lightgbm,V4,model,True,"sha256 4c2db164786668aa622c9c3692d93060df41fd429fff22a86213409f7b8109e3 of states/s4m1-lgb/ranking_search/S2-f1/V4/model.txt, the lock's"

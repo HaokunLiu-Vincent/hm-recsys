@@ -1,0 +1,13 @@
+run,target,check,passed,detail
+top12,V1,blend,True,within 0 of the record of blend-C-combined-seed42 (tolerance 1e-05)
+top12,V1,lightgbm,True,equal to lock-lgb's sums (0)
+top12,V1,served,True,the Top-12 of the blend written
+top12,V2,blend,True,within 0 of the record of blend-C-combined-seed42 (tolerance 1e-05)
+top12,V2,lightgbm,True,equal to lock-lgb's sums (0)
+top12,V2,served,True,the Top-12 of the blend written
+top12,V3,blend,True,within 0 of the record of blend-C-combined-seed42 (tolerance 1e-05)
+top12,V3,lightgbm,True,equal to lock-lgb's sums (0)
+top12,V3,served,True,the Top-12 of the blend written
+top12,V4,blend,True,within 0 of the record of blend-C-combined-seed42 (tolerance 1e-05)
+top12,V4,lightgbm,True,equal to lock-lgb's sums (0)
+top12,V4,served,True,the Top-12 of the blend written

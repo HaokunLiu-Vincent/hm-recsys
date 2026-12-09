@@ -1,0 +1,13 @@
+run,target,point,slice,queries,ap_sum
+lock-dcnv2,V1,3,all,82802,2554.1732025587253
+lock-dcnv2,V1,3,new_article,25524,579.3564961262282
+lock-dcnv2,V1,3,no_history,5589,35.32860632973729
+lock-dcnv2,V2,3,all,74833,2407.3332044015187
+lock-dcnv2,V2,3,new_article,23544,554.059389960989
+lock-dcnv2,V2,3,no_history,5275,28.06704594257354
+lock-dcnv2,V3,3,all,71094,2543.0595401734304
+lock-dcnv2,V3,3,new_article,27862,745.8637630466175
+lock-dcnv2,V3,3,no_history,4446,33.54626668014926
+lock-dcnv2,V4,3,all,72035,2674.3818326313535
+lock-dcnv2,V4,3,new_article,33063,1182.2789316258336
+lock-dcnv2,V4,3,no_history,4947,66.16871993746994

@@ -1,0 +1,95 @@
+{
+  "sums": [
+    {
+      "run": "lock-blend",
+      "target": "V2",
+      "point": "0",
+      "slice": "all",
+      "queries": "74833",
+      "ap_sum": "2494.9133018223356"
+    },
+    {
+      "run": "lock-blend",
+      "target": "V2",
+      "point": "0",
+      "slice": "new_article",
+      "queries": "23544",
+      "ap_sum": "576.0552556173985"
+    },
+    {
+      "run": "lock-blend",
+      "target": "V2",
+      "point": "0",
+      "slice": "no_history",
+      "queries": "5275",
+      "ap_sum": "34.556020737419544"
+    },
+    {
+      "run": "lock-lightgbm-alone",
+      "target": "V2",
+      "point": "0",
+      "slice": "all",
+      "queries": "74833",
+      "ap_sum": "2450.577573964235"
+    },
+    {
+      "run": "lock-lightgbm-alone",
+      "target": "V2",
+      "point": "0",
+      "slice": "new_article",
+      "queries": "23544",
+      "ap_sum": "575.8339600798232"
+    },
+    {
+      "run": "lock-lightgbm-alone",
+      "target": "V2",
+      "point": "0",
+      "slice": "no_history",
+      "queries": "5275",
+      "ap_sum": "36.782302217183165"
+    }
+  ],
+  "checks": [
+    {
+      "run": "top12",
+      "target": "V2",
+      "check": "blend",
+      "passed": "True",
+      "detail": "within 0 of the record of blend-C-combined-seed42 (tolerance 1e-05)"
+    },
+    {
+      "run": "top12",
+      "target": "V2",
+      "check": "lightgbm",
+      "passed": "True",
+      "detail": "equal to lock-lgb's sums (0)"
+    },
+    {
+      "run": "top12",
+      "target": "V2",
+      "check": "served",
+      "passed": "True",
+      "detail": "the Top-12 of the blend written"
+    }
+  ],
+  "serve": "blend",
+  "target": "V2",
+  "run_id": "lock-blend-20261209T063250Z",
+  "files": {
+    "part-00000.parquet": "4ce42accaaade783ea4f7d64bc53f091484920c97f75e21b34f008ebe14e1b32",
+    "part-00001.parquet": "09f080592c48b23ca666a0076df9b18a1738bf50cc9a166759d1ef642ade6b73",
+    "part-00002.parquet": "4b0cf8d3fa4762194a8f4698756344ff40467fa00f4271f9a600868cef062bab",
+    "part-00003.parquet": "5eb556bf2bcf63320cc2fac8fb5fc858649b15027e18ae7ab20f37df60ad8c9f",
+    "part-00004.parquet": "713c1e50261c0705d7ff2f9cf42b1f00f1a395ac081fa64d97a03689f8c9e269",
+    "part-00005.parquet": "16bfeeb628fc3f6590132120de80072ff6a11a341d101fa55cc42733466560a9",
+    "part-00006.parquet": "aa40f1a138dccc5110559d9739ae8dd206c0d7f4ca68196a66ae69b35da7ad74",
+    "part-00007.parquet": "aa385ff9426fa324a4cf9293152f69df8425538b2a0872dc5388c48a20caab15",
+    "part-00008.parquet": "c835d4bf155905c00150f3948b556f3a8c1ded756555e82e17325c9588f39695",
+    "part-00009.parquet": "4894cb49ac57a15be3a93112b49f07f1507273b2ce4c15d5e0aeac2149e930b7",
+    "part-00010.parquet": "680c5f714c1ba151bcc652cdf13d702b88ae1471de5974946309fbe77f2140a2",
+    "part-00011.parquet": "39f6bc482916a4b3b426b6a0d8d675689dd46bbe70d76ba8b9cd429ad73793ac",
+    "part-00012.parquet": "44060ce6eef1231ee1c426c394fa1d0afe691a9215434a453c723890c6b7c513",
+    "part-00013.parquet": "44ecf25e9fead4047b9c4c949047e51bce49a8186a8f35603c66aef51695010d",
+    "part-00014.parquet": "f56d56bb45527ef8919828eada0a0357729baab8edb256fe9cc166575c897600"
+  }
+}

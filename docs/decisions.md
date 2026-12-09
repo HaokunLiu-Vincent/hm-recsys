@@ -2374,3 +2374,30 @@ The user approved m3's phase 1 as written.
 - **Unchanged**:
   - If C-id or C-attention beats C by the rule, m3 stops before the lock and reports. Otherwise the lock is written with C and checked.
   - At the end: the plan against actual in time and cost, stage 4's closing section, and a merge to `main` with no tag when ci is green. Stage 5 is not started.
+
+## 2026-12-09 v2-s4-m3: the results (the arms side by side, the lock of the ranker; stage 4 closed)
+
+- **Decision**: by the registered rule, **the blend of S2-f1 at 600 trees and C serves**. The lock `configs/v2/rank.lock.yaml` was written once from committed tables at `212ec27` and is never edited or replaced.
+- **What ran** (`docs/final_report.md` §6.5, Tables 74–82; `results/v2_s4_m3/`): 17 jobs on 2026-12-09, every one to its end, with up to three CPU jobs and four T4 jobs side by side.
+  - Every check passed: 148 check rows of the runs and the arms, and 36 of the lock's check.
+  - The plan was recomputed after `catt-unit` and after the decision on the added runs (`plan_checks.csv`); it never came near the cap.
+- **The added DCNv2 runs** (the user's decision 2, labelled as added; the means of three seeds, pooled MAP@12 over V1–V4):
+  - `C-id`: 0.033295, −1.01% against C (0.033634), lower in every week.
+  - `C-attention`: 0.033321, −0.93%, higher in one week. Against `C-id`, +0.08% (3 weeks, reported only).
+  - **Neither beats C**, so m3 did not stop and the lock was written with C (section G of the task). Their vocabularies and histories equal phase B's A2 and A3 in every column.
+  - Their blends with S2-f1 at 600 trees are +1.34% and +1.35%, below C's +1.52%.
+- **The decision by the rule**: the mean of the three blends is 0.034729, +1.52% over S2-f1 at 600 trees (0.034208), higher in all four weeks. The served model is seed 42's blend, 0.034793.
+- **Against v1's trained ranker on the v2 runtime** (0.032724): +0.97% from v2's candidates and panels with v1's hyperparameters on F0, +2.65% from F1, +0.86% from the reading at 600 trees, +1.52% from the blend. In all, +6.13%; like-for-like (both read by v1's rule) +3.64%.
+- **The diagnostic runs** (reported only): F0+F1+F2 is 1.70% below S2-f1 at 600 trees (−1.23% at the maxima), lower in every week from 200 trees on; F0+F1+F3 is −0.06% (+0.16% at the maxima). So F2, the pre-ranker's score and rank, is the group that lowers the four groups together.
+- **The seed spread of S2-f1 at 600 trees** is 0.481% (0.034208, 0.034068, 0.034043), 2.9 times the reference's 0.166%.
+- **The lock's check**, from the lock alone:
+  - `lock-lgb`: S2-f1's four models scored again; the sums equal m1's record exactly.
+  - `lock-dcn`: C seed 42's four models scored again on the T4; the sums differ from the record by 0 and the scores from phase B's kept scores by 0. The tolerance of 1e-5 was not needed.
+  - `lock-blend`: the blend of the re-scored arms equals its record (difference 0). The served Top-12 of V1–V4 is written once in `states/s4m3-final/ranking_final/lock-blend/`.
+- **Cost**: 17 jobs, 2.017 GPU hours and 2.243 CPU hours, **3.4479 USD computed** of the cap of 7. The plan was 3.5541 realistic and 6.7214 worst; every part came at 0.81–0.97 of its realistic price except the seed runs (1.38), whose training and scoring ran 1.18–1.32 times as long as S2-f1's in m1.
+  - **Stage 4**: 84 jobs, 19.2836 USD of its cap of 30.
+  - **v2**: 245 jobs, 52.7182 USD of its budget of 100.
+- **Labels**: V labels only, 41 reads, each recorded first with m3's purpose. No T week was touched.
+- **The records**: m3's 110 JSON records hold no absolute path (the user's rule of 2026-12-09).
+- **Stage 4 is closed** (`docs/final_report.md` §6.6). Stage 5 is not started.
+- **Reason**: the user's task of 2026-12-09 for m3 (sections B, C, D, G and H) and the approval of its phase 1.

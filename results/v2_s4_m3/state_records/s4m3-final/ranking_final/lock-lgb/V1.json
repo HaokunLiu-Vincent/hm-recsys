@@ -1,0 +1,109 @@
+{
+  "sums": [
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "point": "600",
+      "slice": "all",
+      "queries": "82802",
+      "ap_sum": "2573.02941864663"
+    },
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "point": "600",
+      "slice": "new_article",
+      "queries": "25524",
+      "ap_sum": "612.6249354514532"
+    },
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "point": "600",
+      "slice": "no_history",
+      "queries": "5589",
+      "ap_sum": "36.65517797017798"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "lock-lgb-20261209T061709Z",
+      "arm": "lgb600",
+      "step": "V1 score",
+      "rows": "24840600",
+      "array_gb": "0.0",
+      "seconds": "95.607551708",
+      "start_rss_gb": "0.29166412353515625",
+      "sampled_peak_rss_gb": "1.8707618713378906",
+      "end_rss_gb": "0.5751800537109375",
+      "process_max_rss_gb": "1.9175224304199219",
+      "memory_limit_gb": "25.0",
+      "git_commit": "212ec27bd4ccaba147a92365d5ef64ac2201f5b4"
+    }
+  ],
+  "timing": [
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "trees": "600",
+      "table_read_seconds": "4.052848276000034",
+      "score_seconds": "72.53747282999994",
+      "measure_seconds": "2.1808302389999312",
+      "write_seconds": "7.647341714000049",
+      "score_rows": "24840600",
+      "process_max_rss_gb": "1.9175224304199219",
+      "machine_type": "c4-highcpu-16",
+      "num_threads": "13",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.01830948656198142",
+      "git_commit": "212ec27bd4ccaba147a92365d5ef64ac2201f5b4",
+      "finished_at_utc": "2026-12-09T06:18:56+00:00"
+    }
+  ],
+  "checks": [
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "check": "m1_record",
+      "passed": "True",
+      "detail": "equal to m1's record of S2-f1 at 600 trees in 3 slices"
+    },
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "check": "prerank",
+      "passed": "True",
+      "detail": "V1: the pre-ranker's order equals m0's record within 2.02e-16"
+    },
+    {
+      "run": "lock-lightgbm",
+      "target": "V1",
+      "check": "model",
+      "passed": "True",
+      "detail": "sha256 096ff1ba29f60ab8f2262129396553a60a4fdef20a09e767a1f1b9ad25d3956f of states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt, the lock's"
+    }
+  ],
+  "model": "states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt",
+  "run": "lock-lightgbm",
+  "target": "V1",
+  "run_id": "lock-lgb-20261209T061709Z",
+  "files": {
+    "part-00000.parquet": "3627fc14aa4d8430a53637c421e06918bc92f6774b19c0e5e9ef6141351e52ea",
+    "part-00001.parquet": "8c259294f90c7ec3ae808766b7d467371d533413afcad526bd341a348623f541",
+    "part-00002.parquet": "6e3a9278df56cdf9bfd7b49abf29f7c8c5faef5cc1fcae6aa0e5372e72699f12",
+    "part-00003.parquet": "a0a0ba689ff3148ea573a5ea2d2ad37300b9bb74ad1e05f6c0e66dd7220e91b9",
+    "part-00004.parquet": "23d8faa9e4da60532f1b3d53ecbdaa3bf7d71c06b51c9c8363cbb0f13c2e580b",
+    "part-00005.parquet": "e0d81d999a7a56619b1b72cb2ad9191133f5a4ac2b20e0abd2bf44da80acb02a",
+    "part-00006.parquet": "81e43c3f06290b5af1110afb838c0cfbf975c672f1ada082018fcb22d0cebddd",
+    "part-00007.parquet": "6fea78e8f8d111d347f1953695b9b5b01622c73b93a7e05da55679103db03041",
+    "part-00008.parquet": "baf50a040f5ddcec015ad77980cbd043df814ab0010f2333d8c8279463fe0f44",
+    "part-00009.parquet": "d684ed134ee07edf51433dcb607bdf72a9a7cfcd4ac48a641201290a47eb56d4",
+    "part-00010.parquet": "8640606d23ab37daa62dd9ecb7759f6bbcb0adf152debeac308d4b853a7af14f",
+    "part-00011.parquet": "481bdb451e20c4bc511cb6d3535c5e818d9c2a75f3b8c5537077c8b48b788275",
+    "part-00012.parquet": "a64e7ed2e51dae9cdb430da36c4ad896f7b88cc874ad5a2a5ce7bede7d01876d",
+    "part-00013.parquet": "04c2c4c0aa50085eabb491abb1677400b548e78b982f6148ec7039e863b5e791",
+    "part-00014.parquet": "585d483a0adab984bc029e374922ff09f8f65b46e873e95e7d937adf784d6305",
+    "part-00015.parquet": "682d067ee4b3c3047bda3436bb480a5a3ec67c97952909bc83e7c6ea76280991",
+    "part-00016.parquet": "ce7ac6e7b0f8b4b45ea0c0f2d758cfe4618f02a74d0291eefb3b113b27d60213"
+  }
+}

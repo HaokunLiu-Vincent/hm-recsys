@@ -1,0 +1,13 @@
+run,target,point,slice,queries,ap_sum
+lock-lightgbm,V1,600,all,82802,2573.02941864663
+lock-lightgbm,V1,600,new_article,25524,612.6249354514532
+lock-lightgbm,V1,600,no_history,5589,36.65517797017798
+lock-lightgbm,V2,600,all,74833,2450.577573964235
+lock-lightgbm,V2,600,new_article,23544,575.8339600798232
+lock-lightgbm,V2,600,no_history,5275,36.782302217183165
+lock-lightgbm,V3,600,all,71094,2583.754297524565
+lock-lightgbm,V3,600,new_article,27862,749.8597746767821
+lock-lightgbm,V3,600,no_history,4446,32.096414943081605
+lock-lightgbm,V4,600,all,72035,2681.126988519237
+lock-lightgbm,V4,600,new_article,33063,1118.1074200870278
+lock-lightgbm,V4,600,no_history,4947,65.37700764863642
