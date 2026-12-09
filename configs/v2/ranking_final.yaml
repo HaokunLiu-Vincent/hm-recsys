@@ -1,0 +1,156 @@
+# Stage 4, v2-s4-m3: the arms side by side, the lock of the ranker, stage 4 closed
+# (docs/proposal.md §5.13; the user's task and decisions of 2026-12-09, docs/decisions.md).
+# Read by hmrec.ranking.final_settings.
+#
+# Committed before the first job of m3, and never extended after a result: NOTHING OUTSIDE THIS
+# FILE IS RUN. Every run and every part is named below, and a job runs only a part that the walk
+# (hmrec.ranking.final_plan) names as runnable at that moment. No label of a T week is read; the
+# labels of V1-V4 are read to evaluate every run, the blends and the lock's check, each read
+# recorded first. m0's, m1's and m2's states are read, never written; m3 writes its own.
+#
+# ------------------------------------------------------------------------- THE LIGHTGBM RUNS
+# Each is m1's S2-f1 (configs/v2/ranking_search.yaml, checked by its sha256: v1's locked
+# hyperparameters, the learning rate 0.05, 31 leaves, min_data_in_leaf 500, 40 negatives per
+# positive, the raw reader, data_random_seed 42) with the values below, trained and read by m1's
+# code (hmrec.ranking.lgb_search) on c4-highcpu-16 with the v2 runtime's threads.
+#   diag-f012, diag-f013   the two diagnostic runs (the user's decision 2 of 2026-12-09, made after
+#                          m1's results): F0+F1+F2 and F0+F1+F3, seed 42, 1,000 trees read every
+#                          100. REPORTED ONLY: they select nothing. Their question: which group
+#                          makes the four groups together (S2-f123) 1.18% worse than F0+F1. Each is
+#                          reported against S2-f1 (m1's record, seed 42) at equal reading points and
+#                          at the curves' maxima, as Table 62 does, per week.
+#   S2-f1-seed43, -seed44  the seed spread of the final LightGBM configuration: S2-f1 with seeds 43
+#                          and 44 to 600 trees, read every 100. The spread at 600 trees is the
+#                          largest minus the smallest of the three seeds' pooled values (seed 42:
+#                          m1's record at 600, 0.034208), also relative to seed 42's.
+#
+# ------------------------------------------------------------------------- THE DCNV2 RUNS
+# Each is phase B's C (configs/v2/ranking_dcnv2_search.yaml, checked by its sha256: phase A's
+# inputs, transform, model and loss with 3 epochs at the learning rate 0.0005, the cosine over
+# the 3 epochs) with the change below, three seeds (42, 43, 44) on V1-V4, trained and scored by
+# phase B's code (hmrec.ranking.dcn_search_job) on n1-standard-8 with one T4. They are ADDED
+# after phase B's results (the user's decision 2 of 2026-12-09) and labelled as added: phase B
+# tested both structures at 1 epoch only, because B1 fixed the epochs before they ran.
+#   C-id          C plus the item ID: phase B's (width 16, at least 20 training rows, the unknown
+#                 row 1, the padding row 0, the ID dropout 0.1 drawn by default_rng([seed, 1]))
+#   C-attention   C-id plus the attention: phase B's (the last 20 purchases before each row's own
+#                 week's anchor, read by R6's function; one head of scaled dot-product attention
+#                 with W_q, W_k; the padding masked; u = 0 and a flag without history)
+# Each is compared with C (phase B's record, the mean of three seeds, 0.033634) by
+# configs/selection_rule.yaml unchanged, on the means: at least 1% above C and higher in at least
+# 3 of 4 weeks (the weekly means). C-attention against C-id is reported only. Each candidate's
+# blend with S2-f1 at 600 trees is computed as in phase B (per seed and the mean of three, the
+# weekly means, the two slices, the Top-12 overlap), and its ID table and new-article slice are
+# reported next to phase B's A2 and A3.
+# THE STOP (the user's section G): if C-id or C-attention beats C by the rule, m3 stops before
+# the lock and reports; the user decides the DCNv2 arm. If neither does, the lock is written with
+# C.
+#
+# ------------------------------------------------------------------------- THE ARMS SIDE BY SIDE
+# One table on V1-V4 (pooled, the four weeks, the two slices, the cost per week of training and
+# scoring one model, the Top-12 shared with S2-f1 at 600 trees): the pre-ranker's order, the RRF
+# order and the upper bound given the panel (m0's records); v1's record on the v2 runtime and
+# stage 1's (quoted); m1's reference at its k* (500), S2-f1 at the rule's 400 trees and at 600
+# with its three seeds; DCNv2 at 1 epoch (phase B's selection) and C, each the mean of three
+# seeds with the seeds' values; the two blends with S2-f1 at 600 (with 1 epoch and with C), each
+# the mean of three. The part `arms` computes the Top-12 overlaps from the kept scores (no label
+# is needed for them) and the added runs' blends; every MAP@12 comes from a record.
+#
+# ------------------------------------------------------------------------- THE DECISION AND THE LOCK
+# THE REGISTERED RULE (the user's decision 2 of 2026-12-09): the blend replaces the best single
+# arm only if the mean of the three blends (S2-f1 at 600 trees, seed 42, with each seed's C) is at
+# least 1% above S2-f1 at 600 trees and its weekly means are higher in at least 3 of the 4 weeks.
+# THE LOCK (`lock.file`) is written once on the laptop from committed tables
+# (scripts/v2_rank_lock.py write), never edited or replaced; its layout is docs/proposal.md §5.13.
+# THE LOCK'S CHECK (parts lock-lgb, lock-dcn, lock-blend), after the lock is committed: from the
+# lock's models, V1-V4 are scored again, the blend and the Top-12 made, and MAP@12 measured.
+#   LightGBM (lock-lgb, the CPU)   every sum of AP@12 equal to the records EXACTLY (m1's at 600
+#                                  trees and m2's lgb600): the same model, threads and data
+#   DCNv2 (lock-dcn, the T4)       the queries exactly; each sum of AP@12 within
+#                                  `dcn_sum_tolerance` (1e-5, relative) of C seed 42's record; the
+#                                  largest difference between a new score and the kept score
+#                                  reported
+#   the blend (lock-blend, the CPU)  from the two re-scored arms: its sums within the same 1e-5 of
+#                                  the record of blend-C-combined-seed42; the queries exactly
+# Why 1e-5 for the GPU: scoring a fixed model on another T4 machine can run other cuBLAS kernels,
+# which move a float32 logit by a few units in the last place; two near-equal scores of a query
+# can then swap and change that query's AP@12. Phase B measured a whole training of one seed
+# repeated on two T4 machines (far more room to differ than one scoring) at 7.1e-6 relative in
+# the worst of 36 sums; 1e-5 holds that, while a wrong model, input or transform moves the sums
+# by the size of a seed's spread (about 1%).
+# THE LOCKED RANKER'S TOP-12 of V1-V4 (the lock's serving form: the blend, or LightGBM alone if the
+# rule says so) is written once into m3's state (final/top12/{target}/, its record last).
+
+milestone: v2-s4-m3
+state: states/s4m3-final          # new; m3 writes only here
+ranking_state: states/s4m0-ranking # m0: the wide table, the samples, the baselines (read only)
+lgb_state: states/s4m1-lgb         # m1: S2-f1's models, records and kept scores (read only)
+dcn_state: states/s4m2-dcn         # m2: phase A's and B's models, records, kept scores (read only)
+
+sources:                           # each checked by its sha256 when loaded
+  lightgbm: {config: configs/v2/ranking_search.yaml, sha256: 942f1a4c603f270252f23dc14d0edb921cea225755534b8d635f38e548788d25, run: S2-f1}
+  dcnv2: {config: configs/v2/ranking_dcnv2_search.yaml, sha256: 13140097245b199859a90098655c1d791ef2e0bb6e9bf03eecdb58a202bb5baa, run: C-combined}
+  blend: {config: configs/v2/ranking.yaml, sha256: cd4c7c852ffa9ff8d5b896ed240d15262f99dfb371ae8dcb0f07de5b70816930}
+
+lightgbm_runs:
+  diag-f012: {groups: [f0, f1, f2], seed: 42, max_trees: 1000, read_every: 100, role: diagnostic}
+  diag-f013: {groups: [f0, f1, f3], seed: 42, max_trees: 1000, read_every: 100, role: diagnostic}
+  S2-f1-seed43: {groups: [f0, f1], seed: 43, max_trees: 600, read_every: 100, role: seed_spread}
+  S2-f1-seed44: {groups: [f0, f1], seed: 44, max_trees: 600, read_every: 100, role: seed_spread}
+
+dcnv2_base:                        # C: phase B's C-combined (rule D4's values)
+  epochs: 3
+  learning_rate: 0.0005
+  cross_layers: 3
+dcnv2_runs:
+  C-id: {item_id: true, attention: false}
+  C-attention: {item_id: true, attention: true}
+seeds: [42, 43, 44]
+
+blend_rule:                        # the user's decision 2 of 2026-12-09
+  min_relative_improvement: 0.01   # configs/selection_rule.yaml (checked equal on load)
+  min_folds_better: 3
+
+lock:
+  file: configs/v2/rank.lock.yaml
+  serve_lightgbm: {run: S2-f1, trees: 600, seed: 42}
+  serve_dcnv2: {run: C-combined, seed: 42}
+  lgb_sums: exact
+  dcn_sum_tolerance: 1.0e-5        # relative, each sum of AP@12 (see THE LOCK'S CHECK above)
+
+# ------------------------------------------------------------------------- THE PARTS
+# One job per part (scripts/v2_rank_final.py --run <part>). The walk:
+#   at the start          the four LightGBM parts (the CPU, up to 3 side by side), cid-V1 ...
+#                         cid-V4 and catt-unit (the T4, up to 4 side by side)
+#   after catt-unit       the plan is recomputed on the laptop from its times
+#                         (results/v2_s4_m3/plan_checks.csv); then catt-V1 ... catt-V4
+#   after every DCNv2 part  the decision: if C-id or C-attention beats C, m3 stops (section G)
+#   then                  arms (the CPU): the added runs' blends and every Top-12 overlap
+#   then                  the lock is written on the laptop and committed; a new image is built
+#   then                  lock-lgb (the CPU) and lock-dcn (the T4), then lock-blend (the CPU)
+parts:
+  diag-f012: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4], runs: [diag-f012]}
+  diag-f013: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4], runs: [diag-f013]}
+  seed43: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4], runs: [S2-f1-seed43]}
+  seed44: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4], runs: [S2-f1-seed44]}
+  cid-V1: {machine: n1-standard-8, device: cuda, targets: [V1], runs: [C-id]}
+  cid-V2: {machine: n1-standard-8, device: cuda, targets: [V2], runs: [C-id]}
+  cid-V3: {machine: n1-standard-8, device: cuda, targets: [V3], runs: [C-id]}
+  cid-V4: {machine: n1-standard-8, device: cuda, targets: [V4], runs: [C-id]}
+  catt-unit: {machine: n1-standard-8, device: cuda, targets: [V1], runs: [C-attention], seeds: [42]}
+  catt-V1: {machine: n1-standard-8, device: cuda, targets: [V1], runs: [C-attention], seeds: [43, 44]}
+  catt-V2: {machine: n1-standard-8, device: cuda, targets: [V2], runs: [C-attention]}
+  catt-V3: {machine: n1-standard-8, device: cuda, targets: [V3], runs: [C-attention]}
+  catt-V4: {machine: n1-standard-8, device: cuda, targets: [V4], runs: [C-attention]}
+  arms: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4]}
+  lock-lgb: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4]}
+  lock-dcn: {machine: n1-standard-8, device: cuda, targets: [V1, V2, V3, V4]}
+  lock-blend: {machine: c4-highcpu-16, device: cpu, targets: [V1, V2, V3, V4]}
+# catt-unit is the unit time of C-attention at 3 epochs: one full training for V1 with seed 42,
+# every epoch scored, its model and scores kept (it is C-attention's V1 seed 42).
+
+labels_purpose: "label sets of the V week: the evaluation of a run, a blend or the lock's check of v2-s4-m3"
+parallel_cpu_jobs: 3
+parallel_gpu_jobs: 4
+cap_usd: 7.0                       # m3's cap: 6 by the user's decision 3 of 2026-12-09, raised to 7 at
+                                   # the review (the user's approval), so that the worst case does not stop m3

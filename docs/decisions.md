@@ -2266,3 +2266,111 @@ The user approved phase 1 of phase B with one change to A2 and A3.
 - **Labels**: V labels only, 21 reads, each recorded first with phase B's purpose. No T week was touched.
 - **The records**: phase B's 168 JSON records hold no absolute path (the user's rule of 2026-12-09).
 - **Reason**: the user's task of 2026-12-09 for phase B (C, E and I); m3 is not started.
+
+## 2026-12-09 v2-s4-m3 starts: the user's decisions of 2026-12-09 (C as the DCNv2 arm, the two added runs, the cap, the final test) and m3's phase 1 (stops for the review)
+
+**The user's decisions of 2026-12-09** (made after phase B's results):
+
+1. **The DCNv2 arm of the blend is C** (3 epochs at the learning rate 0.0005), **not the rule's selection** (1 epoch). **It is chosen after the results.**
+   - **Why C**: it has the highest mean of the candidates (0.033634, +0.97% over 1 epoch, 0.03 points short of the bar) and the smaller spread. It also has the highest blend with S2-f1 at 600 trees: +1.52%, above 1% in all four weeks and with all three seeds, where 1 epoch's blend is +1.06%.
+   - **The case was registered**: section E of phase B's task registered this outcome (the candidate with the highest blend is not the selected one, and the user decides).
+   - **The lesson, recorded with the decision**: B1's rule, "the fewer epochs within 1%", took the cheaper configuration to save about 0.02 USD a week (0.0817 against 0.0630 USD a model, `docs/final_report.md` Table 72). This is the third time a rule that prefers the cheaper option on a tie chose the worse one for almost no saving:
+     - the pre-ranker's depth (v2-s3-m1);
+     - the trees of S2-f1 (v2-s4-m1: v1's rule read 400, and 600 are 0.86% higher in all four weeks for 0.0153 USD a week);
+     - the epochs (v2-s4-m2).
+
+     The advisor wrote these rules.
+2. **Two runs are added after phase B's results**: the item ID, and the item ID with the attention, each on C's training (3 epochs, learning rate 0.0005), three seeds, V1–V4. They are labelled as added.
+   - **Reason**: phase B tested both structures at 1 epoch only, because B1 fixed the epochs before they ran (the advisor's ordering). An embedding table and an attention learned from scratch may need more than one pass, so phase B can only say "no effect at 1 epoch".
+   - **The user's principle stands**: DCNv2 is worth having only for the structures LightGBM cannot use, so they get one fair test.
+3. **m3's cost cap is 6 USD.**
+4. **For stage 5**: the final test on T1–T4 reports the blend and the LightGBM arm alone, next to v1.
+   - **Reason**: the blend was chosen among eight candidates' blends on V1–V4, so its gain there is optimistic. The T weeks show whether it holds.
+   - It is written into the stage table of `docs/proposal.md`.
+
+**m3's design** (`configs/v2/ranking_final.yaml`, committed before m3's first job and never extended after a result; `docs/proposal.md` §5.13):
+- **The LightGBM runs** (m1's code and S2-f1's settings, `configs/v2/ranking_search.yaml` checked by its sha256):
+  - **the two diagnostic runs**: F0+F1+F2 and F0+F1+F3, seed 42, 1,000 trees read every 100. They are reported only, against S2-f1 at equal reading points and at the maxima, per week (Table 62's form). They ask which group makes the four groups together 1.18% worse than F0+F1;
+  - **the seed spread**: S2-f1 with seeds 43 and 44 to 600 trees, read every 100. The spread at 600 trees is reported with seed 42's record (0.034208).
+- **The DCNv2 runs** (phase B's code and C's settings, `configs/v2/ranking_dcnv2_search.yaml` checked by its sha256):
+  - **C-id** (C plus phase B's item ID: width 16, at least 20 training rows, the dropout 0.1) and **C-attention** (C-id plus phase B's attention over the last 20 purchases), three seeds each;
+  - **the rule**: each is compared with C by `configs/selection_rule.yaml` on the means. C-attention against C-id is reported only;
+  - **reported next to phase B's A2 and A3**: their blends with S2-f1 at 600 trees, their ID tables and their new-article slice;
+  - **the unit time first**: C-attention's first job is one target with one seed at 3 epochs, and the plan is recomputed after it.
+- **The stop**: if C-id or C-attention beats C, m3 stops before the lock and the user decides the DCNv2 arm. Otherwise the lock is written with C.
+- **The arms side by side** (section C of the task): one table on V1–V4 with every arm's values, slices, cost per week and Top-12 shared with S2-f1 at 600 trees, and one table of where v2's gain over v1 comes from.
+  - Every MAP@12 comes from a record.
+  - The part `arms` computes the Top-12 overlaps from the kept scores and the added runs' blends.
+- **The decision**: the registered rule. The blend replaces the best single arm only if the mean of the three blends (S2-f1 at 600 trees, seed 42, with each seed's C) is at least 1% above S2-f1 at 600 trees and higher in at least 3 of 4 weeks.
+- **The lock** (`configs/v2/rank.lock.yaml`): written once on the laptop from committed tables (`scripts/v2_rank_lock.py write`), never edited or replaced. Its proposed layout is in `docs/proposal.md` §5.13:
+  - what serves;
+  - the two arms in full, with their models' keys below the bucket and sha256;
+  - the blend's form and the training windows;
+  - the measured values with the seeds' values, and the cost per week;
+  - the single-arm alternative stage 5 also reports;
+  - what was chosen after results: the 600 trees, C, and the blend among eight candidates' blends;
+  - that a model trained on a GPU is not bit-reproducible.
+- **The lock's check** (three parts after the lock is committed and built into a new image):
+  - **`lock-lgb`** (the CPU): S2-f1 at 600 trees scored again from m1's models. Every sum must equal the records exactly.
+  - **`lock-dcn`** (the T4): C seed 42 scored again from phase B's kept models. The queries must match exactly and each sum must be within **1e-5 relative** of the record; the largest difference of a score from the kept score is reported.
+  - **`lock-blend`** (the CPU): the blend and the Top-12 from the two re-scored arms, measured within the same 1e-5. The locked ranker's Top-12 of V1–V4 is written once into m3's state.
+- **Why 1e-5 for the DCNv2 arm** (proposed):
+  - **What can differ**: a fixed model scored on another T4 machine can run other cuBLAS kernels. These move a float32 logit by a few units in the last place, and two near-equal scores of a query can then swap.
+  - **The evidence**: phase B repeated a whole training of one seed on two T4 machines, which leaves far more room to differ than one scoring. It measured 7.1e-6 relative in the worst of 36 sums.
+  - **What 1e-5 catches**: a wrong model, input or transform moves the sums by about a seed's spread (1%).
+- **The state**: `states/s4m3-final` (new). m0's, m1's and m2's states are read, never written.
+- **The labels**: V weeks only, each read recorded first with a new purpose of m3's own.
+
+**The code plan of phase 2** (`hmrec.ranking`; nothing is written in phase 1):
+- **Neither torch nor lightgbm**:
+  - `final_settings`: the config, with the three sources' sha256 and the rule checked against `configs/selection_rule.yaml`;
+  - `final_plan`: the walk and the decision of the added runs;
+  - `final_records`: m3's tables, and a book over m0's, m1's, m2's and m3's records;
+  - `final_context`: m3's paths, with views of m1's search context and of phase B's context on m3's state root;
+  - `final_arms`: the added runs' blends (phase B's blend code, reading lgb600's kept scores in m2's state) and every Top-12 overlap;
+  - `final_lock`: the lock's writer, reader and checks;
+  - `final_lock_blend`: the part `lock-blend`;
+  - `final_report`: the tables of section C on the laptop.
+- **The LightGBM side**: `final_lgb` runs the four LightGBM parts through m1's `lgb_search.run_part` with a context on m3's state, and `lock-lgb` through `lgb_rescore`'s scoring. It imports neither `hmrec.ranker.v2_entry` nor torch, and its test file starts with `test_ranker_`.
+- **The torch side**: `final_dcn` runs the DCNv2 parts through phase B's job functions and `lock-dcn` from the kept models. Its test files start with `test_ranking_final_`.
+- **Small changes to phase B's code, its outputs unchanged**:
+  - `dcn_search_job.run_target` takes the candidates' configurations explicitly;
+  - `dcn_search_blends.blend_target` takes the folder of lgb600's kept scores.
+- **Scripts**: `scripts/v2_rank_final.py --run <part>`, `scripts/v2_rank_final_status.py` and `scripts/v2_rank_lock.py write|check` (the laptop).
+- **Rule changes**:
+  - the label purpose `RANK_FINAL_LABELS_PURPOSE`;
+  - the lock written once, as the pre-ranker's;
+  - the part pattern of `infra/operate.sh`;
+  - the module lists of `tests/unit/test_ranking_code_rules.py`;
+  - AGENTS.md §5 and §13.
+
+**The job plan** (`results/v2_s4_m3/job_plan.csv`; from m1's and m2's measured rates):
+- **Realistic**: 17 jobs, 3.5541 USD (2.13 T4 hours and 2.25 CPU hours, derived).
+- **Worst**: 6.7214 USD, above the cap of 6. It takes m1's runs at 1.5 times their slowest, C-attention at twice its measured 1-epoch rates, and one catt job run again.
+- **Unknown until `catt-unit`**: C-attention's epoch at 3 epochs and its scoring.
+- **The checks of the plan**: the plan is recomputed after `catt-unit` and after every decision (`results/v2_s4_m3/plan_checks.csv`). Phase 2 stops if the realistic cost of what is left is above what the cap has left, if a check fails, or if a job would pass the memory line.
+- **Side by side**: up to 3 CPU jobs and 4 T4 jobs.
+
+**Points for the review**:
+1. **The DCNv2 arm's tolerance in the lock's check** (1e-5 relative, above).
+2. **Seeds 43 and 44 are trained only to 600 trees**: the spread is read at 600, as asked, and the seeds' own k* is not known.
+3. **The DCNv2 and LightGBM runs write m2's and m1's table names into m3's state** (`dcn_search_*`, `search_*`): the same records, in another state.
+4. **The lock states the training rule** ("the four weeks before the target"), with the V weeks' windows written out. Stage 5's T windows follow from the rule.
+5. **The worst case is above the cap**, by 0.72 USD.
+
+**Phase 1 stops here for the review.** Nothing is committed, and no job runs before the user's approval.
+
+## 2026-12-09 v2-s4-m3: phase 1 approved, with the cap raised to 7 USD
+
+The user approved m3's phase 1 as written.
+
+- **The five points stand**:
+  - the 1e-5 relative tolerance for the DCNv2 arm in the lock's check;
+  - seeds 43 and 44 trained to 600 trees only;
+  - the added runs writing m1's and phase B's table names into m3's state;
+  - the lock stating the training rule, with stage 5's T windows following from it.
+- **m3's cap is raised from 6 to 7 USD** (the user's approval), so that the worst case of the job plan (6.72 USD) does not stop phase 2. It is written into `configs/v2/ranking_final.yaml` (`cap_usd`) before m3's first job.
+- **The rule changes are approved**: the new label purpose, the lock written once, the part pattern of `infra/operate.sh`, and the module lists.
+- **Unchanged**:
+  - If C-id or C-attention beats C by the rule, m3 stops before the lock and reports. Otherwise the lock is written with C and checked.
+  - At the end: the plan against actual in time and cost, stage 4's closing section, and a merge to `main` with no tag when ci is green. Stage 5 is not started.

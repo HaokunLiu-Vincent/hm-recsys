@@ -1,11 +1,19 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-09, at the end of v2-s4-m2 (phase B, the search of DCNv2; merged into `main` with no tag).
+> Last written: 2026-12-09, at phase 1 of v2-s4-m3 (stops for the review).
 
 ## Milestone in progress
 
-None. **v2-s4-m2 is finished** (phases A and B). m3 (the arms side by side, the slices and the lock) waits for the user.
+**v2-s4-m3, the arms side by side and the lock of the ranker** (the user's task and decisions of 2026-12-09; branch `v2-s4-m3-lock`).
+- **The decisions**: C is the DCNv2 arm, chosen after the results. The item ID and the attention are tried again at C's training. m3's cap is 7 USD (raised from 6 at the review). The final test reports the blend and the LightGBM arm alone.
+- **Phase 1 was approved on 2026-12-09**:
+  - the config `configs/v2/ranking_final.yaml`, every run and part named;
+  - the lock's proposed layout (`docs/proposal.md` §5.13) and its check's tolerance;
+  - the code plan;
+  - the job plan `results/v2_s4_m3/job_plan.csv`: 17 jobs, 3.55 USD realistic and 6.72 worst;
+  - the documents.
+- **Phase 2 is running**: the code, then the runs, the lock and its check. Stage 5 is not started.
 
 ## Done
 
@@ -113,9 +121,7 @@ None. **v2-s4-m2 is finished** (phases A and B). m3 (the arms side by side, the 
 
 ## Waits for the user
 
-- **The start of m3** (the arms side by side, the slices, the two diagnostic runs, the seed spreads and the lock): the user's task.
-  - **The DCNv2 arm**: the selected configuration (1 epoch) and C (the highest blend) are both in `states/s4m2-dcn`.
-  - **The blend's rule in m3**: the mean of three seeds, at least 1% above the best single arm and higher in 3 of 4 weeks.
+- Nothing while phase 2 runs. It stops for the user only if C-id or C-attention beats C, if the realistic cost of what is left passes what the cap has left, or if a check fails.
 
 ## What exists in the cloud
 

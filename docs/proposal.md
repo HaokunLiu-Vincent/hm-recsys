@@ -1,6 +1,6 @@
 # hm-recsys v2 — design
 
-> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8), on 2026-12-08 with the results of v2-s4-m0 (§5.10), on 2026-12-08 with phase 1 of v2-s4-m1 and its review (§4, §5.11, §6, §8), on 2026-12-09 with the results of v2-s4-m1 (§5.11, §6), on 2026-12-09 with phase 1 of v2-s4-m2 (§4, §5.10, §5.12, §6, §8), on 2026-12-09 with the results of its phase A (§5.12), on 2026-12-09 with phase 1 of its phase B (§5.10, §5.12, §6, §8), and on 2026-12-09 with the results of phase B (§5.12, §8). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); the first ranking models, the LightGBM ranker's search of v2-s4-m1, on 2026-12-08 (§5.11). It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
+> **Status: a plan.** Written on 2026-12-01 at the start of v2 (milestone v2-s0-m0); brought up to date on 2026-12-01 with phase 1 of v2-s1-m0 (§7 written, §3, §5 and §8 changed), on 2026-12-02 with its measurements (§7), on 2026-12-02 with phase 1 of v2-s1-m1 (§3, §4, §5, §7.2, §8), on 2026-12-02 with its runs (§5.1, §8), on 2026-12-02 with phase 1 of v2-s1-m2 (§4, §5, §7.8, §8), on 2026-12-03 with the results of v2-s1-m2 (§4, §5.2, §6, §7.8, §8), on 2026-12-03 with phase 1 of v2-s2-m0 (§3, §4, §5, §5.3, §6, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m0 (§5.3), on 2026-12-03 with phase 1 of v2-s2-m1 (§3, §4, §5, §5.4, §7.7, §7.8, §8), on 2026-12-03 with the results of v2-s2-m1 (§3, §4, §5.4, §8), on 2026-12-04 with phase 1 of v2-s2-m2 and the user's decision on compute (§3, §4, §5.5, §6, §7.7, §8), on 2026-12-04 with the results of v2-s2-m2 (§5.5, §8), on 2026-12-04 with phase 1 of v2-s2-m3 (§3, §5.6), on 2026-12-06 with the close of v2-s2-m3 (§5.6, §6), on 2026-12-06 with the plan of stage 3 and phase 1 of v2-s3-m0 (§3, §5, §5.7, §6), on 2026-12-06 with the results of v2-s3-m0 (§5.7), on 2026-12-07 with v2-s3-m1 and v2-s3-m2 (§5.8, §5.9, §6), on 2026-12-08 with the start of stage 4 and phase 1 of v2-s4-m0 (§1, §3, §5, §5.10, §6, §8), on 2026-12-08 with the results of v2-s4-m0 (§5.10), on 2026-12-08 with phase 1 of v2-s4-m1 and its review (§4, §5.11, §6, §8), on 2026-12-09 with the results of v2-s4-m1 (§5.11, §6), on 2026-12-09 with phase 1 of v2-s4-m2 (§4, §5.10, §5.12, §6, §8), on 2026-12-09 with the results of its phase A (§5.12), on 2026-12-09 with phase 1 of its phase B (§5.10, §5.12, §6, §8), on 2026-12-09 with the results of phase B (§5.12, §8), and on 2026-12-09 with phase 1 of v2-s4-m3 (§5, §5.13, §6, §8). The first models of v2, the R6 models of v2-s2-m1, were trained on 2026-12-03 (§5.4); the first ranking models, the LightGBM ranker's search of v2-s4-m1, on 2026-12-08 (§5.11). It is brought up to date at the end of every milestone, and every change of design is also recorded in `docs/decisions.md`. Every number of v2 in this document is marked **planned** (a setting of the plan) or **measured** (with the table or entry it comes from).
 > v1 is finished (tag `v0.3`) and archived under `docs/v1/`. Its design, `docs/v1/proposal.md` and `docs/v1/mlops.md`, still governs the code and the rules of v1, which v2 does not modify.
 
 ---
@@ -72,8 +72,8 @@ The details of a stage are written when the stage starts.
 | s1 Foundation | m0 cloud environment setting (§7); m1 v1 baseline and recall diagnosis on the v2 runtime (§5.1; it replaces the planned m1 "v1 configuration on the v2 runtime" and m2 "recall diagnosis"); m2 GPU profile and compute optimisation (§5.2; before stage 2) |
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
 | s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
-| s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker (§5.11): v1's hyperparameters on F0 with 3 seeds (S0), then the learning rate (S1), the feature groups F1, F2 and F3 (S2), within-query z-scores (S2b, added at the review), a cross of the capacity (S3), the negatives (S4) and the pre-registered combined run (S5), done on 2026-12-08; m2 DCNv2: phase A the port, the unit times (the T4, and one CPU epoch for speed), 3 seeds and the gate report, a stop for the user (§5.12); phase B (the user's decision 1 of 2026-12-09) the epochs, a lower learning rate, the ablation without the cross layers, an item ID embedding, attention over the recent purchases and one combined run, three seeds a candidate; m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07), with LightGBM read at 600 trees and two diagnostic runs added after m1's results (the user's decisions 1 and 2 of 2026-12-09). Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
-| s5 Final | m0 final test; m1 full-customer run and one Kaggle late submission; m2 report |
+| s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker (§5.11): v1's hyperparameters on F0 with 3 seeds (S0), then the learning rate (S1), the feature groups F1, F2 and F3 (S2), within-query z-scores (S2b, added at the review), a cross of the capacity (S3), the negatives (S4) and the pre-registered combined run (S5), done on 2026-12-08; m2 DCNv2: phase A the port, the unit times (the T4, and one CPU epoch for speed), 3 seeds and the gate report, a stop for the user (§5.12); phase B (the user's decision 1 of 2026-12-09) the epochs, a lower learning rate, the ablation without the cross layers, an item ID embedding, attention over the recent purchases and one combined run, three seeds a candidate; m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07), with LightGBM read at 600 trees and two diagnostic runs added after m1's results (the user's decisions 1 and 2 of 2026-12-09), C as the DCNv2 arm and two DCNv2 runs added after phase B's results (§5.13). Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
+| s5 Final | m0 final test: on T1–T4 it reports the locked ranker (the blend, if the lock serves it) and the LightGBM arm alone, next to v1; the blend was chosen among eight candidates' blends on V1–V4, so its gain there is optimistic, and the T weeks show whether it holds (the user's decision 4 of 2026-12-09); m1 full-customer run and one Kaggle late submission; m2 report |
 
 ### 5.1 v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime
 
@@ -724,9 +724,113 @@ The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s4-m2 star
 - **The blends** with S2-f1 at 600 trees are 1.06–1.52% above it in all four weeks, except the deep branch alone's. The highest is C's (+1.52%), not the selected configuration's (+1.06%); m3 shows both.
 - **Cost**: 18 jobs, 3.0331 USD of the cap of 11, against 6.02 realistic and 17.15 worst. **m2 is closed**; m3 is not started.
 
+### 5.13 v2-s4-m3: the arms side by side, the lock of the ranker, stage 4 closed
+
+The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s4-m3 starts"). m3's config is `configs/v2/ranking_final.yaml`, committed before its first job and never extended after a result. Its cap is 7 USD (6 by the user's decision 3, raised to 7 at the review so that the worst case does not stop m3). **No label of a T week is read**, and stage 5 is not started.
+
+**The user's decisions of 2026-12-09** (**planned**):
+- **The DCNv2 arm of the blend is C** (3 epochs at the learning rate 0.0005, phase B's rule D4 run), not the rule's selection (1 epoch). It is chosen after the results: C has the highest mean (+0.97% over 1 epoch, 0.03 points short of the bar), the smaller spread and the highest blend (+1.52%).
+- **Two runs are added**: C with the item ID, and C with the item ID and the attention, three seeds each. Phase B tested these structures at 1 epoch only.
+- **The final test** reports the blend and the LightGBM arm alone, next to v1 (the stage table below).
+
+**The runs** (**planned**):
+
+| Run | What | Role |
+|---|---|---|
+| `diag-f012`, `diag-f013` | S2-f1's settings on F0+F1+F2 and F0+F1+F3, seed 42, 1,000 trees read every 100 | diagnostic, reported only: which group makes the four groups together 1.18% worse than F0+F1 |
+| `S2-f1-seed43`, `-seed44` | S2-f1 with seeds 43 and 44 to 600 trees, read every 100 | the seed spread of the final LightGBM configuration at 600 trees |
+| `C-id` | C plus phase B's item ID (width 16, ≥ 20 training rows, dropout 0.1), three seeds | added; compared with C by the rule on the means |
+| `C-attention` | `C-id` plus phase B's attention (the last 20 purchases), three seeds; its first job a unit time | added; compared with C by the rule, and with `C-id` (reported only) |
+
+- **The stop**: if `C-id` or `C-attention` beats C, m3 stops before the lock and the user decides the DCNv2 arm.
+- **The arms side by side**: one table on V1–V4 (pooled, the four weeks, the two slices, the cost per week of one model, the Top-12 shared with S2-f1 at 600 trees). Its rows:
+  - the pre-ranker's order, RRF and the upper bound;
+  - v1's records;
+  - m1's reference, and S2-f1 at 400 trees and at 600 with its three seeds;
+  - DCNv2 at 1 epoch and C;
+  - their two blends.
+- **Where v2's gain over v1 comes from**, step by step:
+  - v2's candidates and panel with v1's hyperparameters and F0 (m1's reference);
+  - the group F1;
+  - the reading at 600 trees;
+  - the blend.
+
+  The first two steps are read by v1's rule (like-for-like with v1); the last two are choices made after results.
+- **The decision**: the blend serves only if the mean of the three blends (S2-f1 at 600 trees, seed 42, with each seed's C) is at least 1% above S2-f1 at 600 trees and higher in at least 3 of 4 weeks. Otherwise LightGBM alone serves.
+
+**The lock** (`configs/v2/rank.lock.yaml`, written once on the laptop from committed tables by `scripts/v2_rank_lock.py write`, never edited or replaced). Its proposed layout (**planned**; every value comes from a committed table or config, each named under `sources` with its sha256):
+
+```yaml
+milestone: v2-s4-m3
+written_at: <date>                    # with the commit of the tables it is written from
+serve: blend                          # or lightgbm, by the registered rule
+decision:                             # the registered rule's numbers
+  blend_mean: <pooled>                # the mean of the three blends
+  lightgbm_600: 0.034208
+  relative_difference: <...>
+  weeks_higher: <n of 4>
+  passes: <true | false>
+chosen_after_results:
+  - the LightGBM arm read at 600 trees (v1's rule read S2-f1 at 400)
+  - the DCNv2 arm C (3 epochs, rate 0.0005), not the rule's selection (1 epoch)
+  - the blend, chosen among eight candidates' blends on V1-V4
+not_bit_reproducible: the DCNv2 arm is trained on a GPU; two trainings with one seed agree
+  within about 1e-5 in MAP@12, not bit for bit
+training: {rule: the four weeks before the target, windows: {V1: [F1, F2, F3, F4], ...}}
+lightgbm:
+  source: {config: configs/v2/ranking_search.yaml, sha256: <...>, run: S2-f1}
+  columns: [<the 69 columns of F0+F1, in the wide table's order>]
+  reader: raw                         # no z-score columns
+  negatives: 40
+  hyperparameters: {<v1's locked values, configs/locks/ranker.lock.yaml with its sha256>,
+                    learning_rate: 0.05, num_leaves: 31, min_data_in_leaf: 500,
+                    data_random_seed: 42}
+  trees: 600
+  seed: 42
+  models: {V1: {key: states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt, sha256: <...>}, ...}
+dcnv2:
+  source: {config: configs/v2/ranking_dcnv2_search.yaml, sha256: <...>, run: C-combined}
+  inputs: {groups: [f0, f1], negatives: 40, categorical: [<6 codes>], embedding_dim: 8,
+           clip: 10.0}
+  transform: z-scores with the training rows' moments, clipped at 10, missing flags
+  model: {cross_layers: 3, cross_rank: 32, deep_dims: [256, 128], dropout: 0.15,
+          parameters: 116061}
+  loss: {listwise_weight: 0.7}
+  training: {epochs: 3, learning_rate: 0.0005, weight_decay: 1.0e-4, batch_rows: 4096,
+             schedule: cosine_per_epoch, data_order: shuffled, optimiser: AdamW}
+  seed: 42
+  device: {machine: n1-standard-8, accelerator: one NVIDIA T4}
+  models: {V1: {key: states/s4m2-dcn/ranking_dcn_search/C-combined-seed42/V1/model.pt,
+                sha256: <...>}, ...}
+blend: {arms: [lightgbm, dcnv2], weights: [0.5, 0.5], normalisation: within_query_zscore,
+        tie_order: article_idx_ascending}
+measured:                             # V1-V4: pooled, the four weeks, the two slices
+  lightgbm: {seed42: <...>, seed43: <...>, seed44: <...>, spread: <...>}
+  dcnv2: {seed42: <...>, seed43: <...>, seed44: <...>, mean: <...>}
+  blend: {seed42: <...>, seed43: <...>, seed44: <...>, mean: <...>}
+cost_per_week_usd: {lightgbm: 0.0649, dcnv2: <C's>, blend: <the two>}   # computed, not the bill
+alternative: {serve: lightgbm, measured: <S2-f1 at 600, seed 42>}        # stage 5 reports it too
+check: {lgb_sums: exact, dcn_sum_tolerance: 1.0e-5}
+sources: [{path: <a committed table or config>, sha256: <...>}, ...]
+```
+
+**The lock's check** (three parts after the lock is committed, **planned**):
+- **`lock-lgb`** (the CPU): S2-f1 at 600 trees scored again from m1's models. Its sums must equal the records exactly.
+- **`lock-dcn`** (the T4): C seed 42 scored again from phase B's kept models.
+  - The queries must match exactly, and each sum must be within 1e-5 relative of the record.
+  - The reason: another T4 machine can run other cuBLAS kernels and swap two near-equal scores. Phase B's repeated training of one seed moved 1 of 36 sums by 7.1e-6. A wrong model or input moves them by about 1%.
+- **`lock-blend`** (the CPU): the blend and the Top-12 from the two re-scored arms, measured within the same tolerance. The locked ranker's Top-12 of V1–V4 is written once into m3's state, `states/s4m3-final`.
+
+**The job plan** (`results/v2_s4_m3/job_plan.csv`, **planned**):
+- **Realistic**: 17 jobs, 3.55 USD. **Worst**: 6.72 USD, within the cap of 7.
+- **The plan is recomputed** after C-attention's unit time and after every decision.
+- **Up to 3 CPU jobs and 4 T4 jobs run side by side.**
+
+**Phase 1 was approved on 2026-12-09** as written, with the cap raised from 6 to 7 USD (`docs/decisions.md`, "v2-s4-m3: phase 1 approved").
+
 ## 6. What is not decided yet
 
-Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features. Decided on 2026-12-08 and moved to §5.11: the search of the LightGBM ranker (its stages, grids, rules and cap), and, by its S2b, that the LightGBM ranker reads raw upstream scores. Decided on 2026-12-09 and moved to §4 and §5.12: DCNv2 trains and scores on the T4 (the user's decision 4), and phase A of m2; `configs/v2/runtime.yaml` lets 4 T4 jobs run at once (the quota of 4 granted on 2026-12-08). Decided on 2026-12-09 and moved to §5.10 and §5.12: DCNv2 is searched in phase B, with its grid, and m3 judges the blend on three seeds.
+Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features. Decided on 2026-12-08 and moved to §5.11: the search of the LightGBM ranker (its stages, grids, rules and cap), and, by its S2b, that the LightGBM ranker reads raw upstream scores. Decided on 2026-12-09 and moved to §4 and §5.12: DCNv2 trains and scores on the T4 (the user's decision 4), and phase A of m2; `configs/v2/runtime.yaml` lets 4 T4 jobs run at once (the quota of 4 granted on 2026-12-08). Decided on 2026-12-09 and moved to §5.10 and §5.12: DCNv2 is searched in phase B, with its grid, and m3 judges the blend on three seeds. Decided on 2026-12-09 and moved to §5.13 and the stage table (the user's decisions of m3's start): the DCNv2 arm of the blend is C; two DCNv2 runs are added (the ID and the attention at C's training); the final test reports the locked ranker and the LightGBM arm alone. Whether the blend or LightGBM alone serves is decided in m3 by the registered rule.
 
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - Whether the weekly pipeline and the service of v1 move to v2.
@@ -875,5 +979,7 @@ Decided by the user for v2-s1-m0 (D1–D8 of its task; `docs/decisions.md`, 2026
 - **DCNv2's data order is not searched** (§5.12): whole queries shuffled every epoch, the reference's choice after it compared that order with week-blocked batches on V weeks (design evidence only).
 - **Phase B searches a compact grid** (the user's decision 1 of 2026-12-09, §5.12): the learning rate 0.002, the listwise weight, the capacity (cross rank, deep widths) and 8 epochs are not run, so DCNv2's other settings stay the reference's. The history length of the attention is 20, the plan's value, and is not searched; so are the ID's width of 16, its threshold of 20 rows and its dropout of 0.1, a conventional value with no source in this project. The attention has one form, one head and no position.
 - **The blend is judged on three seeds and served with one** (the user's decision 2 of 2026-12-09, §5.10): m3 selects on the mean of three blends, and the final system serves seed 42's DCNv2, whose blend can lie above or below that mean.
+- **The ranker's arms and its blend were chosen after results** (§5.13): the LightGBM arm is read at 600 trees (v1's rule read 400), the DCNv2 arm is C (the rule's selection was 1 epoch), and the blend was chosen among eight candidates' blends on V1–V4. Its gain on V1–V4 is therefore optimistic; the final test reports the LightGBM arm alone next to it.
+- **Three rules that prefer the cheaper option on a tie chose the worse one for almost no saving** (`docs/decisions.md`, "v2-s4-m3 starts"): the pre-ranker's depth, the trees of S2-f1 and the epochs of DCNv2.
 - **DCNv2 was selected with a margin near its seed spread** (§5.12): the rule's 1% is about the spread of the selected configuration's three seeds (1.02%), and C missed it by 0.03 points. The ID and the attention were tried in one form each; their negative results hold for those forms.
 - **DCNv2 is trained on a GPU and is not bit-reproducible** (§4): its seed spread is measured on three seeds, and the same-seed repeat on V1 shows how far two trainings with one seed differ. Phase A selects nothing. Phase B selects on the means of three seeds with the rule's 1% (the user's task, C), so a difference between two means can still come from the seeds alone; where it is small, the report says so.
