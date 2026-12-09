@@ -1,0 +1,114 @@
+{
+  "sums": [
+    {
+      "run": "S2-f1-600",
+      "target": "V3",
+      "point": "600",
+      "slice": "all",
+      "queries": "71094",
+      "ap_sum": "2583.754297524565"
+    },
+    {
+      "run": "S2-f1-600",
+      "target": "V3",
+      "point": "600",
+      "slice": "new_article",
+      "queries": "27862",
+      "ap_sum": "749.8597746767821"
+    },
+    {
+      "run": "S2-f1-600",
+      "target": "V3",
+      "point": "600",
+      "slice": "no_history",
+      "queries": "4446",
+      "ap_sum": "32.096414943081605"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "lgb600-20261208T180707Z",
+      "arm": "lgb600",
+      "step": "V3 score",
+      "rows": "21328200",
+      "array_gb": "0.0",
+      "seconds": "91.72011062799999",
+      "start_rss_gb": "0.5437545776367188",
+      "sampled_peak_rss_gb": "1.8997116088867188",
+      "end_rss_gb": "0.3636131286621094",
+      "process_max_rss_gb": "1.9215736389160156",
+      "memory_limit_gb": "25.0",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806"
+    }
+  ],
+  "timing": [
+    {
+      "run": "S2-f1-600",
+      "target": "V3",
+      "trees": "600",
+      "table_read_seconds": "3.2053062940001382",
+      "score_seconds": "63.395890084000314",
+      "measure_seconds": "1.8540775260001396",
+      "write_seconds": "7.707601552000028",
+      "score_rows": "21328200",
+      "process_max_rss_gb": "1.9215736389160156",
+      "machine_type": "c4-highcpu-16",
+      "num_threads": "13",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.016151397030608357",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806",
+      "finished_at_utc": "2026-12-08T18:12:20+00:00"
+    }
+  ],
+  "checks": [
+    {
+      "run": "S2-f1-600",
+      "target": "V3",
+      "check": "m1_record",
+      "passed": "True",
+      "detail": "equal to m1's record of S2-f1 at 600 trees in 3 slices"
+    },
+    {
+      "run": "S2-f1-600",
+      "target": "V3",
+      "check": "prerank",
+      "passed": "True",
+      "detail": "V3: the pre-ranker's order equals m0's record within 1.97e-16"
+    }
+  ],
+  "config": {
+    "learning_rate": 0.05,
+    "max_trees": 600,
+    "read_every": 100,
+    "num_leaves": 31,
+    "min_data_in_leaf": 500,
+    "negatives": 40,
+    "groups": [
+      "f0",
+      "f1"
+    ],
+    "zscore": false,
+    "seed": 42
+  },
+  "model": "states/s4m1-lgb/ranking_search/S2-f1/V3/model.txt",
+  "run": "S2-f1-600",
+  "target": "V3",
+  "run_id": "lgb600-20261208T180707Z",
+  "files": {
+    "part-00000.parquet": "5953e41818f08b6df64b900a1abbfac19da25be8c183fbfcdcc7c899304b36f5",
+    "part-00001.parquet": "73fcd2ec96b52813640a6dfaab0d170b1fd9f93ef4abbd9496a6fc0a3abc4a2b",
+    "part-00002.parquet": "b990c0b22d8f97a467251404ddfbdf0f15f1ee58be364e6a21c5bb4345c966f4",
+    "part-00003.parquet": "f2dd26f5e4afe2ad00a4a4e2ce6bd6f52f0eba8e035337f13309036df543c9ef",
+    "part-00004.parquet": "2580c9b5da1fe84933ba8b69d063d022229da159c6c4056070495a20327c10f0",
+    "part-00005.parquet": "b79ba3592a0a1ff01d4cdc88c544260c7d697b4b95855a3c99161fd2fefba2e3",
+    "part-00006.parquet": "aa7676967e11cc3b76f64e3898da95157d0a2a7e27cb91639ccbc601c121f07e",
+    "part-00007.parquet": "3ea59a1d7894375e746b974d6f8d96c6b2ae5d15dc8951ab4b7371a043466755",
+    "part-00008.parquet": "73a74fe0c7e4b653dc2ceb20b87beeee29e04a46e0d2a3328a0adc0a20a839f6",
+    "part-00009.parquet": "c7560002d3952ae264b7c19ae1b52816fa7bf6bc5aa26db7260e1edbe1ed5f1a",
+    "part-00010.parquet": "1cd3db9fc1fd70374669a6745b6d1eb614a66cccf36ab4a30b4be1d2ede7fae3",
+    "part-00011.parquet": "c822d2a21e90be4efc26fdb1a8618bd214d3a9b835654a07cabe4a4e14adf492",
+    "part-00012.parquet": "abe615bf3c747290c84be62259bc1afe69d98a43caa814453cc14f3eccdb108b",
+    "part-00013.parquet": "0b907e297848dc7d1d8b98e99af53882a492a20c5333e821559685aa97cabd8c",
+    "part-00014.parquet": "c71ed622ccd91bed064db99712d1473e43168545c5b9d1afb939365e9296650c"
+  }
+}

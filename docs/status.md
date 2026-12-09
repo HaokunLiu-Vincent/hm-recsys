@@ -1,24 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-09, at phase 1 of v2-s4-m2 (stops for the review).
+> Last written: 2026-12-09, at the end of v2-s4-m2's phase A (merged into `main` with no tag; stops for the user).
 
 ## Milestone in progress
 
-**v2-s4-m2, DCNv2, phase A** (`docs/proposal.md` §5.12; `docs/decisions.md`, the three entries of 2026-12-09), on branch `v2-s4-m2-dcnv2`. **Phase 1 is written and waits for the review**; no job has run.
-
-- **The user's decisions of 2026-12-09**:
-  - the LightGBM arm S2-f1 is read at 600 trees at the lock (0.034208, chosen after m1's results; the like-for-like comparison with v1 stays +3.64%);
-  - m3 gets two diagnostic runs, F0+F1+F2 and F0+F1+F3, which select nothing;
-  - phase A's cap is 8 USD;
-  - DCNv2 trains and scores on the T4, with one CPU epoch for speed only.
-- **Phase A** (`configs/v2/ranking_dcnv2.yaml`):
-  - the reference's DCNv2 (3 cross layers of rank 32, deep 256 and 128) on S2-f1's 69 columns and training rows;
-  - the unit times on the T4 and the CPU, then S2-f1 scored again at 600 trees;
-  - the reference settings with seeds 42, 43 and 44 on V1–V4, up to 4 T4 jobs side by side;
-  - the gate report, then a stop for the user. Nothing is selected.
-- **The job plan** (`results/v2_s4_m2/job_plan.csv`): realistic 8 jobs, 1.37 USD; worst 9 jobs, 4.73 USD; the cap is 8 USD.
-- **m1's curves read again** (`docs/final_report.md` §6.2, Table 62): at the maxima, the runs on F0+F1 lie within −0.09% to +0.43% of S2-f1's, so the surface is flat. Two statements of the advisor's note were corrected (`docs/decisions.md`, 2026-12-09).
+**v2-s4-m2, DCNv2**: phase A is finished (`docs/final_report.md` §6.3). **Phase B waits for the user's decision**: whether DCNv2 is searched, and with which grid. m3 is not started.
 
 ## Done
 
@@ -107,15 +94,22 @@
   - **The kept scores** of every V1–V4 panel row for the reference and S2-f1 (for m3's blend), the importance (F1 takes 12.2% of the gain), the comparisons and the decision table are in `states/s4m1-lgb` and `results/v2_s4_m1/`.
   - **The state** `states/s4m1-lgb`: 708 objects, 1,896,277,641 bytes.
   - **Cost**: 20 jobs, 10.0964 USD of the cap of 15, against 11.91 realistic and 34.59 worst planned. Rule E never stopped phase 2. Every check passed, and no T week was touched.
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s4-m1: 201 jobs, 44.8347 USD of the budget of 100 USD.
+- v2-s4-m2, phase A: DCNv2 ported, timed and run at the reference settings with three seeds (`docs/final_report.md` §6.3; `docs/decisions.md`, the entries of v2-s4-m2), on branch `v2-s4-m2-dcnv2`.
+  - **The user's decisions of 2026-12-09**: the LightGBM arm is read at 600 trees at the lock (a choice made after m1's results); m3 gets two diagnostic runs, F0+F1+F2 and F0+F1+F3; DCNv2 trains on the T4; phase A's cap is 8 USD.
+  - **DCNv2 at the reference settings** (three cross layers of rank 32, deep 256 and 128, 5 epochs, on S2-f1's 69 columns): 0.033200, 0.032838 and 0.032594 MAP@12 pooled on V1–V4 after epoch 5. That is 2.95–4.72% below S2-f1 at 600 trees (0.034208), with a seed spread of 1.83%. Its value is highest after epoch 3 (the mean of the seeds) and falls after.
+  - **The preliminary blend** with S2-f1 at 600 trees: 0.034517–0.034745, +0.90% to +1.57% over S2-f1. It selects nothing.
+  - **The kept scores** of every V1–V4 panel row: DCNv2's three seeds after epoch 5 and S2-f1 at 600 trees, in `states/s4m2-dcn` (440 objects, 2,266,551,237 bytes).
+  - **Cost**: 9 jobs, 1.4025 USD of the cap of 8, against 1.37 realistic and 4.73 worst planned. The four T4 jobs ran side by side. The gate's first job stopped on its own check (float sums compared exactly), which was corrected and run again.
+
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s4-m2's phase A: 210 jobs, 46.2372 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- The review of v2-s4-m2's phase 1: the config, the code plan, the readings and the three rule changes (`docs/decisions.md`, "v2-s4-m2 phase 1").
+- **Whether DCNv2 is searched (phase B of v2-s4-m2), and with which grid**: the gate report is `docs/final_report.md` §6.3 (Tables 64–66: the values, the blend, the proposed grids of 11.71 or 3.78 USD realistic).
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-09, at the end of v2-s4-m1: `inputs/` 2,539,357,104 bytes, `states/` 130,665,011,453 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-09, at the end of v2-s4-m2's phase A: `inputs/` 2,539,357,104 bytes, `states/` 132,931,562,690 bytes, `scratch/` 0 bytes):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -134,12 +128,13 @@
 
     It is what m1 reads;
   - `states/s4m1-lgb/`: m1's state (708 objects, 1,896,277,641 bytes, `v2-state-size` on 2026-12-09): every run's models and records; the final job's scores of every V1–V4 panel row for the reference and the selected configuration (`ranking_search/final-reference/`, `final-final/`). It is what m3's blend reads;
+  - `states/s4m2-dcn/`: m2's state (440 objects, 2,266,551,237 bytes, `v2-state-size` on 2026-12-09): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables;
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 201 jobs, 44.8347 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 2.48 USD a month: 124.06 GiB (the sum of `v2-bucket-size` on 2026-12-09 after v2-s4-m1: 133,204,368,557 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 210 jobs, 46.2372 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 2.52 USD a month: 126.17 GiB (the sum of `v2-bucket-size` on 2026-12-09 after v2-s4-m2's phase A: 135,470,919,794 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 

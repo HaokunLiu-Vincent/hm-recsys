@@ -97,6 +97,8 @@ def test_lgb600_equals_m1s_record_and_keeps_the_scores(
     assert mine == expected
     record = output_record(run.paths.ranking_dcn_dir("S2-f1-4", "V2"))
     assert [row["check"] for row in record["checks"]] == ["m1_record", "prerank"]
+    # The model is named by its place in the bucket, never by the mount's absolute path.
+    assert record["model"] == "states/s4m1-lgb/ranking_search/S2-f1/V2/model.txt"
     kept = pl.read_parquet(run.paths.ranking_dcn_dir("S2-f1-4", "V2") / "part-00000.parquet")
     assert kept.columns == ["query_id", "article_idx", "score"]
     assert kept["score"].dtype == pl.Float64 and kept.height == 18

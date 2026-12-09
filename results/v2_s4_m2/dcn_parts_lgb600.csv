@@ -1,0 +1,2 @@
+part,runs,targets,configs,machine_type,device,num_threads,image_digest,git_commit,finished_at_utc
+lgb600,S2-f1-600,V1 V2 V3 V4,"{""S2-f1-600"": {""groups"": [""f0"", ""f1""], ""learning_rate"": 0.05, ""max_trees"": 600, ""min_data_in_leaf"": 500, ""negatives"": 40, ""num_leaves"": 31, ""read_every"": 100, ""seed"": 42, ""zscore"": false}}",c4-highcpu-16,cpu,13,sha256:df0bce8e50ec16e49044f1bea4d05c184063e4d1be7404c7d5f98f5af2d6ce81,d005e02c308a6a5cca72f681088b2a23dcbf9806,2026-12-08T18:14:07+00:00

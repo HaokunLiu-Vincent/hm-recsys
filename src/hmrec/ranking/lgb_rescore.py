@@ -23,6 +23,7 @@ import json
 import time
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import lightgbm as lgb
@@ -101,6 +102,16 @@ def arm_config(plain: Mapping[str, Any], trees: int) -> RunConfig:
         groups=tuple(str(group) for group in plain["groups"]), zscore=False,
         seed=int(plain["seed"]),
     )  # fmt: skip
+
+
+def model_key(run: DcnRun, folder: Path) -> str:
+    """The model's place within the v2 bucket, "states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt".
+
+    A record names a file by its path relative to the bucket, never by the mount's absolute path,
+    which holds the bucket's name (AGENTS.md §12: names of the project are in no tracked file,
+    and records are copied into results/).
+    """
+    return f"{run.settings.lgb_state}/{(folder / MODEL_FILE).relative_to(run.m1_paths.state_root)}"
 
 
 def same_as_m1(
@@ -214,7 +225,7 @@ def run_lgb600(run: DcnRun) -> None:
             "timing": [timing_row(run, name, target, (arm.trees, seconds, rows))],
             "checks": [{"run": name, "target": target, "check": check, "passed": "True",
                         "detail": detail} for check, detail in checks.items()],
-            "config": config.plain(), "model": str(folder / MODEL_FILE),
+            "config": config.plain(), "model": model_key(run, folder),
         }  # fmt: skip
         staging = run.paths.ranking_dcn_staging_dir(run.m0.run_id) / target
         commit_folder(staging, destination, {**record, "run": name, "target": target,

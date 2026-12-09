@@ -1,0 +1,10 @@
+run,target,check,passed,detail
+ref-seed42,V1,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+ref-seed42,V1,prerank,True,V1: the pre-ranker's order equals m0's record within 2.02e-16
+ref-seed42,V1,all_queries,True,V1: every query of the week measured at every epoch
+ref-seed43,V1,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+ref-seed43,V1,prerank,True,V1: the pre-ranker's order equals m0's record within 2.02e-16
+ref-seed43,V1,all_queries,True,V1: every query of the week measured at every epoch
+ref-seed44,V1,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+ref-seed44,V1,prerank,True,V1: the pre-ranker's order equals m0's record within 2.02e-16
+ref-seed44,V1,all_queries,True,V1: every query of the week measured at every epoch

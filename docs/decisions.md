@@ -2032,3 +2032,51 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
 
   **Unknown until unit-gpu**: the seconds of a shuffled batch on the T4 (the plan takes 10 ms realistic and 27 ms worst, i.e. 32–88 s an epoch), the scoring and transform rates with 5 CPUs, the GPU's memory, and whether four T4 jobs start side by side.
 - **Reason**: the user's task of 2026-12-09, phase 1 (G): the design, the config, the documents and the job plan, then a stop for the review.
+
+## 2026-12-09 v2-s4-m2: the gate's check of the kept scores compares the sums within the measure's tolerance (a fix after its first job)
+
+- **Decision**: the gate (`hmrec.ranking.dcn_gate.equal_to_records`) measures each arm again from its kept scores and compares it with the arm's record. It now compares **the queries exactly and each sum of AP@12 within the config's tolerance of a second measurement**: `measure.prerank_check_tolerance`, 1e-9 relative, the tolerance of the pre-ranker check against m0's record. Before, it compared the sums exactly.
+- **What happened**: the gate's first job (`image-v2-s4-m2`) stopped on ref-seed43's V2 at epoch 5: 2361.912196541534 from the kept scores against 2361.9121965415334 in the record, 2.4e-16 relative. It had written no table, only its label-read records of V1 and V2, at 0.0197 USD.
+- **Why the sums are not exact**: `hmrec.ranking.baselines.ap_sum` adds the per-query AP values in the order polars' `group_by` returns them, and that order is not fixed. Two measurements of the same scores can therefore differ in the last bits; the pre-ranker check has used a tolerance for this since v2-s4-m1. The scores themselves were read back unchanged (float32 written and read as parquet).
+- **What did not change**: lgb600's check against m1's record stays exact, and it passed exactly. The scores, the records and the rule are unchanged; nothing was run again but the gate.
+- **The fix**: committed as `c13be0c` with a test (a sum 1e-12 off passes; 1e-6 off and a query count off stop the job), built as `image-v2-s4-m2-2` after ci passed. The gate then passed: every sum within 2e-16 or exactly equal.
+- **Reason**: a check that compares two float sums made by an unordered sum is wrong as written; the tolerance is the one the project already uses for the same measure.
+
+## 2026-12-09 v2-s4-m2: the results of phase A (DCNv2 at the reference settings with three seeds, the gate report; a stop for the user)
+
+- **Decision**: none is made: phase A selects nothing and writes no lock. It stops for the user, who decides whether DCNv2 is searched (phase B) and with which grid.
+- **What ran** (`docs/final_report.md` §6.3, Tables 63–67; `results/v2_s4_m2/`):
+  - the unit times on the T4 and on the CPU;
+  - S2-f1 scored again at 600 trees;
+  - the reference settings with seeds 42, 43 and 44 on V1–V4, the four ref jobs side by side on the T4 (no quota stopped them);
+  - the gate.
+  - **The checks**: every check passed, the gate's after its fix (above). lgb600's sums at 600 equal m1's record exactly.
+- **DCNv2 at the reference settings**, MAP@12 pooled over V1–V4 after epoch 5:
+  - **The values**: 0.033200, 0.032838 and 0.032594 (seeds 42, 43, 44). The seed spread is 0.000606, 1.83% of seed 42's value (derived); LightGBM's was 0.166%.
+  - **Against the other arms**:
+    - S2-f1 at 600 trees (0.034208): −2.95%, −4.00% and −4.72% (derived), below it in every week;
+    - v1's trained ranker on the v2 runtime (0.032724): −0.40% to +1.45%;
+    - the pre-ranker's order (0.030259): +7.72% to +9.72%.
+  - **The epochs**: the mean of the three seeds is highest after epoch 3 (0.033388) and lowest after epoch 5 (0.032877), while the training loss falls at every epoch.
+- **The same-seed repeat**: unit-gpu (V1, seed 42) and ref-V1's seed 42 gave the same mean losses at every epoch, to every digit recorded, and the same MAP@12 sums on V1 at every epoch. Their kept scores' files differ, so the scores are not bit-identical.
+- **The cost per week of one model**: 0.1150–0.1154 USD after 5 epochs, against 0.0649 for S2-f1 at 600 trees, so 1.77 times (derived). An epoch takes 33 s on the T4 and 86.1 s on 13 CPU threads.
+- **The preliminary blend** (configs/v2/ranking.yaml's form; S2-f1 at 600 with DCNv2 after epoch 5; it selects nothing):
+  - pooled 0.034745, 0.034635 and 0.034517, that is +1.57%, +1.25% and +0.90% over S2-f1 at 600 (derived);
+  - above it in all four weeks with seeds 42 and 43, and in three with seed 44;
+  - the two arms' Top-12 share 7.81–7.89 articles a query, and 0.27–0.30% of queries get the same twelve.
+- **The proposed grid for phase B** (a proposal, nothing committed or run; §6.3, Table 66):
+  - **full**: the epochs (1, 3, 8), the learning rate, the listwise weight, the capacity, the three ablations and a combined run, three seeds each. It costs 11.71 USD realistic and 19.21 worst.
+  - **compact**: epochs 1 and 3, learning rate 0.0005, without the cross layers, and the combined run. It costs 3.78 USD realistic and 6.36 worst.
+  - Stage 4 has spent 12.8026 USD of its 30.
+- **Cost**: 9 jobs (the gate run twice), 1.427 GPU hours and 0.261 CPU hours, **1.4025 USD computed** of phase A's cap of 8. The plan was 1.37 realistic and 4.73 worst. v2 so far: 210 jobs, 46.2372 USD of 100.
+- **Labels**: V labels only, 18 reads, each recorded first; unit-cpu read none. No T week was touched.
+- **Reason**: the user's task of 2026-12-09 (D, F and H): phase A ends with the gate report and a stop. Phase B and m3 are not started.
+
+## 2026-12-09 v2-s4-m2: a private name in four record copies of lgb600 (found after a push), and the fix
+
+- **What happened**: lgb600's record named m1's model by the mount's absolute path, which holds the v2 bucket's name. The four copies of that record in `results/v2_s4_m2/state_records/s4m2-dcn/ranking_dcn/S2-f1-600/` went into commit `e94b1ac`, which was pushed to the branch `v2-s4-m2-dcnv2` before `tests/unit/test_infra_rules.py` reported it. The test had failed in the run before the commit; the commit went ahead because its command chain did not stop on the failure. Nothing was merged into `main`.
+- **The fix**:
+  - `hmrec.ranking.lgb_rescore.model_key` records the model's place within the bucket (`states/s4m1-lgb/ranking_search/S2-f1/V1/model.txt`), with a test.
+  - The four copies hold that relative form in place of the absolute path; every other byte is the state's record. The records in the bucket keep the absolute path: the bucket is private.
+- **What is left for the user**: commit `e94b1ac` stays in the pushed branch's history until the branch is rewritten. A fast-forward merge would carry it into `main`, so the merge waits for the user's decision on rewriting the branch.
+- **Reason**: AGENTS.md §12 (the names of the project are in no tracked file); the rule is the user's.

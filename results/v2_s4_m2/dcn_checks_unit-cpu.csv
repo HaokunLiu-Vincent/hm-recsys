@@ -1,0 +1,2 @@
+run,target,check,passed,detail
+unit-cpu-seed42,V1,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)

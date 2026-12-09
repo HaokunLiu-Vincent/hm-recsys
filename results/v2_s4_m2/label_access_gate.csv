@@ -1,0 +1,7 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-08T18:33:51,gate-20261208T183350Z,V1,V,label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2),v2_rank_dcn.py,d005e02c308a6a5cca72f681088b2a23dcbf9806
+2026-12-08T18:34:15,gate-20261208T183350Z,V2,V,label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2),v2_rank_dcn.py,d005e02c308a6a5cca72f681088b2a23dcbf9806
+2026-12-08T18:58:11,gate-20261208T185811Z,V1,V,label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2),v2_rank_dcn.py,c13be0cb21addf1060d5b0a891f21c4744b2e4fe
+2026-12-08T18:58:32,gate-20261208T185811Z,V2,V,label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2),v2_rank_dcn.py,c13be0cb21addf1060d5b0a891f21c4744b2e4fe
+2026-12-08T18:58:50,gate-20261208T185811Z,V3,V,label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2),v2_rank_dcn.py,c13be0cb21addf1060d5b0a891f21c4744b2e4fe
+2026-12-08T18:59:12,gate-20261208T185811Z,V4,V,label sets of the V week: the evaluation of a DCNv2 run of phase A (v2-s4-m2),v2_rank_dcn.py,c13be0cb21addf1060d5b0a891f21c4744b2e4fe

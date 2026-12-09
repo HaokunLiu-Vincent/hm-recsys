@@ -1,0 +1,16 @@
+run,target,point,slice,queries,ap_sum
+unit-gpu-seed42,V1,1,all,82802,2529.3605383704594
+unit-gpu-seed42,V1,1,new_article,25524,553.7583204350764
+unit-gpu-seed42,V1,1,no_history,5589,34.9795748026024
+unit-gpu-seed42,V1,2,all,82802,2529.061910003977
+unit-gpu-seed42,V1,2,new_article,25524,590.1542767111437
+unit-gpu-seed42,V1,2,no_history,5589,34.73519089706589
+unit-gpu-seed42,V1,3,all,82802,2514.5334680264823
+unit-gpu-seed42,V1,3,new_article,25524,588.1090020957878
+unit-gpu-seed42,V1,3,no_history,5589,35.0711714365881
+unit-gpu-seed42,V1,4,all,82802,2524.079248963818
+unit-gpu-seed42,V1,4,new_article,25524,599.5222729563204
+unit-gpu-seed42,V1,4,no_history,5589,35.55460368996084
+unit-gpu-seed42,V1,5,all,82802,2539.834976880483
+unit-gpu-seed42,V1,5,new_article,25524,598.2137706858838
+unit-gpu-seed42,V1,5,no_history,5589,34.362080828122494

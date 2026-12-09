@@ -674,7 +674,15 @@ The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s4-m2 star
   - the GPU's memory;
   - whether four T4 jobs start side by side: `configs/v2/runtime.yaml` is raised from 2 to 4, and the region's N1 vCPU quota for custom training is not recorded.
 
-**Phase 1 waits for the review.**
+**Phase 1 was approved on 2026-12-09** (the user's four answers: the corrections of m1's note and Table 62 stand; the three rule changes; the ref parts two at a time if a quota stops four; the ten readings).
+
+**Results** (**measured**, 2026-12-08 UTC; `docs/final_report.md` §6.3, `results/v2_s4_m2/`; the decisions entries "v2-s4-m2: the gate's check …" and "v2-s4-m2: the results of phase A"):
+
+- **The unit times**: an epoch of 13.4 M rows takes 33 s on the T4 (86.1 s on 13 CPU threads); scoring a V week takes 9.7 s a model; the model has 116,061 parameters. The T4 machine copies its inputs at 29.5–77.6 MB/s. The plan check after the unit parts left the ref parts within the cap.
+- **The reference settings with three seeds**, after epoch 5: 0.033200, 0.032838 and 0.032594 MAP@12 pooled over V1–V4. That is 2.95–4.72% below S2-f1 at 600 trees (0.034208), below it in every week, with a seed spread of 1.83%. The value falls over the epochs while the training loss falls. Two trainings with one seed gave the same losses and MAP@12 sums, but not bit-identical scores.
+- **The preliminary blend** with S2-f1 at 600: +0.90% to +1.57% over S2-f1, in all four weeks for two of the three seeds. The arms share about 7.9 of their 12 articles a query. It selects nothing.
+- **Cost**: 9 jobs, 1.4025 USD computed of the cap of 8; the gate ran twice (its first check compared float sums exactly, and was corrected).
+- **The proposed grid for phase B**: 11.71 USD realistic for the full grid, 3.78 for a compact one (`docs/final_report.md` §6.3, Table 66). **It waits for the user's decision.**
 
 ## 6. What is not decided yet
 

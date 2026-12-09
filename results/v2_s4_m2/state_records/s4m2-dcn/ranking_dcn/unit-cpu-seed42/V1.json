@@ -1,0 +1,156 @@
+{
+  "sums": [],
+  "timing": [
+    {
+      "run": "unit-cpu-seed42",
+      "part": "unit-cpu",
+      "target": "V1",
+      "seed": "42",
+      "epoch": "1",
+      "learning_rate": "0.001",
+      "mean_loss": "2.727036237716675",
+      "copy_seconds": "93.31904942600002",
+      "index_seconds": "0.49486212499996896",
+      "prepare_seconds": "44.913147756",
+      "epoch_seconds": "86.14763278499998",
+      "train_seconds": "86.14763278499998",
+      "table_read_seconds": "0.4421985010000071",
+      "transform_seconds": "1.4114782219998006",
+      "score_seconds": "1.3035617780000166",
+      "measure_seconds": "0.0",
+      "train_rows": "13428925",
+      "train_queries": "179190",
+      "batches": "3333",
+      "score_rows": "1500000",
+      "copied_bytes": "9934382066",
+      "parameters": "116061",
+      "process_max_rss_gb": "6.197635650634766",
+      "gpu_peak_memory_gb": "0.0",
+      "machine_type": "c4-highcpu-16",
+      "device": "cpu",
+      "num_threads": "13",
+      "usd_per_hour": "0.7824784",
+      "cost_usd": "0.049563905610922644",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806",
+      "finished_at_utc": "2026-12-08T17:51:15+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "unit-cpu-20261208T174723Z",
+      "arm": "dcnv2",
+      "step": "V1 index",
+      "rows": "13428925",
+      "array_gb": "0.0",
+      "seconds": "78.143982685",
+      "start_rss_gb": "0.2897148132324219",
+      "sampled_peak_rss_gb": "0.5619468688964844",
+      "end_rss_gb": "0.5619468688964844",
+      "process_max_rss_gb": "0.6602363586425781",
+      "memory_limit_gb": "25.0",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806"
+    },
+    {
+      "run_id": "unit-cpu-20261208T174723Z",
+      "arm": "dcnv2",
+      "step": "V1 inputs",
+      "rows": "13428925",
+      "array_gb": "0.0",
+      "seconds": "44.912958247000006",
+      "start_rss_gb": "0.5620651245117188",
+      "sampled_peak_rss_gb": "5.304634094238281",
+      "end_rss_gb": "4.577663421630859",
+      "process_max_rss_gb": "5.335384368896484",
+      "memory_limit_gb": "25.0",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806"
+    },
+    {
+      "run_id": "unit-cpu-20261208T174723Z",
+      "arm": "dcnv2",
+      "step": "seed42 train",
+      "rows": "13428925",
+      "array_gb": "0.0",
+      "seconds": "87.00877245399997",
+      "start_rss_gb": "4.552783966064453",
+      "sampled_peak_rss_gb": "4.765510559082031",
+      "end_rss_gb": "4.765510559082031",
+      "process_max_rss_gb": "5.335384368896484",
+      "memory_limit_gb": "25.0",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806"
+    },
+    {
+      "run_id": "unit-cpu-20261208T174723Z",
+      "arm": "dcnv2",
+      "step": "V1 score",
+      "rows": "1500000",
+      "array_gb": "0.0",
+      "seconds": "3.1644660509999767",
+      "start_rss_gb": "4.765541076660156",
+      "sampled_peak_rss_gb": "6.0933685302734375",
+      "end_rss_gb": "4.7891387939453125",
+      "process_max_rss_gb": "6.197635650634766",
+      "memory_limit_gb": "25.0",
+      "git_commit": "d005e02c308a6a5cca72f681088b2a23dcbf9806"
+    }
+  ],
+  "checks": [
+    {
+      "run": "unit-cpu-seed42",
+      "target": "V1",
+      "check": "unknown_codes",
+      "passed": "True",
+      "detail": "0 codes outside their vocabulary (mapped to the padding row)"
+    }
+  ],
+  "config": {
+    "seed": 42,
+    "epochs_trained": 1,
+    "inputs": {
+      "groups": [
+        "f0",
+        "f1"
+      ],
+      "negatives": 40,
+      "categorical": [
+        "product_type_no",
+        "product_group_name",
+        "garment_group_no",
+        "index_group_no",
+        "section_no",
+        "colour_group_code"
+      ],
+      "embedding_dim": 8,
+      "clip": 10.0,
+      "read_block_rows": 262144
+    },
+    "model": {
+      "cross_layers": 3,
+      "cross_rank": 32,
+      "deep_dims": [
+        256,
+        128
+      ],
+      "dropout": 0.15
+    },
+    "training": {
+      "data_order": "shuffled",
+      "batch_rows": 4096,
+      "epochs": 5,
+      "learning_rate": 0.001,
+      "weight_decay": 0.0001,
+      "schedule": "cosine_per_epoch",
+      "listwise_weight": 0.7,
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "run": "unit-cpu-seed42",
+  "target": "V1",
+  "run_id": "unit-cpu-20261208T174723Z",
+  "files": {
+    "epochs.json": "f6bf8a8669ddcdbfadd0058c93e7eefef29a38d249449fc3e752f570dfac540a"
+  }
+}
