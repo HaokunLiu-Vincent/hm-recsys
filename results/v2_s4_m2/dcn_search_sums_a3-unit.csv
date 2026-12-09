@@ -1,0 +1,4 @@
+run,target,point,slice,queries,ap_sum
+A3-attention-seed42,V1,1,all,82802,2529.9149105203765
+A3-attention-seed42,V1,1,new_article,25524,549.8666189427254
+A3-attention-seed42,V1,1,no_history,5589,43.87746693121693

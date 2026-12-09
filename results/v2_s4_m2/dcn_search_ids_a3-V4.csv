@@ -1,0 +1,2 @@
+candidate,target,vocabulary_size,vocabulary_sha256,min_rows,train_rows,rare_train_rows,rare_train_share,panel_rows,unknown_panel_rows,unknown_panel_share,panel_positives,unknown_positives,unknown_positive_share
+A3-attention,V4,11135,ab249ea99156119b56a715288f388530a773b2a0026f5aba1616a61fa4ffecd8,20,13176602,53165,0.004034803510039994,21610500,1087467,0.0503212327340876,73975,6313,0.08533964177086854

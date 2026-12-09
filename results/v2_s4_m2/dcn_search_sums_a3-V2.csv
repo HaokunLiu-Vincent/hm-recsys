@@ -1,0 +1,10 @@
+run,target,point,slice,queries,ap_sum
+A3-attention-seed42,V2,1,all,74833,2433.360941322887
+A3-attention-seed42,V2,1,new_article,23544,538.9881280778304
+A3-attention-seed42,V2,1,no_history,5275,47.249651518014616
+A3-attention-seed43,V2,1,all,74833,2405.5066511994296
+A3-attention-seed43,V2,1,new_article,23544,509.0069113353176
+A3-attention-seed43,V2,1,no_history,5275,28.967706202928067
+A3-attention-seed44,V2,1,all,74833,2320.839893222058
+A3-attention-seed44,V2,1,new_article,23544,597.7404004771482
+A3-attention-seed44,V2,1,no_history,5275,24.865679141185097

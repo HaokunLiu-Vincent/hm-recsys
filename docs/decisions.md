@@ -2238,3 +2238,31 @@ The user approved phase 1 of phase B with one change to A2 and A3.
   - the new-article slice, as already asked.
 - **Unchanged**: the plan is recomputed after every stage's decision and after `a3-unit`. Phase 2 stops only if the realistic cost of what is left is above what the cap has left, or a check fails. At the end: plan against actual in time and cost, a merge to `main` with no tag when ci is green, and a stop; m3 is not started.
 - **The job plan stands** (`results/v2_s4_m2/job_plan_b.csv`): drawing one mask of 13.4 M rows an epoch is within its allowance for A2.
+
+## 2026-12-09 v2-s4-m2: the results of phase B (the search of DCNv2; m2 closed)
+
+- **Decision**: the selected DCNv2 configuration is **phase A's reference trained for 1 epoch** (`B1-e1`). It is reported, not locked; the lock is m3's.
+- **What ran** (`docs/final_report.md` §6.4, Tables 68–73; `results/v2_s4_m2/`): 18 jobs on 2026-12-09.
+  - B1, B2/A1/A2, A3 (with its unit time first) and C, each with seeds 42, 43, 44 on V1–V4, up to four T4 jobs side by side; then the blends on the CPU.
+  - Every check passed (372 check rows), and no quota stopped a job.
+  - The plan was recomputed after every stage's decision and after `a3-unit` (`results/v2_s4_m2/plan_checks_b.csv`); it never came near the cap.
+- **The decisions** (the means of three seeds, pooled MAP@12 over V1–V4):
+  - **B1**: 1 epoch 0.033310 (+1.32% over the reference's 0.032877, higher in 3 weeks) and 3 epochs 0.033425 (+1.67%, 4 weeks). Both are not below the incumbent and lie within 1% of each other, so B1's rule took the fewer epochs: every later stage trained 1 epoch.
+  - **B2** (rate 0.0005): +0.18% (4 weeks). **A1** (the deep branch alone): −1.12% (0 weeks). **A2** (the item ID): −0.48% (0 weeks). None passed.
+  - **A3** (A2 plus the attention): −0.34% against the incumbent (1 week); +0.14% against A2 (3 weeks, reported only).
+  - **Rule D4** took the epochs (3, from B1-e3) and the rate (0.0005, from B2): each was above its incumbent in four weeks and not adopted. **C** (3 epochs at 0.0005) scored 0.033634, +0.97% (3 weeks), so it did not pass: it missed the 1% by 0.03 points.
+- **The selected configuration**: 0.033310, 2.62% below S2-f1 at 600 trees (0.034208) in every week, with a seed spread of 1.02%. Its cost per week of one model is 0.0630 USD, about S2-f1's 0.0649.
+- **A 1-epoch training is phase A's epoch-1 model trained again**: the same seed, batches and rate. Its sums equal phase A's in 35 of 36 cases, and the 36th differs by 7.1e-6 relative: a GPU training is not bit-reproducible.
+- **The item ID** (`dcn_search_ids_*.csv`):
+  - **The vocabulary**: 11,135–11,386 articles per target. Rare articles' rows are 0.40–0.43% of the training rows, so the dropout of 0.1 is what trains the unknown row.
+  - **At the target**: 3.40–5.03% of the panel's rows and 4.55–8.53% of its positives have an unknown article.
+  - **The slices**: against the selected configuration, the ID raised the new-article slice by 0.43% (A3 by 1.72%) and the no-history slice by 0.96% (A3 1.31%).
+  - **The histories**: 6.25–7.05% of a week's queries have no purchase before its anchor.
+- **The blends** (reported only):
+  - **All but one**: every candidate's blend with S2-f1 at 600 trees is 1.06–1.52% above S2-f1 in all four weeks, except A1's (+0.12%, 3 weeks).
+  - **The highest mean blend is C's** (0.034729, +1.52%), **not the selected configuration's** (0.034571, +1.06%). m3 shows both, and the user decides.
+  - **Why**: the 1-epoch model's Top-12 shares more with S2-f1's (8.33 articles a query against the reference's 7.84). So its blend is 0.18% below the 5-epoch reference's, although it is 1.32% better alone.
+- **Cost**: 18 jobs, 3.464 GPU hours and 0.160 CPU hours, **3.0331 USD computed** of the cap of 11. The plan was 6.0159 realistic and 17.1512 worst: it priced every stage after B1 at 5 epochs, and B1 adopted 1. m2 in all: 27 jobs, 4.4356 USD; stage 4: 15.8357 of 30; v2: 228 jobs, 49.2703 USD of 100.
+- **Labels**: V labels only, 21 reads, each recorded first with phase B's purpose. No T week was touched.
+- **The records**: phase B's 168 JSON records hold no absolute path (the user's rule of 2026-12-09).
+- **Reason**: the user's task of 2026-12-09 for phase B (C, E and I); m3 is not started.

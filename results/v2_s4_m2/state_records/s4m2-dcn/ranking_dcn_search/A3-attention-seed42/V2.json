@@ -1,0 +1,285 @@
+{
+  "sums": [
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "point": "1",
+      "slice": "all",
+      "queries": "74833",
+      "ap_sum": "2433.360941322887"
+    },
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "point": "1",
+      "slice": "new_article",
+      "queries": "23544",
+      "ap_sum": "538.9881280778304"
+    },
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "point": "1",
+      "slice": "no_history",
+      "queries": "5275",
+      "ap_sum": "47.249651518014616"
+    }
+  ],
+  "timing": [
+    {
+      "candidate": "A3-attention",
+      "config": "{\"epochs\": 1, \"learning_rate\": 0.001, \"cross_layers\": 3, \"item_id\": true, \"attention\": true}",
+      "run": "A3-attention-seed42",
+      "part": "a3-V2",
+      "target": "V2",
+      "seed": "42",
+      "epoch": "1",
+      "learning_rate": "0.001",
+      "mean_loss": "2.7259373664855957",
+      "copy_seconds": "93.56119654100002",
+      "index_seconds": "2.455585831999997",
+      "prepare_seconds": "72.22019755100001",
+      "ids_seconds": "1.3707778579999967",
+      "history_seconds": "7.000979698000037",
+      "epoch_seconds": "40.270890958999985",
+      "train_seconds": "40.270890958999985",
+      "table_read_seconds": "14.14654473500002",
+      "transform_seconds": "32.08950884199936",
+      "score_seconds": "10.40800692500028",
+      "measure_seconds": "8.859296768999911",
+      "train_rows": "13115513",
+      "train_queries": "177374",
+      "batches": "3253",
+      "score_rows": "22449900",
+      "copied_bytes": "9682982718",
+      "parameters": "313895",
+      "process_max_rss_gb": "7.931034088134766",
+      "gpu_peak_memory_gb": "0.1699051856994629",
+      "machine_type": "n1-standard-8",
+      "device": "cuda",
+      "num_threads": "5",
+      "usd_per_hour": "0.8394977",
+      "cost_usd": "0.06378402993374574",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61",
+      "finished_at_utc": "2026-12-09T02:56:30+00:00"
+    }
+  ],
+  "memory": [
+    {
+      "run_id": "a3-V2-20261209T024930Z",
+      "arm": "dcnv2",
+      "step": "V2 index",
+      "rows": "13115513",
+      "array_gb": "0.0",
+      "seconds": "80.72625170399999",
+      "start_rss_gb": "0.5827102661132812",
+      "sampled_peak_rss_gb": "0.7993125915527344",
+      "end_rss_gb": "0.7989845275878906",
+      "process_max_rss_gb": "0.8953742980957031",
+      "memory_limit_gb": "24.0",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61"
+    },
+    {
+      "run_id": "a3-V2-20261209T024930Z",
+      "arm": "dcnv2",
+      "step": "V2 inputs",
+      "rows": "13115513",
+      "array_gb": "0.0",
+      "seconds": "72.21994828800001",
+      "start_rss_gb": "0.7990570068359375",
+      "sampled_peak_rss_gb": "5.439868927001953",
+      "end_rss_gb": "4.7806243896484375",
+      "process_max_rss_gb": "5.502765655517578",
+      "memory_limit_gb": "24.0",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61"
+    },
+    {
+      "run_id": "a3-V2-20261209T024930Z",
+      "arm": "dcnv2",
+      "step": "A3-attention seed42 train",
+      "rows": "13115513",
+      "array_gb": "0.0",
+      "seconds": "43.54754845499997",
+      "start_rss_gb": "5.279193878173828",
+      "sampled_peak_rss_gb": "6.038852691650391",
+      "end_rss_gb": "5.945381164550781",
+      "process_max_rss_gb": "6.041938781738281",
+      "memory_limit_gb": "24.0",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61"
+    },
+    {
+      "run_id": "a3-V2-20261209T024930Z",
+      "arm": "dcnv2",
+      "step": "A3-attention seed43 train",
+      "rows": "13115513",
+      "array_gb": "0.0",
+      "seconds": "40.78436937999999",
+      "start_rss_gb": "5.945331573486328",
+      "sampled_peak_rss_gb": "6.054500579833984",
+      "end_rss_gb": "5.956794738769531",
+      "process_max_rss_gb": "6.151103973388672",
+      "memory_limit_gb": "24.0",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61"
+    },
+    {
+      "run_id": "a3-V2-20261209T024930Z",
+      "arm": "dcnv2",
+      "step": "A3-attention seed44 train",
+      "rows": "13115513",
+      "array_gb": "0.0",
+      "seconds": "40.22602553399997",
+      "start_rss_gb": "5.956790924072266",
+      "sampled_peak_rss_gb": "6.074115753173828",
+      "end_rss_gb": "5.956836700439453",
+      "process_max_rss_gb": "6.151424407958984",
+      "memory_limit_gb": "24.0",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61"
+    },
+    {
+      "run_id": "a3-V2-20261209T024930Z",
+      "arm": "dcnv2",
+      "step": "V2 A3-attention score",
+      "rows": "22449900",
+      "array_gb": "0.0",
+      "seconds": "105.44382605500005",
+      "start_rss_gb": "5.956932067871094",
+      "sampled_peak_rss_gb": "7.913524627685547",
+      "end_rss_gb": "6.121128082275391",
+      "process_max_rss_gb": "7.931034088134766",
+      "memory_limit_gb": "24.0",
+      "git_commit": "7f782defac2a54867e76a1d8e07788be42d86e61"
+    }
+  ],
+  "checks": [
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "check": "unknown_codes",
+      "passed": "True",
+      "detail": "0 codes outside their vocabulary (mapped to the padding row)"
+    },
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "check": "prerank",
+      "passed": "True",
+      "detail": "V2: the pre-ranker's order equals m0's record within 2.12e-16"
+    },
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "check": "all_queries",
+      "passed": "True",
+      "detail": "V2: every query of the week measured at every epoch"
+    },
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "check": "vocabulary",
+      "passed": "True",
+      "detail": "11386 articles with at least 20 training rows (the target week's rows not read); sha256 8254b72930ae830afa36bfb0a345b75a2919bbe80a5894dc44598ced578891c3"
+    },
+    {
+      "run": "A3-attention-seed42",
+      "target": "V2",
+      "check": "histories",
+      "passed": "True",
+      "detail": "each week's histories end before its own anchor (R6's function raises otherwise); without a purchase: F2 4976/75996, F3 4952/77277, F4 5351/80591, V1 5589/82802, V2 5275/74833"
+    }
+  ],
+  "ids": [
+    {
+      "candidate": "A3-attention",
+      "target": "V2",
+      "vocabulary_size": "11386",
+      "vocabulary_sha256": "8254b72930ae830afa36bfb0a345b75a2919bbe80a5894dc44598ced578891c3",
+      "min_rows": "20",
+      "train_rows": "13115513",
+      "rare_train_rows": "55765",
+      "rare_train_share": "0.004251835212240649",
+      "panel_rows": "22449900",
+      "unknown_panel_rows": "1056648",
+      "unknown_panel_share": "0.047066935710181335",
+      "panel_positives": "83380",
+      "unknown_positives": "4372",
+      "unknown_positive_share": "0.05243463660350204"
+    }
+  ],
+  "history": [
+    {
+      "target": "V2",
+      "week": "F2",
+      "anchor": "2020-07-08",
+      "queries": "75996",
+      "without_history": "4976",
+      "without_history_share": "0.06547713037528291",
+      "mean_filled_slots": "15.52025106584557"
+    },
+    {
+      "target": "V2",
+      "week": "F3",
+      "anchor": "2020-07-15",
+      "queries": "77277",
+      "without_history": "4952",
+      "without_history_share": "0.06408116257101078",
+      "mean_filled_slots": "15.543758168665969"
+    },
+    {
+      "target": "V2",
+      "week": "F4",
+      "anchor": "2020-07-22",
+      "queries": "80591",
+      "without_history": "5351",
+      "without_history_share": "0.06639699221997493",
+      "mean_filled_slots": "15.562432529686937"
+    },
+    {
+      "target": "V2",
+      "week": "V1",
+      "anchor": "2020-07-29",
+      "queries": "82802",
+      "without_history": "5589",
+      "without_history_share": "0.06749836960459893",
+      "mean_filled_slots": "15.632533030603126"
+    },
+    {
+      "target": "V2",
+      "week": "V2",
+      "anchor": "2020-08-05",
+      "queries": "74833",
+      "without_history": "5275",
+      "without_history_share": "0.07049029171622145",
+      "mean_filled_slots": "15.614795611561744"
+    }
+  ],
+  "config": {
+    "epochs": 1,
+    "learning_rate": 0.001,
+    "cross_layers": 3,
+    "item_id": true,
+    "attention": true
+  },
+  "run": "A3-attention-seed42",
+  "target": "V2",
+  "run_id": "a3-V2-20261209T024930Z",
+  "files": {
+    "epochs.json": "51842f6ff8f1a57b0bbf2b94a743426684153dd381c41277fcf96319367f343f",
+    "model.pt": "29339e8ed27e2c2020c65f815058fc59f55a8dffd4bd7607f0b104f16ba93979",
+    "part-00000.parquet": "130dc1d273c98a74f93cb73886e66834abf58ceaad584231b937603141d654eb",
+    "part-00001.parquet": "b40d955bbca0766798dd9764a5c736c8885a4effe6d497748f1c07ad538eaaca",
+    "part-00002.parquet": "cb950bb540eaed9a627fcb6dafce2e34160d50480f0eab364155fffd99b8950b",
+    "part-00003.parquet": "06842bd9170722df498014a31ea1e13d132d16c62c56be5d2a82af9199f7a892",
+    "part-00004.parquet": "5e1db09ccdad9d62c555ccd01a3a93586c021a484910b2e5457e1a1ae3356b76",
+    "part-00005.parquet": "87853a5b631eda9cac992512c277193dc4f0501e835418f703230fdf33c1d7da",
+    "part-00006.parquet": "be2e96c03e58dce62bb625ca72eb899b35fe6c6380bf85d2e41bdd3e508cb59b",
+    "part-00007.parquet": "562a9ac652c568e55d4e36c84f5bf839a4d02c6dd02a6b7751da4a87cec54b73",
+    "part-00008.parquet": "69ef6cb84e42d1e6f861782067010b82e70a8d1b85e376940f6a8b2156c9ef20",
+    "part-00009.parquet": "cf38e17849a6f7fdef1dbd49203478b4451c004432cc8ba2e11f42bb98d86fa3",
+    "part-00010.parquet": "ebe3cf7b127c6920a9b27021117927271e112806aee32445491b7255e62d242f",
+    "part-00011.parquet": "e798b501c0a9ee807bc78f85c9928a82085e12bb6954fe1afd9f244dcbff463c",
+    "part-00012.parquet": "e2e9398ae34d01dc36a0965c04ddb726aa2dc50362391a7588db29820194aa4b",
+    "part-00013.parquet": "452374b6e4a2d6db21051d2d8b7b9a7b4971e44bb4150631d12716bac69d5c0a",
+    "part-00014.parquet": "d7c4d2337fe629cd307af6d93e9fe32d74ba249e8b7e359bfa613826667025fb",
+    "vocabulary.parquet": "5198b77cf95730ca10a3764c6ea9d49f105240652f02edb2342d110080b57f1b"
+  }
+}

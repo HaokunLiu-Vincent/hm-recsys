@@ -1,0 +1,31 @@
+run,target,check,passed,detail
+B2-lr0p0005-seed42,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+B2-lr0p0005-seed42,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+B2-lr0p0005-seed42,V2,all_queries,True,V2: every query of the week measured at every epoch
+B2-lr0p0005-seed43,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+B2-lr0p0005-seed43,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+B2-lr0p0005-seed43,V2,all_queries,True,V2: every query of the week measured at every epoch
+B2-lr0p0005-seed44,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+B2-lr0p0005-seed44,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+B2-lr0p0005-seed44,V2,all_queries,True,V2: every query of the week measured at every epoch
+A1-deep-seed42,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+A1-deep-seed42,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+A1-deep-seed42,V2,all_queries,True,V2: every query of the week measured at every epoch
+A1-deep-seed43,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+A1-deep-seed43,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+A1-deep-seed43,V2,all_queries,True,V2: every query of the week measured at every epoch
+A1-deep-seed44,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+A1-deep-seed44,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+A1-deep-seed44,V2,all_queries,True,V2: every query of the week measured at every epoch
+A2-id-seed42,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+A2-id-seed42,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+A2-id-seed42,V2,all_queries,True,V2: every query of the week measured at every epoch
+A2-id-seed42,V2,vocabulary,True,11386 articles with at least 20 training rows (the target week's rows not read); sha256 8254b72930ae830afa36bfb0a345b75a2919bbe80a5894dc44598ced578891c3
+A2-id-seed43,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+A2-id-seed43,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+A2-id-seed43,V2,all_queries,True,V2: every query of the week measured at every epoch
+A2-id-seed43,V2,vocabulary,True,11386 articles with at least 20 training rows (the target week's rows not read); sha256 8254b72930ae830afa36bfb0a345b75a2919bbe80a5894dc44598ced578891c3
+A2-id-seed44,V2,unknown_codes,True,0 codes outside their vocabulary (mapped to the padding row)
+A2-id-seed44,V2,prerank,True,V2: the pre-ranker's order equals m0's record within 2.12e-16
+A2-id-seed44,V2,all_queries,True,V2: every query of the week measured at every epoch
+A2-id-seed44,V2,vocabulary,True,11386 articles with at least 20 training rows (the target week's rows not read); sha256 8254b72930ae830afa36bfb0a345b75a2919bbe80a5894dc44598ced578891c3
