@@ -49,6 +49,7 @@ from hmrec.preranking.answers import PAIR, WeekAnswers
 from hmrec.preranking.samples import label_flags
 from hmrec.r6_search.records import verified_folder
 from hmrec.ranking.answers import week_answers
+from hmrec.ranking.baselines import ORDERS as BASELINE_ORDERS
 from hmrec.ranking.baselines import ap_sum, slice_labels, upper_bound_sum
 from hmrec.ranking.columns import ARTICLE_IDX, QUERY_ID
 from hmrec.ranking.records import write_once
@@ -273,7 +274,9 @@ def lock_record(run: FinalTestRun, week: str) -> dict[tuple[str, str], float]:
     for item in read_rows(
         baselines, ("week", "order", "slice", "queries", "ap_sum", "map_at_k", "k")
     ):
-        if item["week"] == week:
+        # The table also quotes v1's records (rows "v1_record_*"); only stage 4's three orders
+        # are measured again here.
+        if item["week"] == week and item["order"] in BASELINE_ORDERS:
             records[(item["order"], item["slice"])] = float(item["map_at_k"])
     ranking_config = yaml.safe_load(run.m0.paths.ranking_config_file.read_text(encoding="utf-8"))
     v1 = ranking_config["baselines"]["v1_record"]["v2_runtime"]["weeks"][week]
@@ -336,10 +339,14 @@ def rehearse(run: FinalTestRun, part: str) -> list[dict[str, str]]:
     week = run.settings.rehearsal_week
     answers = rehearsal_answers(run, week, part)
     measured = measure_week(run, week, answers, with_v1=True)
-    write_once(run.results / "final_eval_rehearsal_values.csv", VALUE_COLUMNS, measured)
+    # Each attempt writes its own tables (named by its run): an attempt that stopped keeps its
+    # table, which is never replaced, and a second measurement's sums may differ in the last bits.
+    write_once(run.results / f"final_eval_rehearsal_values_{run.run_id}.csv", VALUE_COLUMNS,
+               measured)  # fmt: skip
     records = {**lock_record(run, week), **stage_record(run, week)}
     checks = rehearsal_checks(run.evaluation, measured, records)
-    write_once(run.results / "final_eval_rehearsal_checks.csv", CHECK_COLUMNS, checks)
+    write_once(run.results / f"final_eval_rehearsal_checks_{run.run_id}.csv", CHECK_COLUMNS,
+               checks)  # fmt: skip
     failed = [check for check in checks if check["passed"] != "True"]
     append_row(run.results / Path(run.evaluation.gate.rehearsal_table).name, REHEARSAL_COLUMNS, {
         "status": FAILED if failed else PASSED, "week": week, "n_checks": str(len(checks)),

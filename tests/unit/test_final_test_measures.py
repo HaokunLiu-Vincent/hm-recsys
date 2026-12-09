@@ -3,6 +3,7 @@
 Each example is small enough to compute by hand; the comments say how.
 """
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
@@ -14,6 +15,7 @@ from hmrec.final_test import evaluate, predictions, rehearsal, table
 from hmrec.final_test.context import FinalTestRun
 from hmrec.final_test.eval_settings import load_eval_settings
 from hmrec.paths import get_paths
+from hmrec.ranking.records import write_once
 from hmrec.recall_search.measure import WeekLabels
 
 # Two queries: 10 bought articles 1 and 2 (article 1 is new), 11 bought article 5; query 11's
@@ -155,3 +157,37 @@ def test_the_t_table_stops_only_for_a_gross_break() -> None:
     assert "T3: c is constant" not in table.gross_breaks(run, stats, values)
     rows = table.table_rows(run, values)
     assert rows[0]["outside_v_range"] == "T4"
+
+
+def test_the_rehearsals_records_skip_the_quotes_of_v1_in_the_baselines(tmp_path: Path) -> None:
+    # Stage 4's baselines table also quotes v1's records (orders "v1_record_*"), which the
+    # evaluation does not measure again; the lock's check and v1's quote come from their files.
+    final, ranking = tmp_path / "final", tmp_path / "ranking"
+    sums = ("run", "target", "point", "slice", "queries", "ap_sum")
+    write_once(final / "results" / "final_sums_lock-blend.csv", sums, [
+        {"run": "lock-blend", "target": "V4", "point": "0", "slice": "all", "queries": "4",
+         "ap_sum": "1.0"},
+        {"run": "lock-lightgbm-alone", "target": "V4", "point": "0", "slice": "all",
+         "queries": "4", "ap_sum": "0.8"},
+    ])  # fmt: skip
+    write_once(final / "results" / "final_sums_lock-dcn.csv", sums, [
+        {"run": "lock-dcnv2", "target": "V4", "point": "3", "slice": "all", "queries": "4",
+         "ap_sum": "0.4"},
+    ])  # fmt: skip
+    baselines = ("week", "order", "slice", "queries", "ap_sum", "map_at_k", "k")
+    write_once(ranking / "results" / "baselines_labels.csv", baselines, [
+        {"week": "V4", "order": "prerank", "slice": "all", "queries": "4", "ap_sum": "0.2",
+         "map_at_k": "0.05", "k": "12"},
+        {"week": "V4", "order": "v1_record_stage_1", "slice": "all", "queries": "", "ap_sum": "",
+         "map_at_k": "0.03", "k": "12"},
+    ])  # fmt: skip
+    config = tmp_path / "ranking.yaml"
+    config.write_text("baselines: {v1_record: {v2_runtime: {weeks: {V4: 0.0347}}}}\n")
+    states = {"final": SimpleNamespace(state_root=final),
+              "ranking": SimpleNamespace(state_root=ranking)}  # fmt: skip
+    m0 = SimpleNamespace(paths=SimpleNamespace(ranking_config_file=config))
+    run = cast(FinalTestRun, SimpleNamespace(state=states.__getitem__, m0=m0))
+    assert evaluate.lock_record(run, "V4") == {
+        ("blend", "all"): 0.25, ("lightgbm", "all"): 0.2, ("dcnv2", "all"): 0.1,
+        ("prerank", "all"): 0.05, ("v1", "all"): 0.0347,
+    }  # fmt: skip
