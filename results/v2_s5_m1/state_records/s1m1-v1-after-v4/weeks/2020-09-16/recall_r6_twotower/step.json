@@ -1,0 +1,46 @@
+{
+  "name": "O1_recall_r6_twotower",
+  "seconds": 23.553736782000215,
+  "process_max_rss_gb": 2.7486839294433594,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "6898400 rows from model T3.pt (sha256 d2408f93628032e511a2128cce0c871be65399263250a5798cb4148d239d4e31); 6898400 scores checked against the side files",
+  "metrics": [
+    {
+      "name": "candidates_rows/r6_twotower",
+      "week": "2020-09-16",
+      "value": 6898400.0
+    }
+  ],
+  "files": [
+    {
+      "role": "candidates/r6_twotower",
+      "name": "candidates.parquet"
+    },
+    {
+      "role": "vectors/r6_twotower",
+      "name": "vectors/vectors.json"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

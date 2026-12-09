@@ -1,0 +1,2 @@
+event,recorded_at,purpose,script,git_commit,image_digest,fingerprint,rehearsal_checked_at
+t_labels_read_for_the_final_test,2026-12-09T15:31:46+00:00,the one evaluation of T1-T4 of v2's locked ranker (reported only),scripts/v2_final_eval.py,82e823647567be31cad70a44ae3d0d7011dd15ac,sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1,7b84b920faa3bcc349a4ac61d40e0483d21cb915be8edb614af5ce4e0c9bd9f4,2026-12-09T10:43:20+00:00

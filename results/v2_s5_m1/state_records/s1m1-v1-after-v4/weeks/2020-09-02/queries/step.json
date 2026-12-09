@@ -1,0 +1,42 @@
+{
+  "name": "O1_queries",
+  "seconds": 1.2047419359998912,
+  "process_max_rss_gb": 0.21207427978515625,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "not loaded",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "75822 queries (eval mode), query ids 130000000..130075821",
+  "metrics": [
+    {
+      "name": "output/queries",
+      "week": "2020-09-02",
+      "value": 75822.0
+    }
+  ],
+  "files": [
+    {
+      "role": "queries",
+      "name": "queries.parquet"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

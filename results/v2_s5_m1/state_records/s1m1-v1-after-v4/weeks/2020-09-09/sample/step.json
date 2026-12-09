@@ -1,0 +1,56 @@
+{
+  "name": "C3_sample",
+  "seconds": 15.370010275999903,
+  "process_max_rss_gb": 3.820758819580078,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+    "openmp_version": "libgomp1 14.2.0-19",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "T3: 2486420 rows, 36581 queries, 60892 positives, ratio 40, sha256 432527aac551b71c373044185b3c579c27244da7f93ffec981b2e25754c2a3a1",
+  "metrics": [
+    {
+      "name": "sample/rows",
+      "week": "2020-09-09",
+      "value": 2486420.0
+    },
+    {
+      "name": "sample/queries",
+      "week": "2020-09-09",
+      "value": 36581.0
+    },
+    {
+      "name": "sample/positives",
+      "week": "2020-09-09",
+      "value": 60892.0
+    }
+  ],
+  "files": [
+    {
+      "role": "closed_week/sample",
+      "name": "r40.parquet"
+    },
+    {
+      "role": "closed_week/sample_record",
+      "name": "r40.json"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

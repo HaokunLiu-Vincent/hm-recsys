@@ -1,0 +1,56 @@
+{
+  "name": "C4_fine_tune_r6",
+  "seconds": 91.053080809,
+  "process_max_rss_gb": 2.792102813720703,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "fine-tuned on T1: 256134 new + 256134 replay rows, train loss 5.5249, alarm loss 5.6726, 76.6 s, runtime setting deterministic, sha256 00d57c7d560f3a975411be60ed75bd5485148fac05410f31f1919ff427da79a0",
+  "metrics": [
+    {
+      "name": "r6_chain/train_loss",
+      "week": "2020-08-26",
+      "value": 5.524926733422827
+    },
+    {
+      "name": "r6_chain/alarm_loss",
+      "week": "2020-08-26",
+      "value": 5.672646880149841
+    },
+    {
+      "name": "r6_chain/fine_tune_seconds",
+      "week": "2020-08-26",
+      "value": 76.57720853299998
+    }
+  ],
+  "files": [
+    {
+      "role": "r6_chain_model",
+      "name": "T1.pt"
+    },
+    {
+      "role": "r6_chain_record",
+      "name": "chain_record.csv"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

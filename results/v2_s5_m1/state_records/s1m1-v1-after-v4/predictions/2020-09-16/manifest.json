@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "anchor": "2020-09-16",
+  "week": "T4",
+  "mode": "eval",
+  "n_customers": 68984,
+  "top_k": 12,
+  "predictions": {
+    "file": "top.parquet",
+    "columns": [
+      "customer_idx",
+      "rank",
+      "article_idx"
+    ],
+    "n_rows": 827808,
+    "sha256": "546966abff7eb85c5e86d46aa77275347066192217e579f3d4a2513cdb7ad688"
+  },
+  "models": [
+    {
+      "role": "ranker",
+      "path": "weeks/2020-09-16/ranker_model/model.txt",
+      "sha256": "1a3f1b7be8f4bfb44f23272ba9753985615fefe6181d787e42396796ce4e505b"
+    },
+    {
+      "role": "twotower_chain",
+      "path": "weeks/2020-09-09/twotower/T3.pt",
+      "sha256": "d2408f93628032e511a2128cce0c871be65399263250a5798cb4148d239d4e31"
+    }
+  ],
+  "id_maps": {
+    "customer": {
+      "path": "inputs/data/processed/customer_id_map.parquet",
+      "sha256": "2cfcf43e54975bc05e3307e1723db3c648fcefee47cbeefac4b8f4f84ab337d3"
+    },
+    "article": {
+      "path": "inputs/data/processed/article_id_map.parquet",
+      "sha256": "e4d7f03283171c66b74f2924df83811203f4113d90110d6c7aec0f41746b395b"
+    }
+  },
+  "run_id": "2020-09-16-eval-a1",
+  "git_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac"
+}

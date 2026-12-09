@@ -1,0 +1,56 @@
+{
+  "name": "O2_features",
+  "seconds": 168.13592560900003,
+  "process_max_rss_gb": 7.174079895019531,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "not loaded",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "24592682 rows in 9 parts for 80253 queries = the deduplicated candidates of this run; 0 repeated keys; tt_dot checked on 8025300 rows, wals_dot on 6685900",
+  "metrics": [
+    {
+      "name": "structure/feature_rows",
+      "week": "2020-08-26",
+      "value": 24592682.0
+    },
+    {
+      "name": "structure/deduplicated_candidates",
+      "week": "2020-08-26",
+      "value": 24592682.0
+    },
+    {
+      "name": "structure/duplicate_keys",
+      "week": "2020-08-26",
+      "value": 0.0
+    }
+  ],
+  "files": [
+    {
+      "role": "features_record",
+      "name": "features.json"
+    },
+    {
+      "role": "feature_stats",
+      "name": "feature_stats.csv"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

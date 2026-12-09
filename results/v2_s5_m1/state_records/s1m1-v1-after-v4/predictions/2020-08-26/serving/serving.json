@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "anchor": "2020-08-26",
+  "week": "T1",
+  "mode": "eval",
+  "top_k": 12,
+  "n_customers": 80253,
+  "n_articles": 105542,
+  "prediction_sha256": "dd45a2cbaa249c6c5db898e5b2ebbf0f036220b4293c17121b19dc6d76293b2b",
+  "ranker_sha256": "71504b3a0394dbb82f215b0d4a712d0c38c53f59b33b03b7e1fd2054a01da6a8",
+  "model_version": "71504b3a0394",
+  "fallback": {
+    "age_bucket": "AGE_UNKNOWN",
+    "article_ids": [
+      "0767862001",
+      "0767834002",
+      "0898931001",
+      "0898931002",
+      "0751471001",
+      "0834063001",
+      "0610776105",
+      "0700765001",
+      "0715624001",
+      "0778754003",
+      "0861095001",
+      "0881943001"
+    ],
+    "source": "weeks/2020-08-26/recall_r1_popularity/candidates.parquet",
+    "source_sha256": "f6ab3412b8d1e8e31111e3f48f5342f2dfb26b42263a0623bf20ddf2d6683b14"
+  },
+  "files": {
+    "customer_ids.npy": {
+      "sha256": "ecc01ca306bb018371968c43f356e10adbad53f16751883261e4ab764d7169c1",
+      "dtype": "|S64",
+      "shape": [
+        80253
+      ]
+    },
+    "top_articles.npy": {
+      "sha256": "2da33f1da4e8266994d1aa0ba42206e864e8f0e839e13bf19480133b4005b4e9",
+      "dtype": "<i4",
+      "shape": [
+        80253,
+        12
+      ]
+    },
+    "article_ids.npy": {
+      "sha256": "1aac4cf546ab5d1c5240ddfa7aa758f005722bf9141446312912fdd1578789b0",
+      "dtype": "|S10",
+      "shape": [
+        105542
+      ]
+    }
+  },
+  "built_by": "2020-08-26-eval-a1",
+  "git_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac"
+}

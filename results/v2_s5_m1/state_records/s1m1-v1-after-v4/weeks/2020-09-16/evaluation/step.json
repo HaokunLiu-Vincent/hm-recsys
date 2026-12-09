@@ -1,0 +1,116 @@
+{
+  "name": "C2_evaluate",
+  "seconds": 36.636211301,
+  "process_max_rss_gb": 2.2882423400878906,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+    "openmp_version": "libgomp1 14.2.0-19",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "T4: 68984 queries, union recall 0.306968, map@12 0.042192 (RRF baseline 0.022402), hit value 674.3577",
+  "metrics": [
+    {
+      "name": "queries",
+      "week": "2020-09-16",
+      "value": 68984.0
+    },
+    {
+      "name": "union_recall",
+      "week": "2020-09-16",
+      "value": 0.3069675677858737
+    },
+    {
+      "name": "hit_value",
+      "week": "2020-09-16",
+      "value": 674.3576572819147
+    },
+    {
+      "name": "recall/r1_popularity",
+      "week": "2020-09-16",
+      "value": 0.1278859381692775
+    },
+    {
+      "name": "recall/r2_repurchase",
+      "week": "2020-09-16",
+      "value": 0.044763714287788275
+    },
+    {
+      "name": "recall/r3_sibling",
+      "week": "2020-09-16",
+      "value": 0.03057273501163986
+    },
+    {
+      "name": "recall/r4_itemcf",
+      "week": "2020-09-16",
+      "value": 0.08911564641224012
+    },
+    {
+      "name": "recall/r5_wals",
+      "week": "2020-09-16",
+      "value": 0.0978200381345064
+    },
+    {
+      "name": "recall/r6_twotower",
+      "week": "2020-09-16",
+      "value": 0.20468830553215148
+    },
+    {
+      "name": "map@12",
+      "week": "2020-09-16",
+      "value": 0.04219182415088224
+    },
+    {
+      "name": "recall@12",
+      "week": "2020-09-16",
+      "value": 0.09303427840173581
+    },
+    {
+      "name": "ndcg@12",
+      "week": "2020-09-16",
+      "value": 0.06384091300818598
+    },
+    {
+      "name": "rrf_baseline/map@12",
+      "week": "2020-09-16",
+      "value": 0.02240207521911114
+    },
+    {
+      "name": "rrf_baseline/recall@12",
+      "week": "2020-09-16",
+      "value": 0.059756397073594834
+    },
+    {
+      "name": "rrf_baseline/ndcg@12",
+      "week": "2020-09-16",
+      "value": 0.03714752181023929
+    }
+  ],
+  "files": [
+    {
+      "role": "closed_week/labels",
+      "name": "labels.parquet"
+    },
+    {
+      "role": "closed_week/metrics",
+      "name": "metrics.json"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.34466552734375",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "week": "T1",
+  "anchor": "2020-08-26",
+  "n_queries": 80253,
+  "n_label_pairs": 255172,
+  "channel_recall_metric": {
+    "r1_popularity": "recall@100",
+    "r2_repurchase": "recall@30",
+    "r3_sibling": "recall@50",
+    "r4_itemcf": "recall@100",
+    "r5_wals": "recall@100",
+    "r6_twotower": "recall@100"
+  },
+  "channel_recall": {
+    "r1_popularity": 0.12218736392741447,
+    "r2_repurchase": 0.03743114887163799,
+    "r3_sibling": 0.029858944906772895,
+    "r4_itemcf": 0.08034400162612385,
+    "r5_wals": 0.08406233682176893,
+    "r6_twotower": 0.17340276248928044
+  },
+  "union_recall": 0.2787900767108287,
+  "zero_hit_query_share": 0.5028970879593286,
+  "ranker": {
+    "map@12": 0.03513866949998294,
+    "recall@12": 0.08113791786677345,
+    "ndcg@12": 0.054933164985715474
+  },
+  "rrf_baseline": {
+    "map@12": 0.019165417703132584,
+    "recall@12": 0.04982256027085676,
+    "ndcg@12": 0.03196955397677718
+  },
+  "hit_value": 602.2881135719945
+}

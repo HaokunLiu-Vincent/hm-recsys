@@ -1,0 +1,17 @@
+{
+  "anchor": "2020-08-26",
+  "n_rows": 30744934,
+  "first_date": "2018-09-20",
+  "last_date": "2020-08-25",
+  "new_week_rows": 256644,
+  "new_week_first_date": "2020-08-19",
+  "new_week_last_date": "2020-08-25",
+  "expected_first_date": "2020-08-19",
+  "expected_last_date": "2020-08-25",
+  "previous_week_rows": [
+    299469,
+    319469,
+    289161,
+    265211
+  ]
+}

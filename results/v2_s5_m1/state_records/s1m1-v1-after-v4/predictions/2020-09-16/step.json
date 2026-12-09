@@ -1,0 +1,62 @@
+{
+  "name": "O5_publish",
+  "seconds": 2.9826310520002153,
+  "process_max_rss_gb": 0.4377250671386719,
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "not loaded",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "detail": "prediction set of 68984 customers x 12 articles",
+  "metrics": [
+    {
+      "name": "output/customers",
+      "week": "2020-09-16",
+      "value": 68984.0
+    }
+  ],
+  "files": [
+    {
+      "role": "prediction_set",
+      "name": "top.parquet"
+    },
+    {
+      "role": "prediction_set_manifest",
+      "name": "manifest.json"
+    },
+    {
+      "role": "serving_set/customer_ids",
+      "name": "serving/customer_ids.npy"
+    },
+    {
+      "role": "serving_set/top_articles",
+      "name": "serving/top_articles.npy"
+    },
+    {
+      "role": "serving_set/article_ids",
+      "name": "serving/article_ids.npy"
+    },
+    {
+      "role": "serving_set/serving",
+      "name": "serving/serving.json"
+    }
+  ],
+  "runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

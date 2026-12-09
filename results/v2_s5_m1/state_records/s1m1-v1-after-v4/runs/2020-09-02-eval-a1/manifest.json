@@ -1,0 +1,761 @@
+{
+  "schema_version": 1,
+  "run_id": "2020-09-02-eval-a1",
+  "anchor": "2020-09-02",
+  "mode": "eval",
+  "status": "succeeded",
+  "failure": "",
+  "git_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+  "git_dirty": false,
+  "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea",
+  "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1",
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "not loaded",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "inputs": [
+    {
+      "role": "processed/transactions",
+      "path": "inputs/data/processed/transactions.parquet",
+      "size_bytes": 167728509,
+      "sha256": "67391a1e9f7f6ac6902a358c192b5ee4004a2b0261710535f280b72f73e75315"
+    },
+    {
+      "role": "processed/customers",
+      "path": "inputs/data/processed/customers.parquet",
+      "size_bytes": 6002641,
+      "sha256": "8995d79e2a2c86499acd934d0af0ccb79db5ae7fe85e430ae1b8db5414aefa39"
+    },
+    {
+      "role": "processed/articles",
+      "path": "inputs/data/processed/articles.parquet",
+      "size_bytes": 809845,
+      "sha256": "515d85638a2ae0f6d430ef9be540f934ba579abb2c0f67362e7c699c546c77df"
+    },
+    {
+      "role": "processed/metadata",
+      "path": "inputs/data/processed/metadata.json",
+      "size_bytes": 775,
+      "sha256": "da0a6023af36d02014a4df2feb7ee369bcb50745311bb9550b854cf3e4ec017c"
+    },
+    {
+      "role": "bootstrap/manifest",
+      "path": "inputs/data/bootstrap/manifest.json",
+      "size_bytes": 7276,
+      "sha256": "36fff7c4f38c47611c706045d07e492f2aee06241e7953cd1285368839b4ce78"
+    },
+    {
+      "role": "lock/channels",
+      "path": "configs/locks/channels.lock.yaml",
+      "size_bytes": 6810,
+      "sha256": "a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031"
+    },
+    {
+      "role": "lock/twotower",
+      "path": "configs/locks/twotower.lock.yaml",
+      "size_bytes": 5084,
+      "sha256": "7008dc11403b107f6104cbfffdd13921f77f9cd96b478e1674d3b47e4559c5e5"
+    },
+    {
+      "role": "lock/features",
+      "path": "configs/locks/features.lock.yaml",
+      "size_bytes": 6368,
+      "sha256": "a3960842a9c4fa4ad0e25ade6b4ee76efc6e1cf152627c874b6b48ce80bc5e9f"
+    },
+    {
+      "role": "lock/ranker",
+      "path": "configs/locks/ranker.lock.yaml",
+      "size_bytes": 8137,
+      "sha256": "e5309f504e6af9750f585cd108e48fd42f585edc369e653258a6d760f091fb5c"
+    },
+    {
+      "role": "config/pipeline",
+      "path": "configs/m12_pipeline.yaml",
+      "size_bytes": 1579,
+      "sha256": "957363a0c60073dbdfc9010899878b8fc7ca5543280933b84e1ba3a2f31de24c"
+    },
+    {
+      "role": "config/monitoring",
+      "path": "configs/m12_monitoring.yaml",
+      "size_bytes": 2380,
+      "sha256": "3713c362509d846c2a4f1056f2030c3cf2c3f36844dd888ecb4e4202941a4903"
+    }
+  ],
+  "outputs": [
+    {
+      "role": "transactions_before_anchor",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/ingest/transactions.parquet",
+      "size_bytes": 167138700,
+      "sha256": "2233bd1ca963e334f5e78a7459054f659d36e9a029f28e3fa6d73e14d218f98a"
+    },
+    {
+      "role": "closed_week/labels",
+      "path": "s1m1-v1-after-v4/weeks/2020-08-26/evaluation/labels.parquet",
+      "size_bytes": 1082383,
+      "sha256": "cd21db9b9021360af546722ebf467de0b6edeb9b6f6c13c40acf4e83564beadd"
+    },
+    {
+      "role": "closed_week/metrics",
+      "path": "s1m1-v1-after-v4/weeks/2020-08-26/evaluation/metrics.json",
+      "size_bytes": 964,
+      "sha256": "95fe5eb0ecfb794d4f2bcdb16db141053c993756984d4956f63dbc7b2635ae56"
+    },
+    {
+      "role": "closed_week/sample",
+      "path": "s1m1-v1-after-v4/weeks/2020-08-26/sample/r40.parquet",
+      "size_bytes": 242972121,
+      "sha256": "b3293a67777a4d8c539af5012061c2ee8369e89c4e93384437f0356139c4cef3"
+    },
+    {
+      "role": "closed_week/sample_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-08-26/sample/r40.json",
+      "size_bytes": 2159,
+      "sha256": "0fada40b9cd329f1b67b3e4014230ea3f5ef5ad3c800f0f32bcf535c1150bafb"
+    },
+    {
+      "role": "r6_chain_model",
+      "path": "s1m1-v1-after-v4/weeks/2020-08-26/twotower/T1.pt",
+      "size_bytes": 35172973,
+      "sha256": "00d57c7d560f3a975411be60ed75bd5485148fac05410f31f1919ff427da79a0"
+    },
+    {
+      "role": "r6_chain_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-08-26/twotower/chain_record.csv",
+      "size_bytes": 549,
+      "sha256": "9f6e77ee7f9b8051f7280b1df71d928d551294d23ce0cbd70b8e598611a20b58"
+    },
+    {
+      "role": "queries",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/queries/queries.parquet",
+      "size_bytes": 438370,
+      "sha256": "799c4a53973c700da1b6dfeb35b7c0124dc45d49dc9fd056b19f9d6a2854880f"
+    },
+    {
+      "role": "candidates/r1_popularity",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r1_popularity/candidates.parquet",
+      "size_bytes": 1091726,
+      "sha256": "e5785624ec4c055918852aa37f5b79cc8f2c848eb63cb7f9bc8c235f70711473"
+    },
+    {
+      "role": "r1_bucket_scores",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r1_popularity/r1_bucket_scores.parquet",
+      "size_bytes": 255233,
+      "sha256": "0ea915b097d9c651fa7c4b0d3d60f63bb5fdc3ce4cb503e2f2e9737c1d2cd1f8"
+    },
+    {
+      "role": "candidates/r2_repurchase",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r2_repurchase/candidates.parquet",
+      "size_bytes": 5376005,
+      "sha256": "cc188e972431f2484d684ade6c1422015c7d7aabcfd1d2a5f01f236567ad788c"
+    },
+    {
+      "role": "candidates/r3_sibling",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r3_sibling/candidates.parquet",
+      "size_bytes": 9825248,
+      "sha256": "eb8a2f4f653d475e4b284631190f9f5fda14b7e466bc78aa4f9943a9939a83cb"
+    },
+    {
+      "role": "candidates/r4_itemcf",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r4_itemcf/candidates.parquet",
+      "size_bytes": 39473290,
+      "sha256": "b3a284654f18269983cce3284481c7fa4c11ee563f5d9b0f38b6b1d82a3b7c26"
+    },
+    {
+      "role": "candidates/r5_wals",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r5_wals/candidates.parquet",
+      "size_bytes": 34031800,
+      "sha256": "3d897aff988622e46264356391dae054cff674cb04a501686172ed8e27b8c125"
+    },
+    {
+      "role": "vectors/r5_wals",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r5_wals/vectors/vectors.json",
+      "size_bytes": 120,
+      "sha256": "fdf717f8b940c332f1a16ed3f3a61c957a38d51b97abeebd43bf44b89137e3af"
+    },
+    {
+      "role": "candidates/r6_twotower",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r6_twotower/candidates.parquet",
+      "size_bytes": 37535884,
+      "sha256": "416ce1b42d42f837201b18742217f3f7bdf013878fc7f7f19a47dd71af2b7c0f"
+    },
+    {
+      "role": "vectors/r6_twotower",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/recall_r6_twotower/vectors/vectors.json",
+      "size_bytes": 124,
+      "sha256": "964b65a603878bd30bc9b6e3b8807b6e65acef8d7a8c0aa1717bf8e721d661ef"
+    },
+    {
+      "role": "features_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/features/features.json",
+      "size_bytes": 3561,
+      "sha256": "5125d4e009c8158439111e1924970f2f29290eb8ac990987547a4bb0563d2aec"
+    },
+    {
+      "role": "feature_stats",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/features/feature_stats.csv",
+      "size_bytes": 11695,
+      "sha256": "3c11c1bf7b5845fa5c0563057b2a7cd7375e4962339a5864bbffd30381da6ca2"
+    },
+    {
+      "role": "ranker_dataset_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/ranker_dataset/dataset.json",
+      "size_bytes": 2823,
+      "sha256": "3bc2ffaa1827e59d5ae31f76fc7653929f215f60db11827021661a697b332938"
+    },
+    {
+      "role": "ranker_model",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/ranker_model/model.txt",
+      "size_bytes": 1885136,
+      "sha256": "307c8287c2d1bf7467b26b75d827a84c5530f7d9efb985a24c09048ee2262b07"
+    },
+    {
+      "role": "ranker_model_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/ranker_model/model.json",
+      "size_bytes": 993,
+      "sha256": "145f88d4a37c9d310c74b5adc4b77448324f537567959aa718b4137cbc30e905"
+    },
+    {
+      "role": "top_k",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/scores/top.parquet",
+      "size_bytes": 8387835,
+      "sha256": "f0c82588b546b3c18a9880a21dd1ac8fcadca53edc6c3b7a8e0915cfc0f5485d"
+    },
+    {
+      "role": "output_signals",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-02/scores/signals.json",
+      "size_bytes": 198,
+      "sha256": "8d665744d5d1108c2a92256e704a8cb896c3b847ff56f2c198171a6520fac786"
+    },
+    {
+      "role": "prediction_set",
+      "path": "s1m1-v1-after-v4/predictions/2020-09-02/top.parquet",
+      "size_bytes": 1804044,
+      "sha256": "72436907c5c99132081dd5cbf25d206b60dbc28d36b17dedf3affd8f801eb403"
+    },
+    {
+      "role": "prediction_set_manifest",
+      "path": "s1m1-v1-after-v4/predictions/2020-09-02/manifest.json",
+      "size_bytes": 1184,
+      "sha256": "c389c3d62f367a9c8027cae8e349db97c1f7dc2602e431a2ec4b57db9ad7995a"
+    },
+    {
+      "role": "serving_set/customer_ids",
+      "path": "s1m1-v1-after-v4/predictions/2020-09-02/serving/customer_ids.npy",
+      "size_bytes": 4852736,
+      "sha256": "e997b3bd1aa0ee0584e8adbdc64b5e28fd79ac37dfe128d43fe73643cede18b3"
+    },
+    {
+      "role": "serving_set/top_articles",
+      "path": "s1m1-v1-after-v4/predictions/2020-09-02/serving/top_articles.npy",
+      "size_bytes": 3639584,
+      "sha256": "20884aa913b53ee5ba90ba1f0390162ba71b39a04bcf6f06bd16af8f7d9ad7c3"
+    },
+    {
+      "role": "serving_set/article_ids",
+      "path": "s1m1-v1-after-v4/predictions/2020-09-02/serving/article_ids.npy",
+      "size_bytes": 1055548,
+      "sha256": "1aac4cf546ab5d1c5240ddfa7aa758f005722bf9141446312912fdd1578789b0"
+    },
+    {
+      "role": "serving_set/serving",
+      "path": "s1m1-v1-after-v4/predictions/2020-09-02/serving/serving.json",
+      "size_bytes": 1506,
+      "sha256": "a2af5fd342aedc20964dd8f67fb1da2810162e483e1ca238ca0f77bcbc66137a"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "input/transactions_rows_new_week",
+      "week": "2020-09-02",
+      "value": 283181.0
+    },
+    {
+      "name": "input/transactions_rows_before_anchor",
+      "week": "2020-09-02",
+      "value": 31028115.0
+    },
+    {
+      "name": "queries",
+      "week": "2020-08-26",
+      "value": 80253.0
+    },
+    {
+      "name": "union_recall",
+      "week": "2020-08-26",
+      "value": 0.2787900767108287
+    },
+    {
+      "name": "hit_value",
+      "week": "2020-08-26",
+      "value": 602.2881135719945
+    },
+    {
+      "name": "recall/r1_popularity",
+      "week": "2020-08-26",
+      "value": 0.12218736392741447
+    },
+    {
+      "name": "recall/r2_repurchase",
+      "week": "2020-08-26",
+      "value": 0.03743114887163799
+    },
+    {
+      "name": "recall/r3_sibling",
+      "week": "2020-08-26",
+      "value": 0.029858944906772895
+    },
+    {
+      "name": "recall/r4_itemcf",
+      "week": "2020-08-26",
+      "value": 0.08034400162612385
+    },
+    {
+      "name": "recall/r5_wals",
+      "week": "2020-08-26",
+      "value": 0.08406233682176893
+    },
+    {
+      "name": "recall/r6_twotower",
+      "week": "2020-08-26",
+      "value": 0.17340276248928044
+    },
+    {
+      "name": "map@12",
+      "week": "2020-08-26",
+      "value": 0.03513866949998294
+    },
+    {
+      "name": "recall@12",
+      "week": "2020-08-26",
+      "value": 0.08113791786677345
+    },
+    {
+      "name": "ndcg@12",
+      "week": "2020-08-26",
+      "value": 0.054933164985715474
+    },
+    {
+      "name": "rrf_baseline/map@12",
+      "week": "2020-08-26",
+      "value": 0.019165417703132584
+    },
+    {
+      "name": "rrf_baseline/recall@12",
+      "week": "2020-08-26",
+      "value": 0.04982256027085676
+    },
+    {
+      "name": "rrf_baseline/ndcg@12",
+      "week": "2020-08-26",
+      "value": 0.03196955397677718
+    },
+    {
+      "name": "sample/rows",
+      "week": "2020-08-26",
+      "value": 2686239.0
+    },
+    {
+      "name": "sample/queries",
+      "week": "2020-08-26",
+      "value": 39894.0
+    },
+    {
+      "name": "sample/positives",
+      "week": "2020-08-26",
+      "value": 65760.0
+    },
+    {
+      "name": "r6_chain/train_loss",
+      "week": "2020-08-26",
+      "value": 5.524926733422827
+    },
+    {
+      "name": "r6_chain/alarm_loss",
+      "week": "2020-08-26",
+      "value": 5.672646880149841
+    },
+    {
+      "name": "r6_chain/fine_tune_seconds",
+      "week": "2020-08-26",
+      "value": 76.57720853299998
+    },
+    {
+      "name": "output/queries",
+      "week": "2020-09-02",
+      "value": 75822.0
+    },
+    {
+      "name": "candidates_rows/r1_popularity",
+      "week": "2020-09-02",
+      "value": 7582200.0
+    },
+    {
+      "name": "candidates_rows/r2_repurchase",
+      "week": "2020-09-02",
+      "value": 1266036.0
+    },
+    {
+      "name": "candidates_rows/r3_sibling",
+      "week": "2020-09-02",
+      "value": 2032187.0
+    },
+    {
+      "name": "candidates_rows/r4_itemcf",
+      "week": "2020-09-02",
+      "value": 6795072.0
+    },
+    {
+      "name": "candidates_rows/r5_wals",
+      "week": "2020-09-02",
+      "value": 6301000.0
+    },
+    {
+      "name": "candidates_rows/r6_twotower",
+      "week": "2020-09-02",
+      "value": 7582200.0
+    },
+    {
+      "name": "structure/feature_rows",
+      "week": "2020-09-02",
+      "value": 23185419.0
+    },
+    {
+      "name": "structure/deduplicated_candidates",
+      "week": "2020-09-02",
+      "value": 23185419.0
+    },
+    {
+      "name": "structure/duplicate_keys",
+      "week": "2020-09-02",
+      "value": 0.0
+    },
+    {
+      "name": "ranker/train_rows",
+      "week": "2020-09-02",
+      "value": 10175599.0
+    },
+    {
+      "name": "ranker/train_queries",
+      "week": "2020-09-02",
+      "value": 147586.0
+    },
+    {
+      "name": "ranker/train_seconds",
+      "week": "2020-09-02",
+      "value": 175.02962819999993
+    },
+    {
+      "name": "output/candidates_per_query",
+      "week": "2020-09-02",
+      "value": 305.787489119253
+    },
+    {
+      "name": "output/top_popular_share",
+      "week": "2020-09-02",
+      "value": 0.47796154150510406
+    },
+    {
+      "name": "output/distinct_articles",
+      "week": "2020-09-02",
+      "value": 13265.0
+    },
+    {
+      "name": "output/customers",
+      "week": "2020-09-02",
+      "value": 75822.0
+    },
+    {
+      "name": "monitor/flags_raised",
+      "week": "2020-09-02",
+      "value": 3.0
+    },
+    {
+      "name": "monitor/alerts_raised",
+      "week": "2020-09-02",
+      "value": 0.0
+    },
+    {
+      "name": "monitor/flag/recall/channel/r3_sibling",
+      "week": "2020-08-26",
+      "value": 1.0
+    },
+    {
+      "name": "monitor/flag/recall/channel/r4_itemcf",
+      "week": "2020-08-26",
+      "value": 1.0
+    },
+    {
+      "name": "monitor/flag/recall/channel/r5_wals",
+      "week": "2020-08-26",
+      "value": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "name": "C1_ingest",
+      "status": "done",
+      "seconds": 78.31966408599988,
+      "process_max_rss_gb": 1.109649658203125,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "not loaded",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "31028115 purchase lines before 2020-09-02 (newest 2020-09-01); new week 283181 rows"
+    },
+    {
+      "name": "C2_evaluate",
+      "status": "done",
+      "seconds": 44.632138123999994,
+      "process_max_rss_gb": 2.495288848876953,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "T1: 80253 queries, union recall 0.278790, map@12 0.035139 (RRF baseline 0.019165), hit value 602.2881"
+    },
+    {
+      "name": "C3_sample",
+      "status": "done",
+      "seconds": 15.493465642000047,
+      "process_max_rss_gb": 3.7503318786621094,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "T1: 2686239 rows, 39894 queries, 65760 positives, ratio 40, sha256 b3293a67777a4d8c539af5012061c2ee8369e89c4e93384437f0356139c4cef3"
+    },
+    {
+      "name": "C4_fine_tune_r6",
+      "status": "done",
+      "seconds": 91.053080809,
+      "process_max_rss_gb": 2.792102813720703,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "fine-tuned on T1: 256134 new + 256134 replay rows, train loss 5.5249, alarm loss 5.6726, 76.6 s, runtime setting deterministic, sha256 00d57c7d560f3a975411be60ed75bd5485148fac05410f31f1919ff427da79a0"
+    },
+    {
+      "name": "O1_queries",
+      "status": "done",
+      "seconds": 1.2047419359998912,
+      "process_max_rss_gb": 0.21207427978515625,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "not loaded",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "75822 queries (eval mode), query ids 130000000..130075821"
+    },
+    {
+      "name": "O1_recall_r1_popularity",
+      "status": "done",
+      "seconds": 4.311429884999825,
+      "process_max_rss_gb": 2.3484840393066406,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "7582200 rows; 7582200 scores checked against the side files"
+    },
+    {
+      "name": "O1_recall_r2_repurchase",
+      "status": "done",
+      "seconds": 2.7677849780000088,
+      "process_max_rss_gb": 1.0938911437988281,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "1266036 rows; 0 scores checked against the side files"
+    },
+    {
+      "name": "O1_recall_r3_sibling",
+      "status": "done",
+      "seconds": 2.9857597469999746,
+      "process_max_rss_gb": 1.1991424560546875,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "2032187 rows; 0 scores checked against the side files"
+    },
+    {
+      "name": "O1_recall_r4_itemcf",
+      "status": "done",
+      "seconds": 30.431541000999914,
+      "process_max_rss_gb": 3.0716705322265625,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "6795072 rows; 0 scores checked against the side files"
+    },
+    {
+      "name": "O1_recall_r5_wals",
+      "status": "done",
+      "seconds": 63.81228024799998,
+      "process_max_rss_gb": 2.5248260498046875,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "6301000 rows; 6301000 scores checked against the side files"
+    },
+    {
+      "name": "O1_recall_r6_twotower",
+      "status": "done",
+      "seconds": 23.81552326699989,
+      "process_max_rss_gb": 2.7867584228515625,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "7582200 rows from model T1.pt (sha256 00d57c7d560f3a975411be60ed75bd5485148fac05410f31f1919ff427da79a0); 7582200 scores checked against the side files"
+    },
+    {
+      "name": "O2_features",
+      "status": "done",
+      "seconds": 169.014433672,
+      "process_max_rss_gb": 5.3408203125,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "not loaded",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "23185419 rows in 8 parts for 75822 queries = the deduplicated candidates of this run; 0 repeated keys; tt_dot checked on 7582200 rows, wals_dot on 6301000"
+    },
+    {
+      "name": "O3_dataset",
+      "status": "done",
+      "seconds": 30.491079876000185,
+      "process_max_rss_gb": 1.5979499816894531,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "training weeks V2 V3 V4 T1: 10175599 rows, 147586 queries"
+    },
+    {
+      "name": "O3_train",
+      "status": "done",
+      "seconds": 185.18593534699994,
+      "process_max_rss_gb": 1.9094200134277344,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "config ca1a3cdfce49, 500 trees on V2 V3 V4 T1 (10175599 rows), 175.0 s, sha256 307c8287c2d1bf7467b26b75d827a84c5530f7d9efb985a24c09048ee2262b07"
+    },
+    {
+      "name": "O4_score",
+      "status": "done",
+      "seconds": 90.28149307800004,
+      "process_max_rss_gb": 2.3221588134765625,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "scored 23185419 candidates; Top-12 of 75822 queries; 13265 distinct articles"
+    },
+    {
+      "name": "O5_publish",
+      "status": "done",
+      "seconds": 4.005953992000059,
+      "process_max_rss_gb": 0.44525909423828125,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "not loaded",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "prediction set of 75822 customers x 12 articles"
+    }
+  ],
+  "started_at_utc": "2026-12-09T14:30:40+00:00",
+  "finished_at_utc": "2026-12-09T14:46:39+00:00",
+  "total_seconds": 958.7777996389998,
+  "driver_max_rss_gb": 0.0687713623046875,
+  "max_process_rss_gb": 5.3408203125
+}

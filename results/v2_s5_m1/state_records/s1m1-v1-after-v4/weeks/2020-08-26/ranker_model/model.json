@@ -1,0 +1,33 @@
+{
+  "week": "T1",
+  "sha256": "71504b3a0394dbb82f215b0d4a712d0c38c53f59b33b03b7e1fd2054a01da6a8",
+  "trees_sha256": "9830e4b1a0715d9b063e999d8563e37ffdee8f1619a0eb568a1d38c810bce7e8",
+  "config_id": "ca1a3cdfce49",
+  "num_trees": 500,
+  "train_folds": [
+    "V1",
+    "V2",
+    "V3",
+    "V4"
+  ],
+  "n_train_rows": 10206242,
+  "n_train_queries": 147366,
+  "train_seconds": 173.12384226999995,
+  "lightgbm_version": "4.7.0",
+  "libomp_path": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+  "libomp_version": "libgomp1 14.2.0-19",
+  "v2_runtime": {
+    "machine_type": "c4-highcpu-16",
+    "machine_vcpus": "16",
+    "machine_memory_gb": "32.0",
+    "logical_cpus": "16",
+    "usable_cpus": "16",
+    "cpu_quota": "13.0",
+    "memory_total_gb": "31.344669342041016",
+    "thread_setting": "all",
+    "num_threads": "13",
+    "thread_source": "cgroup v2 cpu.max",
+    "memory_limit_gb": "25.0",
+    "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1"
+  }
+}

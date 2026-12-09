@@ -1,0 +1,2 @@
+fold,anchor,start_model,start_sha256,model,sha256,n_new_rows,n_replay_rows,epochs,steps,n_train_samples,n_alarm_samples,mean_train_loss,alarm_loss,fine_tune_seconds,sampled_peak_rss_gb,git_commit,git_dirty,finished_at
+T2,2020-09-02,T1.pt,00d57c7d560f3a975411be60ed75bd5485148fac05410f31f1919ff427da79a0,T2.pt,68842b4a84d12268682f8f004bf235465d85b229d62e229bc3572486b0543504,239079,239079,2,1868,478158,1766,5.517067363992238,5.45696222782135,73.43260416500016,1.142059326171875,82e823647567be31cad70a44ae3d0d7011dd15ac,False,2026-12-09T14:52:08

@@ -1,0 +1,147 @@
+{
+  "format_version": 1,
+  "fold": "T1",
+  "n_rows": 24592682,
+  "n_queries": 80253,
+  "columns": [
+    "query_id",
+    "article_idx",
+    "pop_rank",
+    "rep_rank",
+    "sib_rank",
+    "icf_rank",
+    "wals_rank",
+    "tt_rank",
+    "pop_score",
+    "rep_score",
+    "sib_score",
+    "icf_score",
+    "pop_is_fallback",
+    "n_channels",
+    "best_rank",
+    "rrf_score",
+    "tt_dot",
+    "wals_dot",
+    "pop_bucket_score",
+    "img_sim_hist",
+    "txt_sim_hist",
+    "tt_sim_max_hist",
+    "tt_sim_top5_hist",
+    "item_cnt_1w",
+    "item_cnt_prev_1w",
+    "item_cnt_4w",
+    "item_uniq_buyers_4w",
+    "item_days_since_first_sale",
+    "item_days_since_last_sale",
+    "item_price_mean_4w",
+    "item_online_share_4w",
+    "item_buyer_age_mean_4w",
+    "item_repurchase_ratio_52w",
+    "item_discount_ratio",
+    "product_type_no",
+    "product_group_name",
+    "garment_group_no",
+    "index_group_no",
+    "section_no",
+    "colour_group_code",
+    "age",
+    "club_member_status",
+    "fashion_news_frequency",
+    "fn",
+    "active",
+    "user_cnt_4w",
+    "user_cnt_52w",
+    "user_days_since_last_purchase",
+    "user_price_mean_52w",
+    "user_online_share_52w",
+    "user_uniq_items_52w",
+    "user_purchase_days_52w",
+    "ui_cnt_item",
+    "ui_days_since_item",
+    "ui_cnt_pcode",
+    "ui_days_since_pcode",
+    "ui_share_ptype_52w",
+    "ui_share_garment_52w",
+    "ui_share_index_52w",
+    "ui_share_colour_52w",
+    "ui_price_ratio",
+    "ui_age_gap",
+    "ui_decay_ptype",
+    "ui_decay_garment",
+    "ui_decay_section",
+    "ui_decay_colour",
+    "ui_days_since_ptype",
+    "ui_days_since_section",
+    "ui_share_section_52w",
+    "ui_share_pgroup_52w",
+    "ui_lift_ptype_52w",
+    "ui_channel_gap",
+    "ui_attr_match_cnt"
+  ],
+  "categorical_features": [
+    "product_type_no",
+    "product_group_name",
+    "garment_group_no",
+    "index_group_no",
+    "section_no",
+    "colour_group_code",
+    "club_member_status",
+    "fashion_news_frequency"
+  ],
+  "parts": [
+    {
+      "name": "part-00000.parquet",
+      "sha256": "bc72b0e5b65ecc988200e6335a206653e6b5ef990b58e9bbf020e92f0a5eaf6d",
+      "n_rows": 3072097
+    },
+    {
+      "name": "part-00001.parquet",
+      "sha256": "ded26d019a67b40711acc3e483859a6f166520f53de82d899a1a70ee04946fe6",
+      "n_rows": 3062030
+    },
+    {
+      "name": "part-00002.parquet",
+      "sha256": "469327e4fa78e1c77fe48f0eebae648185ac4d182e6c1f37243619c9843aea03",
+      "n_rows": 3064273
+    },
+    {
+      "name": "part-00003.parquet",
+      "sha256": "928350513df64930150b1adf2cff62f9096a4be8ab00ae03979d5ad7670bd659",
+      "n_rows": 3062576
+    },
+    {
+      "name": "part-00004.parquet",
+      "sha256": "cd27ca466672af30ac610b79c502ee009de29c992d0225a541f8b1b28ee93db2",
+      "n_rows": 3066822
+    },
+    {
+      "name": "part-00005.parquet",
+      "sha256": "eed4936da0e0f79a30ff06984b5e14a7a1e6b63038855672d9b6a7271006ca4b",
+      "n_rows": 3059574
+    },
+    {
+      "name": "part-00006.parquet",
+      "sha256": "bbfda1299c315b03a1f613c7d60d360cbe86ad3e1b03d8539a3f882db01135bc",
+      "n_rows": 3065717
+    },
+    {
+      "name": "part-00007.parquet",
+      "sha256": "97012bc277e140a6b76b14f70b3c97d5c1b5d1e61aadfe712e29ab1f439f87c0",
+      "n_rows": 3061911
+    },
+    {
+      "name": "part-00008.parquet",
+      "sha256": "466454b45dac818b8e0345a08a1d04f0955db52804eeff363f37f597a64374a1",
+      "n_rows": 77682
+    }
+  ],
+  "details": {
+    "tt_dot_rows_checked": 8025300,
+    "wals_dot_rows_checked": 6685900,
+    "seconds": 118.63548341700005,
+    "history_similarity_seconds": 7.697711672999731,
+    "git_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "git_dirty": false,
+    "finished_at": "2026-12-09T14:21:55"
+  }
+}

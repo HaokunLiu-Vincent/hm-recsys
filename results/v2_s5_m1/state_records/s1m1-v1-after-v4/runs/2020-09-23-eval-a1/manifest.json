@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "run_id": "2020-09-23-eval-a1",
+  "anchor": "2020-09-23",
+  "mode": "eval",
+  "status": "succeeded",
+  "failure": "",
+  "git_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+  "git_dirty": false,
+  "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea",
+  "image_digest": "sha256:31e6375a462854810421db8cc895337e42a110d86c7e40191be92b00011467c1",
+  "platform": {
+    "os": "linux",
+    "architecture": "x86_64",
+    "openmp_library": "not loaded",
+    "openmp_version": "unknown",
+    "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+    "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+    "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+  },
+  "inputs": [
+    {
+      "role": "processed/transactions",
+      "path": "inputs/data/processed/transactions.parquet",
+      "size_bytes": 167728509,
+      "sha256": "67391a1e9f7f6ac6902a358c192b5ee4004a2b0261710535f280b72f73e75315"
+    },
+    {
+      "role": "processed/customers",
+      "path": "inputs/data/processed/customers.parquet",
+      "size_bytes": 6002641,
+      "sha256": "8995d79e2a2c86499acd934d0af0ccb79db5ae7fe85e430ae1b8db5414aefa39"
+    },
+    {
+      "role": "processed/articles",
+      "path": "inputs/data/processed/articles.parquet",
+      "size_bytes": 809845,
+      "sha256": "515d85638a2ae0f6d430ef9be540f934ba579abb2c0f67362e7c699c546c77df"
+    },
+    {
+      "role": "processed/metadata",
+      "path": "inputs/data/processed/metadata.json",
+      "size_bytes": 775,
+      "sha256": "da0a6023af36d02014a4df2feb7ee369bcb50745311bb9550b854cf3e4ec017c"
+    },
+    {
+      "role": "bootstrap/manifest",
+      "path": "inputs/data/bootstrap/manifest.json",
+      "size_bytes": 7276,
+      "sha256": "36fff7c4f38c47611c706045d07e492f2aee06241e7953cd1285368839b4ce78"
+    },
+    {
+      "role": "lock/channels",
+      "path": "configs/locks/channels.lock.yaml",
+      "size_bytes": 6810,
+      "sha256": "a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031"
+    },
+    {
+      "role": "lock/twotower",
+      "path": "configs/locks/twotower.lock.yaml",
+      "size_bytes": 5084,
+      "sha256": "7008dc11403b107f6104cbfffdd13921f77f9cd96b478e1674d3b47e4559c5e5"
+    },
+    {
+      "role": "lock/features",
+      "path": "configs/locks/features.lock.yaml",
+      "size_bytes": 6368,
+      "sha256": "a3960842a9c4fa4ad0e25ade6b4ee76efc6e1cf152627c874b6b48ce80bc5e9f"
+    },
+    {
+      "role": "lock/ranker",
+      "path": "configs/locks/ranker.lock.yaml",
+      "size_bytes": 8137,
+      "sha256": "e5309f504e6af9750f585cd108e48fd42f585edc369e653258a6d760f091fb5c"
+    },
+    {
+      "role": "config/pipeline",
+      "path": "configs/m12_pipeline.yaml",
+      "size_bytes": 1579,
+      "sha256": "957363a0c60073dbdfc9010899878b8fc7ca5543280933b84e1ba3a2f31de24c"
+    },
+    {
+      "role": "config/monitoring",
+      "path": "configs/m12_monitoring.yaml",
+      "size_bytes": 2380,
+      "sha256": "3713c362509d846c2a4f1056f2030c3cf2c3f36844dd888ecb4e4202941a4903"
+    }
+  ],
+  "outputs": [
+    {
+      "role": "transactions_before_anchor",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-23/ingest/transactions.parquet",
+      "size_bytes": 171146409,
+      "sha256": "984b223256a92872c6a22c045958922c45734c7069fa9e0d7727f8aa737f4f9e"
+    },
+    {
+      "role": "closed_week/labels",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-16/evaluation/labels.parquet",
+      "size_bytes": 917305,
+      "sha256": "7a37f2f721572c2746ec8fde0f5b82e0e474f0f198bf4f168dd6a199362a4c43"
+    },
+    {
+      "role": "closed_week/metrics",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-16/evaluation/metrics.json",
+      "size_bytes": 961,
+      "sha256": "93119f6285bb1ff0a053c3e3a9a09479aa8d0bf6cd6cb58bfa46ce0a1edb4af7"
+    },
+    {
+      "role": "closed_week/sample",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-16/sample/r40.parquet",
+      "size_bytes": 223332439,
+      "sha256": "95bb9a541b842cd9207c8140140c8a6557c69397a45a50e59eaa78dc2f6e7553"
+    },
+    {
+      "role": "closed_week/sample_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-16/sample/r40.json",
+      "size_bytes": 2159,
+      "sha256": "25fc6753dd2003481c379a87f473823f57b4dbfe753e2eb6f25a055ba2e9138b"
+    },
+    {
+      "role": "r6_chain_model",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-16/twotower/T4.pt",
+      "size_bytes": 35172973,
+      "sha256": "d7ebdeceb4d8d60fa4e40ef64cf6f77996c6e815f45c4685bd12e9834c8ad78e"
+    },
+    {
+      "role": "r6_chain_record",
+      "path": "s1m1-v1-after-v4/weeks/2020-09-16/twotower/chain_record.csv",
+      "size_bytes": 549,
+      "sha256": "90fd30284a463b2e7ffacf73ee3b3d9a71060fbf3f0d617ba6ee66dd65fcf83a"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "input/transactions_rows_new_week",
+      "week": "2020-09-23",
+      "value": 240311.0
+    },
+    {
+      "name": "input/transactions_rows_before_anchor",
+      "week": "2020-09-23",
+      "value": 31788324.0
+    },
+    {
+      "name": "queries",
+      "week": "2020-09-16",
+      "value": 68984.0
+    },
+    {
+      "name": "union_recall",
+      "week": "2020-09-16",
+      "value": 0.3069675677858737
+    },
+    {
+      "name": "hit_value",
+      "week": "2020-09-16",
+      "value": 674.3576572819147
+    },
+    {
+      "name": "recall/r1_popularity",
+      "week": "2020-09-16",
+      "value": 0.1278859381692775
+    },
+    {
+      "name": "recall/r2_repurchase",
+      "week": "2020-09-16",
+      "value": 0.044763714287788275
+    },
+    {
+      "name": "recall/r3_sibling",
+      "week": "2020-09-16",
+      "value": 0.03057273501163986
+    },
+    {
+      "name": "recall/r4_itemcf",
+      "week": "2020-09-16",
+      "value": 0.08911564641224012
+    },
+    {
+      "name": "recall/r5_wals",
+      "week": "2020-09-16",
+      "value": 0.0978200381345064
+    },
+    {
+      "name": "recall/r6_twotower",
+      "week": "2020-09-16",
+      "value": 0.20468830553215148
+    },
+    {
+      "name": "map@12",
+      "week": "2020-09-16",
+      "value": 0.04219182415088224
+    },
+    {
+      "name": "recall@12",
+      "week": "2020-09-16",
+      "value": 0.09303427840173581
+    },
+    {
+      "name": "ndcg@12",
+      "week": "2020-09-16",
+      "value": 0.06384091300818598
+    },
+    {
+      "name": "rrf_baseline/map@12",
+      "week": "2020-09-16",
+      "value": 0.02240207521911114
+    },
+    {
+      "name": "rrf_baseline/recall@12",
+      "week": "2020-09-16",
+      "value": 0.059756397073594834
+    },
+    {
+      "name": "rrf_baseline/ndcg@12",
+      "week": "2020-09-16",
+      "value": 0.03714752181023929
+    },
+    {
+      "name": "sample/rows",
+      "week": "2020-09-16",
+      "value": 2493030.0
+    },
+    {
+      "name": "sample/queries",
+      "week": "2020-09-16",
+      "value": 35783.0
+    },
+    {
+      "name": "sample/positives",
+      "week": "2020-09-16",
+      "value": 61111.0
+    },
+    {
+      "name": "r6_chain/train_loss",
+      "week": "2020-09-16",
+      "value": 5.499350313057372
+    },
+    {
+      "name": "r6_chain/alarm_loss",
+      "week": "2020-09-16",
+      "value": 5.314177870750427
+    },
+    {
+      "name": "r6_chain/fine_tune_seconds",
+      "week": "2020-09-16",
+      "value": 64.58318290300002
+    },
+    {
+      "name": "monitor/flags_raised",
+      "week": "2020-09-23",
+      "value": 0.0
+    },
+    {
+      "name": "monitor/alerts_raised",
+      "week": "2020-09-23",
+      "value": 0.0
+    },
+    {
+      "name": "tick/close_only",
+      "week": "2020-09-23",
+      "value": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "name": "C1_ingest",
+      "status": "done",
+      "seconds": 67.63954717099999,
+      "process_max_rss_gb": 1.1292343139648438,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "not loaded",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "31788324 purchase lines before 2020-09-23 (newest 2020-09-22); new week 240311 rows"
+    },
+    {
+      "name": "C2_evaluate",
+      "status": "done",
+      "seconds": 36.636211301,
+      "process_max_rss_gb": 2.2882423400878906,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "T4: 68984 queries, union recall 0.306968, map@12 0.042192 (RRF baseline 0.022402), hit value 674.3577"
+    },
+    {
+      "name": "C3_sample",
+      "status": "done",
+      "seconds": 12.029591690999979,
+      "process_max_rss_gb": 3.799457550048828,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+        "openmp_version": "libgomp1 14.2.0-19",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "T4: 2493030 rows, 35783 queries, 61111 positives, ratio 40, sha256 95bb9a541b842cd9207c8140140c8a6557c69397a45a50e59eaa78dc2f6e7553"
+    },
+    {
+      "name": "C4_fine_tune_r6",
+      "status": "done",
+      "seconds": 77.76594737099998,
+      "process_max_rss_gb": 2.6921463012695312,
+      "platform": {
+        "os": "linux",
+        "architecture": "x86_64",
+        "openmp_library": "/app/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+        "openmp_version": "unknown",
+        "blas_libraries": "/app/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-f48b354e.so; /app/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+        "image_commit": "82e823647567be31cad70a44ae3d0d7011dd15ac",
+        "code_tree_sha256": "28b5c85781798af5696d0a04c545161b34533e7b071e9ccfde237347de86d5ea"
+      },
+      "detail": "fine-tuned on T4: 215083 new + 215083 replay rows, train loss 5.4994, alarm loss 5.3142, 64.6 s, runtime setting deterministic, sha256 d7ebdeceb4d8d60fa4e40ef64cf6f77996c6e815f45c4685bd12e9834c8ad78e"
+    }
+  ],
+  "started_at_utc": "2026-12-09T15:25:45+00:00",
+  "finished_at_utc": "2026-12-09T15:29:15+00:00",
+  "total_seconds": 209.624333941,
+  "driver_max_rss_gb": 0.06595230102539062,
+  "max_process_rss_gb": 3.799457550048828
+}

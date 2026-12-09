@@ -1,0 +1,6 @@
+kind,name,first,second,difference,weeks_higher,range,verdict
+prediction,lightgbm_over_v1,lightgbm,v1,0.04428445828473815,4,"[0.02, 0.04]",above
+prediction,blend_over_lightgbm,blend,lightgbm,0.013862794430445913,4,"[0.005, 0.015]",inside
+description,the_blend_holds,blend,lightgbm,0.013862794430445913,4,>= 0.01 and >= 3 weeks,true
+description,v2_is_above_v1,blend,v1,0.058761159056848866,4,>= 0.01 and >= 3 weeks,true
+kaggle,submission,blend,lightgbm,0.013862794430445913,,first unless below the second,blend
