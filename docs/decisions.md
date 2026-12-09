@@ -2080,3 +2080,30 @@ Phase 1 writes the search config, the documents and the job plan, then **stops f
   - The four copies hold that relative form in place of the absolute path; every other byte is the state's record. The records in the bucket keep the absolute path: the bucket is private.
 - **What is left for the user**: commit `e94b1ac` stays in the pushed branch's history until the branch is rewritten. A fast-forward merge would carry it into `main`, so the merge waits for the user's decision on rewriting the branch.
 - **Reason**: AGENTS.md §12 (the names of the project are in no tracked file); the rule is the user's.
+
+## 2026-12-09 v2-s4-m2: the branch rewritten, the commit gate, and paths in records (the user's decisions after the private name of `e94b1ac`)
+
+- **The branch was rewritten** (the user's decision). The two commits of phase A's results (`e94b1ac`) and of the fix (`ad38071`) were squashed into one commit with the same files (`8fdb7af`; its tree is the fix's tree), on top of `c13be0c`. Only the feature branch `v2-s4-m2-dcnv2` was force-pushed, never `main`; `main` was then fast-forwarded to the branch, with no tag.
+- **The old commit can stay reachable by its hash on GitHub**: a commit that no branch holds any more can still be served by its hash for a while. The user decided not to ask GitHub support to purge it. The name is an identifier, not a credential, and the user checks that the bucket's public access prevention is enforced.
+- **Rule 1: the publication-rule tests gate every commit** (AGENTS.md §10, §8).
+  - `tests/unit/test_infra_rules.py` and `tests/unit/test_versioning_rules.py` pass before any commit.
+  - The pre-commit hook `.githooks/pre-commit` runs them and refuses the commit when one fails. It is installed once per clone with `make install-hooks` (`git config core.hooksPath .githooks`); it was installed in this clone on 2026-12-09.
+  - Two tests are new. One searches the index (`git grep --cached`), which a commit records, for the private names of `infra/.env`, next to the existing search of the working tree's tracked files. The other checks the hook: it is executable, it is recorded as 100755 once tracked, it runs both test files, it exits with 1 on a failure, and the Makefile installs it. Inside an image there is no hook (`.dockerignore` is an allow-list), and the test asserts that.
+  - A commit or a push never runs in the same command chain after a test unless the chain stops on the test's failure. `pytest … | tail -1 && git commit` is what let `e94b1ac` through: a pipeline has the exit status of its last command.
+  - The hook does not read the commit message; a message is checked by hand.
+- **Rule 2: a record written by a job stores paths relative to the state, never a mount path** (AGENTS.md §13, Records).
+- **The search of v2's record writers for absolute paths**:
+  - **The method**: the code of every v2 package, the v2 parts of the weekly pipeline and the `scripts/v2_*.py` were read for a path turned into text in a record. The records the jobs actually wrote were scanned: 2,457 JSON and 655 CSV files downloaded from v2's states and scratch states (`artifacts/v2_cloud/`, not in git).
+  - **A mount path in a record: two writers, both already fixed.**
+    - lgb600's `model` (`hmrec.ranking.lgb_rescore.model_key`, fixed in this milestone): the four records in `states/s4m2-dcn` keep the mount path, and their tracked copies hold the relative form.
+    - The inputs benchmark's `detail` of `local_inputs.csv` (`hmrec.gpu_compute.inputs_bench`, fixed in `499f36a`, v2-s1-m2): the state's table of that run keeps the mount path and the local copy's `/tmp/` folder, and its tracked copy writes `<bucket>`.
+    - Both kept records stay as they are: nothing under `states/` or `scratch/` is edited, and the bucket is private.
+  - **No other writer** puts the path of a mount, a local copy or the project folder into a record. Every other path checked is a file name, a key below the bucket or `relative_to` a state or the project. This covers every `commit_folder` record, every serialized config (no `Path` field), `job_once`, the label-read records, `bucket_listing`, the state copies, `jobs.csv`, and the inputs and outputs of a run manifest.
+  - **Absolute paths of the machine or the image** (not files of a state, and no bucket's name):
+    - the platform fields `openmp_library` and `blas_libraries` (`hmrec.platform_fields`, v1's code) in a tick's `step.json`, its run manifest and `steps.csv`;
+    - `libomp_path` in the weekly Ranker's model record (`hmrec.weekly.ranker_steps`);
+    - the host driver's folders in the `driver` and `driver_files` rows of `gpu_smoke.csv` (`hmrec.gpu_compute.smoke`).
+    - They say what a process loaded or where a driver was looked for. Rule 2 does not cover them, and they are unchanged.
+  - **Free text that can carry a path**: an exception's message written into a record (a tick's `failure`, the `implicit_gpu` row of the smoke test) holds whatever path the error names.
+  - **No code was changed by the search.**
+- **Reason**: the user's rules after the private name of `e94b1ac` (the entry before); AGENTS.md §12 (the names of the project are in no tracked file).

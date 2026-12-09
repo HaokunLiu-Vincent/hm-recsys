@@ -60,6 +60,9 @@ PRIVATE_KEYS = (
     "EXPERIMENT_BUCKET",
 )
 MIN_PRIVATE_LENGTH = 8
+# The pre-commit hook (AGENTS.md §10) and the publication-rule tests it runs.
+HOOK = REPO / ".githooks" / "pre-commit"
+PUBLICATION_TESTS = ("tests/unit/test_infra_rules.py", "tests/unit/test_versioning_rules.py")
 PINNED_ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 
 
@@ -76,6 +79,16 @@ def _env_values(path: Path) -> dict[str, str]:
             key, _, value = line.partition("=")
             values[key.strip()] = value.strip()
     return values
+
+
+def _private_values(env_file: Path) -> list[str]:
+    """The values of infra/.env that are searched for (long enough not to match by accident)."""
+    values = _env_values(env_file)
+    private = [
+        values[key] for key in PRIVATE_KEYS if len(values.get(key, "")) >= MIN_PRIVATE_LENGTH
+    ]
+    assert private, "infra/.env holds no project id or bucket name to look for"
+    return private
 
 
 def _code_lines(path: Path) -> list[str]:
@@ -120,11 +133,7 @@ def test_the_names_of_the_cloud_project_are_in_no_tracked_file() -> None:
     listing = subprocess.run(
         ["git", "ls-files", "-z"], cwd=REPO, check=True, capture_output=True, text=True
     )
-    values = _env_values(env_file)
-    private = [
-        values[key] for key in PRIVATE_KEYS if len(values.get(key, "")) >= MIN_PRIVATE_LENGTH
-    ]
-    assert private, "infra/.env holds no project id or bucket name to look for"
+    private = _private_values(env_file)
     found: list[str] = []
     for name in listing.stdout.split("\0"):
         path = REPO / name
@@ -136,6 +145,69 @@ def test_the_names_of_the_cloud_project_are_in_no_tracked_file() -> None:
                 # The value itself is not put into the message: a test log may be published.
                 found.append(f"{name} holds a private value of infra/.env")
     assert found == []
+
+
+def test_the_names_of_the_cloud_project_are_in_nothing_staged_for_a_commit(
+    tmp_path: Path,
+) -> None:
+    """The index, which is what a commit records, holds no private value of infra/.env.
+
+    The test above reads the files of the working tree. A file that was staged and then
+    changed again is committed as it was staged, so the pre-commit hook (AGENTS.md §10)
+    needs this search of the index too.
+    """
+    env_file = INFRA / ".env"
+    if _in_image() or not env_file.is_file():
+        # The same reason as the test above: there is no private value to look for.
+        assert not env_file.exists()
+        return
+    # The values reach git through a file, never on the command line: a failed assertion
+    # prints the command it ran, and a test log may be published.
+    patterns = tmp_path / "private_values.txt"
+    patterns.write_text("\n".join(_private_values(env_file)) + "\n", encoding="utf-8")
+    search = subprocess.run(
+        ["git", "grep", "--cached", "--fixed-strings", "--files-with-matches", "-z"]
+        + ["-f", str(patterns)],
+        cwd=REPO,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    # git grep exits with 1 when nothing matches, 0 when something does, above 1 on an error.
+    assert search.returncode in (0, 1), "git grep could not search the index"
+    staged = [name for name in search.stdout.split("\0") if name != ""]
+    found = [f"{name} holds a private value of infra/.env" for name in staged]
+    assert found == []
+
+
+def test_the_pre_commit_hook_runs_the_publication_rule_tests() -> None:
+    # The one command that installs the hook (AGENTS.md §10); the Makefile is in an image too.
+    makefile = (REPO / "Makefile").read_text(encoding="utf-8")
+    assert "install-hooks:\n\tgit config core.hooksPath .githooks\n" in makefile
+    if _in_image():
+        # .githooks/ is not let into an image (.dockerignore is an allow-list), and an image
+        # makes no commit: there is no hook to read there.
+        assert not HOOK.parent.exists()
+        return
+    assert os.access(HOOK, os.X_OK), ".githooks/pre-commit must be executable"
+    # git ignores a hook without the executable bit (it prints only a hint), and a clone
+    # gets the mode git recorded: once the hook is tracked, its mode must be 100755.
+    recorded = subprocess.run(
+        ["git", "ls-files", "--stage", "--", ".githooks/pre-commit"],
+        cwd=REPO,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert recorded.stdout == "" or recorded.stdout.startswith("100755 ")
+    commands = [line for line in _code_lines(HOOK) if "pytest" in line]
+    assert len(commands) == 1, "the hook runs the publication-rule tests in one command"
+    for test_file in PUBLICATION_TESTS:
+        assert (REPO / test_file).is_file(), test_file
+        assert test_file in commands[0], test_file
+    # A failure refuses the commit: the command is tested and the hook exits with 1.
+    assert commands[0].lstrip().startswith("if ! uv run pytest ")
+    assert "    exit 1" in _code_lines(HOOK)
 
 
 def test_setup_grants_little_and_explains_every_grant() -> None:

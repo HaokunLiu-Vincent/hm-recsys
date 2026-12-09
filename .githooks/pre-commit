@@ -1,0 +1,16 @@
+#!/bin/sh
+# The publication-rule tests gate every commit (AGENTS.md §10; the user's rule of 2026-12-09).
+#
+# The repository is public. tests/unit/test_infra_rules.py looks for the private names of
+# infra/.env in every tracked file and in the content about to be committed (the index);
+# tests/unit/test_versioning_rules.py looks for a bucket URL in the code tree. If one of
+# them fails, the commit is refused. The hook fixes nothing and skips nothing.
+#
+# Install it once per clone, with the one command:  make install-hooks
+# (it runs `git config core.hooksPath .githooks`). Do not bypass it with --no-verify.
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! uv run pytest tests/unit/test_infra_rules.py tests/unit/test_versioning_rules.py -q; then
+    echo "pre-commit: a publication-rule test failed, so the commit is refused (AGENTS.md §10)." >&2
+    exit 1
+fi

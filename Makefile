@@ -5,7 +5,7 @@
 # Keep numeric libraries inside the 6-thread budget (AGENTS.md §4).
 export OMP_NUM_THREADS := 6
 
-.PHONY: setup format lint test-fast test test-torch-side test-lightgbm-side
+.PHONY: setup install-hooks format lint test-fast test test-torch-side test-lightgbm-side
 .PHONY: image-require-clean image-build image-info image-lint image-test-fast image-test
 .PHONY: image-test-torch-side image-test-lightgbm-side image-calibrate image-r6-repeatability
 .PHONY: setup-tools dvc data-manifest data-verify bootstrap-verify
@@ -20,6 +20,12 @@ export OMP_NUM_THREADS := 6
 # `uv run` keeps packages that are installed, so the commands below need no flag.
 setup:
 	uv sync --group serving --extra cpu
+
+## install-hooks: make the publication-rule tests gate every commit of this clone
+# The hook is .githooks/pre-commit (AGENTS.md §10): it runs tests/unit/test_infra_rules.py
+# and tests/unit/test_versioning_rules.py and refuses the commit when one fails.
+install-hooks:
+	git config core.hooksPath .githooks
 
 ## format: auto-format code with ruff
 format:
