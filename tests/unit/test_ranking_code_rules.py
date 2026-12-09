@@ -33,12 +33,19 @@ PLAIN = (
     # v2-s4-m2: phase A of DCNv2 (its settings, walk, records, context, gate job and report).
     "dcn_settings.py", "dcn_plan.py", "dcn_records.py", "dcn_context.py", "dcn_gate.py",
     "dcn_report.py",
+    # v2-s4-m2: phase B of DCNv2 (its settings, rule, walk, records, context, blends job and
+    # report; the item ID's vocabulary and the attention's histories).
+    "dcn_search_settings.py", "dcn_search_rule.py", "dcn_search_plan.py",
+    "dcn_search_records.py", "dcn_search_context.py", "dcn_search_blends.py",
+    "dcn_search_report.py", "dcn_ids.py", "dcn_history.py",
 )  # fmt: skip
 TORCH_SIDE = (
     "chain.py", "week.py", "wide.py",
     # v2-s4-m2: DCNv2 (the model, its inputs, order, training, scoring and job).
     "dcn_model.py", "dcn_inputs.py", "dcn_order.py", "dcn_train.py", "dcn_score.py",
     "dcn_job.py",
+    # v2-s4-m2: phase B's training parts.
+    "dcn_search_job.py",
 )  # fmt: skip
 LIGHTGBM_SIDE = ("prerank_lgb.py", "timing.py", "lgb_search.py", "lgb_rescore.py")
 SCRIPTS = {
@@ -54,6 +61,8 @@ SCRIPTS = {
         "search_status",
         "dcn",
         "dcn_status",
+        "dcn_search",
+        "dcn_search_status",
     )
 }
 RANKING_TORCH = (*TORCH_MODULES, *(f"hmrec.ranking.{n.removesuffix('.py')}" for n in TORCH_SIDE))
@@ -137,3 +146,11 @@ def test_the_scripts_load_one_side_each() -> None:
     dcn_status = imported_modules(REPO / "scripts" / "v2_rank_dcn_status.py")
     for module in (*RANKING_TORCH, "hmrec.ranking.lgb_rescore", "lightgbm", "torch"):
         assert not uses(dcn_status, module), module
+    # Phase B: the job imports the torch side only inside the job (the blends part loads
+    # neither side); the status script loads neither side.
+    search = imported_modules(REPO / "scripts" / "v2_rank_dcn_search.py", top_level_only=True)
+    for module in (*RANKING_TORCH, "lightgbm", "torch"):
+        assert not uses(search, module), module
+    search_status = imported_modules(REPO / "scripts" / "v2_rank_dcn_search_status.py")
+    for module in (*RANKING_TORCH, "lightgbm", "torch"):
+        assert not uses(search_status, module), module

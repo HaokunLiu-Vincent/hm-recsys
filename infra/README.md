@@ -662,6 +662,18 @@ bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standa
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-gate --part gate -- python scripts/v2_rank_dcn.py --run gate
 ```
 
+**Phase B of m2, the search of DCNv2** (`configs/v2/ranking_dcnv2_search.yaml`) runs on the same
+state, one part job each, only the part the walk names as runnable: `b1-V1` … `b1-V4`, then
+`b2-a1-a2-V1` … `-V4`, then `a3-unit` (A3's unit time; the plan is recomputed after it), then
+`a3-V1` … `a3-V4`, then `c-V1` … `c-V4` if rule D4 gives the combined run a value, then `blends`
+(the CPU). The T4 parts run up to four side by side.
+
+```bash
+uv run python scripts/v2_rank_dcn_search_status.py
+bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standard-8 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-b1-v1 --part b1-V1 -- python scripts/v2_rank_dcn_search.py --run b1-V1
+bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-blends --part blends -- python scripts/v2_rank_dcn_search.py --run blends
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
 runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.

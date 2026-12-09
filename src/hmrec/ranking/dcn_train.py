@@ -20,6 +20,12 @@ src/hmrec/neural_ranker/train.py: train_dcnv2, model.py: train_batch), with stag
 A run of fewer epochs than the schedule's (unit-cpu: 1) stops after them; the schedule is still
 the configured one, so its first epoch trains as the first epoch of a full run.
 
+Phase B's options (hmrec.ranking.dcn_model.ModelExtras) take two more inputs a row: its candidate's
+row of the item ID's table, and (with the attention) its history's rows. Each epoch draws the ID
+dropout first (hmrec.ranking.dcn_ids.dropout_rows) from the dropout's own generator,
+default_rng([seed, stream]), so the data order's generator draws exactly what it draws without
+the ID: a candidate with the ID gets the same batches as every other candidate with that seed.
+
 Torch side; no lightgbm.
 """
 
@@ -32,7 +38,9 @@ import torch
 from hmrec.gpu_compute.device import gpu_peak_memory_gb, reset_gpu_peak, synchronize
 from hmrec.preranking.cold_mlp import ranking_loss_from
 from hmrec.preranking.cold_search import Prepared
-from hmrec.ranking.dcn_model import Dcnv2
+from hmrec.ranking.dcn_history import RowHistories
+from hmrec.ranking.dcn_ids import dropout_rows
+from hmrec.ranking.dcn_model import Dcnv2, ModelExtras
 from hmrec.ranking.dcn_order import Queries, ShuffledBatch, epoch_batches
 from hmrec.ranking.dcn_settings import DcnModel, DcnTraining
 
@@ -60,16 +68,53 @@ class Trained:
 
 @dataclass(frozen=True)
 class ModelShape:
-    """What builds a model: the numeric columns, the code tables, the embedding width, the model."""
+    """What builds a model: the numeric columns, the code tables, the embedding width, the model.
+
+    `extras` holds phase B's item ID table and attention (None: phase A's model).
+    """
 
     value_columns: int
     cardinalities: tuple[int, ...]
     embedding_dim: int
     model: DcnModel
+    extras: ModelExtras | None = None
 
     def build(self) -> Dcnv2:
         """A new model (its weights from torch's current random state)."""
-        return Dcnv2(self.value_columns, self.cardinalities, self.embedding_dim, self.model)
+        return Dcnv2(self.value_columns, self.cardinalities, self.embedding_dim, self.model,
+                     self.extras)  # fmt: skip
+
+
+@dataclass(frozen=True)
+class TrainExtras:
+    """Phase B's inputs of the training rows.
+
+    Attributes:
+        ids: int64 [N]: each training row's candidate row of the item ID's table.
+        history: The rows' histories (with the attention), or None.
+        dropout: The ID dropout's rate.
+        unknown_row: The row a dropped ID becomes.
+        stream: The dropout's generator is default_rng([seed, stream]).
+    """
+
+    ids: np.ndarray
+    history: RowHistories | None
+    dropout: float
+    unknown_row: int
+    stream: int
+
+
+def extra_tensors(
+    extras: tuple[np.ndarray, RowHistories | None] | None, rows: np.ndarray, device: torch.device
+) -> tuple[torch.Tensor | None, torch.Tensor | None]:
+    """The batch's candidate rows (int64 [B]) and history rows (int64 [B, L]), or None."""
+    if extras is None:
+        return None, None
+    ids, history = extras
+    id_tensor = torch.from_numpy(ids[rows]).to(device)
+    if history is None:
+        return id_tensor, None
+    return id_tensor, torch.from_numpy(history.rows[history.index[rows]]).to(device)
 
 
 def cosine_rates(learning_rate: float, epochs: int) -> list[float]:
@@ -94,8 +139,16 @@ def batch_tensors(
 def train_epoch(
     model: Dcnv2, optimiser: torch.optim.Optimizer, data: tuple[Prepared, Queries],
     setup: tuple[np.random.Generator, DcnTraining, torch.device],
+    extras: tuple[np.ndarray, RowHistories | None] | None = None,
 ) -> tuple[float, int]:  # fmt: skip
     """One epoch; returns its mean batch loss and its batches.
+
+    Args:
+        model: The model, in train mode.
+        optimiser: Its AdamW.
+        data: The prepared training rows and their queries.
+        setup: (the data order's generator, the training settings, the device).
+        extras: Phase B's (the epoch's candidate rows after the dropout, the histories), or None.
 
     Raises:
         ValueError: If the mean loss is not finite.
@@ -105,8 +158,9 @@ def train_epoch(
     losses = []
     for batch in epoch_batches(queries, generator, settings.batch_rows):
         numeric, codes, labels, gathers = batch_tensors(prepared, batch, device)
+        ids, history = extra_tensors(extras, batch.rows, device)
         optimiser.zero_grad(set_to_none=True)
-        logits = model(numeric, codes)
+        logits = model(numeric, codes) if ids is None else model(numeric, codes, ids, history)
         loss = ranking_loss_from(logits, labels, (int(batch.sizes.size), gathers),
                                  settings.listwise_weight)  # fmt: skip
         loss.backward()
@@ -118,9 +172,19 @@ def train_epoch(
     return mean, len(losses)
 
 
+def epoch_extras(
+    extras: TrainExtras | None, generator: np.random.Generator | None
+) -> tuple[np.ndarray, RowHistories | None] | None:
+    """One epoch's candidate rows (a new dropout draw) and the histories, or None."""
+    if extras is None or generator is None:
+        return None
+    ids = dropout_rows(extras.ids, generator, extras.dropout, extras.unknown_row)
+    return ids, extras.history
+
+
 def train_seed(
     data: tuple[Prepared, Queries], shape: ModelShape, settings: DcnTraining,
-    run: tuple[int, int, torch.device],
+    run: tuple[int, int, torch.device], extras: TrainExtras | None = None,
 ) -> Trained:  # fmt: skip
     """Train one seed for `epochs` epochs of the configured schedule (see the docstring).
 
@@ -129,10 +193,17 @@ def train_seed(
         shape: The model's shape.
         settings: The training settings (the schedule spans settings.epochs).
         run: (the seed, the epochs to train, the device).
+        extras: Phase B's inputs (the item ID, the histories, the dropout), or None.
+
+    Raises:
+        ValueError: If the shape and the extras disagree on the item ID.
     """
     seed, epochs, device = run
+    if (shape.extras is None) != (extras is None):
+        raise ValueError("a model with the item ID needs its rows, and only such a model")
     torch.manual_seed(seed)
     generator = np.random.default_rng(seed)
+    dropout = None if extras is None else np.random.default_rng([seed, extras.stream])
     reset_gpu_peak(device)
     model = shape.build().to(device)
     model.train()
@@ -143,7 +214,8 @@ def train_seed(
     for _ in range(epochs):
         started = time.perf_counter()
         trained.rates.append(float(optimiser.param_groups[0]["lr"]))
-        loss, trained.batches = train_epoch(model, optimiser, data, (generator, settings, device))
+        loss, trained.batches = train_epoch(model, optimiser, data, (generator, settings, device),
+                                            epoch_extras(extras, dropout))  # fmt: skip
         scheduler.step()
         synchronize(device)
         trained.seconds.append(time.perf_counter() - started)

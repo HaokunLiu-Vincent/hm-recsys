@@ -12,11 +12,15 @@ query by score DESC, then article_idx ASC, v1's AP@12, with m0's two slices), an
 pre-ranker's order once (the check against m0's record). The last epoch's scores of each seed are
 kept, one parquet file per wide part: query_id, article_idx, score (float32).
 
+A model with phase B's item ID (and attention) also reads, for each part, its rows' candidate
+rows and history rows (`extras_of`, made once per part from its keys); the ID is never dropped
+when scoring.
+
 Torch side; no lightgbm.
 """
 
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -71,11 +75,31 @@ class PanelClock:
     rows: int = 0
 
 
+# A part's phase B inputs: (candidate rows int64 [rows], history rows int64 [rows, L] or None).
+PartExtras = tuple[np.ndarray, np.ndarray | None]
+
+
+def block_extras(
+    extras: PartExtras | None, rows: slice, device: torch.device
+) -> tuple[torch.Tensor, ...]:
+    """The block's candidate rows and history rows on the device (empty without extras)."""
+    if extras is None:
+        return ()
+    ids, history = extras
+    id_tensor = torch.from_numpy(ids[rows]).to(device)
+    if history is None:
+        return (id_tensor,)
+    return id_tensor, torch.from_numpy(history[rows]).to(device)
+
+
 def logits_of(
     values: np.ndarray, inputs: Inputs, scored: Sequence[Scored],
-    setup: tuple[torch.device, int, PanelClock],
+    setup: tuple[torch.device, int, PanelClock], extras: PartExtras | None = None,
 ) -> list[np.ndarray]:  # fmt: skip
-    """float32 [rows] logits of each model, block by block (one transform a block)."""
+    """float32 [rows] logits of each model, block by block (one transform a block).
+
+    A model that reads the item ID gets the block's rows of `extras`; the others do not.
+    """
     device, block, clock = setup
     out = [np.empty(values.shape[0], dtype=np.float32) for _ in scored]
     with torch.inference_mode():
@@ -83,10 +107,12 @@ def logits_of(
             began = time.perf_counter()
             numeric, codes = transform(values[start : start + block], inputs)
             tensors = (torch.from_numpy(numeric).to(device), torch.from_numpy(codes).to(device))
+            more = block_extras(extras, slice(start, start + block), device)
             clock.transform += time.perf_counter() - began
             for position, item in enumerate(scored):
                 began = time.perf_counter()
-                logits = item.model(*tensors).float().cpu().numpy()
+                reads_ids = bool(getattr(item.model, "uses_ids", False))
+                logits = item.model(*tensors, *(more if reads_ids else ())).float().cpu().numpy()
                 synchronize(device)
                 out[position][start : start + logits.size] = logits
                 item.seconds += time.perf_counter() - began
@@ -103,6 +129,7 @@ def score_panel(
     parts: Sequence[Path], scored: Sequence[Scored],
     setup: tuple[Features, Inputs, torch.device, int, int],
     labels: Mapping[str, pl.DataFrame] | None,
+    extras_of: Callable[[pl.DataFrame], PartExtras] | None = None,
 ) -> tuple[Sums, PanelClock]:  # fmt: skip
     """Score the parts with every model (see the module docstring).
 
@@ -112,6 +139,7 @@ def score_panel(
         setup: (the model's columns, the inputs with the training moments, the device, the rows
             per scoring block, k).
         labels: The week's labels by slice, or None for a part that reads no label.
+        extras_of: A part's phase B inputs from its keys (None: no model reads them).
 
     Returns:
         The pre-ranker's sums (its check; empty without labels) and the shared seconds.
@@ -122,8 +150,9 @@ def score_panel(
     for chunk, path in enumerate(parts):
         began = time.perf_counter()
         keys, values = read_target_part(path, features)
+        extras = None if extras_of is None else extras_of(keys)
         clock.table_read += time.perf_counter() - began
-        logits = logits_of(values, inputs, scored, (device, block, clock))
+        logits = logits_of(values, inputs, scored, (device, block, clock), extras)
         clock.rows += keys.height
         for item, scores in zip(scored, logits, strict=True):
             if item.keep is not None:
