@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2); the two Kaggle late submissions (v2-s5-m2) have not been made. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, and the one evaluation of T1–T4 (v2-s5-m1) in §7.2. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two files of the Kaggle late submissions are written (v2-s5-m2, §7.3); the user submits them, and their scores are read in m3. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, and the full-customer run of the Kaggle week (v2-s5-m2) in §7.3. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -21,7 +21,15 @@ Every order scores 14.5–21.4% higher on T1–T4 than on V1–V4, v1 too, so th
 - **m2 will submit two files** (the user's decision 1 of 2026-12-14, which replaced the one-submission rule of `configs/v2/final_eval.yaml`): the blend, whose Private score is v2's Kaggle number, and the LightGBM arm alone, as a comparison only.
 - **The new articles**: 53.4% of T's queries buy one, against 36.6% of V's. On them, the LightGBM arm is 15.03% above v1. The DCNv2 arm loses most there (−3.42% against LightGBM alone, +0.17% on V). The report reads these two as an interpretation, not a finding.
 
-m1 cost 0.97 USD of its cap of 3, over 6 jobs. v2 so far: 288 jobs and 56.30 USD (§9).
+m1 cost 0.97 USD of its cap of 3, over 6 jobs.
+
+**The full-customer run of the Kaggle week** (m2, §7.3) predicted all 1,371,980 customers of `sample_submission.csv` for the week from 2020-09-23. The week has no labels, so no metric of it exists in the project. Every model was trained once on T1–T4, by the three locks. 18 shards of 76,222 customers then ran m0's path unchanged.
+- **The rehearsal** ran the full-customer path at T4's anchor with m0's frozen models, on the shards that hold 7,698 of T4's buyers. Every input and output equals m0's bit for bit: the user vectors, the six channels, the float sums, the panels, both Top-12s and DCNv2's scores. Nothing depends on which other customers are queried.
+- **The two files**, the blend and the LightGBM arm alone, passed every structural check and the round trip. They are in m2's state, not in the repository.
+- **The label-free table**: the Top-12s of K hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
+- **One breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped; two partial copies stayed in a git-ignored folder, for the user to decide on, and the command now excludes them.
+
+m2 cost 4.44 USD of its cap of 10, over 50 jobs. v2 so far: 338 jobs and 60.74 USD (§9).
 
 ## 2. Stage 0: documents
 
@@ -3193,7 +3201,7 @@ Stage 4 (v2-s4-m0 to m3) is closed with the lock of 2026-12-09. Every value belo
 
 ## 7. Stage 5: Final test, full-customer run and Kaggle late submission
 
-Stage 5 started on 2026-12-09 (`docs/proposal.md` §5.14; `docs/decisions.md`, "v2-s5-m0 starts"). Its first milestone, v2-s5-m0, ended on 2026-12-09 with the predictions of T1–T4 frozen (§7.1). The second, v2-s5-m1, measured them once through the gate on 2026-12-09 UTC (§7.2). Nothing was reselected, retuned or relocked after the result.
+Stage 5 started on 2026-12-09 (`docs/proposal.md` §5.14; `docs/decisions.md`, "v2-s5-m0 starts"). Its first milestone, v2-s5-m0, ended on 2026-12-09 with the predictions of T1–T4 frozen (§7.1). The second, v2-s5-m1, measured them once through the gate on 2026-12-09 UTC (§7.2). Nothing was reselected, retuned or relocked after the result. The third, v2-s5-m2, wrote the two files of the Kaggle week on 2026-12-13 UTC (§7.3).
 
 **What is said about the T weeks**:
 - T1–T4 is used data: v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks.
@@ -3209,7 +3217,7 @@ Stage 5 started on 2026-12-09 (`docs/proposal.md` §5.14; `docs/decisions.md`, "
   - the advisor's predictions written before the evaluation (the LightGBM arm alone 2–4% above v1; the blend 0.5–1.5% above the LightGBM arm alone), each with its measured difference and whether it falls inside;
   - the two descriptions applied by rule ("the blend holds", "v2 is above v1");
   - the Kaggle choice that follows.
-- **v2-s5-m2** (§7.3): the full-customer run of the Kaggle week and the two late submissions (the blend and the LightGBM arm alone; the user's decision 1 of 2026-12-14); their scores are read in m3.
+- **v2-s5-m2** (§7.3): the full-customer run of the Kaggle week and the two files of the late submissions (the blend and the LightGBM arm alone; the user's decision 1 of 2026-12-14): K's training, the rehearsal at T4's anchor, the checks of the files, the label-free table of K, and the plan against actual. Their scores are read in m3.
 - **v2-s5-m3**: the final report.
 
 ### 7.1 v2-s5-m0: the stage-5 path, its rehearsal on V4, the frozen predictions of T1–T4
@@ -3584,6 +3592,141 @@ The same steps in the two slices. These are pooled over T1–T4; V1–V4 is give
 - **One evaluation of one seed**: the served DCNv2 is seed 42's. The blend's +1.39% over LightGBM alone on T is one blend's; no seed spread was measured on T.
 - **The slices of v1 on V1–V4 do not exist**, so the reading of the new-article slice above cannot be checked against V.
 
+### 7.3 v2-s5-m2: the full-customer run of the Kaggle week and the two late submissions
+
+**No metric of the Kaggle week (K) exists in the project.** K has no labels: the last purchase in the data is on 2020-09-22, the day before K's anchor. m2 wrote the two files that the user submits, `submission_v2_blend.csv` and `submission_v2_lightgbm.csv`. They are in m2's state (`states/s5m2-kaggle/submission/`), not in the repository. Their scores are read in m3 by `scripts/v2_kaggle_verdict.py`, from `configs/v2/kaggle.yaml` (the Private score counts; d = first / second − 1 against ±0.01).
+
+**The design** (`docs/proposal.md` §5.15; `configs/v2/kaggle.yaml`, committed before m2's first job with the user's approval of phase 1):
+- **K**: anchor 2020-09-23, every customer of `sample_submission.csv` (1,371,980), trained as every week before it on T1–T4.
+- **The path**: m0's stage-5 path by import, unchanged, on m2's state. The only new code is for a week without labels, the full customer list, the shards, the two files, their checks and the verdict script.
+- **18 shards** of 76,222 customers (the last 76,206), cut by `customer_idx`. Each is a week of its own for m0's code, and K's models are trained once and read by every shard.
+- **The rehearsal**: the same path at T4's anchor with m0's frozen models of T4, on R01 and R02 (the customers of K01 and K02), compared with m0's frozen files for T4's buyers among them.
+
+**The run** (`jobs.csv`):
+- 50 jobs on 2026-12-13 UTC, all from the two images of `b9dc16a` (tag `image-v2-s5-m2`, pushed after the commit's ci passed).
+- **The order**: the rehearsal (6 jobs), then K's training (7 jobs), then shard K01 alone with its DCNv2 part and the plan check, then K02–K18 on three CPU queues with their DCNv2 parts on the T4, and the submission job last.
+- **No job failed, stopped or ran again**, and every check passed.
+- **Memory**: a shard's step peaked at 4.51–4.92 GB, the highest in a wide-table step (K14), against the line of 25.0 GB of `c4-highcpu-16` (`kaggle_timing_*.csv`).
+- **The state** `states/s5m2-kaggle`: 7,776 objects, 100,519,034,449 bytes at the end of m2 (`infra/operate.sh v2-state-size`).
+
+**Table 98: K's training** (the records of m2's state; the losses of the chains from the update lines of the jobs `chain-r6` and `chain-r12`). Every model was trained once, on T1–T4, by the locks' settings. K's training sets hold T weeks; m1's evaluation is done, so m0's blind-records rule no longer applies, and the counts and losses are reported.
+
+| Model | Trained on | Rows | Steps, trees or epochs | Training loss | Time |
+|---|---|---|---|---|---|
+| R6's chain, one update from m0's model that predicts T4 (`chain_r6.csv`) | T4's purchases | 215,083 new and 215,083 replay | 1,682 steps (2 epochs) | 5.1219; alarm loss 5.4895 | 28.8 s |
+| R12's chain, the same (`chain_r12.csv`) | T4's purchases | 201,022 new and 201,022 replay | 393 steps (1 epoch) | 6.152198 | 32.9 s |
+| R5's one fit at K's anchor (`frozen_generation_K.csv`) | the purchases before K's anchor | 740,816 of 1,371,980 customers with factors, 51,146 articles | – | – | 58.7 s |
+| T4's pre-ranker samples (`prerank/T4/samples.json`) | m0's T4 table at depth 800, T4's label sets | seed 42, 160 drawn, 40 kept | – | – | – |
+| T4's ranker samples (`ranking/T4/samples.json`) | m0's T4 wide table, T4's label sets | 20,695,200 | – | – | – |
+| the pre-ranker of K (`prerank_search/m0-models/K.json`) | the samples of T1–T4 | – | 50 trees (lambdarank, the lock's) | – | read 14.5 s, trained 23.6 s |
+| S2-f1 of K (`final_test/lgb_model/K.json`) | the ranker samples of T1–T4 at 40 negatives | 13,583,845, of which 334,584 positive | 1,000 trees, read at 600 | – | trained 403.9 s |
+| C of K, seed 42 (`final_test/dcn_model/K.json`) | the same rows, on the T4 | 13,583,845 | 3 epochs of 3,371 batches | 2.7029, 2.6754, 2.6622 | trained 264.3 s |
+
+- **The chains' updates are in the range of the T updates' records** (Table 96): R6's new rows on T4 (215,083) are the fewest of the five weeks, its training loss continues the slow fall (5.1254 on T3, 5.1219 on T4), and its alarm loss (5.4895) lies between V4's 5.3502 and T1–T3's 5.5364–5.7085. R12's loss falls likewise, from 6.163661 to 6.152198.
+- T4's ranker samples are the whole panel of T4 with its labels (68,984 queries × 300 rows, derived); the 40 negatives a positive are drawn when the ranker trains, as in m0.
+
+**Table 99: the rehearsal** (`rehearsal_inputs_r-compare.csv`, `rehearsal_outputs_r-compare.csv`, `rehearsal_status_r-compare.csv`). It compared 7,698 of T4's buyers in R01 and R02 (at least 5,000 required) with m0's frozen files of T4. The rule (`configs/v2/kaggle.yaml`): float noise from the batch composition is accepted within tol = 1.0e-6 × max(1, |m0's value|); a structural difference is not. **Status: passed.**
+
+| What was compared | Rows or buyers | Bit-equal | Largest difference | Result |
+|---|---|---|---|---|
+| R6's user vectors | 7,698 buyers | 1.000000 | 0 | pass |
+| R12's user vectors (the buyers with a history) | 7,079 buyers | 1.000000 | 0 | pass |
+| R1, R2, R3, R5, R6 and R7: pairs, ranks and scores | 769,800; 193,982; 281,325; 637,800; 10,392,300; 769,800 rows | 1.000000 each | 0 | pass: 0 pairs only on one side, 0 ranks moved |
+| the table's `tt_dot`, `seq_dot` and four float-sum columns | 5,931,456 rows each | 1.000000 | 0 | pass |
+| the same six columns in the wide table | 2,309,400 rows each | 1.000000 | 0 | pass |
+| the panel: the same 300 pairs | 7,698 of 7,698 buyers | – | – | 1.000000 (reported only) |
+| the LightGBM arm's Top-12, the same ordered list | 7,698 of 7,698 | – | – | 1.000000 against at least 0.99: pass |
+| the blend's Top-12, the same ordered list | 7,698 of 7,698 | – | – | 1.000000 against at least 0.99: pass |
+| buyers with bit-equal panel rows whose LightGBM scores or Top-12 differ | 7,698 such buyers | – | – | 0 exceptions: pass |
+| DCNv2's scores on the rows with bit-equal inputs | 2,309,400 rows | – | – | 0 outside 1.0e-5: pass; no row had other inputs |
+
+- **Nothing differed, not even in the last bit.** The places where the design expected float noise from the larger query set gave m0's values: R6's and R12's user vectors in batches of other customers, R7's scores, R5's and R6's selection in chunks of queries, the float sums, and DCNv2's scores in blocks of other rows. So the rehearsal found no dependence on which other customers are queried. The tolerances of the rule were never used.
+- **What the rehearsal does not cover**: K's own models (trained once, Table 98) and R5's rows of K. m0 kept R5's factors of T4's buyers only, so the rehearsal's other customers got no R5 row (`shards_r-base.csv`: 3,167 and 3,211 customers with factors). K's R5 rows are checked separately, below.
+
+**R5's rows of K** (the user's check 2; `final_test_checks_shard-K01-r5.csv`, in shard K01 before its plan check): all 41,339 customers of K01 with a factor row in K's fit have R5 rows, 0 missing. For 1,000 sampled R5 rows, the largest |stored score − the dot product of the kept factors| is 1.01e-7, and 0 rows are outside tol. **Pass.** Every shard holds 40,975–41,339 customers with R5 factors (`shards_k-base.csv`).
+
+**Table 100: the structural checks of the two files** (`submission_checks_submission.csv`, written by a reader separate from the writer, `hmrec.kaggle.file_check`; `submission_files_submission.csv`). **Every check passed for both files.**
+
+| Check | the blend | the LightGBM arm alone |
+|---|---|---|
+| the header `customer_id,prediction` | pass | pass |
+| 1,371,980 rows in the order of `sample_submission.csv` (so the sample's set of ids) | pass: 0 rows out of order | pass: 0 |
+| each prediction: 12 distinct ids separated by one space | pass: 0 rows with another field count, spacing, count or a repeated id | pass: 0 |
+| each id 10 characters with the leading zero and present in `articles.csv` | pass: 0 ids of another length, 0 unknown | pass: 0 |
+| every customer has 12 predictions | pass: 0 customers with fewer | pass: 0 |
+| the round trip (the user's check 3): the ids mapped back to `customer_idx` and `article_idx` equal the shards' Top-12 arrays, row r being `customer_idx` r | pass: 0 customers differ | pass: 0 |
+| size, bytes | 270,280,083 | 270,280,083 |
+| sha256 | `11d5d2e526d28113c5cba814604ce238d3562422a0e1ab2d4aa4b7958b6b2550` | `c3059c39988d432229223cc19d278bd15add35dcfa5b1324444582df1331a842` |
+
+The two files have the same size because every row has the same length (a 64-character customer id, a comma, 12 ids of 10 characters and 11 spaces).
+
+**Table 101: the label-free table of K** (`label_free_k_submission.csv`: 17 statistics for K, for each of the 18 shards, for K's predictions restricted to the 68,984 customers who bought in T4, and for m0's frozen predictions of T4; no label is read, and nothing passes or fails). "Without history" is no purchase before the week's anchor; a new article is first sold at most 28 days before the anchor.
+
+| Statistic | K (1,371,980 customers) | the 18 shards, min–max | K, the customers who bought in T4 | T4's frozen predictions |
+|---|---|---|---|---|
+| candidates at depth 800 a customer | 743.6 | 743.4–743.8 | 771.5 | 769.3 |
+| panel rows a customer | 300 | 300 | 300 | 300 |
+| R1 / R6 / R7 rows a customer | 100 / 1,350 / 100 | the same | 100 / 1,350 / 100 | 100 / 1,350 / 100 |
+| R2 / R3 / R5 rows a customer | 9.2 / 14.4 / 54.0 | 9.1–9.3 / 14.2–14.5 / 53.8–54.2 | 27.0 / 41.6 / 100.0 | 24.5 / 35.8 / 82.5 |
+| share without history | 0.0071 | 0.0065–0.0077 | 0 | 0.0808 |
+| new articles in the Top-12s: blend / LightGBM | 0.304 / 0.299 | 0.302–0.305 / 0.298–0.301 | 0.355 / 0.343 | 0.390 / 0.415 |
+| distinct articles in the Top-12s: blend / LightGBM | 20,646 / 21,267 | 9,484–9,661 / 9,685–9,862 | 17,197 / 17,570 | 12,311 / 12,403 |
+| share whose first article is the most common first article: blend / LightGBM | 0.092 / 0.081 | 0.090–0.096 / 0.080–0.084 | 0.011 / 0.008 | 0.165 / 0.157 |
+| articles the two files share a customer | 10.45 | 10.45–10.46 | 10.65 | 10.39 |
+
+What the table shows:
+- **The shards are alike.** Every statistic of a shard lies within a narrow band around K's (candidates 743.4–743.8 a customer), as expected for shards cut by `customer_idx`.
+- **Most of K's customers are not recent buyers.** R5 has factors for 54.0% of them, and R2 and R3 give 9.2 and 14.4 rows a customer, against 27.0 and 41.6 for the customers who bought in T4. The share without any purchase is 0.71% (9,699 customers, `kaggle_customers.csv`).
+- **The customers who bought in T4 get, in K, inputs close to their own in T4.** The candidates (771.5 against 769.3) and the R2 and R3 rows are near; R5's rows are 100 for all of them, since all have factors in K's fit (at T4's anchor, 8.1% of them had no history).
+- **The Top-12s of K hold fewer new articles than T4's** (0.304 against 0.390 for the blend). For K's T4 buyers the share is between the two (0.355).
+- **Few of the recent buyers start with the most common article**: 1.1% of K's T4 buyers under the blend, against 9.2% of all of K and 16.5% of T4's buyers in T4's frozen predictions. **This is an interpretation, not a finding:** a customer who just bought has repurchase and sibling candidates of their own, so their first article is more personal than a no-history query's. Nothing was measured to test it.
+- **The two files differ little**: they share 10.45 of 12 articles a customer in K, against 10.39 in T4's frozen predictions. On T1–T4 the blend was 1.39% above the LightGBM arm (§7.2).
+
+**The label reads of m2**, each recorded first (`label_access_*.csv` of m2's state):
+- **T4's purchases**, read once by each chain's update, R6's and R12's (`label_access_chain_r6.csv`, `label_access_chain_r12.csv`).
+- **T4's label sets**, read twice by `samples-T4`, for K's pre-ranker samples and K's ranker samples. The reads went through `hmrec.eval.k_train_labels` with the purpose `KAGGLE_TRAINING_LABELS_PURPOSE` (`label_access_samples-T4.csv`). **T4's labels are training labels here for the first time.**
+- **T1–T3's labels were not read again**: their samples are m0's files.
+- **The rehearsal read no label**: T4's buyers are m0's frozen T4 query list, read as a file.
+- **K has no labels.**
+
+**Table 102: plan against actual** (`job_plan.csv`, written in phase 1 before any job; `plan_checks.csv`; `jobs.csv`; computed, not the bill).
+
+| Part | Planned, realistic – worst case, USD | Jobs | Run time, s | Actual, USD | Against realistic |
+|---|---|---|---|---|---|
+| r-base | 0.0261–0.0522 | 1 | 30 | 0.0065 | 0.25 |
+| r-shard-R01, R02 | 0.3260–0.4956 | 2 | 1,360 | 0.2956 | 0.91 |
+| r-dcn-R01, R02 | 0.1119–0.2239 | 2 | 362 | 0.0844 | 0.75 |
+| r-compare | 0.0391–0.0782 | 1 | 181 | 0.0393 | 1.01 |
+| k-base | 0.0391–0.0782 | 1 | 151 | 0.0328 | 0.84 |
+| chain-r6 | 0.0350–0.0700 | 1 | 120 | 0.0280 | 0.80 |
+| chain-r12 | 0.0280–0.0560 | 1 | 91 | 0.0212 | 0.76 |
+| samples-T4 | 0.0391–0.0782 | 1 | 151 | 0.0328 | 0.84 |
+| prerank-K | 0.0391–0.0782 | 1 | 91 | 0.0198 | 0.51 |
+| lgb-K | 0.1435–0.2087 | 1 | 513 | 0.1115 | 0.78 |
+| dcn-K | 0.0979–0.1539 | 1 | 302 | 0.0704 | 0.72 |
+| shard-K01 … K18 | 2.9343–4.4601 | 18 | 12,373 | 2.6893 | 0.92 |
+| dcn-K01 … K18 | 1.0074–2.0148 | 18 | 3,652 | 0.8516 | 0.85 |
+| submission | 0.0782–0.1565 | 1 | 725 | 0.1576 | 2.02 |
+| contingency (worst case only) | 0–0.3597 | 0 | | 0 | |
+| **total** | **4.9447–8.5642** | **50** | **20,102** | **4.4410** | **0.90** |
+
+- **Against the plan and the cap**: m2 cost 0.90 of its realistic plan, 0.52 of its worst case and 0.44 of its cap of 10 USD (derived).
+- **The plan check after K01** (`plan_checks.csv`): K01's job ran 603 s against 750 planned, its largest step peak was 4.77 GB, and dcn-K01 ran 211 s against 240. With 0.9227 USD spent, the projection was 4.0655 USD, and the other 17 shards were run.
+- **The shards**: their jobs ran 603–724 s (12.5 minutes planned), their steps 553–655 s in all; the wide table (153–192 s) and the pre-ranking table (121–141 s) took the most (`kaggle_timing_*.csv`). K01 ran alone; the others ran three at a time and took 663–724 s a job.
+- **The submission part is the one part above its worst case**: 725 s against 6 minutes planned and 12 worst, 0.0011 USD above. Writing the two files took 61 s. The checks and the label-free table took 654 s (derived from the job's log times). The plan priced the reading of the 36 Top-12 files only; the label-free table also reads every shard's pre-ranking table, panel and channel files, which the plan did not price. The part was the last of m2: nothing was left to stop, and the milestone's total stayed at 0.52 of its worst case.
+- **Hours and wall clock**: 1.258 GPU hours and 4.326 CPU hours (derived from `jobs.csv`: 4,527 s and 15,575 s). The wall clock was 3.23 h (derived: 15:01:38 to 18:15:19 UTC on 2026-12-13).
+- **Stage 5 so far**: 93 jobs, 8.0253 USD of its cap of 20 (derived). **v2 so far**: 338 jobs, 22.133 GPU hours, 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (§9).
+
+**One breach of the user's rule for the files, after the run.** To copy m2's records, the laptop ran `infra/operate.sh v2-download-records states/s5m2-kaggle`. That command takes every CSV of a state, so it also began to copy the two files. It was stopped by hand within minutes. Two partial temporary copies, 254,524,273 and 223,826,248 bytes, stayed on the laptop in `artifacts/v2_cloud/states/s5m2-kaggle/submission/`, a folder git ignores; nothing entered the repository. The command now excludes the folder `submission/`, with a test (`tests/unit/test_infra_rules.py`). AGENTS.md §3.4 forbids deleting under `artifacts/`, so the user decides whether the two partial copies are removed (`docs/decisions.md`, 2026-12-14).
+
+**The limits of m2**:
+- **K has no labels, so no metric of K exists in the project.** The two Kaggle scores, read in m3, are the only measure of these predictions.
+- **One week.** The Kaggle scores describe one week of 2020, with no spread over weeks or seeds.
+- **Kaggle scores only the customers who buy in K.** The predictions of everyone else change no score: about 95% of the customers if K has as many buyers as T4 (derived: 68,984 of 1,371,980).
+- **The two scores are not compared with the pooled T1–T4 result** (§7.2): another week, another set of customers, and the Kaggle leaderboard's own MAP@12.
+- **T1–T4's labels are training labels here.** K's models learned from the four weeks the final test measured, as every week's models learned from the four weeks before it.
+- **The rehearsal covers the path, not K's models.** It ran at T4's anchor with m0's models; K's models were trained once and checked by their records (Table 98) and by R5's check in K01.
+
 ## 8. Limitations
 
 Written before any result of v2; the section grows with the results.
@@ -3639,6 +3782,9 @@ Written before any result of v2; the section grows with the results.
 - **The final test is on used data** (v2-s5-m1, §7.2). v1 read T1–T4's labels on several occasions, and some of v2's design choices come from v1's diagnostics of those weeks. v2 read none of them before stage 5, and selected nothing after the result. The Kaggle submission (m2) is the only number on data nobody has looked at.
 - **The T result is one evaluation of one seed** (§7.2). The served DCNv2 is seed 42's, so the blend's +1.39% over the LightGBM arm alone on T1–T4 is one blend's, with no seed spread measured on T. On V1–V4, S2-f1's spread at 600 trees was 0.481%.
 - **The reading of the new-article slice cannot be checked against V1–V4** (§7.2): v1's ticks record no slice value. On T1–T4 the LightGBM arm is 15.03% above v1 on the new articles, and 53.4% of the queries buy one, against 36.6% on V1–V4. That this explains why the step from v1 held is an interpretation, not a finding.
+- **No metric of the Kaggle week exists in the project** (v2-s5-m2, §7.3). K has no labels, so the two Kaggle scores read in m3 are its only measure. They describe one week, score only the customers who buy in it, and are not compared with the pooled T1–T4 result.
+- **K's models learned from T1–T4**, the weeks the final test measured, as every week's models learned from the four weeks before it (§7.3). T4's label sets became training labels in m2.
+- **The full-customer path was rehearsed at T4's anchor with m0's models** (§7.3, Table 99), not with K's. K's models were trained once and are checked by their records and by R5's check in shard K01 only.
 
 ## 9. Compute and cost
 
@@ -3676,6 +3822,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s5-m0** | **282** | **20.876** | **48.321** | **55.3352** | | | |
 | v2-s5-m1: v1's ticks T1–T4 and the close of T4, the one evaluation of T1–T4 | 6 | 0 | 1.236 | 0.9672 | 0.89 realistic, 1.59 worst (`job_plan.csv`; cap 3) | 0.61–1.09 | 1.39 h (2026-12-09) |
 | **all, to v2-s5-m1** | **288** | **20.876** | **49.557** | **56.3024** | | | |
+| v2-s5-m2: the full-customer run of the Kaggle week and the two files | 50 | 1.258 | 4.326 | 4.4410 | 4.94 realistic, 8.56 worst (`job_plan.csv`; cap 10) | 0.52–0.90 | 3.23 h (2026-12-13) |
+| **all, to v2-s5-m2** | **338** | **22.133** | **53.884** | **60.7434** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -3751,6 +3899,10 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | one tick of v1's weekly pipeline on a T week (closes the week before, opens its own) | v2-s5-m1, `c4-highcpu-16` | 996–1,029 s per job | 0.2165–0.2237 |
 | v1's close-only tick that closes and evaluates T4 | v2-s5-m1 | 213 s | 0.0463 |
 | the one evaluation of T1–T4: seven orders, three stages, two slices, the verdicts, through the gate | v2-s5-m1 | 212 s | 0.0461 |
+| one shard of the Kaggle week (76,222 customers): the six channels, the pre-ranking table at depth 800, the panel, the wide table and S2-f1's scores from K's saved models, each step in its own process | v2-s5-m2, `c4-highcpu-16` | the steps 553–655 s, the job 603–724 s; the largest step peak 4.92 GB (the wide table) | 0.1311–0.1574 |
+| the same shard scored by K's C on the T4, with the blend and the two Top-12s | v2-s5-m2, the T4 | 181–212 s per job | 0.0422–0.0494 |
+| K's training on T1–T4: both chains' updates, R5's one fit for every customer, T4's samples, the pre-ranker, S2-f1 (1,000 trees) and C (3 epochs) | v2-s5-m2 | 7 jobs, 1,419 s in all (S2-f1's job 513 s, C's 302 s) | 0.3165 |
+| the two files of 1,371,980 rows written, their checks and round trip by a separate reader, and the label-free table over 18 shards | v2-s5-m2, `c4-highcpu-16` | the files 61 s, the checks and the table 654 s; the job 725 s | 0.1576 |
 | one evaluation job: the measurements and the rule of the recall search on D1–D4 | v2-s2-m0 | 1,820 s | 0.3956 |
 | one evaluation job: the diagnosis tables of D1–D4 | v2-s1-m1 part C | 790 s | 0.1717 |
 | one evaluation job: v2-s2-m0's evaluation again with v2's R6 | v2-s2-m1 part D | 787 s | 0.1711 |
@@ -3778,7 +3930,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | A plan from the same operation's rate holds within a machine's spread | v2-s4-m3 planned every part from m1's and m2's rates of the same operations and came at 0.97 of its realistic plan, nine of its ten parts at 0.81–0.97. The seed runs came at 1.38: the same 600 trees of S2-f1 trained 1.18–1.25 times and scored 1.28–1.32 times as long as in m1, on other machines of the same type | `results/v2_s4_m3/job_plan.csv`, `jobs.csv`, `search_timing_*.csv`, §6.5 Table 82 |
 | A tick of the same pipeline on later weeks ran at the top of the earlier ticks' range | v2-s5-m1 planned v1's ticks T1–T4 from v2-s1-m1's mean on V1–V4 (901.5 s; range 756–1,030 s). They ran 996–1,029 s, 1.11–1.14 of the plan, and m1 came at 1.09 of its realistic plan (0.9672 against 0.8868 USD), inside its worst case | `results/v2_s5_m1/job_plan.csv`, `jobs.csv`, §7.2 Table 97 |
 | A plan built from the same operations' rates holds for a whole path | v2-s5-m0 planned its 36 parts from stages 2–4's rates of the same operations and came at 0.92 of its realistic plan (2.6171 against 2.8477 USD). The LightGBM parts came at 1.31–1.39: the same 1,000 trees of S2-f1 ran 605–665 s a job against the 8 minutes planned, as m3's seed runs had (1.38). Every other part came at 0.41–1.14 | `results/v2_s5_m0/job_plan.csv`, `jobs.csv`, §7.1 Table 90 |
+| A week's measured rate scales to every customer, if the plan prices every read | v2-s5-m2 planned a shard of 76,222 customers as one week of m0's path and came at 0.90 of its realistic plan (4.4410 against 4.9447 USD): the 18 shards at 0.92 and their DCNv2 parts at 0.85. The one part above its worst case was the submission job (725 s against 6 minutes planned): its plan priced the reading of the Top-12 files, not the label-free table's reading of every shard's table, panel and channels | `results/v2_s5_m2/job_plan.csv`, `jobs.csv`, `plan_checks.csv`, §7.3 Table 102 |
 | A plan from the same operation's measured rate holds | v2-s3-m2 planned its three jobs from m1's rates of the same operations (the same model scored, the same configuration trained): each came within its range (0.1248, 0.1643 and 0.1313 USD against 0.10–0.16, 0.16–0.26 and 0.12–0.20), 0.4204 against 0.38–0.61 in all | `results/v2_s3_m2/job_plan.csv`, `jobs.csv`, §5.3 Table 45 |
 | The allocation and the RRF pass grow with the ceiling | The first run of v2-s2-m3 (channels to 150–1,000 rows) allocated in 2.0 minutes and measured 109 unions in 61.0 minutes, 0.41 s per chunk and union. The second (every channel to 1,500) allocated in 59.5 minutes and measured 22 unions in 87.1 minutes, about 2.9 s per chunk and union (derived). Its tables job was planned at 45–80 minutes from the first run's 0.41 s and took 152.0, and the run passed its cap of 4 USD by 0.22 USD | `results/v2_s2_m3/jobs.csv`, `job_plan.csv`, §4.4 Tables 8 and 9 |
 
-**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** v2-s3-m0: 15 jobs, 0.344 GPU hours and 1.309 CPU hours (derived: 1,237 s and 4,711 s), 1.3124 USD computed of its cap of 5; stage 3 so far 1.3124 of its cap of 20 USD. **v2 to the end of v2-s3-m0: 126 jobs, 8.358 GPU hours and 20.528 CPU hours, 23.0793 USD of the budget of 100 USD (23.1%, derived).** v2-s3-m1: 32 jobs, 4.770 GPU hours and 7.579 CPU hours, 9.9349 USD of its cap of 27. v2-s3-m2: 3 jobs, 0.537 CPU hours (derived: 1,934 s), 0.4204 USD of its cap of 2. **Stage 3 (v2-s3-m0 to m2): 50 jobs, 5.114 GPU hours and 9.425 CPU hours, 11.6677 USD of its cap of 30. v2 to the end of stage 3: 161 jobs, 13.128 GPU hours and 28.644 CPU hours, 33.4346 USD of the budget of 100 USD (33.4%, derived).** v2-s4-m0: 20 jobs, 0.034 GPU hours and 1.630 CPU hours (derived: 121 s and 5,868 s), 1.3037 USD of its cap of 6; stage 4 so far 1.3037 of its cap of 30. **v2 to the end of v2-s4-m0: 181 jobs, 13.162 GPU hours and 30.274 CPU hours, 34.7383 USD of the budget of 100 USD (34.7%, derived).** v2-s4-m1: 20 jobs, 12.903 CPU hours (derived: 46,451 s), 10.0964 USD of its cap of 15; stage 4 so far 11.4001 of its cap of 30 (derived). **v2 to the end of v2-s4-m1: 201 jobs, 13.162 GPU hours and 43.177 CPU hours, 44.8347 USD of the budget of 100 USD (44.8%, derived).** v2-s4-m2's phase A: 9 jobs, 1.427 GPU hours and 0.261 CPU hours (derived: 5,138 s and 940 s), 1.4025 USD of its cap of 8; stage 4 so far 12.8026 of its cap of 30 (derived). **v2 to the end of v2-s4-m2's phase A: 210 jobs, 14.589 GPU hours and 43.438 CPU hours, 46.2372 USD of the budget of 100 USD (46.2%, derived).** v2-s4-m2's phase B: 18 jobs, 3.464 GPU hours and 0.160 CPU hours (derived: 12,470 s and 576 s), 3.0331 USD of its cap of 11; m2 in all 27 jobs and 4.4356 USD; stage 4 so far 15.8357 of its cap of 30 (derived). **v2 to the end of v2-s4-m2: 228 jobs, 18.053 GPU hours and 43.598 CPU hours, 49.2703 USD of the budget of 100 USD (49.3%, derived).** v2-s4-m3: 17 jobs, 2.017 GPU hours and 2.243 CPU hours (derived: 7,260 s and 8,074 s), 3.4479 USD of its cap of 7. **Stage 4 (v2-s4-m0 to m3): 84 jobs, 6.942 GPU hours and 17.197 CPU hours, 19.2836 USD of its cap of 30 (64.3%, derived). v2 to the end of stage 4: 245 jobs, 20.070 GPU hours and 45.841 CPU hours, 52.7182 USD of the budget of 100 USD (52.7%, derived).** v2-s5-m0: 37 jobs, 0.806 GPU hours and 2.480 CPU hours (derived: 2,902 s and 8,927 s), 2.6171 USD of its cap of 8; stage 5 so far 2.6171 of its cap of 20. **v2 to the end of v2-s5-m0: 282 jobs, 20.876 GPU hours and 48.321 CPU hours, 55.3352 USD of the budget of 100 USD (55.3%, derived).** v2-s5-m1: 6 jobs, 1.236 CPU hours (derived: 4,450 s), 0.9672 USD of its cap of 3; stage 5 so far 3.5843 of its cap of 20 (derived). **v2 to the end of v2-s5-m1: 288 jobs, 20.876 GPU hours and 49.557 CPU hours, 56.3024 USD of the budget of 100 USD (56.3%, derived).** The bucket at rest holds 188,561,290,570 bytes (`v2-bucket-size` on 2026-12-10, after v2-s5-m1: `inputs/` 2,539,357,104, `states/` 186,021,933,466, `scratch/` 0). The states grew by 12,044,921,523 bytes since v2-s5-m0: v1's ticks T1–T4 took `states/s1m1-v1-after-v4` from 337 files and 11,643,283,976 bytes to 804 objects and 23,688,189,615 bytes, and `states/s5m1-eval` holds 8 objects and 15,884 bytes (`v2-state-size`). That is about 3.51 USD a month (derived: 175.61 GiB × 0.020 USD).
+**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** v2-s3-m0: 15 jobs, 0.344 GPU hours and 1.309 CPU hours (derived: 1,237 s and 4,711 s), 1.3124 USD computed of its cap of 5; stage 3 so far 1.3124 of its cap of 20 USD. **v2 to the end of v2-s3-m0: 126 jobs, 8.358 GPU hours and 20.528 CPU hours, 23.0793 USD of the budget of 100 USD (23.1%, derived).** v2-s3-m1: 32 jobs, 4.770 GPU hours and 7.579 CPU hours, 9.9349 USD of its cap of 27. v2-s3-m2: 3 jobs, 0.537 CPU hours (derived: 1,934 s), 0.4204 USD of its cap of 2. **Stage 3 (v2-s3-m0 to m2): 50 jobs, 5.114 GPU hours and 9.425 CPU hours, 11.6677 USD of its cap of 30. v2 to the end of stage 3: 161 jobs, 13.128 GPU hours and 28.644 CPU hours, 33.4346 USD of the budget of 100 USD (33.4%, derived).** v2-s4-m0: 20 jobs, 0.034 GPU hours and 1.630 CPU hours (derived: 121 s and 5,868 s), 1.3037 USD of its cap of 6; stage 4 so far 1.3037 of its cap of 30. **v2 to the end of v2-s4-m0: 181 jobs, 13.162 GPU hours and 30.274 CPU hours, 34.7383 USD of the budget of 100 USD (34.7%, derived).** v2-s4-m1: 20 jobs, 12.903 CPU hours (derived: 46,451 s), 10.0964 USD of its cap of 15; stage 4 so far 11.4001 of its cap of 30 (derived). **v2 to the end of v2-s4-m1: 201 jobs, 13.162 GPU hours and 43.177 CPU hours, 44.8347 USD of the budget of 100 USD (44.8%, derived).** v2-s4-m2's phase A: 9 jobs, 1.427 GPU hours and 0.261 CPU hours (derived: 5,138 s and 940 s), 1.4025 USD of its cap of 8; stage 4 so far 12.8026 of its cap of 30 (derived). **v2 to the end of v2-s4-m2's phase A: 210 jobs, 14.589 GPU hours and 43.438 CPU hours, 46.2372 USD of the budget of 100 USD (46.2%, derived).** v2-s4-m2's phase B: 18 jobs, 3.464 GPU hours and 0.160 CPU hours (derived: 12,470 s and 576 s), 3.0331 USD of its cap of 11; m2 in all 27 jobs and 4.4356 USD; stage 4 so far 15.8357 of its cap of 30 (derived). **v2 to the end of v2-s4-m2: 228 jobs, 18.053 GPU hours and 43.598 CPU hours, 49.2703 USD of the budget of 100 USD (49.3%, derived).** v2-s4-m3: 17 jobs, 2.017 GPU hours and 2.243 CPU hours (derived: 7,260 s and 8,074 s), 3.4479 USD of its cap of 7. **Stage 4 (v2-s4-m0 to m3): 84 jobs, 6.942 GPU hours and 17.197 CPU hours, 19.2836 USD of its cap of 30 (64.3%, derived). v2 to the end of stage 4: 245 jobs, 20.070 GPU hours and 45.841 CPU hours, 52.7182 USD of the budget of 100 USD (52.7%, derived).** v2-s5-m0: 37 jobs, 0.806 GPU hours and 2.480 CPU hours (derived: 2,902 s and 8,927 s), 2.6171 USD of its cap of 8; stage 5 so far 2.6171 of its cap of 20. **v2 to the end of v2-s5-m0: 282 jobs, 20.876 GPU hours and 48.321 CPU hours, 55.3352 USD of the budget of 100 USD (55.3%, derived).** v2-s5-m1: 6 jobs, 1.236 CPU hours (derived: 4,450 s), 0.9672 USD of its cap of 3; stage 5 so far 3.5843 of its cap of 20 (derived). **v2 to the end of v2-s5-m1: 288 jobs, 20.876 GPU hours and 49.557 CPU hours, 56.3024 USD of the budget of 100 USD (56.3%, derived).** v2-s5-m2: 50 jobs, 1.258 GPU hours and 4.326 CPU hours (derived: 4,527 s and 15,575 s), 4.4410 USD of its cap of 10; stage 5 so far 93 jobs and 8.0253 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m2: 338 jobs, 22.133 GPU hours and 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (60.7%, derived from every `jobs.csv`).** The bucket at rest holds 188,561,290,570 bytes (`v2-bucket-size` on 2026-12-10, after v2-s5-m1: `inputs/` 2,539,357,104, `states/` 186,021,933,466, `scratch/` 0). The states grew by 12,044,921,523 bytes since v2-s5-m0: v1's ticks T1–T4 took `states/s1m1-v1-after-v4` from 337 files and 11,643,283,976 bytes to 804 objects and 23,688,189,615 bytes, and `states/s5m1-eval` holds 8 objects and 15,884 bytes (`v2-state-size`). That is about 3.51 USD a month (derived: 175.61 GiB × 0.020 USD). After v2-s5-m2, `states/` holds 286,540,967,915 bytes and `scratch/` 0 (`v2-bucket-size` on 2026-12-14): the states grew by exactly m2's state, `states/s5m2-kaggle` (7,776 objects, 100,519,034,449 bytes, `v2-state-size`), most of it the 18 shards' candidates, tables and wide tables. m2 wrote nothing below `inputs/`, so with its 2,539,357,104 bytes of 2026-12-10 the bucket holds 289,080,325,019 bytes, about 5.38 USD a month (derived: 269.23 GiB × 0.020 USD).

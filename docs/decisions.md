@@ -2649,3 +2649,27 @@ The user approved phase 1 on 2026-12-14. All three changes below are written int
   A failure stops m2. The label-free table reports the rows per customer by channel, per shard.
 - **3. A round-trip check of the two files**, pass or fail. A reader written separately from the writer parses each file, maps the ids back through the two maps, and compares them with the shards' Top-12 arrays: equal for every customer, row r being `customer_idx` r.
 - **Everything else is approved as written**: the 18 shards, the parts and their order, the plan (4.9447 USD realistic, 8.5642 worst, cap 10), the label reads and the stop conditions.
+
+## 2026-12-14 v2-s5-m2: the results (the full-customer run of the Kaggle week and the two files); the records download excludes the files; m2 closed
+
+The 50 jobs of m2 ran on 2026-12-13 UTC, at `b9dc16a` (`docs/final_report.md` §7.3; `results/v2_s5_m2/`). No job failed or ran again, and no stop condition held.
+
+- **K's training**: every model trained once on T1–T4, by the three locks.
+  - R6's and R12's chains were updated on T4 from m0's models that predict T4.
+  - R5 was fitted once at K's anchor: 740,816 customers with factors.
+  - T4's samples were drawn; T4's label sets were read twice, each read recorded first through `hmrec.eval.k_train_labels`.
+  - The pre-ranker, S2-f1 (13,583,845 rows, 1,000 trees, read at 600) and C (3 epochs on the T4) were trained.
+- **The rehearsal passed**, with nothing different from m0 in the last bit. For the 7,698 T4 buyers of R01 and R02, everything equals m0's frozen files of T4 bit for bit: R6's and R12's user vectors, the six channels' pairs, ranks and scores, the table's and the wide table's float columns, the panels, both Top-12s and DCNv2's scores. The tolerances of the approved rule were not needed.
+- **R5's check in K01 passed**: all 41,339 customers with factors have R5 rows, and the largest difference of 1,000 sampled scores is 1.01e-7.
+- **The two files passed every structural check and the round trip.** Each has 1,371,980 rows and 270,280,083 bytes:
+  - `submission_v2_blend.csv`, sha256 `11d5d2e5…2550`;
+  - `submission_v2_lightgbm.csv`, sha256 `c3059c39…a842`.
+
+  Both are in `states/s5m2-kaggle/submission/`, not in the repository. No customer has fewer than 12 predictions.
+- **The cost**: 4.4410 USD computed, 0.90 of the realistic plan and 0.44 of the cap of 10. The submission job came 0.0011 USD above its own part's worst case (725 s against 12 minutes): its plan did not price the label-free table's reading of every shard. Stage 5 so far: 8.0253 USD of 20. v2 so far: 338 jobs, 60.7434 USD of 100.
+- **A breach of the user's rule for the files, and a fix of the download command.**
+  - **What happened**: to copy m2's records into `results/v2_s5_m2/`, the laptop ran `infra/operate.sh v2-download-records states/s5m2-kaggle`. That command takes every CSV of a state, so it also began to copy the two files onto the laptop, against the user's rule that they never come to this machine. It was stopped by hand within minutes.
+  - **What stayed**: two partial temporary copies (`submission_v2_blend.csv_.gstmp`, 254,524,273 bytes, and `submission_v2_lightgbm.csv_.gstmp`, 223,826,248 bytes) in `artifacts/v2_cloud/states/s5m2-kaggle/submission/`, a folder git ignores. Nothing entered the repository.
+  - **The two rules in conflict**: AGENTS.md §3.4 forbids deleting under `artifacts/`, and the user's rule says the files never come to the laptop. The copies are left as they are, and **the user decides whether they are removed**.
+  - **The fix**: `v2-download-records` now excludes the folder `submission/` of a state, and `tests/unit/test_infra_rules.py` checks the exclusion. The records were downloaded again with it, and m2's tables and records were copied from that download.
+- **Reason**: the user's task of 2026-12-14 for v2-s5-m2, phase 2. m2 is closed; m3 starts on the user's task, with the scores. Nothing is submitted by the agent and no Kaggle API is used.

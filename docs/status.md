@@ -1,13 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-14, at the end of v2-s5-m2's phase 1 (the full rewrite is at the end of the milestone).
+> Last written: 2026-12-14, at the end of v2-s5-m2.
 
 ## Milestone in progress
 
-**v2-s5-m2**: the full-customer run of the Kaggle week and the two late submissions (the user's task and decisions of 2026-12-14; `docs/proposal.md` §5.15; `configs/v2/kaggle.yaml`), on branch `v2-s5-m2-kaggle`.
-- **Phase 1 is written, and no job has run.** It holds the design, `configs/v2/kaggle.yaml`, the job plan (50 jobs, 4.9447 USD realistic and 8.5642 worst, under the cap of 10), and the laptop's checks of the competition files against the id maps. It waits for the advisor's review.
-- **Two submissions**: the blend (v2's Kaggle number is its Private score) and the LightGBM arm alone (a comparison only). The user submits both files; no third, whatever the scores.
+None. **v2-s5-m3**, the final report, starts on the user's task, with the two Kaggle scores.
 
 ## Done
 
@@ -149,17 +147,37 @@
   - **Nothing was reselected, retuned or relocked**, and no job ran twice.
   - **The states**: `states/s5m1-eval` holds the result table, the verdicts, the access row and the job's records (8 objects, 15,884 bytes). v1's ticks grew `states/s1m1-v1-after-v4` to 804 objects and 23,688,189,615 bytes.
   - **Cost**: 6 jobs, 0.9672 USD of the cap of 3, against 0.89 realistic and 1.59 worst.
+- v2-s5-m2: the full-customer run of the Kaggle week and the two files of the late submissions (`docs/final_report.md` §7.3; `docs/decisions.md`, the entries of v2-s5-m2), on branch `v2-s5-m2-kaggle`. **No metric of the Kaggle week (K) exists: it has no labels.**
+  - **The user's decisions of 2026-12-14**:
+    - two late submissions, the blend (v2's Kaggle number is its Private score) and the LightGBM arm alone (a comparison only), no third;
+    - the scores are read by `configs/v2/kaggle.yaml` (the Private score; d = first / second − 1 against ±0.01), with the advisor's predictions;
+    - the cap of 10 USD;
+    - m2's code merged into `main`;
+    - the documents reorganised in m3.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m1: 288 jobs, 56.3024 USD of the budget of 100 USD.
+    Phase 1 was approved with the rehearsal's rule changed (float noise accepted within 1e-6, 99% of identical Top-12s) and two checks added (R5's rows of K, the round trip of the files).
+  - **What ran** (2026-12-13 UTC, 50 jobs at `b9dc16a`): the rehearsal, K's training on T1–T4 (once, by the three locks), 18 shards of 76,222 customers with their DCNv2 parts, and the submission job. No job failed or ran again.
+  - **The rehearsal passed, with nothing different from m0**: for the 7,698 T4 buyers of R01 and R02, every input and output equals m0's frozen files of T4 bit for bit.
+  - **R5's check in K01 passed**: every customer with factors has R5 rows, and 1,000 sampled scores are within 1.01e-7.
+  - **The two files** `submission_v2_blend.csv` and `submission_v2_lightgbm.csv`, 1,371,980 rows each, passed every structural check and the round trip. They are in `states/s5m2-kaggle/submission/`, with their sha256 in `results/v2_s5_m2/submission_files_submission.csv`.
+  - **The label-free table of K**: the Top-12s hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
+  - **T4's label sets** were read twice, for K's samples only, each read recorded first.
+  - **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped by hand; two partial copies stayed in `artifacts/v2_cloud/states/s5m2-kaggle/submission/` (ignored by git). `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
+  - **The state** `states/s5m2-kaggle`: 7,776 objects, 100,519,034,449 bytes.
+  - **Cost**: 50 jobs, 4.4410 USD of the cap of 10, against 4.94 realistic and 8.56 worst. The submission job came 0.0011 USD above its own part's worst case.
+
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m2: 338 jobs, 60.7434 USD of the budget of 100 USD; stage 5 so far 8.0253 USD of its cap of 20.
 
 ## Waits for the user
 
-- **The advisor's review of m2's phase 1** (`docs/proposal.md` §5.15). One point needs a decision before phase 2: the rehearsal's exact rule for the scores of R6, R7, `tt_dot` and `seq_dot`, whose last bits can depend on which customers share a batch (the advisor proposes a tolerance of 1.0e-6).
+- **The two Kaggle late submissions**: the user downloads the two files from `states/s5m2-kaggle/submission/` and submits both. The agent submits nothing and uses no Kaggle API. The four scores (Public and Private of each file) go to `scripts/v2_kaggle_verdict.py` in m3.
+- **The two partial copies of the files on the laptop** (`artifacts/v2_cloud/states/s5m2-kaggle/submission/*.gstmp`): whether they are removed is the user's decision, since AGENTS.md §3.4 forbids deleting under `artifacts/`.
+- **v2-s5-m3**, the final report and the reorganisation of the documents, starts on the user's task.
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-10, at the end of v2-s5-m1: `inputs/` 2,539,357,104 bytes, `states/` 186,021,933,466 bytes, `scratch/` 0 bytes):
+- **The v2 bucket** (`v2-bucket-size` on 2026-12-14, at the end of v2-s5-m2: `states/` 286,540,967,915 bytes, `scratch/` 0 bytes; `inputs/` 2,539,357,104 bytes on 2026-12-10, and m2 wrote nothing below it):
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -181,13 +199,14 @@
   - `states/s4m3-final/`: m3's state (1,026 objects, 3,990,438,783 bytes, `v2-state-size` on 2026-12-09): the added DCNv2 runs' models and kept scores, the LightGBM runs' models (the diagnostic runs and S2-f1's seeds 43 and 44), the lock's re-scored arms (`ranking_final/lock-lgb/`, `lock-dcn/`) and the served Top-12 of V1–V4 (`ranking_final/lock-blend/`), and the tables. It is what stage 5 reads;
   - `states/s5m0-test/`: v2-s5-m0's state (2,287 objects, 27,735,202,455 bytes, `v2-state-size` on 2026-12-09). It holds the rehearsal's outputs on V4, the chains of R6 and R12 over V4–T3, and for T1–T4 the candidates, the pre-ranking tables, the panels, the wide tables and the arms' models and kept scores. The frozen predictions are in `final_test/top12-{order}/{week}/`, named by `frozen_predictions.csv`. m1's evaluation read it without writing it;
   - `states/s5m1-eval/`: v2-s5-m1's state (8 objects, 15,884 bytes), holding the evaluation's result table `final_eval_t.csv`, its verdicts, the gate's access row and the job's records;
+  - `states/s5m2-kaggle/`: v2-s5-m2's state (7,776 objects, 100,519,034,449 bytes, `v2-state-size` on 2026-12-14). It holds the rehearsal's shards R01 and R02, K's models (the chains' updates on T4, R5's fit, the pre-ranker, S2-f1 and C), T4's samples, the 18 shards' candidates, tables, panels, wide tables, scores and Top-12s, and **the two files in `submission/`**;
   - `states/s4m2-dcn/`: m2's state (2,418 objects, 11,586,359,252 bytes, `v2-state-size` on 2026-12-09 after phase B): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables; phase B's models, vocabularies and last-epoch scores of every candidate's seeds (`ranking_dcn_search/`) and its tables (`results/dcn_search_*`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 288 jobs, 56.3024 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 3.51 USD a month: 175.61 GiB (the sum of `v2-bucket-size` on 2026-12-10 after v2-s5-m1: 188,561,290,570 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 338 jobs, 60.7434 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 5.38 USD a month: 269.23 GiB (289,080,325,019 bytes: `states/` and `scratch/` of `v2-bucket-size` on 2026-12-14, `inputs/` of 2026-12-10) × 0.020 USD per GiB-month (the price in `infra/README.md`). m2's state is 100,519,034,449 bytes of it. The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 
