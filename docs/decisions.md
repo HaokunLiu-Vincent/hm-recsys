@@ -2626,3 +2626,26 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.15 and `configs/v
 - **The rehearsal**: the full-customer path at T4's anchor, on the customers of K01 and K02 (7,698 of T4's buyers), with m0's frozen models of T4. Nothing is trained again, and no label is read. **One point is for the review**: the exact rule for the scores of R6, R7, `tt_dot` and `seq_dot` will probably fail on last bits. The advisor proposes a tolerance of 1.0e-6, with a differing pair accepted only at a near-tie of the cut.
 - **The job plan** (`job_plan.csv`): 50 jobs, 4.9447 USD realistic and 8.5642 worst (with one shard run again), under the cap of 10. It is built from m0's measured times of the same operations: a shard is one of m0's weeks without training.
 - **Reason**: the user's task of 2026-12-14, phase 1. Phase 2 starts after the advisor's review.
+
+## 2026-12-14 v2-s5-m2: phase 1 approved, with the rehearsal's rule changed and two checks added
+
+The user approved phase 1 on 2026-12-14. All three changes below are written into `configs/v2/kaggle.yaml` and `docs/proposal.md` §5.15 before the first job.
+
+- **1. The rehearsal's rule, which replaces the exact rule.** Float noise from the batch composition is accepted; a structural difference is not. For the T4 buyers of R01 and R02 against m0's frozen files, tol = 1e-6 × max(1, |m0's value|).
+  - **Inputs** (any failure fails the rehearsal):
+    - R6's and R12's user vectors within tol;
+    - every float channel score, `tt_dot`, `seq_dot` and the four float-sum columns within tol;
+    - the candidate pairs the same, except at a near-tie of a channel's cut, and the ranks equal, except among rows within tol of each other.
+  - **Outputs**:
+    - the panel's share of buyers with the same 300 pairs is reported only;
+    - the LightGBM arm's and the blend's Top-12 are the same ordered list for at least 99% of the compared buyers, each; below that, m2 stops and the user decides;
+    - every buyer whose panel rows are bit-equal to m0's must have bit-equal LightGBM scores and the same LightGBM Top-12, and one exception fails the rehearsal;
+    - DCNv2 is within the lock's 1e-5 on the rows whose inputs are bit-equal, and reported only on the others.
+  - **Where the numbers come from**: 1e-6 is float32's precision with a margin, and stage 4's value for the float-sum columns. The 99% has no formal source: noise should touch far fewer than 1% of the buyers, and a structural error most of them.
+- **2. R5's rows of K**, the one new data path the rehearsal cannot cover. In shard K01, before its plan check passes:
+  - every customer with a factor row in K's fit has R5 rows;
+  - for 1,000 sampled R5 rows, the stored score equals the dot product of the kept factors, within tol.
+
+  A failure stops m2. The label-free table reports the rows per customer by channel, per shard.
+- **3. A round-trip check of the two files**, pass or fail. A reader written separately from the writer parses each file, maps the ids back through the two maps, and compares them with the shards' Top-12 arrays: equal for every customer, row r being `customer_idx` r.
+- **Everything else is approved as written**: the 18 shards, the parts and their order, the plan (4.9447 USD realistic, 8.5642 worst, cap 10), the label reads and the stop conditions.

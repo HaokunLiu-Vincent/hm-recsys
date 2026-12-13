@@ -969,7 +969,7 @@ Next to each stands its value on V1–V4. The predictions and the descriptions a
 
 ### 5.15 Stage 5, v2-s5-m2: the full-customer run of the Kaggle week and the two late submissions
 
-The user's task and decisions of 2026-12-14 (`docs/decisions.md`, "v2-s5-m2 starts"). Its config is `configs/v2/kaggle.yaml`, committed before m2's first job and never extended after a result. Its cap is 10 USD. **Phase 1 is a design, for the advisor's review; no job has run** (**planned**).
+The user's task and decisions of 2026-12-14 (`docs/decisions.md`, "v2-s5-m2 starts"). Its config is `configs/v2/kaggle.yaml`, committed before m2's first job and never extended after a result. Its cap is 10 USD. **Phase 1 was approved on 2026-12-14**, with the rehearsal's rule changed and two checks added (below; `docs/decisions.md`, "v2-s5-m2: phase 1 approved") (**planned**).
 
 **The user's decisions**:
 - **Two late submissions, declared before the run**: the blend (the locked ranker) and the LightGBM arm alone.
@@ -1048,19 +1048,22 @@ The user's task and decisions of 2026-12-14 (`docs/decisions.md`, "v2-s5-m2 star
   - R5's factors of T4: m0 kept only the buyers' factors, so the others get no R5 row, and only buyers are compared;
   - m0's pre-ranker, S2-f1 and C of T4.
 - **It reads no label**: the buyers are m0's frozen T4 query list, read as a file.
-- **For the buyers, against m0's frozen files**:
-  - the candidates: the same pairs, and the same rank and score in every channel;
-  - the panel: the same pairs and the same channel columns;
-  - the LightGBM arm's Top-12: identical;
-  - DCNv2's scores within the lock's 1.0e-5, relative per pair;
-  - the blend's Top-12: identical, or each differing list counted and explained by a tie within that tolerance.
-- **For the advisor (a decision before phase 2)**: the batching places above make "the same score" in R6, R7, `tt_dot` and `seq_dot` likely to fail in its last bits for most buyers. That would be a difference of float order, not a dependence of the statistic. The advisor's proposal, for the review:
-  - compare R6's and R12's user vectors of the buyers by their largest absolute difference (pass at most 1.0e-6), reporting the share that is bit-equal;
-  - compare the channels' scores and those two columns within 1.0e-6 relative;
-  - accept a differing pair only where its score is within that tolerance of the cut's last kept score;
-  - keep the LightGBM Top-12 and the blend's rule as above.
-
-  If the review keeps the exact rule, the rehearsal will probably stop m2 at the vectors.
+- **The rule** (the user's approval of 2026-12-14; it replaces the exact rule of the design). Float noise from the batch composition is accepted; a structural difference is not. For T4's buyers of R01 and R02 against m0's frozen files, tol = 1.0e-6 × max(1, |m0's value|).
+  - **Inputs** (any failure fails the rehearsal; m2 stops and reports the distribution of the differences):
+    - R6's and R12's user vectors: the largest difference within tol. The share that is bit-equal and the largest difference are reported.
+    - Every float channel score, `tt_dot`, `seq_dot` and the four float-sum columns: within tol.
+    - The candidate pairs:
+      - the same, except a pair whose score is within tol of the last kept score of its channel's cut;
+      - the ranks equal, except among rows whose scores are within tol of each other;
+      - the buyers with any such difference are counted.
+  - **Outputs**:
+    - **The panel**: the share of buyers with the same 300 pairs is reported, with no pass or fail.
+    - **The LightGBM arm's Top-12 and the blend's Top-12**: the same ordered list for at least 99% of the compared buyers, each. The counts are reported, and for the differing lists the mean number of shared articles. Below 99% on either list, m2 stops and reports, and the user decides.
+    - **Every buyer whose panel rows are bit-equal to m0's** (all pairs, all 69 columns S2-f1 reads) must have bit-equal LightGBM scores and an identical LightGBM Top-12. One exception fails the rehearsal.
+    - **DCNv2**: within the lock's 1.0e-5 on the rows whose inputs are bit-equal. On the other rows the largest difference and the share above 1.0e-5 are reported only.
+  - **Where the numbers come from**:
+    - **1.0e-6** is float32's precision (about 6.0e-8) with a margin, and stage 4's tolerance for the float-sum columns.
+    - **The 99% has no formal source**: float noise should touch far fewer than 1% of the buyers, and a structural error (a misalignment, a dependence on the query set) most of them.
 - **If a list differs because something depends on the other customers**, m2 stops and reports; the path is not changed to make it pass.
 
 **The label reads of m2**, each recorded first:
@@ -1088,6 +1091,12 @@ T1–T3's labels are not read again: their samples are read as m0's files. The r
   - 12 distinct ids separated by one space;
   - each id with 10 characters and in the article map;
   - the sha256 and size recorded.
+- **The round trip** (the user's check 3 of 2026-12-14, pass or fail): a reader written separately from the writer parses each file and maps the ids back to `customer_idx` and `article_idx` through the two maps. It compares the result with the shards' Top-12 arrays, which must be equal for every customer, with row r being `customer_idx` r.
+- **R5's rows of K** (the user's check 2 of 2026-12-14, the one new data path the rehearsal cannot cover). In shard K01, before its plan check passes:
+  - every customer of the shard with a factor row in K's fit has R5 rows;
+  - for 1,000 sampled R5 rows, the stored score equals the dot product of the kept factors of that customer and that article, within tol.
+
+  A failure stops m2. The label-free table also reports the rows per customer by channel, per shard.
 - **Fewer than 12 predictions for any customer stops m2**, and the count is reported (how to fill is the user's decision). Every customer has at least R1's and R6's candidates, so a panel of 300 is expected for every query.
 - **The label-free table of K** (`configs/v2/kaggle.yaml`, `label_free_table`) is reported with no pass or fail.
 

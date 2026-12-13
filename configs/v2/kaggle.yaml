@@ -127,16 +127,30 @@ submissions:
 #   models: R6 chains/r6/T3/T3.pt and R12 chains/r12/T3/T3.pt of m0's state; R5's factors of T4
 #   (m0 kept the factors of T4's buyers only, so a customer outside T4's buyers has no R5 row in
 #   the rehearsal; only buyers are compared); m0's pre-ranker of T4, S2-f1 of T4 and C of T4.
-# For the buyers, against m0's frozen files of T4:
-#   - the candidates: the same pairs, and the same rank and score in every channel
-#   - the panel: the same pairs, and the same channel columns
-#   - the LightGBM arm's Top-12: identical
-#   - the DCNv2 scores: each buyer's score of a (customer, article) pair within the lock's 1.0e-5
-#     relative of m0's score of the same pair (|a - b| <= 1.0e-5 |b|); the largest difference
-#     reported
-#   - the blend's Top-12: identical; a list that differs is counted, and each is explained by a
-#     tie within the tolerance (every two articles whose order differs have blend values within
-#     1.0e-5 of each other), or the rehearsal fails
+#
+# THE RULE (the user's approval of 2026-12-14; it replaces the exact rule of phase 1). Float noise
+# from the batch composition is accepted; a structural difference is not. For the T4 buyers of
+# R01 and R02 against m0's frozen files of T4, with tol = 1.0e-6 x max(1, |m0's value|):
+#   INPUTS (any failure fails the rehearsal: m2 stops and reports the differences' distribution)
+#     - R6's and R12's user vectors: the largest difference within tol; the share that is
+#       bit-equal and the largest difference reported
+#     - every float channel score, tt_dot, seq_dot and the four float-sum columns: within tol
+#     - the candidate pairs: the same, except a pair whose score is within tol of the last kept
+#       score of its channel's cut; the ranks: equal, except among rows whose scores are within tol
+#       of each other; the buyers with any such difference counted
+#   OUTPUTS
+#     - the panel: the share of buyers with the same 300 pairs, reported (no pass or fail)
+#     - the LightGBM arm's Top-12 and the blend's Top-12: the same ordered list for at least 99% of
+#       the compared buyers, each; the counts reported, and for the differing lists the mean number
+#       of shared articles. Below 99% on either list: m2 stops and reports; the user decides
+#     - every buyer whose panel rows are bit-equal to m0's (all pairs, all 69 columns S2-f1 reads)
+#       has bit-equal LightGBM scores and an identical LightGBM Top-12: ONE exception fails it
+#     - DCNv2: on the rows whose inputs are bit-equal, within the lock's 1.0e-5 (relative of m0's
+#       score); on the other rows, reported only (the largest difference and the share above 1.0e-5)
+# Where the numbers come from: 1.0e-6 is float32's precision (about 6.0e-8) with a margin, and
+# stage 4's tolerance for the float-sum columns (configs/v2/final_test.yaml, float_sums). The 99%
+# has no formal source: float noise should touch far fewer than 1% of the buyers, and a structural
+# error (a misalignment, a dependence on the query set) most of them.
 # If a list differs because something depends on the other customers of the query set, m2 stops
 # and reports; the path is not changed to make it pass.
 rehearsal:
@@ -147,7 +161,25 @@ rehearsal:
   t4_buyers: 7698
   min_t4_buyers: 5000
   query_id_base: 170000000
-  dcnv2_tolerance: 1.0e-5
+  tolerance:
+    relative: 1.0e-6          # tol = relative x max(1, |m0's value|)
+    floor: 1.0
+  float_sum_columns: [item_price_mean_4w, item_discount_ratio, ui_decay_ptype, ui_decay_section]
+  min_same_top12_share: 0.99  # the LightGBM arm's and the blend's, each
+  dcnv2_tolerance: 1.0e-5     # the lock's, on the rows whose inputs are bit-equal
+
+# ------------------------------------------------------------------------- R5'S ROWS OF K (shard K01)
+# The one new data path the rehearsal cannot cover (the user's check 2 of 2026-12-14): K's R5 fit
+# keeps every customer of the fit, and a shard reads its customers' rows of it. In shard K01,
+# before its plan check passes (a failure stops m2):
+#   - every customer of the shard with a factor row in K's fit has R5 rows;
+#   - for 1,000 sampled R5 rows (seed 42), the stored score equals the dot product of the kept
+#     factors of that customer and that article, within tol (as above).
+# The label-free table also reports the rows per customer by channel, per shard.
+r5_check:
+  shard: K01
+  sampled_rows: 1000
+  seed: 42
 
 # ------------------------------------------------------------------------- THE CHECKS OF THE FILES
 # Each pass or fail; any fail stops m2. If any customer has fewer than 12 predictions, m2 stops and
@@ -159,6 +191,10 @@ file_checks:
   - each prediction holds 12 distinct article ids separated by one space
   - each article id has 10 characters with its leading zero and is in articles.csv (the map)
   - the file's sha256 and size are recorded
+  # The user's check 3 of 2026-12-14: a reader written separately from the writer parses each file,
+  # maps the ids back to customer_idx and article_idx through the two maps, and compares with the
+  # shards' Top-12 arrays: equal for every customer, row r being customer_idx r.
+  - the round trip, by a separate reader, equals the shards' Top-12 for every customer
 
 # ------------------------------------------------------------------------- THE LABEL-FREE TABLE OF K
 # Reported, no pass or fail. Per shard and in total, and next to each the same statistic of T4's
@@ -166,7 +202,8 @@ file_checks:
 #   the candidates and the panel rows per customer; the share of customers without history; the
 #   share of new articles (first sold at most 28 days before the anchor) in the Top-12s; the number
 #   of distinct articles in the Top-12s and the share of customers whose first article is the most
-#   common first article; the mean number of articles the two files share per customer.
+#   common first article; the mean number of articles the two files share per customer; and the
+#   rows per customer by channel (the user's check 2 of 2026-12-14).
 label_free_table:
   new_article_days: 28
 
