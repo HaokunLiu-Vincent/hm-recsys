@@ -1136,6 +1136,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "final_eval.yaml"
 
     @property
+    def kaggle_config_file(self) -> Path:
+        """configs/v2/kaggle.yaml: the full-customer run of the Kaggle week (v2-s5-m2)."""
+        return self.v2_configs_dir / "kaggle.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"
@@ -2088,6 +2093,14 @@ class RecallDiagnosisPaths(ProjectPaths):
     def final_test_staging_dir(self, run_id: str) -> Path:
         """{state}/final_test/.staging/{run_id}/: stage 5's outputs until they are committed."""
         return self.state_root / "final_test" / STAGING_DIR / _plain_name(run_id)
+
+    def kaggle_submission_dir(self, folder: str) -> Path:
+        """{state}/{folder}/: the two submission files of the Kaggle week (v2-s5-m2)."""
+        return self.state_root / _plain_name(folder)
+
+    def kaggle_staging_dir(self, run_id: str) -> Path:
+        """{state}/kaggle/.staging/{run_id}/: m2's own outputs until they are committed."""
+        return self.state_root / "kaggle" / STAGING_DIR / _plain_name(run_id)
 
     def ranking_staging_dir(self, run_id: str) -> Path:
         """{state}/ranking/.staging/{run_id}/: a run's outputs until they are committed."""

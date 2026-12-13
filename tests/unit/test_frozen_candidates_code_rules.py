@@ -43,6 +43,7 @@ STAGE3 = SRC / "preranking"
 STAGE4 = SRC / "ranking"
 # Stage 5 (hmrec.final_test, v2-s5-m0) reuses the same modules (AGENTS.md §5).
 STAGE5 = SRC / "final_test"
+KAGGLE = SRC / "kaggle"  # v2-s5-m2 reuses stage 5's path, and these modules, by import
 STAGE3_ALLOWED = tuple(
     f"hmrec.frozen_candidates.{name}"
     for name in ("lock", "settings", "context", "job", "chains", "models", "steps", "week")
@@ -106,7 +107,8 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             STAGE3 in path.parents
             or STAGE4 in path.parents
             or STAGE5 in path.parents
-            or path.name.startswith(("v2_prerank_", "v2_rank_", "v2_final_"))
+            or KAGGLE in path.parents
+            or path.name.startswith(("v2_prerank_", "v2_rank_", "v2_final_", "v2_kaggle"))
         ):
             frozen = {module for module in imports if module.startswith("hmrec.frozen_candidates")}
             assert all(module.startswith(STAGE3_ALLOWED) for module in frozen), path
