@@ -1,0 +1,10 @@
+statistic,customers,computed_at_utc,source
+"customers (sample_submission.csv, the customer id map)",1371980,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+customers with a purchase before 2020-09-23,1362281,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+customers without a purchase before 2020-09-23,9699,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+"customers whose last purchase is in the 1 week(s) before the anchor, [anchor - 7 days, anchor)",68984,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+"customers whose last purchase is in the 4 week(s) before the anchor, [anchor - 28 days, anchor)",233174,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+"customers whose last purchase is in the 13 week(s) before the anchor, [anchor - 91 days, anchor)",525075,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+"customers whose last purchase is in the 26 week(s) before the anchor, [anchor - 182 days, anchor)",744034,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+"customers whose last purchase is in the 52 week(s) before the anchor, [anchor - 364 days, anchor)",992532,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"
+customers who bought in T4 (2020-09-16 to 2020-09-22),68984,2026-12-13T13:55:24+00:00,"data/processed (customer_id_map, transactions), the laptop, phase 1"

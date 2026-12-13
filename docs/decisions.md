@@ -2569,3 +2569,60 @@ The user approved m0's phase 1 with two additions, set before any job of m0.
   - the evaluation: the gate's one access row, then T1–T4's label sets.
 - **Cost**: 6 jobs, 0.9672 USD computed: 1.09 of the realistic plan, 0.61 of the worst case and 0.32 of the cap of 3. The ticks ran 996–1,029 s against the 15 minutes planned. Stage 5 so far: 3.5843 of its cap of 20 USD. v2 to the end of m1: 288 jobs, 56.3024 USD of the budget of 100.
 - **m1 is closed.** m2 (the full-customer run and the one Kaggle late submission) is not started: its plan comes after the user has read this result.
+
+## 2026-12-14 v2-s5-m2 starts: the user's decisions of 2026-12-14 (two Kaggle late submissions, how their scores are read, the cap, the merge, the documents of m3)
+
+These are recorded first, before any design or job of m2.
+
+- **Decision 1, two late submissions, declared before the run**: the blend (the locked ranker) and the LightGBM arm alone.
+  - **The blend's Private score is v2's Kaggle number.** The LightGBM arm alone is a comparison only.
+  - **There is no third submission**, whatever the scores.
+  - **This replaces decision 4 of 2026-12-09** (one submission, the blend unless its pooled MAP@12 on T1–T4 was below the LightGBM arm alone's). `configs/v2/final_eval.yaml` is not edited, because its hash is recorded. Its `kaggle` block and the `kaggle` row that m1's evaluation wrote ("the blend") stay as records of the earlier rule; the submissions of m2 follow this decision. The documents that say "one submission" are updated.
+- **Decision 2, how the scores are read, fixed now, before any score exists**:
+  - **The Private score counts**; the Public score is recorded only.
+  - **The relative difference** is d = first / second − 1:
+    - d ≥ +0.01: "above on the Kaggle week";
+    - −0.01 < d < +0.01: "cannot be told apart on this week";
+    - d ≤ −0.01: "below on the Kaggle week".
+  - **It is applied to two pairs**:
+    - (a) the blend against v1's recorded Private score, 0.03600 (`docs/v1/final_report.md` §4.6);
+    - (b) the blend against the LightGBM arm alone.
+  - **The advisor's predictions** (the user wrote none, and neither has a formal source): (a) +3% to +7%, that is 0.03708 to 0.03852; (b) 0% to +1.5%.
+  - **Whatever the scores, nothing is reselected, retuned, relocked or resubmitted.**
+  - The readings and the predictions are written into `configs/v2/kaggle.yaml` before m2's first job. `scripts/v2_kaggle_verdict.py` applies them in m3, when the user has the scores.
+- **Decision 3, the cap**: m2's cap is 10 USD. Stage 5's cap stays 20 USD, of which m0 and m1 spent 3.5843 (`docs/final_report.md` §9).
+- **Decision 4**: m2's code is merged into `main`.
+- **Decision 5, for m3, recorded now and not acted on in m2**: the documents will be reorganised.
+  - v1's documents become `docs/v1/*_v1.md`.
+  - `docs/v2/` gets a new `proposal_v2.md` and `final_report_v2.md`, each written as a complete standalone document.
+  - Today's `docs/proposal.md` and `docs/final_report.md` are kept, with their section numbers, as `milestone_designs_v2.md` and `milestone_results_v2.md`.
+  - The decision log and the status become `decisions_v2.md` and `status_v2.md`.
+  - A code map of every file and an updated root `README.md` are added.
+- **The Kaggle week ("K")**: anchor 2020-09-23, days 2020-09-23 to 2020-09-29.
+  - It has no labels and is not added to `configs/fold_manifest.yaml`. Its settings go in a new file, `configs/v2/kaggle.yaml`, committed before m2's first job.
+  - The predictions cover every customer of `sample_submission.csv` (1,371,980).
+  - Everything comes from the three locks; nothing is tuned. The lock files, `configs/v2/final_test.yaml` and `configs/v2/final_eval.yaml` are not edited.
+  - K is trained as every week before it, on the four weeks before K (T1–T4), so T4's labels become training labels here for the first time. Every label read is recorded before the read.
+- **Reason**: the user's task of 2026-12-14 for v2-s5-m2. Phase 1 (the design, `configs/v2/kaggle.yaml` and the job plan) runs no job and stops for the advisor's review.
+
+## 2026-12-14 v2-s5-m2: phase 1, the design of the full-customer run and of the two submissions (for the review)
+
+Nothing ran in the cloud. The design is `docs/proposal.md` §5.15 and `configs/v2/kaggle.yaml`. The laptop's checks are in `results/v2_s5_m2/`.
+
+- **The customers and the files**:
+  - `sample_submission.csv` holds exactly the 1,371,980 customer ids of the processed customer id map, in its `customer_idx` order (the sorted id order).
+  - `articles.csv` holds exactly the 105,542 article ids of the article id map, each with 10 characters and its leading zero (`kaggle_inputs_check.csv`, with both files' sha256). So a job writes and checks the files from the two maps, which the bucket already holds; neither CSV is uploaded.
+  - 9,699 customers have no purchase before the anchor (`kaggle_customers.csv`). The path treats them as the no-history queries of T1–T4, by the same code.
+- **The shards**: 18 shards of 76,222 customers (the last 76,206), by `customer_idx` (`shards_plan.csv`). A shard is about one week's queries, the unit m0 measured. For m0's code a shard is a week of its own; K's models are trained once and read by every shard. R5 is fitted once, because its fit on several threads is not bit-reproducible on Linux.
+- **From reading the code, no value of a customer depends on the other customers in a statistical way.** The last bits of some floats depend on which customers share a batch:
+  - R6's user vectors (the item tower runs on each batch's distinct history articles);
+  - R12's user vectors;
+  - the selection products of R5 and R6;
+  - R7's stored scores;
+  - DCNv2 on the GPU;
+  - the four float sums.
+
+  So a list can differ only at a near-tie. The training draws are seeded by a query's position; K reuses m0's samples of T1–T3 and builds T4's from m0's numbering, so no draw changes.
+- **The rehearsal**: the full-customer path at T4's anchor, on the customers of K01 and K02 (7,698 of T4's buyers), with m0's frozen models of T4. Nothing is trained again, and no label is read. **One point is for the review**: the exact rule for the scores of R6, R7, `tt_dot` and `seq_dot` will probably fail on last bits. The advisor proposes a tolerance of 1.0e-6, with a differing pair accepted only at a near-tie of the cut.
+- **The job plan** (`job_plan.csv`): 50 jobs, 4.9447 USD realistic and 8.5642 worst (with one shard run again), under the cap of 10. It is built from m0's measured times of the same operations: a shard is one of m0's weeks without training.
+- **Reason**: the user's task of 2026-12-14, phase 1. Phase 2 starts after the advisor's review.

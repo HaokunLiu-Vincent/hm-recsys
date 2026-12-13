@@ -1,11 +1,13 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-10, at the end of v2-s5-m1.
+> Last written: 2026-12-14, at the end of v2-s5-m2's phase 1 (the full rewrite is at the end of the milestone).
 
 ## Milestone in progress
 
-**None.** v2-s5-m1, the one evaluation of T1–T4, is finished. v2-s5-m2 (the full-customer run and the one Kaggle late submission) starts only on the user's task, after the user has read the result.
+**v2-s5-m2**: the full-customer run of the Kaggle week and the two late submissions (the user's task and decisions of 2026-12-14; `docs/proposal.md` §5.15; `configs/v2/kaggle.yaml`), on branch `v2-s5-m2-kaggle`.
+- **Phase 1 is written, and no job has run.** It holds the design, `configs/v2/kaggle.yaml`, the job plan (50 jobs, 4.9447 USD realistic and 8.5642 worst, under the cap of 10), and the laptop's checks of the competition files against the id maps. It waits for the advisor's review.
+- **Two submissions**: the blend (v2's Kaggle number is its Private score) and the LightGBM arm alone (a comparison only). The user submits both files; no third, whatever the scores.
 
 ## Done
 
@@ -120,7 +122,7 @@
 - **Stage 4 is closed** (`docs/final_report.md` §6.6): 84 jobs, 19.2836 USD of its cap of 30.
 - v2-s5-m0: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (`docs/final_report.md` §7.1; `docs/decisions.md`, the entries of v2-s5-m0), on branch `v2-s5-m0-frozen-predictions`. m0 computed no metric of a T week.
   - **The user's decisions of 2026-12-09** start stage 5:
-    - four milestones: m0 the path, m1 the one evaluation and v1's ticks, m2 the full-customer run and one Kaggle submission, m3 the report;
+    - four milestones: m0 the path, m1 the one evaluation and v1's ticks, m2 the full-customer run and the Kaggle late submissions (two, by the user's decision 1 of 2026-12-14), m3 the report;
     - the advisor's predictions and the descriptions of the result are written before the evaluation (`configs/v2/final_eval.yaml`), as is the Kaggle choice;
     - the caps: stage 5 20 USD, m0 8 USD.
 
@@ -141,7 +143,7 @@
   - **v1 on the v2 runtime**: each tick's own MAP@12 equals the evaluation's exactly, and it is −0.08% against stage 1's record (0.039194). Every acceptance quantity is inside 1.0% of stage 1's.
   - **The predictions**: LightGBM alone over v1 is +4.43%, **above** 2–4%; the blend over LightGBM alone is +1.39%, **inside** 0.5–1.5%.
   - **The descriptions**: "the blend holds" is **true**, and "v2 is above v1" is **true** (+5.88%).
-  - **The Kaggle submission of m2 is the blend.**
+  - **The Kaggle rule of `final_eval.yaml` gave the blend**; the user's decision 1 of 2026-12-14 replaced it by two submissions, the blend and the LightGBM arm alone.
   - **The steps**: the step from v1 to LightGBM held (+4.43% against +4.53% on V1–V4). The step to the blend shrank (+1.39% against +1.71%), most on the new articles. The report's link to m0's label-free table (53.4% of T's queries buy a new article, against 36.6% of V's) is an interpretation, not a finding.
   - **The chains' records of T1–T3** were read after the result table existed and are reported in §7.2, Table 96.
   - **Nothing was reselected, retuned or relocked**, and no job ran twice.
@@ -152,7 +154,7 @@
 
 ## Waits for the user
 
-- **The user reads the result of v2-s5-m1** (`docs/final_report.md` §7.2). m2's plan comes after it: the full-customer run and the one Kaggle late submission, which by `configs/v2/final_eval.yaml` is the blend. The agent does not start m2.
+- **The advisor's review of m2's phase 1** (`docs/proposal.md` §5.15). One point needs a decision before phase 2: the rehearsal's exact rule for the scores of R6, R7, `tt_dot` and `seq_dot`, whose last bits can depend on which customers share a batch (the advisor proposes a tolerance of 1.0e-6).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 
 ## What exists in the cloud

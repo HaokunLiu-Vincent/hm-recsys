@@ -73,7 +73,7 @@ The details of a stage are written when the stage starts.
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
 | s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
 | s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker (§5.11): v1's hyperparameters on F0 with 3 seeds (S0), then the learning rate (S1), the feature groups F1, F2 and F3 (S2), within-query z-scores (S2b, added at the review), a cross of the capacity (S3), the negatives (S4) and the pre-registered combined run (S5), done on 2026-12-08; m2 DCNv2: phase A the port, the unit times (the T4, and one CPU epoch for speed), 3 seeds and the gate report, a stop for the user (§5.12); phase B (the user's decision 1 of 2026-12-09) the epochs, a lower learning rate, the ablation without the cross layers, an item ID embedding, attention over the recent purchases and one combined run, three seeds a candidate; m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07), with LightGBM read at 600 trees and two diagnostic runs added after m1's results (the user's decisions 1 and 2 of 2026-12-09), C as the DCNv2 arm and two DCNv2 runs added after phase B's results (§5.13); done on 2026-12-09: the blend serves by the registered rule, the lock `configs/v2/rank.lock.yaml` is written, and stage 4 is closed. Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
-| s5 Final | m0 the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4, **with no metric of a T week** (§5.14), done on 2026-12-09; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks (the final test: the locked ranker and the LightGBM arm alone next to v1, with the predictions and descriptions fixed in m0); m2 the full-customer run and one Kaggle late submission; m3 the final report (the user's decision 1 of 2026-12-09: the T weeks are opened once, and m0's new code can be fixed freely while nothing has been seen) |
+| s5 Final | m0 the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4, **with no metric of a T week** (§5.14), done on 2026-12-09; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks (the final test: the locked ranker and the LightGBM arm alone next to v1, with the predictions and descriptions fixed in m0); m2 the full-customer run and two Kaggle late submissions, the blend's (v2's Kaggle number is its Private score) and the LightGBM arm alone's (a comparison only; the user's decision 1 of 2026-12-14, §5.15); m3 the final report (the user's decision 1 of 2026-12-09: the T weeks are opened once, and m0's new code can be fixed freely while nothing has been seen) |
 
 ### 5.1 v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime
 
@@ -844,10 +844,10 @@ The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s5-m0 star
 **What is said about the T weeks** (the user's section B; §3):
 - T1–T4 is used data: v1 read its labels on several occasions, and some design choices of v2 come from v1's diagnostics of those weeks.
 - v2 itself has read no label of a T week before stage 5.
-- The Kaggle submission is the only number on data nobody has looked at.
+- The Kaggle late submissions (m2) are the only numbers on data nobody has looked at.
 
 **The user's decisions** (**planned**):
-- **Four milestones**: m0 the path, the rehearsal and the frozen predictions, no T metric; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks; m2 the full-customer run and one Kaggle late submission; m3 the final report.
+- **Four milestones**: m0 the path, the rehearsal and the frozen predictions, no T metric; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks; m2 the full-customer run and two Kaggle late submissions (the user's decision 1 of 2026-12-14; it replaced the one submission of 2026-12-09); m3 the final report.
 - **The predictions, written before the evaluation** (the advisor's; the user wrote no prediction), for pooled MAP@12 on T1–T4:
   - the LightGBM arm alone is 2% to 4% above v1;
   - the blend is 0.5% to 1.5% above the LightGBM arm alone.
@@ -856,7 +856,7 @@ The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s5-m0 star
   - "v2 is above v1" by the same rule against v1 (v2 is the order the lock serves).
 
   Whatever the result, nothing is reselected, retuned or relocked after it.
-- **The Kaggle submission (m2)**: the blend if its pooled MAP@12 on T1–T4 is not below the LightGBM arm alone's, otherwise the LightGBM arm alone.
+- **The Kaggle submission (m2)**: the blend if its pooled MAP@12 on T1–T4 is not below the LightGBM arm alone's, otherwise the LightGBM arm alone. **Replaced** by the user's decision 1 of 2026-12-14: two submissions, the blend and the LightGBM arm alone (§5.15).
 
 **What m0 may read of a T week** (the user's section C, **planned**):
 - **Allowed**:
@@ -962,17 +962,151 @@ Next to each stands its value on V1–V4. The predictions and the descriptions a
 - **v1**: each tick's own value equals the evaluation's exactly, and it is −0.08% against stage 1's record (0.039194).
 - **The predictions**: LightGBM alone over v1 is +4.43%, **above** the range of 2–4%. The blend over LightGBM alone is +1.39%, **inside** the range of 0.5–1.5%.
 - **The descriptions**: "the blend holds" is **true** and "v2 is above v1" is **true** (+5.88%), each higher in all four weeks.
-- **The Kaggle submission of m2 will be the blend.**
+- **The Kaggle rule of `configs/v2/final_eval.yaml` gave the blend.** the user's decision 1 of 2026-12-14 then replaced the one submission by two, the blend and the LightGBM arm alone (§5.15).
 - **What held**: the step from v1 to the LightGBM arm held (+4.43% against +4.53% on V1–V4). The step to the blend shrank (+1.39% against +1.71% for the served seed on V1–V4).
 - **What was not done**: nothing was reselected, retuned or relocked.
 - **Cost**: 0.9672 USD of the cap of 3 (1.09 of the realistic plan).
+
+### 5.15 Stage 5, v2-s5-m2: the full-customer run of the Kaggle week and the two late submissions
+
+The user's task and decisions of 2026-12-14 (`docs/decisions.md`, "v2-s5-m2 starts"). Its config is `configs/v2/kaggle.yaml`, committed before m2's first job and never extended after a result. Its cap is 10 USD. **Phase 1 is a design, for the advisor's review; no job has run** (**planned**).
+
+**The user's decisions**:
+- **Two late submissions, declared before the run**: the blend (the locked ranker) and the LightGBM arm alone.
+  - The blend's Private score is v2's Kaggle number; the LightGBM arm alone is a comparison only.
+  - No third submission, whatever the scores. This replaces the one submission of 2026-12-09 (§5.14).
+- **How the scores are read**:
+  - The Private score counts; the Public score is recorded only.
+  - The relative difference is d = first / second − 1. It reads "above on the Kaggle week" for d ≥ +0.01, "cannot be told apart on this week" for −0.01 < d < +0.01, and "below on the Kaggle week" for d ≤ −0.01.
+  - It is applied to (a) the blend against v1's recorded 0.03600 (`docs/v1/final_report.md` §4.6) and (b) the blend against the LightGBM arm alone.
+  - The advisor's predictions (no formal source): (a) +3% to +7% (0.03708 to 0.03852); (b) 0% to +1.5%.
+  - Nothing is reselected, retuned, relocked or resubmitted after the scores. `scripts/v2_kaggle_verdict.py` applies the readings in m3, by `configs/v2/kaggle.yaml`.
+- **The user submits both files**; the agent uses no Kaggle API.
+
+**The Kaggle week ("K")**:
+- Anchor 2020-09-23; the days Kaggle scores are 2020-09-23 to 2020-09-29.
+- It has no labels: the last purchase in the data is on 2020-09-22. It is not added to `configs/fold_manifest.yaml`.
+  - m2's code builds a view of the manifest that adds K after T4. K's phase, "K", is known to no label door, so every door refuses it.
+- K is trained as every week before it, on the four weeks before it, T1–T4. So T4's labels become training labels here for the first time.
+
+**The customers** (`results/v2_s5_m2/kaggle_customers.csv`, `kaggle_inputs_check.csv`; computed on the laptop in phase 1):
+- **Where the list comes from**: the processed customer id map, an input of the v2 bucket checked against `configs/data_manifest.json`. `sample_submission.csv` holds exactly the map's 1,371,980 ids, in the map's `customer_idx` order (the sorted `customer_id` order). The file's sha256 and size are recorded; the job needs neither CSV.
+- **Customers without a purchase before the anchor**: 9,699 of 1,371,980.
+  - **How the path treats them**: the same way as the no-history queries of the T weeks, by the same code. R1 gives the age bucket's list, v2's R6 a vector from the age bucket alone, and R7 its new articles by that vector. R2, R3, R5 and R12 give nothing, and the history features are missing.
+  - **The difference from T**: a no-history query of T is a first-time buyer, and most customers of K are not buyers of K at all.
+  - **Activity**: 1,362,281 customers have a purchase before the anchor. 992,532 of them bought in the 52 weeks before it, 233,174 in the last 4 weeks, and 68,984 (T4's buyers) in the last week.
+  - **What Kaggle scores**: only the customers who buy in K, so the predictions of the others change no score.
+- **Mapping back**:
+  - `customer_idx` → `customer_id` (64 characters) by the customer id map.
+  - `article_idx` → `article_id` by the article id map, whose ids are stored as 10-character strings with the leading zero ("0108775015"). They are never cast to an integer. `articles.csv` holds exactly the map's 105,542 ids, each with 10 characters.
+- **K's query ids**: `query_id` = 160,000,000 + `customer_idx`. That is `configs/queries.yaml`'s offset of 10,000,000 times K's place, 16, in the view. It is unique over all shards.
+
+**The shards** (`results/v2_s5_m2/shards_plan.csv`):
+- **How many and how assigned**: 18 shards. Shard s holds `customer_idx` in [76,222 (s − 1), 76,222 s), so each holds 76,222 customers and the last 76,206. The rule is deterministic, and the job of `k-base` writes the table with its sha256.
+- **The basis of the size**: a shard is about one week's queries, the unit m0 measured (T1–T4: 68,984–80,253 queries; stage 4's V1: 82,802). Its peaks should be a week's: the table 4.29 GB and the wide table 5.00 GB of 25 GB on `c4-highcpu-16`, and C's job 5.67 GB of 24 GB on the T4 machine.
+- **What a shard holds**: 498–588 customers without a purchase and 3,740–3,932 of T4's buyers.
+- **A shard is a week of its own for m0's code** (K01 … K18): its query list is its customers, and every per-query step of m0 runs on it unchanged. The models it reads are K's, trained once.
+
+**What is reused unchanged, and what is new**:
+- **Reused by import, unchanged** (m0's `hmrec.final_test` and stages 2–4 through it):
+  - the chains' locked update (`final_test.chains`, from m0's models that predict T4);
+  - R5's weekly fit (`frozen_candidates.week.r5_factors_step`, on K's query list of every customer, so that the fit's factors are kept for every customer);
+  - the six channels at their quotas, the pre-ranking table at depth 800, R4's source, the lookups and R12's vectors;
+  - the samples' draws (stage 3's and stage 4's), the pre-ranker's training and panel, the wide table, S2-f1's training (1,000 trees, read at 600) and scoring, C's training and scoring on the T4;
+  - the blend and the Top-12 (`final_test.predictions`).
+- **New** (a package `hmrec.kaggle`, next to `hmrec.final_test`, and three scripts):
+  - **a week without labels**: the view of the manifest with K and the rehearsal's week, K's settings (`configs/v2/kaggle.yaml`), and the views that point a shard at K's models (m0's views point a week at its models in the same way);
+  - **the full customer list**: a shard's query list from the id map, and a shard's rows of K's R5 fit;
+  - **the shards**: their table, and parts that run a shard's steps one after another, each step in its own process (the steps of one part may belong to different sides, never in one process), with scoring from K's saved models (m3's lock check scored from saved models in the same way);
+  - **T4's samples**: a label door for T4's label sets for K's samples only (`hmrec.eval.k_train_labels`, purpose `KAGGLE_TRAINING_LABELS_PURPOSE`; it refuses every other week, and records each read first). `hmrec.eval.t_train_labels` keeps refusing T4;
+  - **the submission files**: two CSVs in m2's state, their structural checks, and the label-free table of K;
+  - **the verdict**: `scripts/v2_kaggle_verdict.py` and its module, tested with invented numbers;
+  - **the scripts**: `scripts/v2_kaggle.py --run <part>`, a part job of `infra/operate.sh v2-submit`; `scripts/v2_kaggle_status.py` (laptop); `scripts/v2_kaggle_verdict.py` (laptop, m3).
+
+**Does anything depend on which other customers are in the query set?** From reading the code (the user's question):
+- **No statistical dependence was found at scoring.** Every channel, feature and score is either computed from all customers' purchases before the anchor, whoever is queried, or computed per customer, per query or per pair:
+  - **from all customers**: R1's lists by age bucket, R3's market count, R4's graph, R5's fit, R10's weights, and the article, user-article and R8 tables;
+  - **per query**: the union, the top 300, the within-query z-scores of the blend and the Top-12s;
+  - **fitted on training rows and saved**: LightGBM's bins, and DCNv2's input moments (re-applied at scoring; DCNv2 has LayerNorm only, and dropout off in eval mode).
+- **Places where the last bits of a float can depend on which customers share a batch.** These are not statistical:
+  1. **R6's user vectors** (`hmrec.recall.twotower.model`): each batch of 5,000 customers runs the item tower once on the batch's distinct history articles, so the matrix shape changes with the batch.
+  2. **R12's user vectors**, encoded in batches of customers.
+  3. **R5's and R6's selection** (`hmrec.gpu_compute.scoring`, `U @ I.T` in chunks of queries): the stored scores come from per-pair dot products, so only a near-tie at the quota's place can change which article is kept.
+  4. **R7's scores**, stored as they come out of a batched product (`hmrec.recall_v2.r7_coldstart`).
+  5. **DCNv2's scores** on the GPU, in blocks of 32,768 rows.
+  6. **The four float-sum columns** that stage 4 already compares within 1.0e-6.
+
+  A larger query set gives a buyer other batch neighbours. Its R6 and R12 vectors, R7's scores, the derived `tt_dot` and `seq_dot` columns, and DCNv2's scores can therefore differ from m0's in their last bits. A list can then differ only at a near-tie.
+- **R5's refit is not bit-reproducible on Linux**, so R5 is fitted once for K and every shard reads it. Every model of K is trained once.
+- **`query_id` is a position in a week's query list**, and the training draws are seeded by it. K reuses T1–T3's samples from m0's state, and builds T4's from m0's T4 table with m0's numbering, so no training draw changes. K's own query ids are used only to order and group rows.
+- **A week-level check that could stop a shard**: the wide table refuses R1 fill-in rows. A bucket's list is the same whoever is queried, and each of the 7 age buckets had 721 or more distinct articles bought in the week before K's anchor, against R1's quota of 100 (`results/v2_s5_m2/r1_buckets_K.csv`).
+
+**The rehearsal, before any full run**: the full-customer path at T4's anchor, with m0's frozen models of T4, on two shards that hold 7,698 of T4's buyers.
+- **The shards**: R01 and R02, the customers of K01 and K02.
+- **Nothing is trained again**:
+  - m0's models that predict T4 (R6 and R12);
+  - R5's factors of T4: m0 kept only the buyers' factors, so the others get no R5 row, and only buyers are compared;
+  - m0's pre-ranker, S2-f1 and C of T4.
+- **It reads no label**: the buyers are m0's frozen T4 query list, read as a file.
+- **For the buyers, against m0's frozen files**:
+  - the candidates: the same pairs, and the same rank and score in every channel;
+  - the panel: the same pairs and the same channel columns;
+  - the LightGBM arm's Top-12: identical;
+  - DCNv2's scores within the lock's 1.0e-5, relative per pair;
+  - the blend's Top-12: identical, or each differing list counted and explained by a tie within that tolerance.
+- **For the advisor (a decision before phase 2)**: the batching places above make "the same score" in R6, R7, `tt_dot` and `seq_dot` likely to fail in its last bits for most buyers. That would be a difference of float order, not a dependence of the statistic. The advisor's proposal, for the review:
+  - compare R6's and R12's user vectors of the buyers by their largest absolute difference (pass at most 1.0e-6), reporting the share that is bit-equal;
+  - compare the channels' scores and those two columns within 1.0e-6 relative;
+  - accept a differing pair only where its score is within that tolerance of the cut's last kept score;
+  - keep the LightGBM Top-12 and the blend's rule as above.
+
+  If the review keeps the exact rule, the rehearsal will probably stop m2 at the vectors.
+- **If a list differs because something depends on the other customers**, m2 stops and reports; the path is not changed to make it pass.
+
+**The label reads of m2**, each recorded first:
+1. T4's purchases, read by R6's and R12's chain updates (`CHAIN_ROWS_PURPOSE`);
+2. T4's label sets, read twice, for K's pre-ranker samples and K's ranker samples (`KAGGLE_TRAINING_LABELS_PURPOSE`).
+
+T1–T3's labels are not read again: their samples are read as m0's files. The rehearsal reads no label; m0's T4 query list is read as a file. K has no labels.
+
+**The job plan** (`results/v2_s5_m2/job_plan.csv`):
+- **50 jobs, from m0's measured times** of the same operations, scaled by customers (a shard is a week):
+  - the rehearsal: 6 jobs;
+  - K's training: 7 jobs (`k-base`, the two chains, T4's samples, the pre-ranker, S2-f1, C);
+  - 18 shard jobs on `c4-highcpu-16`, at 12.5 minutes realistic and 19 worst;
+  - 18 DCNv2 jobs on the T4, at 4 and 8 minutes;
+  - the submission job.
+- **The cost: 4.9447 USD realistic, 8.5642 worst** (with one shard run again), under the cap of 10.
+- **Parallel jobs**: up to 3 CPU jobs and 4 T4 jobs at once.
+- **The order**: the rehearsal first. Then K's training. Then the first shard alone, whose time and peak memory go into `plan_checks.csv` before the other 17 shards run.
+
+**The files and their checks**:
+- **Where they go**: `submission_v2_blend.csv` and `submission_v2_lightgbm.csv` are written to `states/s5m2-kaggle/submission/`, never into the repository or onto the laptop.
+- **The checks, each pass or fail**:
+  - the header;
+  - 1,371,980 rows in the sample's order, and the sample's set of ids;
+  - 12 distinct ids separated by one space;
+  - each id with 10 characters and in the article map;
+  - the sha256 and size recorded.
+- **Fewer than 12 predictions for any customer stops m2**, and the count is reported (how to fill is the user's decision). Every customer has at least R1's and R6's candidates, so a panel of 300 is expected for every query.
+- **The label-free table of K** (`configs/v2/kaggle.yaml`, `label_free_table`) is reported with no pass or fail.
+
+**The stop conditions** (the user's):
+- the rehearsal fails;
+- a structural check fails;
+- the cost passes the plan's worst case or would pass the cap;
+- a lock would need a change;
+- a new package is needed.
+
+New code may be fixed and its job run again, reported and labelled, as long as no lock and no frozen file changes.
 
 ## 6. What is not decided yet
 
 Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap features of the pre-ranker (a base group and G1–G4), the depth the pre-ranker reads (the depth rule), and the feature sources (R4 and R12 score the candidates; R11's statistic is an article value; no channel outside the union adds a pair). Decided on 2026-12-06 and moved to §5.8: the search of the pre-ranker (its rule, stages, grids and cap). Decided on 2026-12-07 and moved to §5.9: the pre-ranker itself (the lock: LightGBM, run A, depth 800, the cut of 300). Decided on 2026-12-07 and moved to §3 and §5.10 (the user's decisions of the start of stage 4): the ranker is chosen by the rule among LightGBM, DCNv2 and one blend, none being the main model in advance; the V weeks get their pre-ranking panels from the lock's configuration trained on the four weeks before each week, with R12's chain continued (v2-s4-m0), and the T weeks will get theirs the same way in the final stage; the depth of the pre-ranker stays 800; the ranker's features. Decided on 2026-12-08 and moved to §5.11: the search of the LightGBM ranker (its stages, grids, rules and cap), and, by its S2b, that the LightGBM ranker reads raw upstream scores. Decided on 2026-12-09 and moved to §4 and §5.12: DCNv2 trains and scores on the T4 (the user's decision 4), and phase A of m2; `configs/v2/runtime.yaml` lets 4 T4 jobs run at once (the quota of 4 granted on 2026-12-08). Decided on 2026-12-09 and moved to §5.10 and §5.12: DCNv2 is searched in phase B, with its grid, and m3 judges the blend on three seeds. Decided on 2026-12-09 and moved to §5.13 and the stage table (the user's decisions of m3's start): the DCNv2 arm of the blend is C; two DCNv2 runs are added (the ID and the attention at C's training); the final test reports the locked ranker and the LightGBM arm alone. Decided on 2026-12-09 by m3's registered rule and moved to §5.13: the blend serves (the lock `configs/v2/rank.lock.yaml`), with LightGBM alone as the alternative the final test also reports.
 
 - Decided on 2026-12-09 and moved to §5.14 and the stage table (the user's decisions of stage 5's start): stage 5's four milestones, the predictions and the descriptions of the final test, the Kaggle choice, and the caps (stage 5 20 USD, m0 8 USD).
-- Not decided yet for stage 5: the design of m2 (the full-customer run and the Kaggle submission) and of m3.
+- Decided on 2026-12-14 (the user's decisions of m2's start) and moved to §5.15: two Kaggle late submissions, how their scores are read, the advisor's predictions, m2's cap (10 USD), and that m2's code is merged into `main`. Recorded for m3 and not acted on in m2: the reorganisation of the documents (`docs/decisions.md`, 2026-12-14).
+- Not decided yet for stage 5: the design of m3.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - Whether the weekly pipeline and the service of v1 move to v2.
 

@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2); the Kaggle late submission (v2-s5-m2) has not. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, and the one evaluation of T1–T4 (v2-s5-m1) in §7.2. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2); the two Kaggle late submissions (v2-s5-m2) have not been made. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, and the one evaluation of T1–T4 (v2-s5-m1) in §7.2. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -18,7 +18,7 @@ Every order scores 14.5–21.4% higher on T1–T4 than on V1–V4, v1 too, so th
 - **The step to the LightGBM arm held**: +4.43%, against +4.53% on V1–V4. That is above the advisor's prediction of 2–4%.
 - **The step to the blend shrank**: +1.39%, against +1.71% for the served seed on V1–V4. That is inside the prediction of 0.5–1.5%.
 - **Both descriptions are true**: "the blend holds" and "v2 is above v1" (+5.88%), each higher in all four weeks.
-- **The Kaggle submission of m2 will be the blend.**
+- **m2 will submit two files** (the user's decision 1 of 2026-12-14, which replaced the one-submission rule of `configs/v2/final_eval.yaml`): the blend, whose Private score is v2's Kaggle number, and the LightGBM arm alone, as a comparison only.
 - **The new articles**: 53.4% of T's queries buy one, against 36.6% of V's. On them, the LightGBM arm is 15.03% above v1. The DCNv2 arm loses most there (−3.42% against LightGBM alone, +0.17% on V). The report reads these two as an interpretation, not a finding.
 
 m1 cost 0.97 USD of its cap of 3, over 6 jobs. v2 so far: 288 jobs and 56.30 USD (§9).
@@ -3209,7 +3209,7 @@ Stage 5 started on 2026-12-09 (`docs/proposal.md` §5.14; `docs/decisions.md`, "
   - the advisor's predictions written before the evaluation (the LightGBM arm alone 2–4% above v1; the blend 0.5–1.5% above the LightGBM arm alone), each with its measured difference and whether it falls inside;
   - the two descriptions applied by rule ("the blend holds", "v2 is above v1");
   - the Kaggle choice that follows.
-- **v2-s5-m2**: the full-customer run and the one Kaggle late submission, with its score.
+- **v2-s5-m2** (§7.3): the full-customer run of the Kaggle week and the two late submissions (the blend and the LightGBM arm alone; the user's decision 1 of 2026-12-14); their scores are read in m3.
 - **v2-s5-m3**: the final report.
 
 ### 7.1 v2-s5-m0: the stage-5 path, its rehearsal on V4, the frozen predictions of T1–T4
@@ -3476,7 +3476,7 @@ Before writing the row, the gate checked four things, in order:
 - **LightGBM alone over v1 came above the advisor's range** (+4.43% against 2% to 4%).
 - **The blend over LightGBM alone came inside its range** (+1.39%, below its +1.52% on V1–V4, as the prediction's note expected).
 - **Both descriptions are true**: "the blend holds" and "v2 is above v1".
-- **The one Kaggle submission of m2 is the blend.**
+- **The Kaggle rule of `final_eval.yaml` gave the blend as the one submission.** the user's decision 1 of 2026-12-14 replaced that rule by two submissions, the blend and the LightGBM arm alone (§7.3).
 
 **Table 94: v1 on the v2 runtime, against stage 1's record and against the evaluation**. The tick's own MAP@12 comes from the v1 state's `metrics.csv`. Stage 1's record is `results/t_phase_metrics.csv`, the M8 run (pooled: `results/t_phase_goals.csv`, G1, 0.039194).
 

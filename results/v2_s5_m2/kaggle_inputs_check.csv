@@ -1,0 +1,5 @@
+check,file,size_bytes,sha256,rows,result,detail,checked_at_utc
+sample customers equal the customer id map,data/raw/sample_submission.csv,270280083,1b48d9fc42a290cc204f7a4f4b0c2af837bc4db8214d093b489e3767a93c89cd,1371980,pass,1371980 distinct ids; 0 not in the map; the map holds 1371980,2026-12-13T13:52:21+00:00
+sample order is the map's customer_idx order,data/raw/sample_submission.csv,270280083,1b48d9fc42a290cc204f7a4f4b0c2af837bc4db8214d093b489e3767a93c89cd,1371980,pass,row r holds customer_idx r; the ids are in sorted order,2026-12-13T13:52:21+00:00
+articles.csv ids equal the article id map,data/raw/articles.csv,36127865,25f21882053517f7684ea43f524225a9481a7bb9aab9cf0abfc7fe8c4576a72b,105542,pass,"105542 ids in the file, 105542 in the map",2026-12-13T13:52:21+00:00
+every article id has 10 characters with its leading zero,data/processed/article_id_map.parquet,524703,e4d7f03283171c66b74f2924df83811203f4113d90110d6c7aec0f41746b395b,105542,pass,the map's ids as strings,2026-12-13T13:52:21+00:00

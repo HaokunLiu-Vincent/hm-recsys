@@ -1,0 +1,231 @@
+# Stage 5, v2-s5-m2: the full-customer run of the Kaggle week and the two late submissions
+# (docs/proposal.md §5.15; the user's task and decisions of 2026-12-14, docs/decisions.md).
+#
+# Committed before m2's first job, and never extended after a result: NOTHING OUTSIDE THIS FILE IS
+# RUN. Every part is named below, and a job runs only a part that the walk names as runnable.
+#
+# Everything comes from the three locks. NOTHING IS TUNED. The lock files, configs/v2/final_test.yaml
+# and configs/v2/final_eval.yaml are not edited (their sha256 below are checked before any part).
+# Whatever the Kaggle scores are, nothing is reselected, retuned, relocked or resubmitted.
+#
+# The Kaggle week has no labels: no metric of it exists in the project. The two scores are Kaggle's,
+# read in m3 by scripts/v2_kaggle_verdict.py with the readings and predictions fixed below.
+
+milestone: v2-s5-m2
+
+# ------------------------------------------------------------------------- THE STATES
+# m2 writes only its own new state. Everything else is read, never written.
+state: states/s5m2-kaggle
+read_states:
+  test: states/s5m0-test              # m0: the chains of R6 and R12 to the models that predict T4;
+                                      # T1-T4's candidates, pre-ranking tables and panels; T1-T4's
+                                      # wide tables; T1-T3's samples (pre-ranker and ranker); the
+                                      # models of T4 and T4's frozen predictions (the rehearsal)
+  candidates: states/s2m3-candidates  # as m0 read it (the lock's inputs of part C)
+  stage2: states/s2m0-recall          # R6's and R12's settings and tables as part C read them
+  prerank_search: states/s3m1-search  # the pre-ranker's lock models' settings
+  ranking: states/s4m0-ranking        # stage 4's context (columns, settings) as m0 read it
+
+# ------------------------------------------------------------------------- THE LOCKS AND THE FROZEN CONFIGS
+# Read and checked by their sha256 before any part uses them.
+locks:
+  - {path: configs/v2/recall.lock.yaml, sha256: 87bdb01814f42d4339229f16886d37dc713b9af6dd7d68380563881e07b9332e}
+  - {path: configs/v2/prerank.lock.yaml, sha256: 3483d0465d0473feb751abe406152eb368198a900da514d032fab33506597880}
+  - {path: configs/v2/rank.lock.yaml, sha256: 7d9ade81f81c11261815ce3c6f3a9dac3ddf4fd51b4341d80fdcf38dbccb5ef4}
+frozen_configs:
+  - {path: configs/v2/final_test.yaml, sha256: aea6173120f2e3641b6aa52c85a1ee87b3c216e24f3a5d21c8511082a2de7065}
+  - {path: configs/v2/final_eval.yaml, sha256: 7751d339b5fbeafb97836a4c83a6d45546412787ed7477fe89055f6939a2368a}
+
+# ------------------------------------------------------------------------- THE KAGGLE WEEK
+# K is NOT added to configs/fold_manifest.yaml. m2's code builds a view of the manifest that adds
+# K after T4 (and, for the rehearsal, nothing else). Its phase "K" is a phase no label door knows,
+# so every label entry refuses it; and no transaction of K exists in the data (the last purchase
+# is 2020-09-22, day 733; K's anchor is day 734).
+week:
+  name: K
+  phase: K
+  anchor: 2020-09-23
+  label_end: 2020-09-29      # the days Kaggle scores; no label of them exists in the data
+  window: [T1, T2, T3, T4]   # the locks' training rule: the four weeks before K
+  query_id_base: 160000000   # query_id = 160,000,000 + customer_idx (configs/queries.yaml's
+                             # offset 10,000,000 times K's place, 16, in the manifest's view)
+
+# ------------------------------------------------------------------------- THE CUSTOMERS AND THE ARTICLES
+# The customer list is the processed customer id map (data/processed/customer_id_map.parquet, an
+# input of the v2 bucket checked against configs/data_manifest.json). It was checked on the laptop
+# in phase 1 against the competition's files (results/v2_s5_m2/kaggle_inputs_check.csv):
+#   - sample_submission.csv holds exactly the map's 1,371,980 customer ids, in the map's
+#     customer_idx order (which is the sorted customer_id order);
+#   - articles.csv holds exactly the article id map's 105,542 article ids, each 10 characters with
+#     its leading zero.
+# So a job writes and checks the files from the two maps; neither CSV is uploaded.
+customers:
+  source: data/processed/customer_id_map.parquet
+  count: 1371980
+  without_purchase_before_anchor: 9699   # no purchase at all before 2020-09-23
+  sample_submission: {size_bytes: 270280083,
+    sha256: 1b48d9fc42a290cc204f7a4f4b0c2af837bc4db8214d093b489e3767a93c89cd}
+articles:
+  source: data/processed/article_id_map.parquet
+  count: 105542
+  id_characters: 10
+  articles_csv: {size_bytes: 36127865,
+    sha256: 25f21882053517f7684ea43f524225a9481a7bb9aab9cf0abfc7fe8c4576a72b}
+
+# ------------------------------------------------------------------------- THE SHARDS
+# The customers in customer_idx order are cut into 18 shards of 76,222 (the last holds 76,206):
+# shard s (1-based) holds customer_idx in [76,222 (s - 1), 76,222 s). The rule is deterministic;
+# the job of k-base writes the table (shards.csv: shard, first and last customer_idx, customers,
+# customers without a purchase) and its sha256. Basis of the size: a shard is about one week's
+# queries, the unit m0 measured (T1-T4: 68,984-80,253 queries a week; stage 4's V1: 82,802).
+# For m0's path a shard is a week of its own (K01 ... K18): its query list is its customers, and
+# every per-query step of m0 runs on it unchanged. The models a shard reads are K's, trained once.
+shards:
+  count: 18
+  size: 76222
+  names: K{shard:02d}
+
+# ------------------------------------------------------------------------- THE PATH
+# Every step is m0's (hmrec.final_test) or stages 2-4's code by import; nothing is chosen again.
+# K's models (trained once, on m2's state):
+#   chains      R6's and R12's chains, one locked update each on T4, from m0's models that
+#               predict T4 (chains/r6/T3/T3.pt, chains/r12/T3/T3.pt of m0's state); the update
+#               reads T4's purchases, recorded first (CHAIN_ROWS_PURPOSE)
+#   r5          R5's weekly fit at K's anchor, ONCE (implicit's ALS on several threads is not
+#               bit-reproducible on Linux), its factors kept for every customer of the fit; each
+#               shard reads its customers' rows of it
+#   samples     T4's pre-ranker samples (from m0's T4 table) and ranker samples (from m0's T4
+#               wide table), by the locks' sampling; T4's label sets read for the first time, for
+#               these samples only, each read recorded first (KAGGLE_TRAINING_LABELS_PURPOSE)
+#   prerank     the pre-ranker of K by the lock on the samples of T1-T4 (T1-T3 m0's, T4 m2's)
+#   lgb         S2-f1 trained on the ranker samples of T1-T4 as m0 trained it (1,000 trees),
+#               read at the lock's 600 trees
+#   dcn         C, seed 42 (3 epochs at the rate 0.0005), on the T4, on the same samples
+# A shard's path (K01 ... K18), as m0's path of a T week:
+#   candidates  its query list (its customers; no label), R6's vectors from K's R6 model, its
+#               rows of K's R5 fit, the six channels of configs/v2/recall.lock.yaml at their quotas
+#   week        R12's vectors from K's R12 model, R4's source, the lookups, the pre-ranking table
+#               at depth 800 (no samples: K has no labels)
+#   panel       K's pre-ranker scores the table; the top 300 of each query
+#   wide        the ranker's wide table of the panel
+#   lgb         the panel scored by K's S2-f1 at 600 trees
+#   dcn         the panel scored by K's C on the T4
+#   top12       the lock's blend (equal weights of within-query z-scores, ties by article_idx), and
+#               the Top-12 of the blend and of the LightGBM arm alone
+# The two files (the user's decision 1 of 2026-12-14):
+submissions:
+  blend: submission_v2_blend.csv          # the locked ranker; its Private score is v2's number
+  lightgbm: submission_v2_lightgbm.csv    # the LightGBM arm alone; a comparison only
+  folder: submission                      # in m2's state; never in the repository or the laptop
+  top_k: 12
+
+# ------------------------------------------------------------------------- THE REHEARSAL (before any full run)
+# The full-customer path at T4's anchor with m0's FROZEN models of T4 (nothing trained again), on
+# two shards: the customers of K01 and K02 (customer_idx 0 ... 152,443), named R01 and R02, which
+# hold 7,698 of T4's 68,984 buyers (at least 5,000 required). It reads NO label: the buyers are
+# m0's frozen T4 query list, read as a file.
+#   models: R6 chains/r6/T3/T3.pt and R12 chains/r12/T3/T3.pt of m0's state; R5's factors of T4
+#   (m0 kept the factors of T4's buyers only, so a customer outside T4's buyers has no R5 row in
+#   the rehearsal; only buyers are compared); m0's pre-ranker of T4, S2-f1 of T4 and C of T4.
+# For the buyers, against m0's frozen files of T4:
+#   - the candidates: the same pairs, and the same rank and score in every channel
+#   - the panel: the same pairs, and the same channel columns
+#   - the LightGBM arm's Top-12: identical
+#   - the DCNv2 scores: each buyer's score of a (customer, article) pair within the lock's 1.0e-5
+#     relative of m0's score of the same pair (|a - b| <= 1.0e-5 |b|); the largest difference
+#     reported
+#   - the blend's Top-12: identical; a list that differs is counted, and each is explained by a
+#     tie within the tolerance (every two articles whose order differs have blend values within
+#     1.0e-5 of each other), or the rehearsal fails
+# If a list differs because something depends on the other customers of the query set, m2 stops
+# and reports; the path is not changed to make it pass.
+rehearsal:
+  week: R
+  anchor: 2020-09-16
+  shards: [R01, R02]
+  customers_of: [K01, K02]
+  t4_buyers: 7698
+  min_t4_buyers: 5000
+  query_id_base: 170000000
+  dcnv2_tolerance: 1.0e-5
+
+# ------------------------------------------------------------------------- THE CHECKS OF THE FILES
+# Each pass or fail; any fail stops m2. If any customer has fewer than 12 predictions, m2 stops and
+# reports the count: how to fill is the user's decision.
+file_checks:
+  - the header is customer_id,prediction
+  - 1,371,980 rows, in the order of sample_submission.csv (the customer id map's order)
+  - the set of customer_id equals the sample's (the map's)
+  - each prediction holds 12 distinct article ids separated by one space
+  - each article id has 10 characters with its leading zero and is in articles.csv (the map)
+  - the file's sha256 and size are recorded
+
+# ------------------------------------------------------------------------- THE LABEL-FREE TABLE OF K
+# Reported, no pass or fail. Per shard and in total, and next to each the same statistic of T4's
+# frozen predictions (m0) and of K's predictions restricted to the customers who bought in T4:
+#   the candidates and the panel rows per customer; the share of customers without history; the
+#   share of new articles (first sold at most 28 days before the anchor) in the Top-12s; the number
+#   of distinct articles in the Top-12s and the share of customers whose first article is the most
+#   common first article; the mean number of articles the two files share per customer.
+label_free_table:
+  new_article_days: 28
+
+# ------------------------------------------------------------------------- THE READING OF THE SCORES (m3)
+# The user's decision 2 of 2026-12-14, fixed before any score exists. scripts/v2_kaggle_verdict.py
+# reads the four scores (Public and Private of each file) and writes the readings and the
+# predictions by this block, not by judgement.
+verdict:
+  counts: private            # the Public score is recorded only
+  # d = first / second - 1
+  readings:
+    above: {at_least: 0.01, text: above on the Kaggle week}
+    tied: {text: cannot be told apart on this week}       # -0.01 < d < +0.01
+    below: {at_most: -0.01, text: below on the Kaggle week}
+  pairs:
+    blend_over_v1: {first: blend, second: v1_recorded}
+    blend_over_lightgbm: {first: blend, second: lightgbm}
+  v1_recorded:               # docs/v1/final_report.md §4.6
+    private: 0.03600
+    public: 0.03548
+  # The advisor's predictions (the user wrote none; neither has a formal source). The verdict
+  # writes the measured d and "inside", "below" or "above".
+  predictions:
+    author: the advisor
+    blend_over_v1: {low: 0.03, high: 0.07}          # a Private score of 0.03708 to 0.03852
+    blend_over_lightgbm: {low: 0.0, high: 0.015}
+
+# ------------------------------------------------------------------------- THE PARTS
+# A job runs one part, only when the walk names it as runnable: every part in `after` finished
+# and checked. The steps of a part run each in its own process (m0's rule; a part's steps may
+# belong to different sides, never in one process). Up to 3 CPU jobs and 4 T4 jobs side by side,
+# each writing only its own part's files and tables.
+parts:
+  r-base:      {machine: cpu, after: []}
+  r-shard-R01: {machine: cpu, after: [r-base]}
+  r-shard-R02: {machine: cpu, after: [r-base]}
+  r-dcn-R01:   {machine: gpu, after: [r-shard-R01]}
+  r-dcn-R02:   {machine: gpu, after: [r-shard-R02]}
+  r-compare:   {machine: cpu, after: [r-dcn-R01, r-dcn-R02]}
+  k-base:      {machine: cpu, after: [r-compare]}
+  chain-r6:    {machine: gpu, after: [r-compare]}
+  chain-r12:   {machine: gpu, after: [r-compare]}
+  samples-T4:  {machine: cpu, after: [r-compare]}
+  prerank-K:   {machine: cpu, after: [samples-T4]}
+  lgb-K:       {machine: cpu, after: [samples-T4]}
+  dcn-K:       {machine: gpu, after: [samples-T4]}
+  # the first shard alone; its plan check (plan_checks.csv, on the laptop) comes before the others
+  shard-K01:   {machine: cpu, after: [k-base, chain-r6, chain-r12, prerank-K, lgb-K]}
+  dcn-K01:     {machine: gpu, after: [shard-K01, dcn-K]}
+  # shard-K02 ... shard-K18 and dcn-K02 ... dcn-K18, as K01's, after K01's plan check
+  others_after_plan_check: true
+  submission:  {machine: cpu, after: [dcn-K01, dcn-K18]}   # and every dcn-K in between
+
+# ------------------------------------------------------------------------- THE JOBS
+machine: c4-highcpu-16
+gpu_machine: n1-standard-8
+parallel_cpu_jobs: 3
+parallel_gpu_jobs: 4
+labels_purposes:
+  t4_training: KAGGLE_TRAINING_LABELS_PURPOSE   # T4's label sets, for K's samples only
+  chain_rows: CHAIN_ROWS_PURPOSE                # T4's purchases, the chains' update rows
+cap_usd: 10.0                                   # m2's cap; stage 5's is 20 USD (3.5843 spent)
