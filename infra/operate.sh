@@ -1209,10 +1209,13 @@ print(json.dumps(spec, indent=2))' \
     require_v2
     require_v2_state "${1:-}"
     # Only what is small: JSON records and CSV tables, as for the state of stage 3.
+    # The folder submission/ (v2-s5-m2's two Kaggle files, CSVs of 1,371,980 rows) is never
+    # downloaded: the user's rule is that the two files stay in the bucket and never come to
+    # the laptop. Their records are the tables of results/.
     target="artifacts/v2_cloud/${1}"
     mkdir -p "$target"
     g storage rsync --recursive \
-      --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|.*/\.failed/.*|^\.volume-check/.*' \
+      --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|.*/\.failed/.*|^\.volume-check/.*|^submission/.*' \
       "gs://${EXPERIMENT_BUCKET}/${1}" "$target"
     echo "records of ${1} are in ${target}"
     ;;

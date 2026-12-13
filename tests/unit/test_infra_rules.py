@@ -685,6 +685,19 @@ def test_a_state_is_copied_only_into_a_new_state_root_and_then_checked() -> None
     assert "scripts/v2_state_copy.py verify" in verify
 
 
+def test_the_records_download_never_takes_the_kaggle_files() -> None:
+    # v2-s5-m2: the two Kaggle files are CSVs in the state's folder submission/, and the
+    # download of a state's records takes every CSV. The user's rule is that the two files never
+    # come to the laptop, so the download excludes that folder.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
+    download = v2[v2.index("  v2-download-records)") : v2.index("  v2-delete-scratch)")]
+    exclude = next(line for line in download.splitlines() if "--exclude" in line)
+    assert "|^submission/.*'" in exclude
+
+
 def _submit_spec(arguments: list[str]) -> dict:
     """Run the program of v2-submit that writes a job's spec, with these arguments."""
     code = "\n".join(_code_lines(INFRA / "operate.sh"))
