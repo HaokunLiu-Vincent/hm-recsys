@@ -1,0 +1,12 @@
+{
+  "fold": "R02",
+  "seeds": 716812,
+  "neighbors": 4389802,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "r-shard-R02-20261213T151553Z",
+  "files": {
+    "neighbors.parquet": "5a46b7eae757104f91f0382b367ed612f4ed5014f6ef3e5d8c6b06ac5220ad71",
+    "seeds.parquet": "1035e74aae114d5f3ba8362a8d2bf07b2260348b27bc024c9bd53c2d3c37f7c6"
+  }
+}

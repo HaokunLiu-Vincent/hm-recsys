@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-13T15:49:23,chain-r6-20261213T154856Z,T4,T,history of the week: its purchases train the update that predicts the next week (v2-s2-m3),v2_kaggle.py,b9dc16ae771ef740ae5bfdda782e56cb5e2c7d4d

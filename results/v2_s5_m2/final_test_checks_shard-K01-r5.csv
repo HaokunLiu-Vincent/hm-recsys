@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+shard-K01,K01,r5_rows,True,"41339 customers with factors in K's fit, 41339 with R5 rows, 0 missing; 1000 sampled rows, largest |stored - dot| 1.01e-07, 0 outside tol"

@@ -1,0 +1,13 @@
+{
+  "fold": "K18",
+  "articles": 105542,
+  "customers": 76206,
+  "run_id": "shard-K18-20261213T173439Z",
+  "files": {
+    "affinity_ptype.parquet": "dede9f3d43098ce67053a0e930476492ad5508bd85684054e542d7def3340fab",
+    "affinity_section.parquet": "b89300b6a07b6d24b76d1eda34b34c6a498c923405d25f6c5f98ddb076060901",
+    "articles.parquet": "db0ab5065ef6c27d2d153d079a063faec7b06bafb81beb5afa9ded7d2f3431ec",
+    "customers.parquet": "0ee7e531c03191d722f949cf09d2fabc5ddfd5569674dad6f244614273f445ac",
+    "year_lines.parquet": "4c419753c01d5ef47760ee3e7c1a6c3c230be1053750a3664f54cab0010c7a99"
+  }
+}

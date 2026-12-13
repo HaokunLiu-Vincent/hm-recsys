@@ -1,0 +1,30 @@
+{
+  "fold": "R02",
+  "channel": "r7_coldstart",
+  "quota": 100,
+  "parts": 16,
+  "rows": 7622200,
+  "queries_with_rows": 76222,
+  "max_rows": 100,
+  "detail": "",
+  "run_id": "r-shard-R02-20261213T151553Z",
+  "git_commit": "b9dc16ae771ef740ae5bfdda782e56cb5e2c7d4d",
+  "files": {
+    "part-00000.parquet": "5208f5988335e2997c0bda9e7668f60fb28ea50e8b9ff19ecad565a4e251e0d1",
+    "part-00001.parquet": "8ae332cc538135f4152185cb50966e3c030f32586078c2d439971753c85e365a",
+    "part-00002.parquet": "679359ee60985fdc69adb0040fca623323649a47181a88e9bbf58466b93d75b2",
+    "part-00003.parquet": "7638de4cc6e30bd36ac325394ede03a0fced5cd9e83bdb5ab19765508fa8b323",
+    "part-00004.parquet": "975b29624d815f21cf3ffaa54547dbad85a026c72ccc22e0e29b288f249d565a",
+    "part-00005.parquet": "2dad79890ca074b0fc60c9d4f8bc3001437dfa392192201ef6a02d47c71fdc0d",
+    "part-00006.parquet": "61804917f8b44c38d3d8419d196a9dc24e2e28374ec09a63b24066418fdf7ec2",
+    "part-00007.parquet": "3271129f92962b331fd062e9641ccb256889d564f3fba03d54c12e458f8c6076",
+    "part-00008.parquet": "630af2d7c8b2c7938af7de8187f04568a89970242409d480c970f8cc613b926c",
+    "part-00009.parquet": "e078a4511acdaa7cf2b2063137b779d5a979144bac4e781730a2769faa444933",
+    "part-00010.parquet": "98ad2fcad006c33d006eb765d40e9810c3d63ed5954a701689245066541c64e9",
+    "part-00011.parquet": "7649569437c7b6b4b9f4ab6b7f36d65b85f19905243fe22604dcbb9471cc20da",
+    "part-00012.parquet": "0b43b729e12b5c7ee3deb5c6e5c923de238fec03b3b084eb3887dead1360c377",
+    "part-00013.parquet": "99954bb3af6388cbc400c7a0a10ed6a13eaea135d5f52464f0661e87b1008aa0",
+    "part-00014.parquet": "c91cf3984d498d75a798886985b689aee89a638a24de60c40350b552088dec51",
+    "part-00015.parquet": "e8a7715694ab0fe7613ab864cb4ef9be5aaa57bc47d8cd8bde55c306fc63c478"
+  }
+}

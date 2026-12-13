@@ -1,0 +1,12 @@
+{
+  "fold": "K13",
+  "seeds": 711241,
+  "neighbors": 4363450,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "shard-K13-20261213T170725Z",
+  "files": {
+    "neighbors.parquet": "2156ea9a52035e6ed4327586b85eb728b0b3b15dd13c9fb7e03b995329fe68d7",
+    "seeds.parquet": "9032478c9f584389106089fd0c60a53b6a3d8b2e0b1a01b1b50c0a96493922a5"
+  }
+}

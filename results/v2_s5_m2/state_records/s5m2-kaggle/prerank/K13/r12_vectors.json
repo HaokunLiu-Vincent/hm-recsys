@@ -1,0 +1,14 @@
+{
+  "fold": "K13",
+  "model": "T4/T4.pt",
+  "model_sha256": "377d2103ecf498bfa5a1b8bf419c150152c23d1ec90ac1c0f31a2cceee477fbd",
+  "users": 75717,
+  "run_id": "shard-K13-20261213T170725Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "aef428cbca7780b66eca6311834f7f860e79479aac398ba86ca7392885d16ec9",
+    "user_customer_idx.npy": "32724166cb9eda7297e3a6786da8869d7ed2d8a9127544958581237d1afd2710",
+    "user_vectors.npy": "34f1ce00c04363242033f0f54a2255a8f1642dc9813c8513b6ec8f8b35f7ca1f",
+    "vectors.json": "d8c5237da76b59c6f912d5b35919785e844ada4966dff17ef4fcf4152a9c400e"
+  }
+}

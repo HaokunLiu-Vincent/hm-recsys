@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+dcn-K,K,trained,True,"C, seed 42, 3 epochs at 0.0005, on T1-T4"

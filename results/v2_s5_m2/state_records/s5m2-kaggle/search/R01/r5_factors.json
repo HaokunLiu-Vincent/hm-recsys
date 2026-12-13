@@ -1,0 +1,14 @@
+{
+  "fold": "R01",
+  "users": 3167,
+  "items": 50810,
+  "rows_of": "states/s5m0-test/search/T4/r5_factors (m0's fit of T4)",
+  "run_id": "r-base-20261213T151208Z",
+  "files": {
+    "item_article_idx.npy": "81f3574c11c7d5ee5ed4e7238d65e1fa0d0e001cc4d6a86f93f05b3804e6d35a",
+    "item_vectors.npy": "38e74a1d201a36a636f39523c7c8986021af530843bd4ed875ae54524ab58656",
+    "user_customer_idx.npy": "103f033045456b97b165f77277d05f1849f439e8da0f610526123f3d462de5f7",
+    "user_vectors.npy": "9a8887f76988e443a98d6378cb270bc69e30797af3ea9e7ef37ed64b09dc223b",
+    "vectors.json": "e298fcc7426ed472bbef31c0f7cd64a99b49c36d06e147d3d9a81ad8e687d28f"
+  }
+}

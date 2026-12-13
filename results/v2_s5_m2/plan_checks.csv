@@ -1,0 +1,2 @@
+checked_after,spent_usd,cap_left_usd,realistic_left_usd,continues,basis,written_at
+shard K01 and dcn-K01 (the R5 check of K01 passed),0.9227,9.0773,3.1428,True,"K01's CPU job 603.0 s against 750 planned (19 minutes worst), the largest step peak 4.77 GB (the wide table; kaggle_timing_K01.csv) against the 25 GB line of c4-highcpu-16; dcn-K01 211.0 s against 240 planned; what is left: 17 shards at K01's measured cost (0.1803 USD each, derived) and the submission at its plan (0.0782); projected total 4.0655 USD against 4.9447 realistic, 8.5642 worst and the cap of 10",2026-12-13

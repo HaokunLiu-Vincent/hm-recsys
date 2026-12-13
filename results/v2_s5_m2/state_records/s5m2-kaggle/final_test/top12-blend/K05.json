@@ -1,0 +1,29 @@
+{
+  "week": "K05",
+  "order": "blend",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "run_id": "dcn-K05-20261213T170017Z",
+  "files": {
+    "part-00000.parquet": "6906f4f20409d7167e62900f86648b1ef82889fc622249bced09cb084580b3ee",
+    "part-00001.parquet": "360a65c42dfbdd13ac6c3f8d7c5979528f97ddd8863ca0e59fbd54aa23ff93b1",
+    "part-00002.parquet": "6632396612bf2520a2a81f425c1d740a8ea8e2a3266f39e125ffd74f6332a930",
+    "part-00003.parquet": "29457ecca7a51015170ce1dcaa2e9fe3206fbff69c46b356dcfb5a838cbb75e9",
+    "part-00004.parquet": "a46942566f29ba3092ca8deddb437738d386e9dc2c3b6cc0a5129cf8ff6cf1ae",
+    "part-00005.parquet": "0fd44299c7077cbe99727df50b2f4cd5ea85b91988f9764cd26ce7b25743da3f",
+    "part-00006.parquet": "230aabec9698c5e99585f0e97e57db5bcb11837005581b77ab49eb92d0f991e8",
+    "part-00007.parquet": "e81808db524084e06fa1e5c59c24d98ac5e486269a3a238a96f7c88360cffab2",
+    "part-00008.parquet": "81d721fd9765ddfaba95e9a95d6aceabfff272759bf31454d85e62c12d7160c3",
+    "part-00009.parquet": "beb0ef63a160d44349dc2e70003138540c67e99a5e5c7dd97e3bd66e2f12ee74",
+    "part-00010.parquet": "ebdfa86ce348d260601ca41994f9929550f3966be60bb5625521ecd2344e2db4",
+    "part-00011.parquet": "e04946571d97c16b180f8f4a88507d80b4cf16bdade62cdc31e865835200c4b5",
+    "part-00012.parquet": "03b032224b7cd2d12a2e124a87a7e0187f11f7a2af0667c3f6e3dc1b3d1f5e48",
+    "part-00013.parquet": "2ee21b666d8b85ecbce1a484e89f900deef9bb9f0e1f8515baf11391623a0470",
+    "part-00014.parquet": "7162e4e2648b89b70d99f165f321cd7f37a0e4cc41ea7ef8dc1edf2ab9e90a44",
+    "part-00015.parquet": "8b207308351cef5b76e3e9369b3dedb5389c9fae936e43d5ca5d057f9e16a561"
+  }
+}

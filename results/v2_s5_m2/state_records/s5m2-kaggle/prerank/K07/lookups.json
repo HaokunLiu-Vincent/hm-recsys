@@ -1,0 +1,13 @@
+{
+  "fold": "K07",
+  "articles": 105542,
+  "customers": 76222,
+  "run_id": "shard-K07-20261213T164142Z",
+  "files": {
+    "affinity_ptype.parquet": "24ddc003ea7625233c2cf64949542fb58bf6ff26454d97ca010cde5a79611343",
+    "affinity_section.parquet": "f6bd0805ee8639de3393a6d1777690ed5253bc7a3304041bf3de1bc0ee59cb4c",
+    "articles.parquet": "db0ab5065ef6c27d2d153d079a063faec7b06bafb81beb5afa9ded7d2f3431ec",
+    "customers.parquet": "de03a2e068c0eacf0077010964e0a45b41299fb57ad7eb0110274cb3d26219d7",
+    "year_lines.parquet": "1ffae6cf5b364d6fd1240bd640c15756cf285696a9954b60c19065ef7a4327cf"
+  }
+}

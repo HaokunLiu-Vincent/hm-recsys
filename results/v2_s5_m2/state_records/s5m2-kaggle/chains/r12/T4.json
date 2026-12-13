@@ -1,0 +1,11 @@
+{
+  "base": "gru4rec_mm_h50@5",
+  "chain": "r12",
+  "week": "T4",
+  "predicts": "K",
+  "parent_sha256": "47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895",
+  "run_id": "chain-r12-20261213T154855Z",
+  "files": {
+    "T4.pt": "377d2103ecf498bfa5a1b8bf419c150152c23d1ec90ac1c0f31a2cceee477fbd"
+  }
+}

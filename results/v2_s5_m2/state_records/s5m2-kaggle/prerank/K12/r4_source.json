@@ -1,0 +1,12 @@
+{
+  "fold": "K12",
+  "seeds": 710929,
+  "neighbors": 4424844,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "shard-K12-20261213T170908Z",
+  "files": {
+    "neighbors.parquet": "27bc5657db207128edbad7709bc856a56d2d2bc5937c59969388d0e5ade30e5c",
+    "seeds.parquet": "76b2d7a4c79275af436c8f7398e6752a52ef1c38e99b66ff9720867706326131"
+  }
+}

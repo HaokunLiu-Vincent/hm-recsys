@@ -1,0 +1,24 @@
+{
+  "target": "K",
+  "window": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "epochs": 3,
+  "seed": 42,
+  "rows": 13583845,
+  "losses": [
+    2.7029263973236084,
+    2.67535138130188,
+    2.6621904373168945
+  ],
+  "batches": 3371,
+  "train_seconds": 264.25362883,
+  "gpu_peak_gb": 0.08984375,
+  "run_id": "dcn-K-20261213T155341Z",
+  "files": {
+    "model.pt": "baa182ac98b1c8d2bdd6682f24ca02eeced7ec2d0213c909939fa0144efdb201"
+  }
+}

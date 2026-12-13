@@ -1,0 +1,2 @@
+part,weeks,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+submission,[],c4-highcpu-16,cpu,13,sha256:e8b00897cdd66cc8355a43a318326e60837e7c774a746e5c6708bda26ac3f107,b9dc16ae771ef740ae5bfdda782e56cb5e2c7d4d,submission-20261213T180321Z,2026-12-13T18:15:17+00:00

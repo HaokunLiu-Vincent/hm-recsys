@@ -1,0 +1,3 @@
+part,week,check,passed,detail
+samples-T4,T4,prerank_samples,True,the lock's sampling of m0's T4 table
+samples-T4,T4,ranker_samples,True,aligned with m0's T4 wide table

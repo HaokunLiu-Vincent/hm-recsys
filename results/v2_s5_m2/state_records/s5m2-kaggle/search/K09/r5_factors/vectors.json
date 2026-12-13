@@ -1,0 +1,8 @@
+{
+  "all_users_saved": true,
+  "dim": 128,
+  "fold": "K09",
+  "n_items": 51146,
+  "n_users": 41170,
+  "source": "wals"
+}

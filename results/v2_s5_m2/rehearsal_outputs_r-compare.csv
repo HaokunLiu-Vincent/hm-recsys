@@ -1,0 +1,6 @@
+check,compared,same,share,threshold,mean_shared_if_different,passed,detail
+panel_same_pairs,7698,7698,1.000000,reported only,,True,
+top12_lightgbm,7698,7698,1.000000,0.99,12.0000,True,0 lists differ
+top12_blend,7698,7698,1.000000,0.99,12.0000,True,0 lists differ
+bit_equal_inputs_lightgbm,7698,7698,,every one,,True,0 exceptions among the buyers with bit-equal panel rows
+dcnv2_scores,2309400,2309400,,1e-05,,True,"2309400 rows with bit-equal inputs, 0 outside; on the other 0 rows the largest difference 0 and the share above the tolerance 0.0000"

@@ -1,0 +1,26 @@
+{
+  "week": "K12",
+  "model_sha256": "bd7a94d66237cc66717b8d036ec36d1fd973955f7335f81c44bc8c53f7c8efcb",
+  "trees": 50,
+  "depth": 800,
+  "cut": 300,
+  "run_id": "shard-K12-20261213T170908Z",
+  "files": {
+    "part-00000.parquet": "e2e70ed8a1b8442aeba9c651cc90c9a28c48ced130691c20572ef09da707669f",
+    "part-00001.parquet": "58d6304f3cedfa2101081854ffeb90373b034bcca249edfe3c300e67edad43c0",
+    "part-00002.parquet": "4519d30dfd01cf52c6f5f43395f1ae99ece7afb14989cbd7b21f26fa79377c94",
+    "part-00003.parquet": "90fb1b40cf1ea3461004ec07e4b6fd27b23f9ffeb1d92a3c5fc8e15ec28f63de",
+    "part-00004.parquet": "a337cafc4020a1b5a13b8acb306ccd0e809cb4b400004f602153f847a5a662b3",
+    "part-00005.parquet": "f10ed4d28394a9e49c8d5f1dbd0ae046e3daced47275a1520ba36e888ebc2841",
+    "part-00006.parquet": "7256a26d86df46090e8d35e3ab98181d6dfeda0300ee27763bf0c80d3d49b320",
+    "part-00007.parquet": "f9e63686afbd08d5be12810ed8636e4cb774c74f396146e814736bdcb4d1e89c",
+    "part-00008.parquet": "81223ec74254a309266fc008c4af6baef89def22c2539f9297641c0067ffee66",
+    "part-00009.parquet": "0f497ad973264cf8c9be95519f0e97e86803118ee9ea1942008254fdd361f73f",
+    "part-00010.parquet": "5e4dfe096e15de5f0b5d200c8961bc751df8f817265fd2144e64fe77910fd449",
+    "part-00011.parquet": "daba36966520f61fa8cf9aeb697d3a64c1cd86d24f6960751e318dd09ec37c0d",
+    "part-00012.parquet": "018a47a1f1320ef53d4f657967329e4d5d4eef32ac39a645c1bb520c852e92b2",
+    "part-00013.parquet": "f1a29f72ca1fb375eb85666d0085cb7064316ba70efb795374408a887b796fdc",
+    "part-00014.parquet": "cd23d6e41379b9c31cd4b5e3e1171e92966553ae5483565e6bec140dd1a3a54c",
+    "part-00015.parquet": "671fd59fcd61f0305f0d34e8fe2ed5581895a4264669a8452f3fad48ad0e1a89"
+  }
+}

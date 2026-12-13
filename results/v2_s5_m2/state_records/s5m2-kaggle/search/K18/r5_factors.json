@@ -1,0 +1,14 @@
+{
+  "fold": "K18",
+  "users": 41102,
+  "items": 51146,
+  "rows_of": "states/s5m2-kaggle/search/K/r5_factors (K's one fit)",
+  "run_id": "k-base-20261213T154713Z",
+  "files": {
+    "item_article_idx.npy": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec",
+    "item_vectors.npy": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3",
+    "user_customer_idx.npy": "cc8036cd5c7f055cc8ad4f4f0ca0cf67a3220e94bdeedc27c3604e599ee7586e",
+    "user_vectors.npy": "d7d73f1d3bc96cf9a431c0179c025fc3eed5d6de51b00e7dd5adacfb66b37dad",
+    "vectors.json": "d9e32aab70ab2f29c0ea18456d2bbe89278576775ad9c5f72b504194c3cc7bb3"
+  }
+}

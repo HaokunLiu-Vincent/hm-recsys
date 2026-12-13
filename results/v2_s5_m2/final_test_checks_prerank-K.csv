@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+prerank-K,K,prerank_model,True,the lock's pre-ranker on T1-T4

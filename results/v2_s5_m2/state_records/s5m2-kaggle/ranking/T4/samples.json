@@ -1,0 +1,24 @@
+{
+  "week": "T4",
+  "fold": "T4",
+  "run_id": "samples-T4-20261213T154834Z",
+  "negatives_per_positive": 40,
+  "seed": 42,
+  "rows": 20695200,
+  "files": {
+    "part-00000.parquet": "3d5dcbd0bdda8968b127a049b8e7f45e36ab72dd8e0d45b9db5c2e429c628f6a",
+    "part-00001.parquet": "60c6aa1ebaad22565d309dba5b931c6144120c5d8b8a5a3f6f9a092e62cfdf8b",
+    "part-00002.parquet": "40909985ae216f29e1ace61e9e8cf3a25d32539dec0b98620e807cc844651c46",
+    "part-00003.parquet": "27e6414c9d851b9a8655b1e4f0e679c13318c8c283786ea234b82e64c84dd94a",
+    "part-00004.parquet": "6a5b8257b61803137269ca5a8b4639bebcf3d4ca940fd6110a49b9915e7151c3",
+    "part-00005.parquet": "844532f288b74c9d0e712a38d363f0154d7db13a91bd40a27299d45b9a74f7a8",
+    "part-00006.parquet": "a147eba067ea7c2d060cd8cba224f1f6004e6f622187cf4a412c9bc593f9ba06",
+    "part-00007.parquet": "04293bdda644cae8f729dc2313890a188f9f4f277c25f60f5fc86106a0a2be5d",
+    "part-00008.parquet": "6a18e3dabb531e77634fae5304a12376ffbbdcaa4bccbfb4099bf7d8df3b75a2",
+    "part-00009.parquet": "2bfce272765a2ff2d7e5db15aeb3c2f0cba7ed64f5767124dd43eaef0f76588d",
+    "part-00010.parquet": "ef4b681bdffb7ad3b27fc58831fabf6c1c7427c152a7e68db656e9d66f07ada9",
+    "part-00011.parquet": "64c3aabc33f2265598610de15700bf19cf30954af0c14759b0afe1c1525f7b71",
+    "part-00012.parquet": "2de0ad6af52708f7119009a697bf7d5f4cf853104d16d7fe1976c66f9adb353e",
+    "part-00013.parquet": "b0935eabd3da454ae3a485276f25facac233b77c082e812f9e15461081034fa1"
+  }
+}

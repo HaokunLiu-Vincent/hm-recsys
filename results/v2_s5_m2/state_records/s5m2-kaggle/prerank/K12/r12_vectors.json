@@ -1,0 +1,14 @@
+{
+  "fold": "K12",
+  "model": "T4/T4.pt",
+  "model_sha256": "377d2103ecf498bfa5a1b8bf419c150152c23d1ec90ac1c0f31a2cceee477fbd",
+  "users": 75675,
+  "run_id": "shard-K12-20261213T170908Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "aef428cbca7780b66eca6311834f7f860e79479aac398ba86ca7392885d16ec9",
+    "user_customer_idx.npy": "18c202ba0e44417c9b95b30e75ed65f0b7c8492471bf11c828a854674c929eb2",
+    "user_vectors.npy": "247e6673f82aad2ef3f23168f6e85962b8e0ba6453db216383f0c7f695bf1c32",
+    "vectors.json": "b11f37354fc9f1c017def91cd48e4f2a05dc01b67888c0c6023c4496f7297da1"
+  }
+}

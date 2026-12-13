@@ -1,0 +1,2 @@
+part,kind,week,folder,file,sha256,bytes
+dcn-K,dcn_model,K,final_test/dcn_model/K,model.pt,baa182ac98b1c8d2bdd6682f24ca02eeced7ec2d0213c909939fa0144efdb201,476200

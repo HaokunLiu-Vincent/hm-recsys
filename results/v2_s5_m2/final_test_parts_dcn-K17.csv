@@ -1,0 +1,2 @@
+part,weeks,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+dcn-K17,"[""K17""]",n1-standard-8,cuda,5,sha256:1980ba7a4cd31e32d40c03d3f443b6203f6696291d703a5eb1d3719665ac8942,b9dc16ae771ef740ae5bfdda782e56cb5e2c7d4d,dcn-K17-20261213T175134Z,2026-12-13T17:54:06+00:00

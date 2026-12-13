@@ -1,0 +1,12 @@
+{
+  "fold": "K08",
+  "seeds": 711525,
+  "neighbors": 4383081,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "shard-K08-20261213T165852Z",
+  "files": {
+    "neighbors.parquet": "931cf957d15bd79f241c32d68f308f897b4c07e10762cb1780dbb16aae6d216c",
+    "seeds.parquet": "875cf5c6b4466d3b8bd4789c7738c0c0935c122025a3500c69256b0f9d5f2dec"
+  }
+}

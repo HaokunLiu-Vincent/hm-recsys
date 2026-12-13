@@ -1,0 +1,14 @@
+{
+  "fold": "K",
+  "users": 740816,
+  "items": 51146,
+  "lock_sha256": "a09126f9a987e213a7f1d92b4f14e80a1a8c8c916e4adaf85c213d4982bb5031",
+  "run_id": "k-base-20261213T154713Z",
+  "files": {
+    "item_article_idx.npy": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec",
+    "item_vectors.npy": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3",
+    "user_customer_idx.npy": "2f368c6fb590978b5f4409eaac878a88c3608522edaab65b3fda8f00182059ae",
+    "user_vectors.npy": "71220668a7fa82c88086c019e6b9a7176101a56ccff6b1cb6563571561d8337f",
+    "vectors.json": "fe7f71e2922fbee936f0b60c675a079fec07e8d4c8b905fc35a75da18ae13d83"
+  }
+}

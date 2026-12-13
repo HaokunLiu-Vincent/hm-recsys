@@ -1,0 +1,13 @@
+{
+  "fold": "K12",
+  "articles": 105542,
+  "customers": 76222,
+  "run_id": "shard-K12-20261213T170908Z",
+  "files": {
+    "affinity_ptype.parquet": "287cda588d9e39a3f2260959439e3a6b341bd5ba10c94c53e63d8397de87f009",
+    "affinity_section.parquet": "88bb2ef507cd6e6f1ed8fedd381dd13de692e7369492d60f19719ac95e719c78",
+    "articles.parquet": "db0ab5065ef6c27d2d153d079a063faec7b06bafb81beb5afa9ded7d2f3431ec",
+    "customers.parquet": "9fde57462a68e43bed283f1c287b292cf4286429fc0ea03a0a3518d99205e414",
+    "year_lines.parquet": "f8e3e6f909e3d0638076e484b7dc58eb25c6f1b7e045a03198137fed6b3cef70"
+  }
+}

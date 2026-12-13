@@ -1,0 +1,13 @@
+{
+  "fold": "K15",
+  "articles": 105542,
+  "customers": 76222,
+  "run_id": "shard-K15-20261213T172148Z",
+  "files": {
+    "affinity_ptype.parquet": "2b49dd7297d798b4e90dca2f866848ba6faa7865f22f1123cca05fbbe7819feb",
+    "affinity_section.parquet": "4f459fabdfe53af12c7db50133a8ed3ce14e33eb4b0ce8b4e84526e6dd044fb6",
+    "articles.parquet": "db0ab5065ef6c27d2d153d079a063faec7b06bafb81beb5afa9ded7d2f3431ec",
+    "customers.parquet": "1e3cae863661fb5a81c51b9ec0f39c3f9a2a188df28f5b749789adf41075ff96",
+    "year_lines.parquet": "c6748e4b83b750243660499318111d18e5c6f18cac5022bdf169800e31dab1ea"
+  }
+}

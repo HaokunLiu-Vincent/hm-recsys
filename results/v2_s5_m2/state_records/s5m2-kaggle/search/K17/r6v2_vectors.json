@@ -1,0 +1,14 @@
+{
+  "fold": "K17",
+  "model": "T4.pt",
+  "model_sha256": "137ae3c212f61b7272d11fb769dbcb0a0855bd3dee29afa79b17f8733d90cc7d",
+  "model_folder": "T4",
+  "run_id": "shard-K17-20261213T173712Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "4fd6c94f66ed8c7a1047c2fea6bfc5b8e06480b0bb7ac670fc494c7c25d1299f",
+    "user_customer_idx.npy": "88170399e5dd5d5b3a9ef2e2fa08eda2cdcf350f15806efd5662b449e1eaaaa8",
+    "user_vectors.npy": "d7bbc9987854ddd37c07a5dfda47b3d1ad5f6f1dd0aee61ac812c81d7fe95445",
+    "vectors.json": "cc379d91836a5e5e67dac1b6239681808108f1c23d27ed0ad4bc55b5b0bc0759"
+  }
+}

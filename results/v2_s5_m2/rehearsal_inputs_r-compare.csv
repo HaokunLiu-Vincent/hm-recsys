@@ -1,0 +1,21 @@
+check,compared,bit_equal_share,largest_difference,outside_tol,buyers_with_difference,passed,detail
+r6_user_vectors,7698,1.000000,0.0,0,0,True,
+r12_user_vectors,7079,1.000000,0.0,0,0,True,
+channel:r1_popularity,769800,1.000000,0.0,0,0,True,"0 pairs only in m0's, 0 only in the rehearsal's, 0 ranks moved; 0 not explained by a near-tie"
+channel:r2_repurchase,193982,1.000000,0.0,0,0,True,"0 pairs only in m0's, 0 only in the rehearsal's, 0 ranks moved; 0 not explained by a near-tie"
+channel:r3_sibling,281325,1.000000,0.0,0,0,True,"0 pairs only in m0's, 0 only in the rehearsal's, 0 ranks moved; 0 not explained by a near-tie"
+channel:r5_wals,637800,1.000000,0.0,0,0,True,"0 pairs only in m0's, 0 only in the rehearsal's, 0 ranks moved; 0 not explained by a near-tie"
+channel:r6_twotower,10392300,1.000000,0.0,0,0,True,"0 pairs only in m0's, 0 only in the rehearsal's, 0 ranks moved; 0 not explained by a near-tie"
+channel:r7_coldstart,769800,1.000000,0.0,0,0,True,"0 pairs only in m0's, 0 only in the rehearsal's, 0 ranks moved; 0 not explained by a near-tie"
+table:tt_dot,5931456,1.000000,0.0,0,0,True,
+table:seq_dot,5931456,1.000000,0.0,0,0,True,
+table:item_price_mean_4w,5931456,1.000000,0.0,0,0,True,
+table:item_discount_ratio,5931456,1.000000,0.0,0,0,True,
+table:ui_decay_ptype,5931456,1.000000,0.0,0,0,True,
+table:ui_decay_section,5931456,1.000000,0.0,0,0,True,
+wide:tt_dot,2309400,1.000000,0.0,0,0,True,
+wide:seq_dot,2309400,1.000000,0.0,0,0,True,
+wide:item_price_mean_4w,2309400,1.000000,0.0,0,0,True,
+wide:item_discount_ratio,2309400,1.000000,0.0,0,0,True,
+wide:ui_decay_ptype,2309400,1.000000,0.0,0,0,True,
+wide:ui_decay_section,2309400,1.000000,0.0,0,0,True,
