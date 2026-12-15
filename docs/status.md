@@ -1,7 +1,7 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-14, at the end of v2-s5-m2.
+> Last written: 2026-12-14, at the end of v2-s5-m2; updated on 2026-12-15 (the two partial copies of the files removed).
 
 ## Milestone in progress
 
@@ -162,7 +162,7 @@ None. **v2-s5-m3**, the final report, starts on the user's task, with the two Ka
   - **The two files** `submission_v2_blend.csv` and `submission_v2_lightgbm.csv`, 1,371,980 rows each, passed every structural check and the round trip. They are in `states/s5m2-kaggle/submission/`, with their sha256 in `results/v2_s5_m2/submission_files_submission.csv`.
   - **The label-free table of K**: the Top-12s hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
   - **T4's label sets** were read twice, for K's samples only, each read recorded first.
-  - **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped by hand; two partial copies stayed in `artifacts/v2_cloud/states/s5m2-kaggle/submission/` (ignored by git). `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
+  - **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped by hand; two partial copies stayed in `artifacts/v2_cloud/states/s5m2-kaggle/submission/` (ignored by git). They were removed on 2026-12-15, by the user's decision and as a one-time exception to AGENTS.md §3.4. `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
   - **The state** `states/s5m2-kaggle`: 7,776 objects, 100,519,034,449 bytes.
   - **Cost**: 50 jobs, 4.4410 USD of the cap of 10, against 4.94 realistic and 8.56 worst. The submission job came 0.0011 USD above its own part's worst case.
 
@@ -170,8 +170,7 @@ None. **v2-s5-m3**, the final report, starts on the user's task, with the two Ka
 
 ## Waits for the user
 
-- **The two Kaggle late submissions**: the user downloads the two files from `states/s5m2-kaggle/submission/` and submits both. The agent submits nothing and uses no Kaggle API. The four scores (Public and Private of each file) go to `scripts/v2_kaggle_verdict.py` in m3.
-- **The two partial copies of the files on the laptop** (`artifacts/v2_cloud/states/s5m2-kaggle/submission/*.gstmp`): whether they are removed is the user's decision, since AGENTS.md §3.4 forbids deleting under `artifacts/`.
+- **The two Kaggle late submissions**: the user downloads the two files from `states/s5m2-kaggle/submission/` to a folder outside the repository and submits both. The agent submits nothing and uses no Kaggle API. The four scores (Public and Private of each file) go to `scripts/v2_kaggle_verdict.py` in m3.
 - **v2-s5-m3**, the final report and the reorganisation of the documents, starts on the user's task.
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 

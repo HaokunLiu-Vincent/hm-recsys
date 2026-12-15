@@ -1084,7 +1084,7 @@ T1–T3's labels are not read again: their samples are read as m0's files. The r
 - **The order**: the rehearsal first. Then K's training. Then the first shard alone, whose time and peak memory go into `plan_checks.csv` before the other 17 shards run.
 
 **The files and their checks**:
-- **Where they go**: `submission_v2_blend.csv` and `submission_v2_lightgbm.csv` are written to `states/s5m2-kaggle/submission/`, never into the repository or onto the laptop.
+- **Where they go**: `submission_v2_blend.csv` and `submission_v2_lightgbm.csv` are written to `states/s5m2-kaggle/submission/`, never into the repository. The user downloads the complete files to a folder outside the repository to submit them (the user's rule, stated for the record on 2026-12-15).
 - **The checks, each pass or fail**:
   - the header;
   - 1,371,980 rows in the sample's order, and the sample's set of ids;
@@ -1121,7 +1121,7 @@ New code may be fixed and its job run again, reported and labelled, as long as n
 - **The two files passed every structural check and the round trip** (Table 100). Each has 1,371,980 rows and 270,280,083 bytes, and no customer has fewer than 12 predictions. They are in `states/s5m2-kaggle/submission/`.
 - **The label-free table** (Table 101): K's Top-12s hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
 - **Cost**: 4.4410 USD of the cap of 10 (0.90 of the realistic plan). The submission job came 0.0011 USD above its part's worst case. Stage 5 so far: 8.0253 USD of 20.
-- **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped, and two partial copies stayed in a git-ignored folder; the user decides whether they are removed. `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
+- **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped, and two partial copies stayed in a git-ignored folder of the repository; they were removed on 2026-12-15, by the user's decision and as a one-time exception to AGENTS.md §3.4. `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
 - **What is left for m3**: the user submits both files, and `scripts/v2_kaggle_verdict.py` reads the four scores by `configs/v2/kaggle.yaml`.
 
 ## 6. What is not decided yet
@@ -1131,7 +1131,8 @@ Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap featu
 - Decided on 2026-12-09 and moved to §5.14 and the stage table (the user's decisions of stage 5's start): stage 5's four milestones, the predictions and the descriptions of the final test, the Kaggle choice, and the caps (stage 5 20 USD, m0 8 USD).
 - Decided on 2026-12-14 (the user's decisions of m2's start) and moved to §5.15: two Kaggle late submissions, how their scores are read, the advisor's predictions, m2's cap (10 USD), and that m2's code is merged into `main`. Recorded for m3 and not acted on in m2: the reorganisation of the documents (`docs/decisions.md`, 2026-12-14).
 - Done on 2026-12-13 UTC: m2's full-customer run and the two files (§5.15). The user submits them.
-- Not decided yet for stage 5: the design of m3, and whether the two partial copies of the files that reached the laptop are removed (`docs/decisions.md`, 2026-12-14, "v2-s5-m2: the results").
+- Decided on 2026-12-15 (the user's decision): the two partial copies of the files that reached the laptop were removed, as a one-time exception to AGENTS.md §3.4 (`docs/decisions.md`, 2026-12-15).
+- Not decided yet for stage 5: the design of m3.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 - Whether the weekly pipeline and the service of v1 move to v2.
 

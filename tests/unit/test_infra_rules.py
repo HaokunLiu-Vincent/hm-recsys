@@ -688,7 +688,7 @@ def test_a_state_is_copied_only_into_a_new_state_root_and_then_checked() -> None
 def test_the_records_download_never_takes_the_kaggle_files() -> None:
     # v2-s5-m2: the two Kaggle files are CSVs in the state's folder submission/, and the
     # download of a state's records takes every CSV. The user's rule is that the two files never
-    # come to the laptop, so the download excludes that folder.
+    # enter the repository, and the download writes into its artifacts/, so it excludes that folder.
     if _in_image():
         assert not INFRA.exists()
         return

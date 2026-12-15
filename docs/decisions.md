@@ -2673,3 +2673,16 @@ The 50 jobs of m2 ran on 2026-12-13 UTC, at `b9dc16a` (`docs/final_report.md` §
   - **The two rules in conflict**: AGENTS.md §3.4 forbids deleting under `artifacts/`, and the user's rule says the files never come to the laptop. The copies are left as they are, and **the user decides whether they are removed**.
   - **The fix**: `v2-download-records` now excludes the folder `submission/` of a state, and `tests/unit/test_infra_rules.py` checks the exclusion. The records were downloaded again with it, and m2's tables and records were copied from that download.
 - **Reason**: the user's task of 2026-12-14 for v2-s5-m2, phase 2. m2 is closed; m3 starts on the user's task, with the scores. Nothing is submitted by the agent and no Kaggle API is used.
+
+## 2026-12-15 v2-s5-m2: the two partial copies of the Kaggle files removed (the user's decision; a one-time exception to AGENTS.md §3.4)
+
+- **The decision** (the user's, 2026-12-15): remove exactly the two partial copies that the records download of 2026-12-14 left on the laptop ("v2-s5-m2: the results"), and nothing else under `artifacts/`:
+  - `artifacts/v2_cloud/states/s5m2-kaggle/submission/submission_v2_blend.csv_.gstmp` (254,524,273 bytes);
+  - `artifacts/v2_cloud/states/s5m2-kaggle/submission/submission_v2_lightgbm.csv_.gstmp` (223,826,248 bytes).
+- **A one-time exception to AGENTS.md §3.4**, which forbids deleting files under `artifacts/`. It covers these two files only. The rule stands for everything else, and the folder itself was kept.
+- **What was done**: the folder was listed before and after the removal.
+  - Before, it held the two files above and nothing else, both dated 2026-12-14.
+  - After, it is empty.
+  - Nothing else was removed and no job ran. The bucket was not touched: the two complete files are still in `states/s5m2-kaggle/submission/`, with their sha256 in `results/v2_s5_m2/submission_files_submission.csv`.
+- **The user's rule for the files, stated for the record**: the two files never enter the repository. The user downloads the complete files to a folder outside the repository to submit them. The wording "never onto this machine" or "never onto the laptop" of m2's task and documents means this. The entry of 2026-12-14 is not edited, and AGENTS.md, `docs/proposal.md` §5.15 and the comments of the download command now state the rule this way. The partial copies broke it because they were written into the repository's folder `artifacts/`, which git ignores.
+- **Reason**: the user's decision of 2026-12-15, which closes the open item of `docs/proposal.md` §6.

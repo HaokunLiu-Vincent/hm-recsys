@@ -10,7 +10,8 @@ A file is the competition's format: the header "customer_id,prediction", then on
 customer of sample_submission.csv in its order (the customer id map's customer_idx order, checked
 in phase 1), the prediction being the 12 article ids, ranks 1 to 12, separated by one space, each
 the 10-character id with its leading zero (the article id map). The files go to
-{m2's state}/submission/, never into the repository and never onto the laptop; each is written to
+{m2's state}/submission/, never into the repository (the user downloads them to a folder outside
+the repository to submit them); each is written to
 the staging area and moved into place once.
 
 If any customer has fewer than 12 predictions, m2 stops and reports the count: how to fill is the

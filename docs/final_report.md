@@ -27,7 +27,7 @@ m1 cost 0.97 USD of its cap of 3, over 6 jobs.
 - **The rehearsal** ran the full-customer path at T4's anchor with m0's frozen models, on the shards that hold 7,698 of T4's buyers. Every input and output equals m0's bit for bit: the user vectors, the six channels, the float sums, the panels, both Top-12s and DCNv2's scores. Nothing depends on which other customers are queried.
 - **The two files**, the blend and the LightGBM arm alone, passed every structural check and the round trip. They are in m2's state, not in the repository.
 - **The label-free table**: the Top-12s of K hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
-- **One breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped; two partial copies stayed in a git-ignored folder, for the user to decide on, and the command now excludes them.
+- **One breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped; two partial copies stayed in a git-ignored folder and were removed on 2026-12-15 by the user's decision, and the command now excludes them.
 
 m2 cost 4.44 USD of its cap of 10, over 50 jobs. v2 so far: 338 jobs and 60.74 USD (§9).
 
@@ -3717,7 +3717,7 @@ What the table shows:
 - **Hours and wall clock**: 1.258 GPU hours and 4.326 CPU hours (derived from `jobs.csv`: 4,527 s and 15,575 s). The wall clock was 3.23 h (derived: 15:01:38 to 18:15:19 UTC on 2026-12-13).
 - **Stage 5 so far**: 93 jobs, 8.0253 USD of its cap of 20 (derived). **v2 so far**: 338 jobs, 22.133 GPU hours, 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (§9).
 
-**One breach of the user's rule for the files, after the run.** To copy m2's records, the laptop ran `infra/operate.sh v2-download-records states/s5m2-kaggle`. That command takes every CSV of a state, so it also began to copy the two files. It was stopped by hand within minutes. Two partial temporary copies, 254,524,273 and 223,826,248 bytes, stayed on the laptop in `artifacts/v2_cloud/states/s5m2-kaggle/submission/`, a folder git ignores; nothing entered the repository. The command now excludes the folder `submission/`, with a test (`tests/unit/test_infra_rules.py`). AGENTS.md §3.4 forbids deleting under `artifacts/`, so the user decides whether the two partial copies are removed (`docs/decisions.md`, 2026-12-14).
+**One breach of the user's rule for the files, after the run.** To copy m2's records, the laptop ran `infra/operate.sh v2-download-records states/s5m2-kaggle`. That command takes every CSV of a state, so it also began to copy the two files. It was stopped by hand within minutes. Two partial temporary copies, 254,524,273 and 223,826,248 bytes, stayed on the laptop in `artifacts/v2_cloud/states/s5m2-kaggle/submission/`, a folder git ignores; nothing entered the repository. The command now excludes the folder `submission/`, with a test (`tests/unit/test_infra_rules.py`). AGENTS.md §3.4 forbids deleting under `artifacts/`, so the two partial copies were left for the user's decision (`docs/decisions.md`, 2026-12-14). On 2026-12-15 the user decided to remove them, as a one-time exception to that rule, and they were removed; nothing else was (`docs/decisions.md`, 2026-12-15).
 
 **The limits of m2**:
 - **K has no labels, so no metric of K exists in the project.** The two Kaggle scores, read in m3, are the only measure of these predictions.
