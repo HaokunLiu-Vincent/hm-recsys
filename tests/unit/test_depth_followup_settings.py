@@ -98,7 +98,7 @@ def test_another_seed_on_t_is_refused() -> None:
 
 
 def test_the_control_state_is_a_state_root_next_to_m3s() -> None:
-    assert settings().control_state == "states/s5m3-depth-control"
+    assert settings().control_state == "states/s5m3-depth-control-2"
     for bad in (
         "states/s5m3-depth/control",
         "states/s5m3-depth",

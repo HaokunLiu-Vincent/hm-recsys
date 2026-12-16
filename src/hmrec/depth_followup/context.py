@@ -13,7 +13,7 @@ import: DepthView is m0's context (hmrec.final_test.context.FinalTestRun) with
     - the weeks' inputs where they are (see the methods below).
 
 Two views exist (DepthRun): the main one at depth 1,500 on m3's state, and the control check's
-at depth 800 on its own state (states/s5m3-depth-control: a state root lies directly in states/,
+at depth 800 on its own state (states/s5m3-depth-control-2: a state root lies directly in states/,
 so it cannot be a folder inside m3's), which reads the frozen inputs at 800 of stage 4 for its
 training windows. Every job runs on m3's state; the parts' rows of both views go to m3's own
 results/ (DepthRun.results), so the walk sees one state.
@@ -123,7 +123,7 @@ class DepthRun:
     Attributes:
         settings: configs/v2/depth_followup.yaml.
         main: The view at depth 1,500 on m3's state.
-        control: The control check's view at depth 800 on states/s5m3-depth-control.
+        control: The control check's view at depth 800 on states/s5m3-depth-control-2.
     """
 
     settings: DepthSettings

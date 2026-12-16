@@ -5,8 +5,9 @@ process:
 
     sources   the week's R12 vectors, R4's source and lookups, COPIED from the state that holds
               them (stage 4's for a V week, m0's for a T week), each folder verified against its
-              record before the copy and the copy's sha256 compared with it after: they are
-              read, never computed again (the user's point 3 of 2026-12-16)
+              record before the copy and the copy's sha256 compared with it after; the copy's
+              record keeps every field of the source's (its readers read them) and says where it
+              came from: they are read, never computed again (the user's point 3 of 2026-12-16)
     table     the pre-ranking table at the view's depth (hmrec.ranking.week.table_step, with
               v_tables.keep_depth replaced in memory by the view)
     samples   the pre-ranker's samples by the lock's sampling at the view's depth (stage 4's
@@ -85,8 +86,41 @@ def state_key(paths_root: Path, folder: Path) -> str:
     return f"{paths_root.parent.name}/{paths_root.name}/{folder.relative_to(paths_root)}"
 
 
+COPY_FIELDS = ("copied_from", "copied_by_run")
+
+
+def copy_folder(source: Path, target: Path, staged: Path, origin: tuple[str, str]) -> None:
+    """Copy a committed folder: its files, and its record's fields with where it came from.
+
+    The readers of a source read fields of its record (R4's source: n_articles), so the copy's
+    record holds every field of the source's record, its files' sha256 included, and two more:
+    copied_from (the source's key below the bucket) and copied_by_run.
+
+    Args:
+        source: The committed source folder (checked against its record by the caller).
+        target: The copy's folder; it must not exist.
+        staged: A new, empty staging folder of the run.
+        origin: (the source's key below the bucket, the run that copies it).
+
+    Raises:
+        ValueError: If the source holds a subfolder, its record already names a copy field, or
+            the copy's files differ from the source record's.
+    """
+    record = output_record(source)
+    if any(field in record for field in COPY_FIELDS):
+        raise ValueError(f"{origin[0]}: the source's record already names {COPY_FIELDS}")
+    for path in sorted(source.iterdir()):
+        if not path.is_file():
+            raise ValueError(f"{origin[0]}: a source folder holds files only")
+        shutil.copyfile(path, staged / path.name)
+    fields = {key: value for key, value in record.items() if key != "files"}
+    commit_folder(staged, target, {**fields, "copied_from": origin[0], "copied_by_run": origin[1]})
+    if output_record(verified_folder(target))["files"] != record["files"]:
+        raise ValueError(f"{target.name}: the copy differs from {origin[0]}")
+
+
 def copy_source(view: DepthView, prerank: PrerankRun, week: str, name: str) -> str:
-    """One source folder copied from the frozen state, its files' sha256 equal to the record's.
+    """One source folder copied from the frozen state (copy_folder), checked against its record.
 
     Raises:
         ValueError: If the frozen folder or the copy differs from the frozen record.
@@ -96,14 +130,11 @@ def copy_source(view: DepthView, prerank: PrerankRun, week: str, name: str) -> s
     key = state_key(frozen.state_root, source)
     target = view.paths.prerank_output_dir(week, name)
     if not output_is_done(target):
-        staged = stage_folder(prerank, name)
-        for path in sorted(source.iterdir()):
-            if not path.is_file():
-                raise ValueError(f"{key}: a source folder holds files only")
-            shutil.copyfile(path, staged / path.name)
-        commit_folder(staged, target, {"fold": week, "copied_from": key, "run_id": view.run_id})
-    if output_record(verified_folder(target))["files"] != output_record(source)["files"]:
-        raise ValueError(f"{week} {name}: the copy differs from {key}")
+        copy_folder(source, target, stage_folder(prerank, name), (key, view.run_id))
+    copied = output_record(verified_folder(target))
+    expected = output_record(source)
+    if {k: v for k, v in copied.items() if k not in COPY_FIELDS} != expected:
+        raise ValueError(f"{week} {name}: the copy's record differs from {key}'s")
     return key
 
 

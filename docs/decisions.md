@@ -2803,3 +2803,14 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v
   - Every job still runs on m3's state, and every part's row goes to m3's `results/`.
 - **The tests**: the T door (8), the settings and the walk (10), the readings (5), the measures (8, with m3's stage sums equal to m1's on the same input), and the code rules (4). `make lint` passes; `make test-fast` passes.
 - **Reason**: the user's approval of phase 1 (2026-12-16). Next: the branch is pushed, its ci run must pass, then the image tag, then the control check.
+
+## 2026-12-17 v2-s5-m3: the first control-check job stopped on a bug of the copy; fixed; the check runs again in a new state root
+
+- **What stopped**: `c-week-V4` (image `image-v2-s5-m3`, commit `de40fe6`) copied V4's three sources into the control state and then stopped in the table step with `KeyError: 'n_articles'`. Stage 3's reader of R4's source takes `n_articles` from the folder's record, and m3's copy wrote a record of its own with only `fold`, `copied_from` and `run_id`. Nothing was compared and no label was read. The job ran 61 s after 10 minutes in the queue (`results/v2_s5_m3/jobs.csv`).
+- **The fix** (`hmrec.depth_followup.week.copy_folder`, with a test): the copy's record holds every field of the source's record (its files' sha256 included), plus `copied_from` and `copied_by_run`. After the copy, the record is compared with the source's, field for field.
+- **A new control state, `states/s5m3-depth-control-2`**: the first attempt committed the three incomplete copies in `states/s5m3-depth-control`. An output is never replaced and nothing under `states/` is deleted, so that state stays as the record of the failed attempt and is never written again. `configs/v2/depth_followup.yaml` (`control_check.state`) names the new one. No result exists, so nothing is changed after a result.
+- **The images**:
+  - `image-v2-s5-m3-2` (`aa0b7d9`, the per-target timing rows) was built and is not used, because it has the bug.
+  - The fixed commit gets `image-v2-s5-m3-3` after its ci run passes.
+  - The control check and every run at 1,500 use that one image.
+- **Reason**: new code may be fixed and its job run again (the user's stop conditions of 2026-12-15); the report says what was rerun and why.

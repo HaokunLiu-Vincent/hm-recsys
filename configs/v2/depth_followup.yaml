@@ -131,7 +131,10 @@ control_check:
   depth: 800
   # The control check's own new state, written only by its parts (a state root lies directly
   # in states/: a folder inside m3's state cannot be one; decisions 2026-12-16, before any job).
-  state: states/s5m3-depth-control
+  # The first attempt's state, states/s5m3-depth-control, holds three copies whose records
+  # lacked the source records' fields (the bug of 2026-12-17); an output is never replaced and
+  # nothing under states/ is deleted, so the fixed check runs in a new state root.
+  state: states/s5m3-depth-control-2
   compare:
     table_and_samples: >-
       V4's pre-ranking table and the pre-ranker's samples at 800 equal states/s4m0-ranking's,
@@ -216,7 +219,7 @@ labels:
 # and checked. The steps of a part run each in its own process. Up to 3 CPU jobs side by side,
 # each writing only its own part's files and tables. No GPU job.
 parts:
-  # The control check, at 800, into states/s5m3-depth-control (its rows in m3's results/).
+  # The control check, at 800, into states/s5m3-depth-control-2 (its rows in m3's results/).
   c-week-V4:    {side: torch,    weeks: [V4], depth: 800, after: []}
   c-prerank-V4: {side: lightgbm, weeks: [V4], depth: 800, after: [c-week-V4]}
   c-wide-V4:    {side: torch,    weeks: [V4], depth: 800, after: [c-prerank-V4]}
