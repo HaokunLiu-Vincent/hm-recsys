@@ -23,10 +23,11 @@ REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src" / "hmrec"
 PACKAGE = SRC / "depth_followup"
 PLAIN = ("__init__.py", "settings.py", "context.py", "records.py", "plan.py", "job.py",
-         "answers.py", "samples.py", "readings.py", "evaluate.py")  # fmt: skip
+         "answers.py", "samples.py", "readings.py", "evaluate.py", "costs.py")  # fmt: skip
 TORCH_SIDE = ("week.py", "wide.py")
 LIGHTGBM_SIDE = ("prerank.py", "lgb.py")
-SCRIPTS = {REPO / "scripts" / name for name in ("v2_depth.py", "v2_depth_status.py")}
+SCRIPTS = {REPO / "scripts" / name
+           for name in ("v2_depth.py", "v2_depth_status.py", "v2_depth_costs.py")}  # fmt: skip
 OWN_TORCH = tuple(f"hmrec.depth_followup.{name.removesuffix('.py')}" for name in TORCH_SIDE)
 OWN_LIGHTGBM = tuple(f"hmrec.depth_followup.{name.removesuffix('.py')}" for name in LIGHTGBM_SIDE)
 DOOR = "hmrec.eval.depth_t_labels"
