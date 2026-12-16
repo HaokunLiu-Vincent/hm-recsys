@@ -22,6 +22,7 @@ stage 4's, part for part.
 LightGBM side: this module never imports torch.
 """
 
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -30,13 +31,14 @@ import lightgbm as lgb
 import numpy as np
 
 from hmrec.depth_followup.context import PRERANK, PRERANK_SEARCH, DepthRun, DepthView
-from hmrec.depth_followup.records import CHECKS, FILES
+from hmrec.depth_followup.records import CHECKS, FILES, TIMING
 from hmrec.final_test import rehearsal
 from hmrec.final_test.context import week_view
 from hmrec.final_test.prerank import commit_panel, label_free_rows, panel_counts
 from hmrec.final_test.records import (
     CHECK_COLUMNS,
     FILE_COLUMNS,
+    TIMING_COLUMNS,
     blind_fields,
     check_row,
     file_sha256,
@@ -44,6 +46,7 @@ from hmrec.final_test.records import (
     write_rows,
 )
 from hmrec.logging_utils import get_logger
+from hmrec.memory import read_process_peak_memory
 from hmrec.preranking.lgb_panels import panel_frame
 from hmrec.preranking.lgb_search import (
     MODEL_FILE,
@@ -129,14 +132,31 @@ def control_checks(view: DepthView, part: str, week: str, model: Path, panel: Pa
             check_row(part, week, "panel", f"equal to stage 4's: {detail}")]  # fmt: skip
 
 
+def timing_row(view: DepthView, part: str, week: str, step: str, seconds: float) -> dict[str, str]:
+    """One row of depth_timing: the seconds of a step of one target (the cost of depth).
+
+    "prerank_model": reading the window's samples, the Dataset and the training (a model that
+    was committed before takes no time); "panel": reading the target's table, scoring it at the
+    lock's trees and cutting the panel.
+    """
+    return {"part": part, "week": week, "step": step, "seconds": repr(seconds),
+            "process_max_rss_gb": repr(read_process_peak_memory().process_max_rss_gb),
+            "machine_type": view.runtime.machine_type, "num_threads": str(view.base.num_threads),
+            "git_commit": view.stamp.git_commit}  # fmt: skip
+
+
 def run_prerank_part(run: DepthRun, part: str) -> None:
     """prerank-V, prerank-T (each target in order) or c-prerank-V4."""
     view = run.view(part)
-    files, checks = [], []
+    files, checks, timing = [], [], []
     for week in run.settings.part(part).weeks:
         ranking, _ = week_view(view, week)
+        started = time.perf_counter()
         model = commit_model(view, ranking, week)
+        timing.append(timing_row(view, part, week, "prerank_model", time.perf_counter() - started))
+        started = time.perf_counter()
         panel = commit_panel(view, ranking, week, model)
+        timing.append(timing_row(view, part, week, "panel", time.perf_counter() - started))
         files += folder_rows(part, "prerank_model", week, model, run.paths.state_root)
         files += folder_rows(part, "panel", week, panel, run.paths.state_root)
         if view.control:
@@ -147,6 +167,7 @@ def run_prerank_part(run: DepthRun, part: str) -> None:
         LOGGER.info("%s: the pre-ranker and the panel of %s at depth %d", part, week, view.depth)
     write_rows(run.results, FILES, part, FILE_COLUMNS, files)
     write_rows(run.results, CHECKS, part, CHECK_COLUMNS, checks)
+    write_rows(run.results, TIMING, part, TIMING_COLUMNS, timing)
 
 
 # ---------------------------------------------------------------- panels-F
@@ -220,13 +241,19 @@ def run_panels_f(run: DepthRun, part: str) -> None:
     """panels-F: the reuse check on F4 first, then the panels of F1-F4 at 1,500."""
     view = run.view(part)
     weeks = run.settings.part(part).weeks
-    files, checks = [], []
+    files, checks, timing = [], [], []
     check_week = weeks[-1]
     ranking, _ = week_view(view, check_week)
+    started = time.perf_counter()
     check = reuse_check_model(view, ranking, check_week)
+    timing.append(timing_row(view, part, check_week, "reuse_check_model",
+                             time.perf_counter() - started))  # fmt: skip
     for week in (check_week, *weeks[:-1]):
         ranking, _ = week_view(view, week)
+        started = time.perf_counter()
         folder, detail = f_panel(view, ranking, week, check if week == check_week else None)
+        # F4's panel step also scores its table with the trained-again model (the check).
+        timing.append(timing_row(view, part, week, "panel", time.perf_counter() - started))
         files += folder_rows(part, "panel", week, folder, run.paths.state_root)
         checks.append(check_row(part, week, "panel", detail))
         LOGGER.info("%s: the panel of %s at 1,500 (%s)", part, week, detail)
@@ -234,3 +261,4 @@ def run_panels_f(run: DepthRun, part: str) -> None:
     files += folder_rows(part, "reuse_check_model", check_week, model, run.paths.state_root)
     write_rows(run.results, FILES, part, FILE_COLUMNS, files)
     write_rows(run.results, CHECKS, part, CHECK_COLUMNS, checks)
+    write_rows(run.results, TIMING, part, TIMING_COLUMNS, timing)
