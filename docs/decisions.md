@@ -2727,3 +2727,51 @@ The 50 jobs of m2 ran on 2026-12-13 UTC, at `b9dc16a` (`docs/final_report.md` §
 
   `scripts/v2_kaggle_verdict.py` has not run. It runs in m3, by decision 2 of 2026-12-14, unchanged. Nothing is reselected, retuned, relocked or resubmitted after these scores.
 - **Reason**: the user's decision of 2026-12-15 and the user's go-ahead of 2026-12-16, after the user placed the token.
+
+## 2026-12-16 v2-s5-m3 starts: the user's decisions of 2026-12-15 (no third submission, the order of what is left, the depth-1,500 follow-up on V1–V4 and T1–T4)
+
+These are recorded first, before any design or job of m3.
+
+- **Decision 1, no third Kaggle submission.** A submission of the DCNv2 arm alone was considered and declined before any score existed. Nothing changes in m2's two files or in `configs/v2/kaggle.yaml`.
+- **Decision 2, the order of what is left.** It replaces the stage table's "m3 the final report" (decision 1 of 2026-12-09) and moves decision 5 of 2026-12-14 (the reorganisation of the documents) out of m3:
+  - **m3**: the depth-1,500 follow-up (below).
+  - **m4**: the Kaggle scores and their verdict (`scripts/v2_kaggle_verdict.py`, by decision 2 of 2026-12-14, unchanged), the computed costs against the bill, and the close of stage 5. Where `configs/v2/kaggle.yaml`, the verdict script's docstring or an earlier entry says the scores are read "in m3", that is now m4; those files are not edited.
+  - **Stage 6, MLOps for v2**: an orchestrated weekly tick, a release manifest that binds a week's models, publishing and the service, monitoring, and rollback drills. This decides the open item of `docs/proposal.md` §6, "whether the weekly pipeline and the service of v1 move to v2": **yes**. Its design comes later; nothing is done about it now.
+  - **Stage 7, the documents**: the reorganisation recorded on 2026-12-14 (decision 5) moves here from m3, with figures generated from the result tables and a Word version of the final report.
+- **Decision 3, the depth-1,500 follow-up includes T1–T4.** This is the user's word for **one added evaluation on the T weeks' labels, of a configuration that is not the lock**.
+  - **The question**: had the pre-ranker's lock said depth 1,500 instead of 800, would the LightGBM arm's MAP@12 be higher? The lock was chosen on Recall@300 before any ranker result existed, and the effect of the depth on MAP@12 was never measured.
+  - **The arm**: the only variable is the depth. The candidates are the recall lock's at its nested depth 1,500, read and not generated again. The pre-ranker is the lock's configuration (run A, its columns), trained on the four weeks before each target at depth 1,500, scoring 1,500 candidates, with the cut at 300. The ranker is the LightGBM arm only (S2-f1, 1,000 trees read at 600), trained walk-forward on the new panels; no DCNv2 and no blend. The targets are V1–V4 (seeds 42, 43 and 44) and T1–T4 (seed 42).
+  - **The control is the record, not a new run**: on V1–V4, S2-f1 at 600 trees, seeds 42, 43 and 44 (0.034208, 0.034068, 0.034043); on T1–T4, m1's LightGBM arm alone (0.040898).
+  - **T's labels**: T1–T3's are read as training labels, and T1–T4's for this one added evaluation, through a door and a purpose of the experiment's own, each read recorded first. m1's evaluation, its gate (`hmrec.final_test.gate`) and its result table are not run again and not touched.
+  - **Wherever its results stand**, the experiment is labelled: added after the T weeks were opened; one configuration; reported only. **Nothing is reselected, retuned or relocked, whatever the result.** The lock files, the frozen configs and the Kaggle files are not edited; frozen states are read and never written; m3 writes only a new state of its own.
+  - **The control check**, before any run at 1,500: the experiment's own code at depth 800 for target V4 reproduces the frozen panel of V4 (the same pairs) and S2-f1's MAP@12 of V4 at seed 42 within 1e-9, or m3 stops.
+  - **The readings, fixed now and applied by the config**:
+    - "Depth 1,500 helps on V1–V4": the mean of the three seeds is at least 1% above the control's mean and higher in at least 3 of the 4 weeks.
+    - "Depth 1,500 helps on T1–T4": seed 42 is at least 1% above 0.040898 and higher in at least 3 of the 4 weeks.
+    - Otherwise "no detectable effect" (between −1% and +1%) or "hurts" (−1% or lower). The yardstick for noise is S2-f1's seed spread on V1–V4, 0.48%.
+  - **The advisor's predictions** (the user wrote none; no formal source): V1–V4 pooled −0.5% to +0.5%; T1–T4 pooled 0% to +1%; the new-article slice +1% to +3% on each.
+  - **m3's cap is 8 USD.** Its config, `configs/v2/depth_followup.yaml` (the arm, the readings, the predictions), is committed before the first job and not extended after a result.
+- **Reason**: the user's task of 2026-12-15 for v2-s5-m3. Phase 1 (the design, the config and the job plan) runs no job and stops for the advisor's review.
+
+## 2026-12-16 v2-s5-m3: phase 1, the design of the depth-1,500 follow-up (for the review)
+
+Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v2/depth_followup.yaml`; the job plan is `results/v2_s5_m3/job_plan.csv`. Everything below comes from reading the code, the configs and the committed records.
+
+- **What depth is**: a set of nested per-channel quotas (`configs/v2/recall.lock.yaml`, `depths`); each pair gets the shallowest depth at which a channel ranks it within its quota (`hmrec.preranking.pairs.depth_expression`). Depth 1,500 is the lock's full quotas, so it is the whole frozen union. No column of the pre-ranking table depends on the depth (`configs/v2/ranking.yaml`, `v_tables`). The depth changes the rows of the table, the samples and the panel, and the query groups of the pre-ranker's training. At 1,500 a week holds 1,474.9 to 1,499.5 rows a query on F1–F4, against 769.3 to 785.3 at 800 (derived: rows of the tables' records divided by the weeks' queries).
+- **What exists at 1,500**:
+  - The frozen candidates of F1–F4, V1–V4 and T1–T4 hold the whole union.
+  - F1–F4's pre-ranking tables and the pre-ranker's samples of D1–D4 and F1–F4 (stage 3) are built over every depth.
+  - Run A's models at 1,500 (`added-A`) and their kept scores of every F1–F4 candidate at 50 trees (`m2-final-A`) exist.
+  - The V and T weeks' tables, samples, models and panels exist at 800 only.
+- **Reused**: the candidates, the V and T weeks' sources (read, not computed again), F1–F4's tables, the D and F samples, and run A at 1,500 through m2-final-A's scores. **New**: the tables of V1–V4 and T1–T4 at 1,500, the pre-ranker's samples of V1–V4 and T1–T3, eight pre-ranker models, twelve panels, twelve wide tables, the ranker's samples of eleven weeks, and 16 trainings of S2-f1.
+- **The job plan**: 40 jobs on `c4-highcpu-16` (thread setting `all`, as the control's runs), 5.1707 USD realistic and 7.7563 worst, under the cap of 8. It is built from the measured times of the same operations in v2-s3-m0, v2-s3-m1, v2-s3-m2, v2-s4-m0, v2-s4-m3 and v2-s5-m0 (each row names its basis). The worst case leaves 0.24 USD for a job run again.
+- **Points for the review**:
+  1. **A reading the task does not cover**: a d of +1% or more that is higher in fewer than 3 weeks. The config reads it as "no detectable effect" and the report names the case. "Hurts" carries no condition on the weeks, as written.
+  2. **Run A's reuse at 1,500**: added-A's models were trained to 300 trees and are read at 50. With `deterministic` on, the first 50 trees equal a 50-tree training's. Part `panels-F` checks this by training F4's model again at 1,500 to 50 trees and comparing its F4 scores with m2-final-A's exactly; m3 stops if they differ.
+  3. **The sources are read, not computed again**: each new table at 1,500 is checked against the frozen table at 800 on its rows with depth ≤ 800, value for value. Computing them again could add a difference other than the depth (stage 4 allowed 1e-5 relative on two columns whose sources it computed again).
+  4. **The control check's ranker trains on the frozen inputs at 800** (the wide tables and samples of F4 and V1–V3 in `states/s4m0-ranking`), as m0's rehearsal did. m3's builders are tested at 800 on V4's own table, samples, panel and wide table.
+  5. **Seeds 43 and 44** are not covered by the control check, which is seed 42's. They are set as v2-s4-m3 set them: `seed` only, with `data_random_seed` 42.
+  6. **The new-article predictions** apply to the pooled slice: on V1–V4 the mean of the three seeds, on T1–T4 seed 42.
+  7. **The T door** is one door with two purposes, training (T1–T3) and evaluation (T1–T4, part `eval-T` only, once). It is bound to m3's milestone. `eval-T` runs after `eval-V`.
+  8. **Code changes to stages 3–5** (each unchanged without its new argument): a depth for the pre-ranker's samples step and training, a sources state for the table step, and a seed for the LightGBM arm in m3's path only.
+- **Reason**: the user's task of 2026-12-15, phase 1. Phase 2 starts after the advisor's review.

@@ -1,0 +1,272 @@
+# Stage 5, v2-s5-m3: the depth-1,500 follow-up (docs/proposal.md §5.16; the user's task and
+# decisions of 2026-12-15, docs/decisions.md, 2026-12-16).
+#
+# ADDED AFTER THE T WEEKS WERE OPENED. ONE CONFIGURATION. REPORTED ONLY.
+#
+# The question: had the pre-ranker's lock said depth 1,500 instead of 800, would the LightGBM
+# arm's MAP@12 be higher? The lock was chosen on Recall@300 before any ranker result existed.
+#
+# Committed before m3's first job, and never extended after a result: NOTHING OUTSIDE THIS FILE IS
+# RUN. Every part is named below, and a job runs only a part that the walk names as runnable.
+# Nothing is reselected, retuned or relocked, whatever the result. The lock files, the frozen
+# configs and the Kaggle files are not edited (their sha256 below are checked before any part).
+# Frozen states are read, never written; m3 writes only its own new state.
+
+milestone: v2-s5-m3
+label: added after the T weeks were opened; one configuration; reported only
+
+# ------------------------------------------------------------------------- THE STATES
+state: states/s5m3-depth
+read_states:
+  candidates: states/s2m3-candidates  # the frozen union of F1-F4 and V1-V4, at 1,500 (read only)
+  stage2: states/s2m0-recall          # R6's and R12's settings and tables, as part C read them
+  prerank: states/s3m0-prerank        # F1-F4's pre-ranking tables at 1,500; D1-D4's and F1-F4's
+                                      # samples (160 negatives in drawn order, every depth)
+  prerank_search: states/s3m1-search  # run A at 1,500 (added-A's models, m2-final-A's kept scores)
+  ranking: states/s4m0-ranking        # V1-V4's sources (R12 vectors, R4 source, lookups), their
+                                      # tables, samples, models and panels at 800 (the control)
+  lgb: states/s4m1-lgb                # S2-f1's models of V1-V4 (the control check's sha256)
+  test: states/s5m0-test              # T1-T4's candidates and sources; their tables, samples,
+                                      # models and panels at 800 (the comparison of the depths)
+
+# ------------------------------------------------------------------------- THE LOCKS AND THE FROZEN CONFIGS
+# Read and checked by their sha256 before any part uses them. None is edited.
+locks:
+  - {path: configs/v2/recall.lock.yaml, sha256: 87bdb01814f42d4339229f16886d37dc713b9af6dd7d68380563881e07b9332e}
+  - {path: configs/v2/prerank.lock.yaml, sha256: 3483d0465d0473feb751abe406152eb368198a900da514d032fab33506597880}
+  - {path: configs/v2/rank.lock.yaml, sha256: 7d9ade81f81c11261815ce3c6f3a9dac3ddf4fd51b4341d80fdcf38dbccb5ef4}
+frozen_configs:
+  - {path: configs/v2/ranking.yaml, sha256: cd4c7c852ffa9ff8d5b896ed240d15262f99dfb371ae8dcb0f07de5b70816930}
+  - {path: configs/v2/final_test.yaml, sha256: aea6173120f2e3641b6aa52c85a1ee87b3c216e24f3a5d21c8511082a2de7065}
+  - {path: configs/v2/final_eval.yaml, sha256: 7751d339b5fbeafb97836a4c83a6d45546412787ed7477fe89055f6939a2368a}
+  - {path: configs/v2/kaggle.yaml, sha256: d3a53faa94c30684726296052475c46e2dda66e80b665541cdf29d44a96a1763}
+  - {path: configs/selection_rule.yaml, sha256: 283072b61136953c11de3226866843cc89d4ab298526a31452782065103eb828}
+
+# ------------------------------------------------------------------------- THE ARM (the only variable is the depth)
+arm:
+  depth: 1500                 # the recall lock's deepest nested depth: the whole frozen union
+                              # (every pair has depth <= 1500; recall.lock.yaml, depths)
+  control_depth: 800          # the pre-ranker lock's depth
+  candidates: frozen          # read, never generated again
+  prerank:
+    configuration: configs/v2/prerank.lock.yaml   # run A: its 38 columns, lambdarank, rate 0.1,
+                                                  # 50 trees, 63 leaves, min_data_in_leaf 500,
+                                                  # its fixed parameters; only `depth` is replaced
+    sampling: the lock's      # the first 40 x P drawn negatives of each query (P its positives),
+                              # rows with depth <= 1500, from m0's draw (seed 42, 160 in drawn order)
+    window_weeks: 4           # the four weeks before each target, as the lock
+    cut: 300
+  ranker:
+    arm: lightgbm             # S2-f1 of configs/v2/rank.lock.yaml: F0+F1 (69 columns), the raw
+                              # reader, 40 negatives, v1's locked hyperparameters
+    train_trees: 1000
+    read_trees: 600
+    seeds: {V: [42, 43, 44], T: [42]}
+    # Seeds 43 and 44 are set as v2-s4-m3 set them (results/v2_s4_m3/search_*_seed43.csv,
+    # _seed44.csv): `seed` only; data_random_seed stays 42, so the Dataset is the same.
+    no_dcnv2: true
+    no_blend: true
+
+targets:
+  V: [V1, V2, V3, V4]
+  T: [T1, T2, T3, T4]
+# The pre-ranker's and the ranker's windows: the lock's rule, the four weeks before the target.
+windows:
+  V1: [F1, F2, F3, F4]
+  V2: [F2, F3, F4, V1]
+  V3: [F3, F4, V1, V2]
+  V4: [F4, V1, V2, V3]
+  T1: [V1, V2, V3, V4]
+  T2: [V2, V3, V4, T1]
+  T3: [V3, V4, T1, T2]
+  T4: [V4, T1, T2, T3]
+# The panels at 1,500 that are needed: every target's, and every window week's.
+panels: [F1, F2, F3, F4, V1, V2, V3, V4, T1, T2, T3, T4]
+
+# ------------------------------------------------------------------------- WHAT IS REUSED (the same configuration bit for bit)
+reused:
+  candidates: >-
+    the frozen union of F1-F4 and V1-V4 (states/s2m3-candidates) and of T1-T4 (states/s5m0-test):
+    every channel at its full quota, so depth 1,500 is the whole file; read, never generated again
+  sources: >-
+    the sources of each V and T week's table (R12's vectors, R4's source, the lookups, R5's factors,
+    v2's R6 vectors), read from the state that holds them and checked by sha256, never computed
+    again; each new table's rows with depth <= 800 must equal the frozen table at 800, value for
+    value (the check of a week part)
+  f_tables: states/s3m0-prerank, prerank/{F1..F4}/table (built over the whole union)
+  f_samples: >-
+    states/s3m0-prerank, prerank/{D1..D4,F1..F4}/samples (160 negatives per positive in drawn
+    order, every depth); read at 1,500 by the lock's reading
+  f_models: >-
+    run A at 1,500 (added-A, states/s3m1-search, prerank_search/added-A/{F1..F4}/model.txt,
+    trained to 300 trees with deterministic on) read at 50 trees, through m2-final-A's kept scores
+    of every F1-F4 candidate. The lock's configuration at 1,500 except that its models were trained
+    longer; with deterministic training the first 50 trees are those of a 50-tree training
+    (configs/v2/preranking_search.yaml). Checked before use: part panels-F trains F4's model again
+    at 1,500 to 50 trees by m3's code, and its scores of F4 must equal m2-final-A's exactly
+  f_scores: states/s3m1-search, prerank_search/m2-final-A/{F1..F4}
+
+# ------------------------------------------------------------------------- THE CONTROL
+# The control is the record, not a new run (the user's decision 3).
+control:
+  V:
+    source: configs/v2/rank.lock.yaml (measured.lightgbm)
+    tables:
+      - {path: results/v2_s4_m3/final_sums_lock-lgb.csv, sha256: 07250bb9804a3731e2bb7c88debcaa9d97fd35904846d196a3651bbf18b0a6df}
+      - {path: results/v2_s4_m3/search_sums_seed43.csv, sha256: 4138a8b1f132cc52d73ba4137f8a508d51b791381f2d67a79b4d6c8eeebcb66b}
+      - {path: results/v2_s4_m3/search_sums_seed44.csv, sha256: 496db1dac6a2dad5475a0ef50ac2556edd5fc3bbefec2ec6fc7edef663e78a85}
+    pooled: {42: 0.034208, 43: 0.034068, 44: 0.034043}   # S2-f1 at 600 trees, pooled by query
+  T:
+    source: m1's evaluation, the LightGBM arm alone
+    table: {path: results/v2_s5_m1/s5m1-eval/final_eval_t.csv, sha256: 3c56a644ade5640a82e1fd3ca956772ba277995651fb5cc6681c01f6b191ab3c}
+    pooled: {42: 0.040898}
+  # Every value is recomputed from the tables' sums (ap_sum / queries, pooled over the weeks) and
+  # must equal the rounded value above; the readings use the sums, never the rounded values.
+
+# ------------------------------------------------------------------------- THE CONTROL CHECK (before any run at 1,500)
+# m3's own code at depth 800 for target V4 must reproduce the frozen records. Anything that differs
+# stops m3, and the user decides. This shows that the depth is the only difference.
+control_check:
+  target: V4
+  depth: 800
+  folder: control             # inside m3's state
+  compare:
+    table_and_samples: >-
+      V4's pre-ranking table and the pre-ranker's samples at 800 equal states/s4m0-ranking's,
+      value for value; the four float sums of configs/v2/ranking.yaml (float_sums) within 1e-6
+    prerank_model: >-
+      the pre-ranker of V4, trained at 800 on the frozen samples of F4 (states/s3m0-prerank, read
+      at 800) and V1-V3 (states/s4m0-ranking), has the sha256 of stage 4's model of V4
+      (prerank_search/m0-models/V4)
+    panel: V4's panel holds the same pairs as stage 4's (m0-panels/V4), with the same scores and ranks
+    wide: V4's wide table equals stage 4's (ranking/V4/wide), the float sums within 1e-6
+    ranker: >-
+      S2-f1 seed 42, trained by m3's code on the frozen wide tables and samples of F4, V1, V2 and V3
+      at 800 (states/s4m0-ranking), has the sha256 of states/s4m1-lgb's model of V4 (rank.lock.yaml)
+    map: >-
+      its AP@12 sum of V4 at 600 trees equals results/v2_s4_m3/final_sums_lock-lgb.csv's
+      (lock-lightgbm, V4, all: 2681.126988519237) within 1e-9, so MAP@12 is within 1e-9
+  tolerance_map_sum: 1.0e-9
+
+# ------------------------------------------------------------------------- WHAT IS MEASURED
+# At both depths (800 from the frozen files and the records; 1,500 from m3's), per week and pooled
+# by query, on the three slices: all, new_article (a query's labels first sold at most 28 days
+# before the anchor), no_history (no purchase before the anchor).
+measure:
+  slices: [all, new_article, no_history]
+  new_article_days: 28
+  stages: [union_recall_at_depth, panel_recall_at_300, retention]   # retention = panel / union
+  map:
+    V: per seed (42, 43, 44) and the mean of the three seeds' pooled values; per week the mean
+    T: seed 42
+  usage:
+    - the share of each 1,500 panel's rows whose depth is above 800
+    - the share of the Top-12 rows of each seed whose depth is above 800
+    - the share of the 1,500 panel's rows that the 800 panel also holds (the pairs in common)
+  cost:
+    # Computed on the laptop from the step records and jobs.csv (run time x list price, not the
+    # bill): rows per query, and the seconds and USD per week of the table, the pre-ranker's
+    # training and the scoring, at 800 (stage 4's and stage 5's records) and at 1,500 (m3's).
+    per_week: [table, prerank_training, prerank_scoring]
+  # The 800 values of the stages are computed again from the frozen tables and panels and must
+  # equal their records (V: states/s4m0-ranking's panel report; T: final_eval_t.csv) within 1e-12.
+
+# ------------------------------------------------------------------------- THE READINGS (fixed now; applied by this file, not by judgement)
+# d = (the 1,500 value) / (the control's value) - 1, on MAP@12 pooled by query. A week is "higher"
+# when its 1,500 value is strictly above the control's in that week.
+readings:
+  V:
+    statistic: the mean of the three seeds' pooled MAP@12, against the mean of the control's three
+    weeks: the mean of the three seeds in each week, against the control's mean in that week
+  T:
+    statistic: seed 42's pooled MAP@12, against 0.040898 (its sum)
+    weeks: seed 42 in each week, against m1's LightGBM arm in that week
+  helps: {at_least: 0.01, weeks_higher_at_least: 3, text: "depth 1,500 helps"}
+  hurts: {at_most: -0.01, text: "depth 1,500 hurts"}
+  otherwise: {text: "no detectable effect"}   # -1% < d < +1%, or d >= +1% higher in fewer than
+                                              # 3 weeks (named so in the report)
+  noise_yardstick: 0.004811935  # S2-f1's seed spread on V1-V4 at 600 trees, the user's 0.48%
+                                # (configs/v2/rank.lock.yaml, measured.lightgbm.spread.relative);
+                                # reported next to every d, and it changes no reading
+
+# ------------------------------------------------------------------------- THE PREDICTIONS
+# The advisor's (the user wrote none; no formal source). Each is written "inside", "below" or
+# "above" with its measured d.
+predictions:
+  author: the advisor
+  V_pooled: {low: -0.005, high: 0.005}            # the mean of the three seeds
+  T_pooled: {low: 0.0, high: 0.01}                # seed 42
+  V_new_article: {low: 0.01, high: 0.03}          # the mean of the three seeds, pooled
+  T_new_article: {low: 0.01, high: 0.03}          # seed 42, pooled
+
+# ------------------------------------------------------------------------- THE LABELS
+# Every read is recorded first, in m3's state (label_access_{part}.csv).
+labels:
+  F_and_V: {door: hmrec.eval.fv_week_labels, purpose: DEPTH_FV_LABELS_PURPOSE}
+  # A door of m3's own for the T weeks (the user's decision 3): it refuses any other week and any
+  # job that is not m3's, and it is imported only by m3's answers module.
+  T_training: {door: hmrec.eval.depth_t_labels, weeks: [T1, T2, T3], purpose: DEPTH_T_TRAINING_LABELS_PURPOSE}
+  T_evaluation: {door: hmrec.eval.depth_t_labels, weeks: [T1, T2, T3, T4], purpose: DEPTH_T_EVALUATION_LABELS_PURPOSE,
+                 only_part: eval-T, once: true}   # refused once m3's T result table exists
+
+# ------------------------------------------------------------------------- THE PARTS
+# A job runs one part, only when the walk names it as runnable: every part in `after` finished
+# and checked. The steps of a part run each in its own process. Up to 3 CPU jobs side by side,
+# each writing only its own part's files and tables. No GPU job.
+parts:
+  # The control check, at 800, into control/ of m3's state.
+  c-week-V4:    {side: torch,    weeks: [V4], depth: 800, after: []}
+  c-prerank-V4: {side: lightgbm, weeks: [V4], depth: 800, after: [c-week-V4]}
+  c-wide-V4:    {side: torch,    weeks: [V4], depth: 800, after: [c-prerank-V4]}
+  c-lgb-V4:     {side: lightgbm, weeks: [V4], depth: 800, after: [c-wide-V4]}
+  c-compare:    {side: plain,    weeks: [V4], depth: 800, after: [c-lgb-V4]}
+  # The runs at 1,500, only after the control check passed.
+  panels-F:     {side: lightgbm, weeks: [F1, F2, F3, F4], after: [c-compare]}
+  week-V1:      {side: torch,    weeks: [V1], after: [c-compare]}
+  week-V2:      {side: torch,    weeks: [V2], after: [c-compare]}
+  week-V3:      {side: torch,    weeks: [V3], after: [c-compare]}
+  week-V4:      {side: torch,    weeks: [V4], after: [c-compare]}
+  week-T1:      {side: torch,    weeks: [T1], after: [c-compare]}
+  week-T2:      {side: torch,    weeks: [T2], after: [c-compare]}
+  week-T3:      {side: torch,    weeks: [T3], after: [c-compare]}
+  week-T4:      {side: torch,    weeks: [T4], after: [c-compare]}   # the table only: T4's samples are never built
+  prerank-V:    {side: lightgbm, weeks: [V1, V2, V3, V4], after: [week-V1, week-V2, week-V3, week-V4]}
+  prerank-T:    {side: lightgbm, weeks: [T1, T2, T3, T4], after: [week-V1, week-V2, week-V3, week-V4, week-T1, week-T2, week-T3, week-T4]}
+  wide-F1:      {side: torch,    weeks: [F1], after: [panels-F]}
+  wide-F2:      {side: torch,    weeks: [F2], after: [panels-F]}
+  wide-F3:      {side: torch,    weeks: [F3], after: [panels-F]}
+  wide-F4:      {side: torch,    weeks: [F4], after: [panels-F]}
+  wide-V1:      {side: torch,    weeks: [V1], after: [prerank-V]}
+  wide-V2:      {side: torch,    weeks: [V2], after: [prerank-V]}
+  wide-V3:      {side: torch,    weeks: [V3], after: [prerank-V]}
+  wide-V4:      {side: torch,    weeks: [V4], after: [prerank-V]}
+  wide-T1:      {side: torch,    weeks: [T1], after: [prerank-T]}
+  wide-T2:      {side: torch,    weeks: [T2], after: [prerank-T]}
+  wide-T3:      {side: torch,    weeks: [T3], after: [prerank-T]}
+  wide-T4:      {side: torch,    weeks: [T4], after: [prerank-T]}
+  samples-FV:   {side: plain,    weeks: [F1, F2, F3, F4, V1, V2, V3, V4], after: [wide-F1, wide-F2, wide-F3, wide-F4, wide-V1, wide-V2, wide-V3, wide-V4]}
+  samples-T:    {side: plain,    weeks: [T1, T2, T3], after: [wide-T1, wide-T2, wide-T3]}
+  lgb-V1:       {side: lightgbm, weeks: [V1], after: [samples-FV]}
+  lgb-V2:       {side: lightgbm, weeks: [V2], after: [samples-FV]}
+  lgb-V3:       {side: lightgbm, weeks: [V3], after: [samples-FV]}
+  lgb-V4:       {side: lightgbm, weeks: [V4], after: [samples-FV]}
+  lgb-T1:       {side: lightgbm, weeks: [T1], after: [samples-FV, wide-T1]}
+  lgb-T2:       {side: lightgbm, weeks: [T2], after: [samples-FV, samples-T, wide-T2]}
+  lgb-T3:       {side: lightgbm, weeks: [T3], after: [samples-FV, samples-T, wide-T3]}
+  lgb-T4:       {side: lightgbm, weeks: [T4], after: [samples-FV, samples-T, wide-T4]}
+  # One evaluation of each target set; V's first. Each result table is written once.
+  eval-V:       {side: plain,    weeks: [V1, V2, V3, V4], after: [lgb-V1, lgb-V2, lgb-V3, lgb-V4]}
+  eval-T:       {side: plain,    weeks: [T1, T2, T3, T4], after: [eval-V, lgb-T1, lgb-T2, lgb-T3, lgb-T4]}
+
+# ------------------------------------------------------------------------- THE JOBS
+machine: c4-highcpu-16        # the control's machine type (every job of v2-s4-m1, v2-s4-m3, v2-s5-m0)
+threads: all                  # the control's thread setting (13 on c4-highcpu-16)
+parallel_cpu_jobs: 3
+job_plan: results/v2_s5_m3/job_plan.csv
+cap_usd: 8.0                  # m3's cap (the user's decision 3); stage 5's is 20 USD (8.0253 spent)
+stop_conditions:
+  - the control check fails
+  - the cost passes the plan's worst case, or the next job would pass the cap
+  - a lock or a frozen file would need a change
+  - a new package is needed
+# New code may be fixed and its job run again; the report says what was rerun and why.

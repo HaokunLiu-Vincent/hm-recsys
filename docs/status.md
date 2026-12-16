@@ -1,11 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-14, at the end of v2-s5-m2; updated on 2026-12-15 (the two partial copies of the files removed).
+> Last written: 2026-12-14, at the end of v2-s5-m2; updated on 2026-12-15 (the two partial copies of the files removed), on 2026-12-16 (the two submissions made) and on 2026-12-16 (v2-s5-m3's phase 1).
 
 ## Milestone in progress
 
-None. **v2-s5-m3**, the final report, starts on the user's task, with the two Kaggle scores.
+**v2-s5-m3, the depth-1,500 follow-up** (branch `v2-s5-m3-depth`; `docs/proposal.md` §5.16; `configs/v2/depth_followup.yaml`). It is added after the T weeks were opened: one configuration, reported only. **Phase 1** (the design, the config and the job plan: 40 jobs, 5.1707 USD realistic and 7.7563 worst against the cap of 8, `results/v2_s5_m3/job_plan.csv`) ran no job and **waits for the advisor's review**. Phase 2 writes the code, runs the control check at 800 on V4, and then the runs at 1,500.
 
 ## Done
 
@@ -170,8 +170,9 @@ None. **v2-s5-m3**, the final report, starts on the user's task, with the two Ka
 
 ## Waits for the user
 
-- **The verdict of the two Kaggle scores**: both files were submitted on 2026-12-16 UTC, once each, by the agent on the user's decision of 2026-12-15. The blend is reference 59963730 and the LightGBM arm alone 59963758. Both are scored, and the four scores are in `docs/decisions.md` (2026-12-16). They go to `scripts/v2_kaggle_verdict.py` in m3, which has not run. Nothing is resubmitted.
-- **v2-s5-m3**, the final report and the reorganisation of the documents, starts on the user's task.
+- **The verdict of the two Kaggle scores**: both files were submitted on 2026-12-16 UTC, once each, by the agent on the user's decision of 2026-12-15. The blend is reference 59963730 and the LightGBM arm alone 59963758. Both are scored, and the four scores are in `docs/decisions.md` (2026-12-16). They go to `scripts/v2_kaggle_verdict.py` in m4 (the user's decision 2 of 2026-12-15), which has not run. Nothing is resubmitted.
+- **The review of v2-s5-m3's phase 1**, before any job of m3.
+- **v2-s5-m4** (the Kaggle verdict, the computed costs against the bill, the close of stage 5), **stage 6** (MLOps for v2) and **stage 7** (the documents, with the reorganisation recorded on 2026-12-14) start on the user's tasks (the user's decision 2 of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 
 ## What exists in the cloud
@@ -216,5 +217,4 @@ None. **v2-s5-m3**, the final report, starts on the user's task, with the two Ka
 - Decided on 2026-12-09 (`docs/proposal.md` §4, §5.12): DCNv2 trains and scores on the T4.
 - Decided on 2026-12-09 by m3's registered rule (`docs/proposal.md` §5.13): the blend of S2-f1 at 600 trees and C serves; LightGBM alone is the alternative the final test also reports.
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
-- The other points of `docs/proposal.md` §6:
-  - whether the weekly pipeline and the service move to v2.
+- Decided on 2026-12-15 (the user's decision 2): the weekly pipeline and the service of v1 move to v2, in stage 6; its design comes later.

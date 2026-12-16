@@ -73,7 +73,9 @@ The details of a stage are written when the stage starts.
 | s2 Recall | m0 R7–R11 ported, searched and ablated on D1–D4; deeper R1 and R6 (§5.3); m1 the search of R6 on the GPU profile: its base model and its weekly update, against v1's R6 (§5.4); m2 R12 on the GPU profile: its base retrained in the cloud (the reference repository's models are not used), its architecture and weekly update settings, with the seed-to-seed difference measured first; m3 the union of the twelve channels: budget curve, quotas, inclusion and lock, then the frozen candidates of the F and V weeks (the user's decisions 2 and 3 of 2026-12-03) |
 | s3 Pre-ranking | m0 the pre-ranking table, its feature sources, the training samples, the untrained baselines on F1–F4 and the unit times of the two learned arms (§5.7); m1 the search config committed first, then the learned arms (LightGBM and a COLD-MLP; RRF, the R6 order and a linear model as baselines; neither learned arm is the main model in advance, the user's decision of 2026-12-06), the feature groups, the depth and the gates, and the user's review (§5.8); m2 the lock and the top-300 panels of F1–F4 |
 | s4 Ranking | m0 the V weeks' pre-ranking and panels, the ranker's wide table and samples, the untrained baselines and the unit time of the LightGBM ranker (§5.10); m1 the LightGBM ranker (§5.11): v1's hyperparameters on F0 with 3 seeds (S0), then the learning rate (S1), the feature groups F1, F2 and F3 (S2), within-query z-scores (S2b, added at the review), a cross of the capacity (S3), the negatives (S4) and the pre-registered combined run (S5), done on 2026-12-08; m2 DCNv2: phase A the port, the unit times (the T4, and one CPU epoch for speed), 3 seeds and the gate report, a stop for the user (§5.12); phase B (the user's decision 1 of 2026-12-09) the epochs, a lower learning rate, the ablation without the cross layers, an item ID embedding, attention over the recent purchases and one combined run, three seeds a candidate; m3 the arms side by side (LightGBM, DCNv2, the blend), the slices and the lock (the user's decision 8 of 2026-12-07), with LightGBM read at 600 trees and two diagnostic runs added after m1's results (the user's decisions 1 and 2 of 2026-12-09), C as the DCNv2 arm and two DCNv2 runs added after phase B's results (§5.13); done on 2026-12-09: the blend serves by the registered rule, the lock `configs/v2/rank.lock.yaml` is written, and stage 4 is closed. Baselines: the pre-ranker's order, the RRF order and the upper bound given the panel |
-| s5 Final | m0 the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4, **with no metric of a T week** (§5.14), done on 2026-12-09; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks (the final test: the locked ranker and the LightGBM arm alone next to v1, with the predictions and descriptions fixed in m0); m2 the full-customer run and two Kaggle late submissions, the blend's (v2's Kaggle number is its Private score) and the LightGBM arm alone's (a comparison only; the user's decision 1 of 2026-12-14, §5.15); m3 the final report (the user's decision 1 of 2026-12-09: the T weeks are opened once, and m0's new code can be fixed freely while nothing has been seen) |
+| s5 Final | m0 the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4, **with no metric of a T week** (§5.14), done on 2026-12-09; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks (the final test: the locked ranker and the LightGBM arm alone next to v1, with the predictions and descriptions fixed in m0); m2 the full-customer run and two Kaggle late submissions, the blend's (v2's Kaggle number is its Private score) and the LightGBM arm alone's (a comparison only; the user's decision 1 of 2026-12-14, §5.15); m3 the depth-1,500 follow-up, an experiment added after the T weeks were opened: one configuration, reported only (§5.16; the user's decisions of 2026-12-15, which replaced "m3 the final report" of decision 1 of 2026-12-09); m4 the Kaggle scores and their verdict, the computed costs against the bill, and the close of stage 5 |
+| s6 MLOps for v2 | an orchestrated weekly tick, a release manifest that binds a week's models, publishing and the service, monitoring, rollback drills (the user's decision 2 of 2026-12-15; its design comes later) |
+| s7 Documents | the reorganisation of the documents recorded on 2026-12-14 (decision 5), with figures generated from the result tables and a Word version of the final report (the user's decision 2 of 2026-12-15) |
 
 ### 5.1 v2-s1-m1: v1 baseline and recall diagnosis on the v2 runtime
 
@@ -847,7 +849,7 @@ The user's task and decisions of 2026-12-09 (`docs/decisions.md`, "v2-s5-m0 star
 - The Kaggle late submissions (m2) are the only numbers on data nobody has looked at.
 
 **The user's decisions** (**planned**):
-- **Four milestones**: m0 the path, the rehearsal and the frozen predictions, no T metric; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks; m2 the full-customer run and two Kaggle late submissions (the user's decision 1 of 2026-12-14; it replaced the one submission of 2026-12-09); m3 the final report.
+- **Four milestones**: m0 the path, the rehearsal and the frozen predictions, no T metric; m1 the one evaluation of T1–T4, run once at m0's commit, and v1's four ticks; m2 the full-customer run and two Kaggle late submissions (the user's decision 1 of 2026-12-14; it replaced the one submission of 2026-12-09); m3 the final report. **Replaced** by the user's decision 2 of 2026-12-15: m3 the depth-1,500 follow-up (§5.16), m4 the Kaggle verdict, the costs against the bill and the close of stage 5; the documents move to stage 7.
 - **The predictions, written before the evaluation** (the advisor's; the user wrote no prediction), for pooled MAP@12 on T1–T4:
   - the LightGBM arm alone is 2% to 4% above v1;
   - the blend is 0.5% to 1.5% above the LightGBM arm alone.
@@ -1123,7 +1125,121 @@ New code may be fixed and its job run again, reported and labelled, as long as n
 - **Cost**: 4.4410 USD of the cap of 10 (0.90 of the realistic plan). The submission job came 0.0011 USD above its part's worst case. Stage 5 so far: 8.0253 USD of 20.
 - **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped, and two partial copies stayed in a git-ignored folder of the repository; they were removed on 2026-12-15, by the user's decision and as a one-time exception to AGENTS.md §3.4. `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
 - **The submissions**: the agent submitted both files on 2026-12-16 UTC, once each, on the user's decision of 2026-12-15. The references are 59963730 (blend) and 59963758 (LightGBM alone), and both are scored (`docs/decisions.md`, 2026-12-16).
-- **What is left for m3**: `scripts/v2_kaggle_verdict.py` reads the four scores by `configs/v2/kaggle.yaml`.
+- **What is left for m4** (the user's decision 2 of 2026-12-15, which moved it from m3): `scripts/v2_kaggle_verdict.py` reads the four scores by `configs/v2/kaggle.yaml`.
+
+### 5.16 Stage 5, v2-s5-m3: the depth-1,500 follow-up (added after the T weeks were opened; one configuration; reported only)
+
+> **Added after the T weeks were opened. One configuration. Reported only.** Nothing is reselected, retuned or relocked, whatever the result.
+
+The user's task and decisions of 2026-12-15 (`docs/decisions.md`, 2026-12-16, "v2-s5-m3 starts"). m3's config is `configs/v2/depth_followup.yaml`, committed before its first job and never extended after a result. m3's cap is 8 USD.
+
+**The question.** Had the pre-ranker's lock said depth 1,500 instead of 800, would the LightGBM arm's MAP@12 be higher? The depth was chosen in v2-s3-m2 on Recall@300, before any ranker result existed (§5.9). At 1,500 the Recall@300 of F1–F4 is 0.64% higher and the new-article Recall@300 5.77% higher (§8). The effect on MAP@12 was never measured.
+
+**The user's decisions** (**planned**):
+- **One added evaluation on the T weeks' labels, of a configuration that is not the lock** (decision 3). m1's evaluation, its gate and its result table are not run again and not touched. T1–T4 is used data, and this is a second look at its labels.
+- **The only variable is the depth.**
+  - **The candidates**: the recall lock's at its nested depth 1,500, which is the whole frozen union. They are read, not generated again.
+  - **The pre-ranker**: the lock's configuration (run A, its 38 columns), trained on the four weeks before each target at depth 1,500, and scoring all candidates. The cut stays 300. Each panel is written once.
+  - **The ranker**: the LightGBM arm only (S2-f1: its 69 columns, the lock's sampling, 1,000 trees read at 600), trained walk-forward on the new panels. No DCNv2 and no blend.
+  - **The targets**: V1–V4 (seeds 42, 43 and 44) and T1–T4 (seed 42). So the panels at 1,500 of F1–F4, V1–V4 and T1–T4 are needed, each from a pre-ranker trained on the four weeks before it.
+- **The control is the record, not a new run**:
+  - on V1–V4, S2-f1 at 600 trees with seeds 42, 43 and 44: 0.034208, 0.034068 and 0.034043 (`configs/v2/rank.lock.yaml`; `results/v2_s4_m3/final_sums_lock-lgb.csv`, `search_sums_seed43.csv`, `search_sums_seed44.csv`);
+  - on T1–T4, m1's LightGBM arm alone: 0.040898 (`results/v2_s5_m1/s5m1-eval/final_eval_t.csv`).
+- **The same machine type and thread setting as the control's runs**: `c4-highcpu-16` with the thread setting `all` (13), as every job of v2-s4-m1, v2-s4-m3, v2-s5-m0 and v2-s5-m1 (their `jobs.csv`).
+
+**What depth means** (from reading the code and the records). A depth is a set of nested quotas, one per channel. Each pair gets the shallowest depth at which a channel ranks it within its quota (`hmrec.preranking.pairs.depth_expression`). Depth 1,500 is the lock's full quotas, so every frozen pair has a depth of at most 1,500. **No column of the pre-ranking table depends on the depth**: `n_channels`, `best_rank` and `rrf_score` are computed over the six channels at 1,500 before any filter (`configs/v2/ranking.yaml`: "No column of the table depends on the other rows of its query"). So a row's values are the same at both depths. The depth changes:
+- which rows the table, the samples and the panel hold;
+- the query groups of the pre-ranker's training, and with them its truncation level.
+
+At 1,500 a week's table holds about 1.9 times the rows at 800: 1,474.9 to 1,499.5 rows a query on F1–F4, against 769.3 to 785.3 at 800 on F4, V1–V4 and T1–T4 (derived: the rows of each table's record, `table.json` in the states' records, divided by the week's queries in `results/v2_s3_m2/search_sums_m2-final-A.csv`, `results/v2_s4_m3/final_sums_lock-lgb.csv` and `results/v2_s5_m1/s5m1-eval/final_eval_t.csv`).
+
+**What is reused** (the same configuration bit for bit) **and what is new**:
+
+| Item | Reused or new | Evidence that it is the same configuration |
+|---|---|---|
+| The candidates of F1–F4, V1–V4 (`states/s2m3-candidates`) and T1–T4 (`states/s5m0-test`) | reused | every channel generated at its full quota; depth 1,500 is the whole file |
+| The sources of each V and T week's table (R12's vectors, R4's source, the lookups, R5's factors, v2's R6 vectors) | reused, read from the state that holds them, checked by sha256 | not computed again. Each new table's rows with depth ≤ 800 must equal the frozen table at 800, value for value (the check of every week part) |
+| F1–F4's pre-ranking tables (`states/s3m0-prerank`) | reused | built over the whole union (474.8 M rows) |
+| The pre-ranker's samples of D1–D4 and F1–F4 (`states/s3m0-prerank`) | reused | drawn once over every pair (160 negatives a positive in drawn order); the depth is a filter when they are read, so at 1,500 nothing is filtered |
+| Run A's models at 1,500 for F1–F4 (`added-A`), through m2-final-A's kept scores at 50 trees | reused, after a check | the lock's configuration at 1,500, except that the models were trained to 300 trees and read at 50. With `deterministic` on, the first 50 trees are those of a 50-tree training (`configs/v2/preranking_search.yaml`); in v2-s4-m0 a model trained again had the lock's sha256. **The check**: part `panels-F` trains F4's model again at 1,500 to 50 trees by m3's code, and its scores of F4 must equal m2-final-A's exactly; otherwise m3 stops |
+| The pre-ranking tables of V1–V4 and T1–T4 at 1,500; the pre-ranker's samples of V1–V4 and T1–T3 at 1,500 | new | stage 4's and stage 5's tables and samples were kept at 800 only |
+| The pre-ranker's models of V1–V4 and T1–T4 at 1,500, and their panels | new | each trained on the four weeks before its target |
+| The panels of F1–F4 at 1,500 | new, cut from m2-final-A's kept scores | the panel builder of v2-s3-m2, on every candidate |
+| The wide tables and the ranker's samples of the twelve panels | new | the panels differ |
+| S2-f1: 12 trainings for V1–V4 (three seeds), 4 for T1–T4 (seed 42) | new | trained as m1 trained it. Seeds 43 and 44 are set as v2-s4-m3 set them: `seed` only, with `data_random_seed` 42, so the Dataset is the same |
+
+**The control check, before any run at 1,500** (parts `c-week-V4` to `c-compare`, into `control/` of m3's state). m3's own code runs at depth 800 for target V4:
+- V4's table and the pre-ranker's samples equal stage 4's, value for value; the four float sums of `configs/v2/ranking.yaml` within 1e-6, as stage 4 allowed.
+- V4's pre-ranker, trained on the frozen samples of F4 and V1–V3 at 800, has the sha256 of stage 4's model of V4. Its panel holds the same pairs as stage 4's, with the same scores and ranks.
+- V4's wide table equals stage 4's.
+- S2-f1 seed 42, trained on the frozen wide tables and samples of F4 and V1–V3, has the sha256 of m1's model of V4. Its AP@12 sum of V4 at 600 trees equals the record's (2681.126988519237, `final_sums_lock-lgb.csv`) within 1e-9, so its MAP@12 is within 1e-9.
+
+If any of these fails, m3 stops and reports. The check covers seed 42; seeds 43 and 44 differ only in LightGBM's `seed`, set as in v2-s4-m3.
+
+**What is measured** (at both depths, per week and pooled by query; on all queries, the new-article slice and the no-history slice, as stage 4 defines them):
+- **The stages**: the union recall at the depth, the panel's Recall@300 and the retention. At 800 they are computed again from the frozen tables and panels and must equal their records.
+- **MAP@12 pooled by query and per week**, with the two slices: per seed and the mean of the three seeds on V1–V4, seed 42 on T1–T4.
+- **How much the deeper candidates are used**: the share of the panel's rows, and of each seed's Top-12 rows, whose depth is above 800; the share of the 1,500 panel's rows that the 800 panel also holds.
+- **The cost of depth, measured**: rows per query, and the seconds and computed USD per week of the table, the pre-ranker's training and the scoring. The 800 values come from stage 4's and stage 5's records, the 1,500 values from this run. The table is computed on the laptop from the downloaded records.
+
+**The readings and the predictions** (fixed in `configs/v2/depth_followup.yaml` before any result; applied by the config, not by judgement). d = the 1,500 value / the control's value − 1, on MAP@12 pooled by query; a week is higher when its 1,500 value is strictly above the control's in that week.
+- **"Depth 1,500 helps on V1–V4"**: the mean of the three seeds is at least 1% above the control's mean and higher in at least 3 of the 4 weeks (each week the mean of the three seeds).
+- **"Depth 1,500 helps on T1–T4"**: seed 42 is at least 1% above 0.040898 and higher in at least 3 of the 4 weeks.
+- **Otherwise**: "hurts" if d is −1% or lower, and "no detectable effect" for the rest. The rest includes a d of +1% or more that is higher in fewer than 3 weeks; the report names that case so.
+- **The yardstick for noise** is S2-f1's seed spread on V1–V4 at 600 trees, 0.481% (`configs/v2/rank.lock.yaml`). It is reported next to every d and changes no reading.
+- **The advisor's predictions** (the user wrote none; no formal source): V1–V4 pooled −0.5% to +0.5%; T1–T4 pooled 0% to +1%; the new-article slice +1% to +3% on each. Each is written "inside", "below" or "above" with its measured d.
+
+**How the labels are read.** Each read is recorded first, in m3's state.
+- **F and V labels**, through `hmrec.eval.fv_week_labels` with a purpose of m3's own:
+  - V4's, in the control check;
+  - V1–V4's, for the pre-ranker's samples at 1,500;
+  - F1–F4's and V1–V4's, for the ranker's samples;
+  - V1–V4's, for the evaluation.
+- **T labels, through a door of m3's own**, `hmrec.eval.depth_t_labels`, with two purposes:
+  - **training**: T1–T3's label sets, for the pre-ranker's samples and the ranker's samples. T4's are refused.
+  - **evaluation**: T1–T4's label sets, in part `eval-T` only, once. The door refuses once m3's T result table exists.
+  - **Its guards**: it refuses every other week and every job that is not m3's (`HMREC_V2_MILESTONE`), before anything is read. Only m3's answers module imports it.
+  - **m1's doors are not used**: `hmrec.eval.t_train_labels` refuses T4, and `hmrec.eval.t_final_labels` opens a week only with m1's permit, which its gate no longer issues.
+
+**The parts** (`configs/v2/depth_followup.yaml`; a job runs only a part the walk names as runnable; up to 3 CPU jobs side by side; no GPU job):
+1. **The control check**: `c-week-V4`, `c-prerank-V4`, `c-wide-V4`, `c-lgb-V4`, `c-compare`, one after another.
+2. **The first wave, side by side**:
+   - `panels-F`: the reuse check of run A, then F1–F4's panels;
+   - `week-V1` to `week-V4` and `week-T1` to `week-T4`: the tables at 1,500, the samples, and the check against 800.
+3. **The pre-ranker**: `prerank-V` after the four V weeks, and `prerank-T` after all eight weeks.
+4. **The rest of the path**:
+   - the twelve `wide-*` parts, each after its panel;
+   - `samples-FV` and `samples-T`;
+   - `lgb-V1` to `lgb-V4` (three seeds each) and `lgb-T1` to `lgb-T4`.
+5. **The two evaluations**: `eval-V`, then `eval-T`. Each result table is written once.
+
+**The code** (**planned**, written in phase 2):
+- **A new package, `hmrec.depth_followup`**: it composes stage 5's path (`hmrec.final_test`) and the steps of stages 3 and 4 by import, through a view of m0's context on m3's state. The view replaces the depth of `configs/v2/ranking.yaml` (`v_tables.keep_depth`) and of the pre-ranker lock in memory, and edits neither file.
+- **Changes to existing code**, each leaving its current behaviour unchanged when the new argument is not given:
+  - the pre-ranker's samples step and its training take a depth (today they read it from the lock file);
+  - the table step reads its sources from a state other than the one it writes;
+  - the LightGBM arm takes a seed for m3's seeds 43 and 44 (m0's path keeps refusing any seed but the lock's).
+- **The new T door and three label purposes** (`hmrec.eval.label_access`).
+- **Scripts**: `scripts/v2_depth.py --run <part>` and `scripts/v2_depth_status.py` (laptop: the walk, the reports, and the cost-of-depth table).
+- **Code rules**: `tests/unit/test_depth_followup_code_rules.py`. The package imports no metric module into a part that reads no label. It does not import m1's evaluation, its gate or its doors. It imports no DCNv2 module. Only its answers module imports the T door.
+
+**The job plan** (`results/v2_s5_m3/job_plan.csv`, **planned**, from the measured times of the same operations): 40 jobs on `c4-highcpu-16`, 5.1707 USD realistic and 7.7563 worst (each part 1.5 times its realistic time), under the cap of 8.
+- **Shares of the realistic cost** (derived from the plan's rows): S2-f1's 16 trainings 2.0344 USD (39.3%), the eight tables at 1,500 1.0303 (19.9%), the twelve wide tables 0.8607 (16.6%), the pre-ranker 0.4694 (9.1%) and the control check 0.3586 (6.9%).
+- **Reruns**: the worst case leaves 0.24 USD under the cap for a job run again. A job that would pass the cap stops m3.
+
+**The stop conditions** (phase 2):
+- the control check fails;
+- the cost passes the plan's worst case, or the next job would pass the cap;
+- a lock or a frozen file would need a change;
+- a new package is needed.
+
+New code may be fixed and its job run again; the report says what was rerun and why.
+
+**The states**:
+- **Written**: m3 writes only `states/s5m3-depth` (new).
+- **Read, never written**: `states/s2m3-candidates`, `states/s2m0-recall`, `states/s3m0-prerank`, `states/s3m1-search`, `states/s4m0-ranking`, `states/s4m1-lgb` and `states/s5m0-test`.
+
+**The limits, stated now**: the LightGBM arm only (the blend, which serves, is not measured at 1,500); one seed on T; T is used data and this is a second look at its labels; the cut of 300 is not varied; the pre-ranker is the lock's configuration, which m1 searched at depth 1,500 on F1–F4 (§5.8), and nothing of it is tuned again.
 
 ## 6. What is not decided yet
 
@@ -1133,9 +1249,10 @@ Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap featu
 - Decided on 2026-12-14 (the user's decisions of m2's start) and moved to §5.15: two Kaggle late submissions, how their scores are read, the advisor's predictions, m2's cap (10 USD), and that m2's code is merged into `main`. Recorded for m3 and not acted on in m2: the reorganisation of the documents (`docs/decisions.md`, 2026-12-14).
 - Done on 2026-12-13 UTC: m2's full-customer run and the two files (§5.15). Decided on 2026-12-15 (the user's decision): the agent submits them. Done on 2026-12-16 UTC: both were submitted, once each (`docs/decisions.md`, 2026-12-16).
 - Decided on 2026-12-15 (the user's decision): the two partial copies of the files that reached the laptop were removed, as a one-time exception to AGENTS.md §3.4 (`docs/decisions.md`, 2026-12-15).
-- Not decided yet for stage 5: the design of m3.
+- Decided on 2026-12-15 (the user's decisions of m3's start; `docs/decisions.md`, 2026-12-16) and moved to §5.16 and the stage table: no third Kaggle submission; m3 is the depth-1,500 follow-up on V1–V4 and T1–T4, the user's word for one added evaluation on the T weeks' labels; m4 holds the Kaggle verdict, the costs against the bill and the close of stage 5; stage 6 is MLOps for v2, and stage 7 the documents, which takes over the reorganisation recorded on 2026-12-14.
+- Decided on 2026-12-15 (the user's decision 2): **the weekly pipeline and the service of v1 move to v2**, in stage 6. Its design comes later.
+- Not decided yet for stage 5: the design of m4.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
-- Whether the weekly pipeline and the service of v1 move to v2.
 
 ## 7. The cloud environment and the runtime
 
