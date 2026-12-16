@@ -147,9 +147,9 @@ def run_lgb_part(run: DepthRun, part: str) -> None:
             out = commit_target(view, ranking, week, seed)
             seconds = time.perf_counter() - started
             files += folder_rows(part, lgb_model_kind(seed), week, out["model"],
-                                 run.paths.state_root)  # fmt: skip
+                                 view.bucket_root)  # fmt: skip
             files += folder_rows(part, lgb_scores_kind(seed), week, out["scores"],
-                                 run.paths.state_root)  # fmt: skip
+                                 view.bucket_root)  # fmt: skip
             if view.control:
                 checks.append(control_check(view, part, week, out["model"]))
             else:

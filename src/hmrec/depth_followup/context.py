@@ -68,6 +68,15 @@ class DepthView(FinalTestRun):
     depth: int
     control: bool
 
+    @property
+    def bucket_root(self) -> Path:
+        """The folder that holds the bucket's states.
+
+        A file of the view's state is recorded by its key below it (states/<state>/...; AGENTS.md
+        §13), for the main view and the control's alike.
+        """
+        return self.paths.state_root.parent.parent
+
     def phase(self, week: str) -> str:
         """The week's phase in the fold manifest (D, F, V or T)."""
         return self.manifest.get(week).phase

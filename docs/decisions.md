@@ -2814,3 +2814,10 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v
   - The fixed commit gets `image-v2-s5-m3-3` after its ci run passes.
   - The control check and every run at 1,500 use that one image.
 - **Reason**: new code may be fixed and its job run again (the user's stop conditions of 2026-12-15); the report says what was rerun and why.
+
+## 2026-12-17 v2-s5-m3: the control check's pre-ranker part stopped on a records bug; fixed; it runs again
+
+- **`c-week-V4` passed** on `image-v2-s5-m3-3` (`8d615dd`): V4's table and pre-ranker samples at 800, built by m3's code from the copied sources, equal stage 4's.
+- **`c-prerank-V4` stopped after its outputs were committed**: V4's pre-ranker was trained and its panel written in the control state. Then the part's file rows named each folder relative to m3's main state root, and a folder of the control state is not below it (`ValueError` in `folder_rows`). No check had run yet.
+- **The fix**: every file row of m3's parts names its folder by its key below the bucket (`states/<state>/…`, AGENTS.md §13), through `DepthView.bucket_root`, for the main view and the control's alike.
+- **The rerun**: the part runs again on the next image. Its committed model and panel are found, checked against their records and reused, never replaced. The control state's outputs are unaffected, so no new state is needed. The failed job's row is in `results/v2_s5_m3/jobs.csv`.

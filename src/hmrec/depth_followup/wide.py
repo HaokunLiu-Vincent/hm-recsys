@@ -73,7 +73,7 @@ def run_wide_part(run: DepthRun, part: str) -> None:
     for week in run.settings.part(part).weeks:
         run_wide(wide_view(view, week), week)
         folder = verified_folder(view.paths.ranking_output_dir(week, WIDE))
-        files += folder_rows(part, WIDE, week, folder, run.paths.state_root)
+        files += folder_rows(part, WIDE, week, folder, view.bucket_root)
         if view.control:
             checks.append(control_check(view, part, week))
         else:

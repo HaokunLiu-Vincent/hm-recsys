@@ -157,8 +157,8 @@ def run_prerank_part(run: DepthRun, part: str) -> None:
         started = time.perf_counter()
         panel = commit_panel(view, ranking, week, model)
         timing.append(timing_row(view, part, week, "panel", time.perf_counter() - started))
-        files += folder_rows(part, "prerank_model", week, model, run.paths.state_root)
-        files += folder_rows(part, "panel", week, panel, run.paths.state_root)
+        files += folder_rows(part, "prerank_model", week, model, view.bucket_root)
+        files += folder_rows(part, "panel", week, panel, view.bucket_root)
         if view.control:
             checks += control_checks(view, part, week, model, panel)
         else:
@@ -254,11 +254,11 @@ def run_panels_f(run: DepthRun, part: str) -> None:
         folder, detail = f_panel(view, ranking, week, check if week == check_week else None)
         # F4's panel step also scores its table with the trained-again model (the check).
         timing.append(timing_row(view, part, week, "panel", time.perf_counter() - started))
-        files += folder_rows(part, "panel", week, folder, run.paths.state_root)
+        files += folder_rows(part, "panel", week, folder, view.bucket_root)
         checks.append(check_row(part, week, "panel", detail))
         LOGGER.info("%s: the panel of %s at 1,500 (%s)", part, week, detail)
     model = view.paths.prerank_search_dir(REUSE_CHECK_RUN, check_week)
-    files += folder_rows(part, "reuse_check_model", check_week, model, run.paths.state_root)
+    files += folder_rows(part, "reuse_check_model", check_week, model, view.bucket_root)
     write_rows(run.results, FILES, part, FILE_COLUMNS, files)
     write_rows(run.results, CHECKS, part, CHECK_COLUMNS, checks)
     write_rows(run.results, TIMING, part, TIMING_COLUMNS, timing)

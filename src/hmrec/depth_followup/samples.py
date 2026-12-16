@@ -65,7 +65,7 @@ def run_samples_part(run: DepthRun, part: str) -> None:
     for week in run.settings.part(part).weeks:
         ranking, _ = week_view(view, week)
         folder = ranker_samples(view, ranking, week, part)
-        files += folder_rows(part, SAMPLES, week, folder, run.paths.state_root)
+        files += folder_rows(part, SAMPLES, week, folder, view.bucket_root)
         checks.append(check_row(part, week, SAMPLES, "aligned with the wide table; blind record"))
     write_rows(run.results, FILES, part, FILE_COLUMNS, files)
     write_rows(run.results, CHECKS, part, CHECK_COLUMNS, checks)
