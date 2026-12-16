@@ -1,0 +1,4 @@
+part,week,check,passed,detail
+samples-T,T1,samples,True,aligned with the wide table; blind record
+samples-T,T2,samples,True,aligned with the wide table; blind record
+samples-T,T3,samples,True,aligned with the wide table; blind record

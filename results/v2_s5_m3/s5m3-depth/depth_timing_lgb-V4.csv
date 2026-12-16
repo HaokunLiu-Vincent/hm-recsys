@@ -1,0 +1,4 @@
+part,week,step,seconds,process_max_rss_gb,machine_type,num_threads,git_commit
+lgb-V4,V4,lgb-seed42,468.6715597919999,2.8908004760742188,c4-highcpu-16,13,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+lgb-V4,V4,lgb-seed43,429.0656246819999,3.0439720153808594,c4-highcpu-16,13,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+lgb-V4,V4,lgb-seed44,439.41288654300024,3.086181640625,c4-highcpu-16,13,af3dc35b667fb70c009f72770e2d0cfc37c0e902

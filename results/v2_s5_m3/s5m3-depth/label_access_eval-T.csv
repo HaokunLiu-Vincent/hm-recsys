@@ -1,0 +1,5 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-16T17:51:14,eval-T-20261216T175113Z,T1,T,"label sets of a T week: the one added evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,2dd9156ece6be64fef748e2c7dd072c537a0c819
+2026-12-16T17:52:10,eval-T-20261216T175113Z,T2,T,"label sets of a T week: the one added evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,2dd9156ece6be64fef748e2c7dd072c537a0c819
+2026-12-16T17:53:02,eval-T-20261216T175113Z,T3,T,"label sets of a T week: the one added evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,2dd9156ece6be64fef748e2c7dd072c537a0c819
+2026-12-16T17:53:52,eval-T-20261216T175113Z,T4,T,"label sets of a T week: the one added evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,2dd9156ece6be64fef748e2c7dd072c537a0c819

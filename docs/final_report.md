@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two files of the Kaggle late submissions are written (v2-s5-m2, §7.3); they were submitted on 2026-12-16, and their scores are read in m3. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, and the full-customer run of the Kaggle week (v2-s5-m2) in §7.3. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two files of the Kaggle late submissions are written (v2-s5-m2, §7.3); they were submitted on 2026-12-16, and their scores are read in m4. The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, and the depth-1,500 follow-up (v2-s5-m3) in §7.4. The compute and cost of every milestone are in §9. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -29,7 +29,16 @@ m1 cost 0.97 USD of its cap of 3, over 6 jobs.
 - **The label-free table**: the Top-12s of K hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
 - **One breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped; two partial copies stayed in a git-ignored folder and were removed on 2026-12-15 by the user's decision, and the command now excludes them.
 
-m2 cost 4.44 USD of its cap of 10, over 50 jobs. v2 so far: 338 jobs and 60.74 USD (§9).
+m2 cost 4.44 USD of its cap of 10, over 50 jobs.
+
+**The depth-1,500 follow-up** (m3, §7.4) was added after the T weeks were opened, as one configuration, reported only. It asked whether the LightGBM arm would be higher had the pre-ranker's lock said depth 1,500 instead of 800. Only the depth changed: run A trained and cut at 1,500, then S2-f1 at 600 trees. The control is the record.
+- **The control check passed bit for bit**: m3's code at 800 reproduced V4's table, samples, pre-ranker, panel, wide table and S2-f1's model, and V4's sum of AP@12 with a difference of 0.
+- **By the registered rule, depth 1,500 has no detectable effect.** On V1–V4 the mean of three seeds is 0.034154 against 0.034106 (+0.14%); on T1–T4 seed 42 scores 0.041014 against 0.040898 (+0.28%). Both are higher in all four weeks and under the seed spread of 0.48%.
+- **The pooled predictions held; the new-article predictions were wrong.** The deeper union holds 25–28% more of the labels, and the pre-ranker's new-article Recall@300 rises 8.2–8.5%. But the new-article MAP@12 moves −0.66% (V) and +0.09% (T), against +1% to +3% predicted. Fewer than 1% of the Top-12 rows come from beyond depth 800.
+- **The cost**: on V the pre-ranking steps cost 1.64 times as much at 1,500, 0.037 USD a week more.
+- **Three jobs failed on bugs in m3's new code** and ran again after the fixes. One was the evaluation, which passed the memory line after writing its tables; its rerun reproduced them row for row. `eval-T` ran once.
+
+m3 cost 4.40 USD of its cap of 10, over 43 jobs. v2 so far: 381 jobs and 65.15 USD (§9).
 
 ## 2. Stage 0: documents
 
@@ -3727,6 +3736,180 @@ What the table shows:
 - **T1–T4's labels are training labels here.** K's models learned from the four weeks the final test measured, as every week's models learned from the four weeks before it.
 - **The rehearsal covers the path, not K's models.** It ran at T4's anchor with m0's models; K's models were trained once and checked by their records (Table 98) and by R5's check in K01.
 
+### 7.4 v2-s5-m3: the depth-1,500 follow-up
+
+**Added after the T weeks were opened; one configuration; reported only.** Nothing was reselected, retuned or relocked, whatever the result. The three locks, the frozen configs and the Kaggle files are unchanged, and m1's evaluation, gate and result table were not used or touched.
+
+**The question** (the user's task of 2026-12-15; `docs/proposal.md` §5.16): had the pre-ranker's lock said depth 1,500 instead of 800, would the LightGBM arm's MAP@12 be higher?
+
+**The design** (`configs/v2/depth_followup.yaml`, committed before m3's first job; approved as designed on 2026-12-16, with m3's cap raised to 10 USD):
+- **The only variable is the pre-ranker's depth**: 1,500, the whole locked union, instead of 800. m3's view of m0's path replaces the depth in memory. Neither `configs/v2/ranking.yaml` nor the pre-ranker's lock is edited.
+- **The pre-ranker**: the lock's run A (38 columns, 50 trees), trained at 1,500 on the four weeks before each target and cut at 300 a query. The F weeks' panels are run A's kept scores at 1,500, after F4's model was trained again by m3's code and gave the same scores on all 119,921,623 rows of F4 (`depth_checks_panels-F.csv`).
+- **The ranker**: S2-f1 (v1's hyperparameters on F0+F1), trained to 1,000 trees and read at 600. Seeds 42, 43 and 44 on V1–V4 change only LightGBM's `seed`, as in v2-s4-m3; T1–T4 use seed 42. There is no DCNv2 arm and no blend.
+- **The control is the record, not a new run**. On V1–V4 it is S2-f1 at 600 trees with seeds 42, 43 and 44: 0.034208, 0.034068 and 0.034043 (§6.5). On T1–T4 it is the lock's LightGBM arm, seed 42: 0.040898 (§7.2).
+- **The readings**, fixed in the config before any result:
+  - d = (the 1,500 value) / (the control's) − 1, on MAP@12 pooled by query: the mean of three seeds on V, seed 42 on T.
+  - The depth "helps" if d ≥ +1% and the 1,500 value is higher in at least 3 of 4 weeks. It "hurts" if d ≤ −1%. Otherwise the reading is "no detectable effect".
+  - The noise yardstick is S2-f1's seed spread at 600 trees, 0.48% (§6.5).
+- **The predictions**, written before any result: V pooled −0.5% to +0.5%; T pooled 0% to +1%; the new-article slice, pooled, +1% to +3% on V and on T.
+
+**Table 103: the control check.** It ran first: m3's own code at depth 800 for V4, on a state of its own (`states/s5m3-depth-control-2`), compared with stage 4's files and the lock's model (`results/v2_s5_m3/s5m3-depth/depth_checks_c-*.csv`). m3 would have stopped on any difference. **Passed.**
+
+| Step at 800, by m3's code | Compared with | Result |
+|---|---|---|
+| V4's pre-ranking table and the pre-ranker's samples, from the copied sources | stage 4's files | equal: 15 parts each, 0 float sums not bit-equal |
+| V4's pre-ranker, trained on the frozen samples of F4 and V1–V3 | stage 4's model | sha256 `79920b4f…` equal |
+| its panel | stage 4's panel | equal: 15 parts, 0 float sums not bit-equal |
+| V4's wide table of that panel | stage 4's | equal: 15 parts, 0 float sums not bit-equal |
+| S2-f1 seed 42, trained on the frozen wide tables and samples of F4 and V1–V3 | the lock's LightGBM model of V4 | sha256 `4c2db164…` equal |
+| V4's sum of AP@12 at 600 trees | the record (lock-lightgbm, V4, at 600) | 2681.126988519237 on 72,035 queries in both; difference 0 (tolerance 1e-9) |
+
+**The run** (`results/v2_s5_m3/jobs.csv`):
+- **43 jobs on 2026-12-16 UTC**, 13:18 to 17:55, all on `c4-highcpu-16` with 13 threads, up to three at a time. There were 40 parts; 3 of them ran twice after a bug in m3's new code was fixed (below).
+- **The checks of the parts at 1,500** (`depth_checks_*.csv`) all passed:
+  - each week's sources were copied from the frozen states with their sha256;
+  - each week's table at 1,500 holds, among its rows at depth ≤ 800, exactly the frozen table at 800. In V1 that is 64,482,704 of 122,389,008 rows, with 0 float sums not bit-equal;
+  - every sample is aligned with its wide table, and stage 4's checks of every wide table passed.
+- **The 800 side of every stage value was computed again** by m3's evaluation, from the frozen tables and panels, and equals its record: 45 values on V (largest difference 2.2e-16, against stage 4's panel report) and 36 on T (difference 0, against m1's result table).
+- **Memory**: every step of the other parts peaked at 5.32 GB at most, V4's table at 1,500 (`prerank_generation_*.csv`, `wide_generation_*.csv`, `depth_timing_*.csv`). After the fix below, the evaluation peaked at 7.01 GB on V and 6.73 GB on T. The line is 25.0 GB.
+
+**What was rerun, and why** (`docs/decisions.md`, 2026-12-17). Each failure was a bug in m3's new code, fixed and run again as the user's stop conditions allow:
+1. **`c-week-V4`** (image `image-v2-s5-m3`, `de40fe6`) stopped with `KeyError: 'n_articles'`: the copy of a source wrote a record without the source record's fields. The copy now keeps every field. Its three incomplete copies stay in `states/s5m3-depth-control`, which is never written again, and the control check moved to `states/s5m3-depth-control-2`. No label was read.
+2. **`c-prerank-V4`** (`image-v2-s5-m3-3`, `8d615dd`) committed its model and panel, then stopped in its file rows: they named a folder of the control state relative to m3's main state. The rows now name a folder by its key below the bucket. The rerun found the committed model and panel, checked them against their records and reused them.
+3. **`eval-V`** (`image-v2-s5-m3-4`, `af3dc35`) wrote its three tables, then stopped at the memory line, with a true peak of 25.56 GB against 25.0. Its usage counts joined the whole table at 1,500 (about 120 million rows a week) with the panel and with each seed's Top-12.
+   - The fix finds a pair's depth by binary search over the table's sorted keys. It gives the same integer counts, and a test compares them with the joins on a random table.
+   - The memory line is now checked before anything is written, so an `eval-T` that passed it would have written nothing and kept m3's T door open.
+   - The rerun (`image-v2-s5-m3-5`, `2dd9156`) peaked at 7.01 GB. Each of its three tables held exactly the rows it computed, so nothing was replaced, and it then wrote its part row. **`eval-T` ran once, on the same image.**
+- **`image-v2-s5-m3-2`** (`aa0b7d9`) was built and never used. The control check ran on two images: `c-week-V4` on `-3`, the rest on `-4`. They differ only in how a file row names its folder.
+
+**Table 104: MAP@12 at the two depths** (`depth_values_eval-V.csv`, `depth_values_eval-T.csv`; the 800 column is the record; d derived).
+
+| Weeks | Seeds | 800, the record | 1,500 | d |
+|---|---|---|---|---|
+| V1 | the mean of 42, 43, 44 | 0.031041 | 0.031083 | +0.14% |
+| V2 | the mean | 0.032637 | 0.032703 | +0.20% |
+| V3 | the mean | 0.036194 | 0.036206 | +0.04% |
+| V4 | the mean | 0.037097 | 0.037165 | +0.18% |
+| **V1–V4 pooled** | **the mean** | **0.034106** | **0.034154** | **+0.14%** |
+| V1–V4 pooled | 42 | 0.034208 | 0.034178 | −0.09% |
+| V1–V4 pooled | 43 | 0.034068 | 0.034087 | +0.06% |
+| V1–V4 pooled | 44 | 0.034043 | 0.034197 | +0.45% |
+| T1 | 42 | 0.036894 | 0.037102 | +0.56% |
+| T2 | 42 | 0.041802 | 0.041924 | +0.29% |
+| T3 | 42 | 0.041478 | 0.041506 | +0.07% |
+| T4 | 42 | 0.043956 | 0.044050 | +0.22% |
+| **T1–T4 pooled** | **42** | **0.040898** | **0.041014** | **+0.28%** |
+
+**Table 105: the readings and the predictions** (`depth_readings_eval-V.csv`, `depth_readings_eval-T.csv`, applied by the config, not by judgement).
+
+| | Statistic | 800 | 1,500 | d | Weeks higher | Rule or range | Verdict |
+|---|---|---|---|---|---|---|---|
+| **reading, V1–V4** | the mean of three seeds' pooled MAP@12 | 0.034106 | 0.034154 | +0.139% | 4 of 4 | helps: ≥ +1% and ≥ 3 weeks; hurts: ≤ −1% | **no detectable effect** |
+| **reading, T1–T4** | seed 42's pooled MAP@12 | 0.040898 | 0.041014 | +0.284% | 4 of 4 | the same | **no detectable effect** |
+| prediction, V pooled | as the reading | | | +0.139% | | −0.5% to +0.5% | inside |
+| prediction, T pooled | as the reading | | | +0.284% | | 0% to +1% | inside |
+| prediction, V new-article | the mean of three seeds, the new-article slice | 0.027729 | 0.027546 | −0.662% | 1 of 4 | +1% to +3% | below |
+| prediction, T new-article | seed 42, the new-article slice | 0.042119 | 0.042157 | +0.092% | 2 of 4 | +1% to +3% | below |
+
+- **By the rule, depth 1,500 has no detectable effect** on V1–V4 or on T1–T4. Both values are higher in all four weeks, but both d are under the 1% of the rule and under the seed spread of 0.48%. On V one of the three seeds is lower at 1,500 (seed 42, −0.09%).
+- **The two pooled predictions held; the two new-article predictions were wrong.** The new-article slice did not gain: −0.66% on V, +0.09% on T.
+
+**Table 106: the stages at the two depths**, pooled by query (new-article by label) over the four weeks (`depth_values_eval-*.csv`, kind `stage`). The union recall is the share of the labels in the candidates at the depth; Recall@300 is the share in the panel; retention is Recall@300 / the union recall.
+
+| Slice | Stage | V1–V4 at 800 | V1–V4 at 1,500 | T1–T4 at 800 | T1–T4 at 1,500 |
+|---|---|---|---|---|---|
+| all | union recall | 0.45304 | 0.58202 | 0.48529 | 0.60749 |
+| all | Recall@300 | 0.33183 | 0.33634 (+1.36%) | 0.38106 | 0.38802 (+1.83%) |
+| all | retention | 0.73247 | 0.57788 | 0.78523 | 0.63873 |
+| new-article | union recall | 0.41096 | 0.55615 | 0.48899 | 0.62937 |
+| new-article | Recall@300 | 0.32788 | 0.35486 (+8.23%) | 0.43323 | 0.47006 (+8.50%) |
+| new-article | retention | 0.79785 | 0.63806 | 0.88596 | 0.74688 |
+| no history | union recall | 0.34319 | 0.47695 | 0.38501 | 0.51491 |
+| no history | Recall@300 | 0.22133 | 0.21986 (−0.67%) | 0.27615 | 0.27954 (+1.23%) |
+| no history | retention | 0.64490 | 0.46096 | 0.71726 | 0.54290 |
+
+- **The deeper union holds 25–28% more of the labels** (V +28.5%, T +25.2%, derived), and 35% (V) and 29% (T) more of the new-article labels. The pre-ranker keeps few of them in its 300: Recall@300 rises 1.36% (V) and 1.83% (T), and the retention falls from 0.73 to 0.58 on V.
+- **The new-article Recall@300 rises most**, +8.2% on V and +8.5% on T, and that is where the predictions expected the gain. It did not reach the ranker's Top-12 (Table 105).
+
+**Table 107: MAP@12 by slice**, pooled (V: the mean of three seeds; T: seed 42; `depth_values_eval-*.csv`; d derived).
+
+| Slice | Queries, V / T | V1–V4 at 800 | at 1,500 | d | T1–T4 at 800 | at 1,500 | d |
+|---|---|---|---|---|---|---|---|
+| all | 300,764 / 297,078 | 0.034106 | 0.034154 | +0.14% | 0.040898 | 0.041014 | +0.28% |
+| new-article | 109,993 / 158,569 | 0.027729 | 0.027546 | −0.66% | 0.042119 | 0.042157 | +0.09% |
+| no history | 20,257 / 22,621 | 0.008376 | 0.008739 | +4.34% | 0.010698 | 0.011079 | +3.56% |
+
+- The no-history slice is higher on both, with weekly d from +0.10% to +11.79% on V and +0.54% to +12.82% on T. It holds 6.7–7.6% of the queries (derived), and it is part of no reading or prediction.
+
+**Table 108: the use of the rows beyond depth 800** (`depth_values_eval-*.csv`, kinds `usage` and `rows`).
+
+| | V1–V4 | T1–T4 |
+|---|---|---|
+| table rows a query, at 800 / at 1,500 | 781.3 / 1,484.4 | 771.9 / 1,456.4 |
+| the 1,500 panel's rows from beyond 800 | 6.76% (6,096,301 of 90,229,200); weeks 5.19–8.58% | 11.56% (10,299,969 of 89,123,400); weeks 9.04–12.83% |
+| the 1,500 panel's rows that the 800 panel also holds | 89.46%; weeks 88.23–90.32% | 86.43%; weeks 85.27–88.42% |
+| the Top-12 rows from beyond 800 | seed 42: 0.73%, 43: 0.77%, 44: 0.69%; seed 42's weeks 0.44–1.44% | seed 42: 0.89%; weeks 0.40–1.66% |
+
+- **The ranker hardly uses the deeper rows.** About one panel row in 15 on V and one in 9 on T comes from beyond 800. Fewer than one Top-12 row in 100 does.
+- The 1,500 panel shares 86–89% of its rows with the 800 panel. The rest of the difference, 3.8% of the panel on V and 2.0% on T (derived), is rows at depth ≤ 800 that the pre-ranker trained at 1,500 ranks into its 300 and the one trained at 800 does not.
+
+**Table 109: the cost of depth** (`results/v2_s5_m3/depth_costs.csv`, from the records of `states/s4m0-ranking`, `states/s5m0-test` and `states/s5m3-depth`; seconds × 0.7824784 USD an hour, not the bill). Only the pre-ranking stage depends on the depth; the panel holds 300 rows a query at either depth, so the wide table and the ranker cost the same.
+
+| Step, the sum of four weeks | V1–V4 at 800 | V1–V4 at 1,500 | × | T1–T4 at 800 | T1–T4 at 1,500 | × |
+|---|---|---|---|---|---|---|
+| the pre-ranking table | 731.7 s, 0.1590 USD | 1,107.9 s, 0.2408 USD | 1.51 | 649.6 s, 0.1412 USD | 1,063.5 s, 0.2312 USD | 1.64 |
+| the pre-ranker's training (LightGBM's time only) | 88.9 s, 0.0193 USD | 232.7 s, 0.0506 USD | 2.62 | 99.5 s, 0.0216 USD | 216.0 s, 0.0469 USD | 2.17 |
+| the panel step (score the table, keep 300) | 235.1 s, 0.0511 USD | 392.9 s, 0.0854 USD | 1.67 | no time recorded | 378.4 s, 0.0823 USD | – |
+
+- **On V the three steps cost 1.64 times as much at 1,500**: 0.3768 against 0.2295 USD, or 0.037 USD a week more (derived). On T, the table and the training cost 1.71 times as much (0.2781 against 0.1628 USD; derived); stage 5's panels of T1–T4 recorded no time.
+- **The panel step's two times cover different work.** At 800, stage 4's record times the copy, the reading and the scoring of the table. At 1,500, m3's timing row also covers the panel's check and commit.
+- **For comparison**: the stage-5 path of a T week costs about 0.49 USD a week (§9, Table 3), so the extra 0.037 USD is about 7.5% of it (derived). It buys +0.14% (V) and +0.28% (T), under the seed spread.
+
+**The label reads of m3**, each recorded first (`label_access_*.csv` of m3's two states, copied to `results/v2_s5_m3/`):
+- **F1–F4 and V1–V4**, through stage 4's F/V door (`hmrec.ranking.answers`) with m3's purpose (`DEPTH_FV_LABELS_PURPOSE`):
+  - V1–V4 once each by the week parts, for the pre-ranker's samples at 1,500;
+  - F1–F4 and V1–V4 once each by `samples-FV`, for the ranker's samples;
+  - V1–V4 twice by `eval-V`, once by the stopped run and once by its rerun;
+  - V4 twice by the control check: `c-week-V4`'s samples and `c-compare`.
+- **T1–T3 as training labels**, through m3's T door (`hmrec.eval.depth_t_labels`, `DEPTH_T_TRAINING_LABELS_PURPOSE`): once each by the week parts (the pre-ranker's samples) and once each by `samples-T` (the ranker's samples). T4's samples were never built.
+- **T1–T4 once, by `eval-T`**, through the same door with `DEPTH_T_EVALUATION_LABELS_PURPOSE`, at `2dd9156`. Its values table now exists, so the door refuses another evaluation.
+
+**Table 110: plan against actual** (`job_plan.csv`, written in phase 1 before any job; `jobs.csv`; computed, not the bill).
+
+| Part | Planned, realistic – worst case, USD | Jobs | Run time, s | Actual, USD | Against realistic |
+|---|---|---|---|---|---|
+| c-week-V4 | 0.0782–0.1174 | 2 (1 failed) | 333 | 0.0724 | 0.93 |
+| c-prerank-V4 | 0.0391–0.0587 | 2 (1 failed) | 182 | 0.0396 | 1.01 |
+| c-wide-V4 | 0.0652–0.0978 | 1 | 272 | 0.0591 | 0.91 |
+| c-lgb-V4 | 0.1500–0.2250 | 1 | 664 | 0.1443 | 0.96 |
+| c-compare | 0.0261–0.0391 | 1 | 61 | 0.0133 | 0.51 |
+| panels-F | 0.1565–0.2347 | 1 | 725 | 0.1576 | 1.01 |
+| week-V1 … V4 | 0.5217–0.7825 | 4 | 1,720 | 0.3739 | 0.72 |
+| week-T1 … T3 | 0.3912–0.5869 | 3 | 1,299 | 0.2823 | 0.72 |
+| week-T4 | 0.1174–0.1761 | 1 | 302 | 0.0656 | 0.56 |
+| prerank-V | 0.2347–0.3521 | 1 | 784 | 0.1704 | 0.73 |
+| prerank-T | 0.2347–0.3521 | 1 | 724 | 0.1574 | 0.67 |
+| wide-F1 … T4 | 0.8607–1.2911 | 12 | 3,472 | 0.7547 | 0.88 |
+| samples-FV | 0.0717–0.1076 | 1 | 241 | 0.0524 | 0.73 |
+| samples-T | 0.0326–0.0489 | 1 | 121 | 0.0263 | 0.81 |
+| lgb-V1 … V4 | 1.4606–2.1909 | 4 | 5,947 | 1.2926 | 0.88 |
+| lgb-T1 … T4 | 0.5738–0.8607 | 4 | 2,568 | 0.5582 | 0.97 |
+| eval-V | 0.0913–0.1369 | 2 (1 failed) | 604 | 0.1313 | 1.44 |
+| eval-T | 0.0652–0.0978 | 1 | 242 | 0.0526 | 0.81 |
+| **total** | **5.1707–7.7563** | **43 (3 failed)** | **20,261** | **4.4038** | **0.85** |
+
+- **Against the plan and the cap**: m3 cost 0.85 of its realistic plan, 0.57 of its worst case and 0.44 of its cap of 10 USD (derived). The three failed jobs cost 0.1183 USD (derived). `eval-V` came at 1.44 of its realistic plan because it ran twice, and stayed inside its worst case; no part passed its worst case.
+- **Hours and wall clock**: 5.628 CPU hours and no GPU hour (derived: 20,261 s). The wall clock was 4.61 h (derived: 13:18:11 to 17:55:02 UTC on 2026-12-16), including two waits for a new image.
+- **Stage 5 so far**: 136 jobs, 12.4291 USD of its cap of 20 (derived). **v2 so far**: 381 jobs, 22.133 GPU hours, 59.512 CPU hours, 65.1472 USD of the budget of 100 USD (§9).
+
+**The limits of m3**:
+- **It was added after the T weeks were opened.** It is a second look at T1–T4, after m1's evaluation, and T1–T4 is used data (§7.2). Its T result is one configuration, reported only.
+- **It measured the LightGBM arm only.** The locked system, the blend with DCNv2, was not run at 1,500, so its value at 1,500 is unknown.
+- **T has one seed.** On V the three seeds vary LightGBM's `seed` only, on one draw of the negatives.
+- **The cut of 300 and the pre-ranker's settings were not varied.** Run A was locked after the F1–F4 results were seen (§5.3), and its kept F scores at 1,500 are the F panels here, as its scores at 800 are stage 4's.
+- **The control is the record**, from runs on other machines on other days. The control check shows that m3's code reproduces it at 800 for V4 only.
+- **The cost of the panel step is not like-for-like** (Table 109), and the T weeks have no panel time at 800.
+
 ## 8. Limitations
 
 Written before any result of v2; the section grows with the results.
@@ -3757,7 +3940,7 @@ Written before any result of v2; the section grows with the results.
 - **The stage-by-stage search and its 1% steps missed 3.4%** (§5.2, Table 41): six options each scored above their incumbent but under 1%, so each was rejected; together, in run A, they gave +3.41%. The search never tried the combination; the added runs found it.
 - **The COLD-MLP was not tuned** (the user's decision of 2026-12-07, §5.2): it ran at its reference settings with three seeds, and tied LightGBM within its seed spread (0.00488, 1.6%).
 - **LightGBM has one sample seed**: every LightGBM run trained on the same draw of the negatives (m0's samples), so no LightGBM comparison has a seed-to-seed margin; the rule's 1% is the only margin.
-- **The new-article Recall@300 at the locked depth** (§5.3, Table 43): at 800 it is 0.29663, 5.8% below 1,500's 0.31478, while the overall value is 0.64% below. The depth rule reads only the overall value; the new-article gate passes (1.034).
+- **The new-article Recall@300 at the locked depth** (§5.3, Table 43): at 800 it is 0.29663, 5.8% below 1,500's 0.31478, while the overall value is 0.64% below. The depth rule reads only the overall value; the new-article gate passes (1.034). v2-s5-m3 measured what depth 1,500 gives the LightGBM arm: no detectable effect on MAP@12, and none on the new articles (§7.4).
 - **R12's chain must be continued for every later week**: the locked pre-ranker reads G4, R12's dot product, and stage 2 continued only R6's chain over the F and V weeks. v2-s4-m0 continued it over F4–V3 (§6.1); the T weeks need it in the final stage.
 - **"v1's configuration" in stage 4 is v1's hyperparameters on F0** (the user's decision 5 of 2026-12-07). F0 is v1's 71 features without seven, with v2's channel columns, v2's R6 and a history of 50 purchases. A ranker of stage 4 compared with v1 on V1–V4 is therefore not compared with v1's system; v1's system is the v1 baseline (§3.2), whose record is quoted (Table 54).
 - **The panels' scores come from a pre-ranker chosen on F1–F4** (§5.3): each week's panel is out of sample, but the ranker that predicts V1 trains on F1–F4, the weeks the pre-ranker's configuration was chosen on.
@@ -3785,6 +3968,9 @@ Written before any result of v2; the section grows with the results.
 - **No metric of the Kaggle week exists in the project** (v2-s5-m2, §7.3). K has no labels, so the two Kaggle scores read in m3 are its only measure. They describe one week, score only the customers who buy in it, and are not compared with the pooled T1–T4 result.
 - **K's models learned from T1–T4**, the weeks the final test measured, as every week's models learned from the four weeks before it (§7.3). T4's label sets became training labels in m2.
 - **The full-customer path was rehearsed at T4's anchor with m0's models** (§7.3, Table 99), not with K's. K's models were trained once and are checked by their records and by R5's check in shard K01 only.
+- **The depth-1,500 follow-up was added after the T weeks were opened** (v2-s5-m3, §7.4). It is one configuration, reported only, and a second look at T1–T4 after m1's evaluation.
+- **The depth was measured for the LightGBM arm only** (§7.4). The locked system, the blend with DCNv2, was not run at 1,500. T has one seed, and the cut of 300 and the pre-ranker's settings were not varied.
+- **The pre-ranker's gain in recall did not reach the Top-12** (§7.4, Tables 106 and 108). At 1,500 the new-article Recall@300 is 8.2–8.5% higher, but the new-article MAP@12 is not, and fewer than 1% of the Top-12 rows come from beyond 800. The runs do not show why.
 
 ## 9. Compute and cost
 
@@ -3824,6 +4010,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s5-m1** | **288** | **20.876** | **49.557** | **56.3024** | | | |
 | v2-s5-m2: the full-customer run of the Kaggle week and the two files | 50 | 1.258 | 4.326 | 4.4410 | 4.94 realistic, 8.56 worst (`job_plan.csv`; cap 10) | 0.52–0.90 | 3.23 h (2026-12-13) |
 | **all, to v2-s5-m2** | **338** | **22.133** | **53.884** | **60.7434** | | | |
+| v2-s5-m3: the depth-1,500 follow-up | 43 (3 failed) | 0 | 5.628 | 4.4038 | 5.17 realistic, 7.76 worst (`job_plan.csv`; cap 10) | 0.57–0.85 | 4.61 h (2026-12-16) |
+| **all, to v2-s5-m3** | **381** | **22.133** | **59.512** | **65.1472** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -3903,6 +4091,10 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | the same shard scored by K's C on the T4, with the blend and the two Top-12s | v2-s5-m2, the T4 | 181–212 s per job | 0.0422–0.0494 |
 | K's training on T1–T4: both chains' updates, R5's one fit for every customer, T4's samples, the pre-ranker, S2-f1 (1,000 trees) and C (3 epochs) | v2-s5-m2 | 7 jobs, 1,419 s in all (S2-f1's job 513 s, C's 302 s) | 0.3165 |
 | the two files of 1,371,980 rows written, their checks and round trip by a separate reader, and the label-free table over 18 shards | v2-s5-m2, `c4-highcpu-16` | the files 61 s, the checks and the table 654 s; the job 725 s | 0.1576 |
+| one V or T week's pre-ranking table at depth 1,500 (100.0–122.4 M rows) with its copied sources, the check of its rows at depth ≤ 800 and, for V1–V4 and T1–T3, the pre-ranker's samples | v2-s5-m3, `c4-highcpu-16` | the table 232.0–306.6 s; the job 302–483 s | 0.0656–0.1050 |
+| the pre-ranker at depth 1,500 for four targets (lambdarank, 50 trees, 38 features), each with its panel of 300 | v2-s5-m3 | LightGBM's training 51.5–60.8 s a target, the panel step 85.2–108.4 s; the job 724–784 s | 0.1574–0.1704 |
+| S2-f1 with three LightGBM seeds on one V target, 1,000 trees each, scored at 600 | v2-s5-m3 | the job 1,389–1,721 s | 0.3019–0.3741 |
+| the evaluation of four weeks at both depths: MAP@12 by slice, the stages, the use of the deeper rows (a binary search over 100–122 M keys a week) | v2-s5-m3 | the job 272 s (V, three seeds), 242 s (T, one seed); process peak 7.01 and 6.73 GB | 0.0591, 0.0526 |
 | one evaluation job: the measurements and the rule of the recall search on D1–D4 | v2-s2-m0 | 1,820 s | 0.3956 |
 | one evaluation job: the diagnosis tables of D1–D4 | v2-s1-m1 part C | 790 s | 0.1717 |
 | one evaluation job: v2-s2-m0's evaluation again with v2's R6 | v2-s2-m1 part D | 787 s | 0.1711 |
@@ -3930,8 +4122,10 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | A plan from the same operation's rate holds within a machine's spread | v2-s4-m3 planned every part from m1's and m2's rates of the same operations and came at 0.97 of its realistic plan, nine of its ten parts at 0.81–0.97. The seed runs came at 1.38: the same 600 trees of S2-f1 trained 1.18–1.25 times and scored 1.28–1.32 times as long as in m1, on other machines of the same type | `results/v2_s4_m3/job_plan.csv`, `jobs.csv`, `search_timing_*.csv`, §6.5 Table 82 |
 | A tick of the same pipeline on later weeks ran at the top of the earlier ticks' range | v2-s5-m1 planned v1's ticks T1–T4 from v2-s1-m1's mean on V1–V4 (901.5 s; range 756–1,030 s). They ran 996–1,029 s, 1.11–1.14 of the plan, and m1 came at 1.09 of its realistic plan (0.9672 against 0.8868 USD), inside its worst case | `results/v2_s5_m1/job_plan.csv`, `jobs.csv`, §7.2 Table 97 |
 | A plan built from the same operations' rates holds for a whole path | v2-s5-m0 planned its 36 parts from stages 2–4's rates of the same operations and came at 0.92 of its realistic plan (2.6171 against 2.8477 USD). The LightGBM parts came at 1.31–1.39: the same 1,000 trees of S2-f1 ran 605–665 s a job against the 8 minutes planned, as m3's seed runs had (1.38). Every other part came at 0.41–1.14 | `results/v2_s5_m0/job_plan.csv`, `jobs.csv`, §7.1 Table 90 |
+| A join of a whole table can pass the memory line where a binary search does not | v2-s5-m3's evaluation joined the table at depth 1,500 (about 120 M rows a week) with the panel and three Top-12s, and reached a true peak of 25.56 GB against the line of 25.0. A binary search over the table's sorted keys gives the same counts at 7.01 GB. On a synthetic table of 30 M rows (on the laptop), the joins added 4.4 GB above the inputs and the search 0.84 GB | `results/v2_s5_m3/jobs.csv`, the jobs' logs, `docs/decisions.md` 2026-12-17 |
+| A plan that adds a step's time at the new size to the old job holds, with room | v2-s5-m3 planned each week job at 1,500 as the job at 800 plus the difference of stage 3's table step over the whole union, and came at 0.85 of its realistic plan: the week jobs at 0.56–0.72 (302–483 s against 9–10 minutes planned), the LightGBM parts at 0.88–0.97. The table at 1,500 took 1.51–1.64 times the table at 800, and LightGBM's training of the pre-ranker 2.17–2.62 times (Table 109) | `results/v2_s5_m3/job_plan.csv`, `jobs.csv`, `depth_costs.csv`, §7.4 Table 110 |
 | A week's measured rate scales to every customer, if the plan prices every read | v2-s5-m2 planned a shard of 76,222 customers as one week of m0's path and came at 0.90 of its realistic plan (4.4410 against 4.9447 USD): the 18 shards at 0.92 and their DCNv2 parts at 0.85. The one part above its worst case was the submission job (725 s against 6 minutes planned): its plan priced the reading of the Top-12 files, not the label-free table's reading of every shard's table, panel and channels | `results/v2_s5_m2/job_plan.csv`, `jobs.csv`, `plan_checks.csv`, §7.3 Table 102 |
 | A plan from the same operation's measured rate holds | v2-s3-m2 planned its three jobs from m1's rates of the same operations (the same model scored, the same configuration trained): each came within its range (0.1248, 0.1643 and 0.1313 USD against 0.10–0.16, 0.16–0.26 and 0.12–0.20), 0.4204 against 0.38–0.61 in all | `results/v2_s3_m2/job_plan.csv`, `jobs.csv`, §5.3 Table 45 |
 | The allocation and the RRF pass grow with the ceiling | The first run of v2-s2-m3 (channels to 150–1,000 rows) allocated in 2.0 minutes and measured 109 unions in 61.0 minutes, 0.41 s per chunk and union. The second (every channel to 1,500) allocated in 59.5 minutes and measured 22 unions in 87.1 minutes, about 2.9 s per chunk and union (derived). Its tables job was planned at 45–80 minutes from the first run's 0.41 s and took 152.0, and the run passed its cap of 4 USD by 0.22 USD | `results/v2_s2_m3/jobs.csv`, `job_plan.csv`, §4.4 Tables 8 and 9 |
 
-**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** v2-s3-m0: 15 jobs, 0.344 GPU hours and 1.309 CPU hours (derived: 1,237 s and 4,711 s), 1.3124 USD computed of its cap of 5; stage 3 so far 1.3124 of its cap of 20 USD. **v2 to the end of v2-s3-m0: 126 jobs, 8.358 GPU hours and 20.528 CPU hours, 23.0793 USD of the budget of 100 USD (23.1%, derived).** v2-s3-m1: 32 jobs, 4.770 GPU hours and 7.579 CPU hours, 9.9349 USD of its cap of 27. v2-s3-m2: 3 jobs, 0.537 CPU hours (derived: 1,934 s), 0.4204 USD of its cap of 2. **Stage 3 (v2-s3-m0 to m2): 50 jobs, 5.114 GPU hours and 9.425 CPU hours, 11.6677 USD of its cap of 30. v2 to the end of stage 3: 161 jobs, 13.128 GPU hours and 28.644 CPU hours, 33.4346 USD of the budget of 100 USD (33.4%, derived).** v2-s4-m0: 20 jobs, 0.034 GPU hours and 1.630 CPU hours (derived: 121 s and 5,868 s), 1.3037 USD of its cap of 6; stage 4 so far 1.3037 of its cap of 30. **v2 to the end of v2-s4-m0: 181 jobs, 13.162 GPU hours and 30.274 CPU hours, 34.7383 USD of the budget of 100 USD (34.7%, derived).** v2-s4-m1: 20 jobs, 12.903 CPU hours (derived: 46,451 s), 10.0964 USD of its cap of 15; stage 4 so far 11.4001 of its cap of 30 (derived). **v2 to the end of v2-s4-m1: 201 jobs, 13.162 GPU hours and 43.177 CPU hours, 44.8347 USD of the budget of 100 USD (44.8%, derived).** v2-s4-m2's phase A: 9 jobs, 1.427 GPU hours and 0.261 CPU hours (derived: 5,138 s and 940 s), 1.4025 USD of its cap of 8; stage 4 so far 12.8026 of its cap of 30 (derived). **v2 to the end of v2-s4-m2's phase A: 210 jobs, 14.589 GPU hours and 43.438 CPU hours, 46.2372 USD of the budget of 100 USD (46.2%, derived).** v2-s4-m2's phase B: 18 jobs, 3.464 GPU hours and 0.160 CPU hours (derived: 12,470 s and 576 s), 3.0331 USD of its cap of 11; m2 in all 27 jobs and 4.4356 USD; stage 4 so far 15.8357 of its cap of 30 (derived). **v2 to the end of v2-s4-m2: 228 jobs, 18.053 GPU hours and 43.598 CPU hours, 49.2703 USD of the budget of 100 USD (49.3%, derived).** v2-s4-m3: 17 jobs, 2.017 GPU hours and 2.243 CPU hours (derived: 7,260 s and 8,074 s), 3.4479 USD of its cap of 7. **Stage 4 (v2-s4-m0 to m3): 84 jobs, 6.942 GPU hours and 17.197 CPU hours, 19.2836 USD of its cap of 30 (64.3%, derived). v2 to the end of stage 4: 245 jobs, 20.070 GPU hours and 45.841 CPU hours, 52.7182 USD of the budget of 100 USD (52.7%, derived).** v2-s5-m0: 37 jobs, 0.806 GPU hours and 2.480 CPU hours (derived: 2,902 s and 8,927 s), 2.6171 USD of its cap of 8; stage 5 so far 2.6171 of its cap of 20. **v2 to the end of v2-s5-m0: 282 jobs, 20.876 GPU hours and 48.321 CPU hours, 55.3352 USD of the budget of 100 USD (55.3%, derived).** v2-s5-m1: 6 jobs, 1.236 CPU hours (derived: 4,450 s), 0.9672 USD of its cap of 3; stage 5 so far 3.5843 of its cap of 20 (derived). **v2 to the end of v2-s5-m1: 288 jobs, 20.876 GPU hours and 49.557 CPU hours, 56.3024 USD of the budget of 100 USD (56.3%, derived).** v2-s5-m2: 50 jobs, 1.258 GPU hours and 4.326 CPU hours (derived: 4,527 s and 15,575 s), 4.4410 USD of its cap of 10; stage 5 so far 93 jobs and 8.0253 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m2: 338 jobs, 22.133 GPU hours and 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (60.7%, derived from every `jobs.csv`).** The bucket at rest holds 188,561,290,570 bytes (`v2-bucket-size` on 2026-12-10, after v2-s5-m1: `inputs/` 2,539,357,104, `states/` 186,021,933,466, `scratch/` 0). The states grew by 12,044,921,523 bytes since v2-s5-m0: v1's ticks T1–T4 took `states/s1m1-v1-after-v4` from 337 files and 11,643,283,976 bytes to 804 objects and 23,688,189,615 bytes, and `states/s5m1-eval` holds 8 objects and 15,884 bytes (`v2-state-size`). That is about 3.51 USD a month (derived: 175.61 GiB × 0.020 USD). After v2-s5-m2, `states/` holds 286,540,967,915 bytes and `scratch/` 0 (`v2-bucket-size` on 2026-12-14): the states grew by exactly m2's state, `states/s5m2-kaggle` (7,776 objects, 100,519,034,449 bytes, `v2-state-size`), most of it the 18 shards' candidates, tables and wide tables. m2 wrote nothing below `inputs/`, so with its 2,539,357,104 bytes of 2026-12-10 the bucket holds 289,080,325,019 bytes, about 5.38 USD a month (derived: 269.23 GiB × 0.020 USD).
+**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** v2-s3-m0: 15 jobs, 0.344 GPU hours and 1.309 CPU hours (derived: 1,237 s and 4,711 s), 1.3124 USD computed of its cap of 5; stage 3 so far 1.3124 of its cap of 20 USD. **v2 to the end of v2-s3-m0: 126 jobs, 8.358 GPU hours and 20.528 CPU hours, 23.0793 USD of the budget of 100 USD (23.1%, derived).** v2-s3-m1: 32 jobs, 4.770 GPU hours and 7.579 CPU hours, 9.9349 USD of its cap of 27. v2-s3-m2: 3 jobs, 0.537 CPU hours (derived: 1,934 s), 0.4204 USD of its cap of 2. **Stage 3 (v2-s3-m0 to m2): 50 jobs, 5.114 GPU hours and 9.425 CPU hours, 11.6677 USD of its cap of 30. v2 to the end of stage 3: 161 jobs, 13.128 GPU hours and 28.644 CPU hours, 33.4346 USD of the budget of 100 USD (33.4%, derived).** v2-s4-m0: 20 jobs, 0.034 GPU hours and 1.630 CPU hours (derived: 121 s and 5,868 s), 1.3037 USD of its cap of 6; stage 4 so far 1.3037 of its cap of 30. **v2 to the end of v2-s4-m0: 181 jobs, 13.162 GPU hours and 30.274 CPU hours, 34.7383 USD of the budget of 100 USD (34.7%, derived).** v2-s4-m1: 20 jobs, 12.903 CPU hours (derived: 46,451 s), 10.0964 USD of its cap of 15; stage 4 so far 11.4001 of its cap of 30 (derived). **v2 to the end of v2-s4-m1: 201 jobs, 13.162 GPU hours and 43.177 CPU hours, 44.8347 USD of the budget of 100 USD (44.8%, derived).** v2-s4-m2's phase A: 9 jobs, 1.427 GPU hours and 0.261 CPU hours (derived: 5,138 s and 940 s), 1.4025 USD of its cap of 8; stage 4 so far 12.8026 of its cap of 30 (derived). **v2 to the end of v2-s4-m2's phase A: 210 jobs, 14.589 GPU hours and 43.438 CPU hours, 46.2372 USD of the budget of 100 USD (46.2%, derived).** v2-s4-m2's phase B: 18 jobs, 3.464 GPU hours and 0.160 CPU hours (derived: 12,470 s and 576 s), 3.0331 USD of its cap of 11; m2 in all 27 jobs and 4.4356 USD; stage 4 so far 15.8357 of its cap of 30 (derived). **v2 to the end of v2-s4-m2: 228 jobs, 18.053 GPU hours and 43.598 CPU hours, 49.2703 USD of the budget of 100 USD (49.3%, derived).** v2-s4-m3: 17 jobs, 2.017 GPU hours and 2.243 CPU hours (derived: 7,260 s and 8,074 s), 3.4479 USD of its cap of 7. **Stage 4 (v2-s4-m0 to m3): 84 jobs, 6.942 GPU hours and 17.197 CPU hours, 19.2836 USD of its cap of 30 (64.3%, derived). v2 to the end of stage 4: 245 jobs, 20.070 GPU hours and 45.841 CPU hours, 52.7182 USD of the budget of 100 USD (52.7%, derived).** v2-s5-m0: 37 jobs, 0.806 GPU hours and 2.480 CPU hours (derived: 2,902 s and 8,927 s), 2.6171 USD of its cap of 8; stage 5 so far 2.6171 of its cap of 20. **v2 to the end of v2-s5-m0: 282 jobs, 20.876 GPU hours and 48.321 CPU hours, 55.3352 USD of the budget of 100 USD (55.3%, derived).** v2-s5-m1: 6 jobs, 1.236 CPU hours (derived: 4,450 s), 0.9672 USD of its cap of 3; stage 5 so far 3.5843 of its cap of 20 (derived). **v2 to the end of v2-s5-m1: 288 jobs, 20.876 GPU hours and 49.557 CPU hours, 56.3024 USD of the budget of 100 USD (56.3%, derived).** v2-s5-m2: 50 jobs, 1.258 GPU hours and 4.326 CPU hours (derived: 4,527 s and 15,575 s), 4.4410 USD of its cap of 10; stage 5 so far 93 jobs and 8.0253 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m2: 338 jobs, 22.133 GPU hours and 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (60.7%, derived from every `jobs.csv`).** v2-s5-m3: 43 jobs, 5.628 CPU hours (derived: 20,261 s), 4.4038 USD of its cap of 10; stage 5 so far 136 jobs and 12.4291 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m3: 381 jobs, 22.133 GPU hours and 59.512 CPU hours, 65.1472 USD of the budget of 100 USD (65.1%, derived from every `jobs.csv`).** The bucket at rest holds 188,561,290,570 bytes (`v2-bucket-size` on 2026-12-10, after v2-s5-m1: `inputs/` 2,539,357,104, `states/` 186,021,933,466, `scratch/` 0). The states grew by 12,044,921,523 bytes since v2-s5-m0: v1's ticks T1–T4 took `states/s1m1-v1-after-v4` from 337 files and 11,643,283,976 bytes to 804 objects and 23,688,189,615 bytes, and `states/s5m1-eval` holds 8 objects and 15,884 bytes (`v2-state-size`). That is about 3.51 USD a month (derived: 175.61 GiB × 0.020 USD). After v2-s5-m2, `states/` holds 286,540,967,915 bytes and `scratch/` 0 (`v2-bucket-size` on 2026-12-14): the states grew by exactly m2's state, `states/s5m2-kaggle` (7,776 objects, 100,519,034,449 bytes, `v2-state-size`), most of it the 18 shards' candidates, tables and wide tables. m2 wrote nothing below `inputs/`, so with its 2,539,357,104 bytes of 2026-12-10 the bucket holds 289,080,325,019 bytes, about 5.38 USD a month (derived: 269.23 GiB × 0.020 USD). v2-s5-m3 wrote three states (`v2-state-size` on 2026-12-17): `states/s5m3-depth` 1,856 objects and 63,397,900,927 bytes, `states/s5m3-depth-control-2` 147 objects and 4,538,794,088 bytes, and `states/s5m3-depth-control`, the first control attempt, 28 objects and 164,021,358 bytes. Nothing else was written, so the bucket holds about 357,181,041,392 bytes (derived: the total of 2026-12-14 plus m3's three states; `v2-bucket-size` was not run again), about 6.65 USD a month (derived: 332.65 GiB × 0.020 USD).

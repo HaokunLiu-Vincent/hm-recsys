@@ -1,0 +1,4 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-16T16:12:31,samples-T-20261216T161231Z,T1,T,"label sets of T1, T2 or T3: the training samples of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:13:01,samples-T-20261216T161231Z,T2,T,"label sets of T1, T2 or T3: the training samples of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:13:27,samples-T-20261216T161231Z,T3,T,"label sets of T1, T2 or T3: the training samples of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902

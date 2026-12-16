@@ -1,11 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-14, at the end of v2-s5-m2; updated on 2026-12-15 (the two partial copies of the files removed), on 2026-12-16 (the two submissions made) and on 2026-12-16 (v2-s5-m3's phase 1).
+> Last written: 2026-12-17, at the end of v2-s5-m3.
 
 ## Milestone in progress
 
-**v2-s5-m3, the depth-1,500 follow-up** (branch `v2-s5-m3-depth`; `docs/proposal.md` §5.16; `configs/v2/depth_followup.yaml`). It is added after the T weeks were opened: one configuration, reported only. **Phase 1** (the design, the config and the job plan: 40 jobs, 5.1707 USD realistic and 7.7563 worst, `results/v2_s5_m3/job_plan.csv`) ran no job and **was approved as designed on 2026-12-16**, with the cap raised to 10 USD. Phase 2 writes the code, runs the control check at 800 on V4, and then the runs at 1,500.
+None. **v2-s5-m3, the depth-1,500 follow-up, is finished** (below). Its branch `v2-s5-m3-depth` is merged into `main`, with no tag, once its ci run passes (the user's task). m4 starts on the user's task.
 
 ## Done
 
@@ -166,13 +166,23 @@
   - **The state** `states/s5m2-kaggle`: 7,776 objects, 100,519,034,449 bytes.
   - **Cost**: 50 jobs, 4.4410 USD of the cap of 10, against 4.94 realistic and 8.56 worst. The submission job came 0.0011 USD above its own part's worst case.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m2: 338 jobs, 60.7434 USD of the budget of 100 USD; stage 5 so far 8.0253 USD of its cap of 20.
+- v2-s5-m3: the depth-1,500 follow-up (`docs/final_report.md` §7.4; `docs/proposal.md` §5.16; `docs/decisions.md`, the entries of v2-s5-m3), on branch `v2-s5-m3-depth`. **Added after the T weeks were opened; one configuration; reported only.** Nothing was reselected, retuned or relocked.
+  - **The user's decisions of 2026-12-15**: no third Kaggle submission; m3 is this experiment, m4 the Kaggle verdict, the costs against the bill and the close of stage 5; stage 6 MLOps for v2, stage 7 the documents; one added evaluation on T1–T4's labels, of a configuration that is not the lock. Phase 1 was approved as designed on 2026-12-16, with the cap raised to 10 USD.
+  - **The question**: had the pre-ranker's lock said depth 1,500 instead of 800, would the LightGBM arm (S2-f1 at 600 trees) be higher? The control is the record: 0.034208, 0.034068 and 0.034043 on V1–V4 (seeds 42, 43, 44), 0.040898 on T1–T4 (seed 42).
+  - **The control check passed bit for bit**: m3's code at 800 reproduced V4's table, samples, pre-ranker, panel, wide table and S2-f1's model, and V4's sum of AP@12 with a difference of 0.
+  - **By the readings, depth 1,500 has no detectable effect**: +0.139% on V1–V4 (the mean of three seeds, 0.034154) and +0.284% on T1–T4 (0.041014), both higher in all four weeks and below the seed spread of 0.481%.
+  - **The predictions**: both pooled ranges held. The new-article predictions (+1% to +3%) were wrong: −0.66% on V, +0.09% on T, although the pre-ranker's new-article Recall@300 rose 8.2–8.5%. Fewer than 1% of the Top-12 rows come from beyond depth 800.
+  - **The cost of depth**: on V1–V4 the pre-ranking steps cost 1.64 times as much at 1,500, 0.037 USD a week more (`results/v2_s5_m3/depth_costs.csv`).
+  - **Three bugs of the new code, fixed and run again** (`docs/decisions.md`, 2026-12-17): the copy of a source's record (the control check moved to `states/s5m3-depth-control-2`), the naming of a control-state folder, and the evaluation's joins, which passed the memory line after its tables were written. The rerun of `eval-V` reproduced them row for row. `eval-T` ran once; m3's T door now refuses another.
+  - **Cost**: 43 jobs (3 failed), 4.4038 USD of the cap of 10, against 5.17 realistic and 7.76 worst.
+
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m3: 381 jobs, 65.1472 USD of the budget of 100 USD; stage 5 so far 12.4291 USD of its cap of 20.
 
 ## Waits for the user
 
 - **The verdict of the two Kaggle scores**: both files were submitted on 2026-12-16 UTC, once each, by the agent on the user's decision of 2026-12-15. The blend is reference 59963730 and the LightGBM arm alone 59963758. Both are scored, and the four scores are in `docs/decisions.md` (2026-12-16). They go to `scripts/v2_kaggle_verdict.py` in m4 (the user's decision 2 of 2026-12-15), which has not run. Nothing is resubmitted.
 - **v2-s5-m4** (the Kaggle verdict, the computed costs against the bill, the close of stage 5), **stage 6** (MLOps for v2) and **stage 7** (the documents, with the reorganisation recorded on 2026-12-14) start on the user's tasks (the user's decision 2 of 2026-12-15).
-- **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
+- **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
 
 ## What exists in the cloud
 
@@ -199,13 +209,16 @@
   - `states/s5m0-test/`: v2-s5-m0's state (2,287 objects, 27,735,202,455 bytes, `v2-state-size` on 2026-12-09). It holds the rehearsal's outputs on V4, the chains of R6 and R12 over V4–T3, and for T1–T4 the candidates, the pre-ranking tables, the panels, the wide tables and the arms' models and kept scores. The frozen predictions are in `final_test/top12-{order}/{week}/`, named by `frozen_predictions.csv`. m1's evaluation read it without writing it;
   - `states/s5m1-eval/`: v2-s5-m1's state (8 objects, 15,884 bytes), holding the evaluation's result table `final_eval_t.csv`, its verdicts, the gate's access row and the job's records;
   - `states/s5m2-kaggle/`: v2-s5-m2's state (7,776 objects, 100,519,034,449 bytes, `v2-state-size` on 2026-12-14). It holds the rehearsal's shards R01 and R02, K's models (the chains' updates on T4, R5's fit, the pre-ranker, S2-f1 and C), T4's samples, the 18 shards' candidates, tables, panels, wide tables, scores and Top-12s, and **the two files in `submission/`**;
+  - `states/s5m3-depth/`: v2-s5-m3's state (1,856 objects, 63,397,900,927 bytes, `v2-state-size` on 2026-12-17). It holds the V and T weeks' pre-ranking tables and samples at depth 1,500, the pre-ranker's models and panels at 1,500 of V1–V4 and T1–T4, the panels of F1–F4 at 1,500 and F4's reuse check, the wide tables and samples of the twelve panels, S2-f1's models and kept scores (three seeds on V, one on T), and the evaluation's tables;
+  - `states/s5m3-depth-control-2/`: m3's control check at 800 for V4 (147 objects, 4,538,794,088 bytes);
+  - `states/s5m3-depth-control/`: the first control attempt, never written again (28 objects, 164,021,358 bytes: three incomplete copies of V4's sources);
   - `states/s4m2-dcn/`: m2's state (2,418 objects, 11,586,359,252 bytes, `v2-state-size` on 2026-12-09 after phase B): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables; phase B's models, vocabularies and last-epoch scores of every candidate's seeds (`ranking_dcn_search/`) and its tables (`results/dcn_search_*`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 338 jobs, 60.7434 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 5.38 USD a month: 269.23 GiB (289,080,325,019 bytes: `states/` and `scratch/` of `v2-bucket-size` on 2026-12-14, `inputs/` of 2026-12-10) × 0.020 USD per GiB-month (the price in `infra/README.md`). m2's state is 100,519,034,449 bytes of it. The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **No job is running.** The computed cost of v2 so far: 381 jobs, 65.1472 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **At rest**: the bucket's storage, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, derived: `states/` and `scratch/` of `v2-bucket-size` on 2026-12-14, `inputs/` of 2026-12-10, plus m3's three states of `v2-state-size` on 2026-12-17, 68,100,716,373 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). m2's state is 100,519,034,449 bytes of it, m3's main state 63,397,900,927. The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
 
 ## Open questions
 

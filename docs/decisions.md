@@ -2834,3 +2834,27 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v
 - **The rerun of `eval-V`**: the three tables are written once and never replaced. The rerun computes every row again and passes only if each table holds exactly the rows it computes (`hmrec.final_test.records.write_rows`). It then writes its parts row. It reads V1–V4's labels again, recorded first.
 - **The values that were written**: the memory line is an alert threshold and changes no computed value (AGENTS.md §4). `eval-V`'s tables stand as written, and the rerun checks them row for row.
 - **Reason**: new code may be fixed and its job run again (the user's stop conditions of 2026-12-15). The report says what was rerun and why. The fixed commit gets `image-v2-s5-m3-5` after its ci run passes. `eval-V` and `eval-T` run on it.
+
+## 2026-12-17 v2-s5-m3: the results
+
+**Added after the T weeks were opened; one configuration; reported only.** Nothing is reselected, retuned or relocked. The three locks, the frozen configs and the Kaggle files are unchanged, and m1's evaluation, gate and result table were not used or touched.
+
+- **The run**: 43 jobs on 2026-12-16 UTC, all on `c4-highcpu-16` with 13 threads (`results/v2_s5_m3/jobs.csv`). There were 40 parts; three of them ran again after the three fixes recorded above. `eval-V` ran again on `image-v2-s5-m3-5` (`2dd9156`): its three tables held exactly the rows it computed, and its peak was 7.01 GB. `eval-T` ran once, on the same image, with a peak of 6.73 GB.
+- **The control check passed bit for bit** (`depth_checks_c-*.csv`): V4's table, samples, pre-ranker (sha256), panel and wide table, S2-f1's model (sha256), and V4's sum of AP@12 at 600 trees, with a difference of 0.
+- **The readings** (`depth_readings_eval-V.csv`, `depth_readings_eval-T.csv`, applied by the config):
+  - V1–V4, the mean of three seeds: 0.034154 against 0.034106, d = +0.139%, higher in 4 of 4 weeks: **no detectable effect**;
+  - T1–T4, seed 42: 0.041014 against 0.040898, d = +0.284%, higher in 4 of 4 weeks: **no detectable effect**.
+- **The predictions**: V pooled (−0.5% to +0.5%) and T pooled (0% to +1%) are inside. The new-article slice is below +1% to +3% on both: −0.662% on V, +0.092% on T.
+- **The stages, pooled**:
+  - the union recall at 1,500 is 25–28% higher than at 800 (derived);
+  - the panel's Recall@300 is 1.36% (V) and 1.83% (T) higher, and the new-article Recall@300 8.2% and 8.5% higher;
+  - the 800 side of every stage equals its record: 45 values on V, 36 on T.
+- **The use of the deeper rows**: 6.76% (V) and 11.56% (T) of the panel's rows, and 0.69–0.89% of the Top-12 rows, come from beyond depth 800.
+- **The cost of depth** (`results/v2_s5_m3/depth_costs.csv`, written on the laptop by `scripts/v2_depth_costs.py` at `f7a9b69` from the downloaded records): on V1–V4 the table, the pre-ranker's training and the panel step cost 1.64 times as much at 1,500, 0.037 USD a week more (derived). Stage 5's panels of T1–T4 recorded no time at 800.
+- **The label reads**, each recorded first:
+  - F and V weeks through stage 4's F/V door with `DEPTH_FV_LABELS_PURPOSE`. `eval-V` read V1–V4 twice, once by the stopped run and once by its rerun.
+  - T1–T3 as training labels through m3's T door. T1–T4 once through it, by `eval-T`.
+- **The records**: every table of m3's three states is copied to `results/v2_s5_m3/s5m3-depth/`, `s5m3-depth-control-2/` and `s5m3-depth-control/`.
+- **Cost**: 43 jobs (3 failed), 4.4038 USD computed of the cap of 10, against 5.1707 realistic and 7.7563 worst (0.85 and 0.57, derived). v2 so far: 381 jobs, 65.1472 USD.
+- **Reported in** `docs/final_report.md` §7.4, §1, §8 and §9; `docs/proposal.md` §5.16, §6 and §8; `docs/status.md`.
+- **Reason**: the user's task of 2026-12-15 and its approval of 2026-12-16. As the task says, the branch is merged into `main` with no tag once its ci run passes. m4 starts on the user's task.

@@ -1,0 +1,4 @@
+kind,name,statistic,measured,control,difference,weeks_higher,range,noise_yardstick,verdict
+reading,"depth 1,500 on T1-T4",seed 42's pooled MAP@12,0.04101384540733821,0.040897544613348054,0.002843710914424813,4,,0.004811935,no detectable effect
+prediction,T_pooled,"seed 42's pooled MAP@12, slice all",0.04101384540733821,0.040897544613348054,0.002843710914424813,4,"[0.0, 0.01]",0.004811935,inside
+prediction,T_new_article,"seed 42's pooled MAP@12, slice new_article",0.0421573778175163,0.04211854337594536,0.0009220271751639864,2,"[0.01, 0.03]",0.004811935,below

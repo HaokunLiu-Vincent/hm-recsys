@@ -1,0 +1,9 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-16T16:09:08,samples-FV-20261216T160908Z,F1,F,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:09:38,samples-FV-20261216T160908Z,F2,F,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:10:04,samples-FV-20261216T160908Z,F3,F,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:10:31,samples-FV-20261216T160908Z,F4,F,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:11:02,samples-FV-20261216T160908Z,V1,V,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:11:28,samples-FV-20261216T160908Z,V2,V,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:11:52,samples-FV-20261216T160908Z,V3,V,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+2026-12-16T16:12:14,samples-FV-20261216T160908Z,V4,V,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902

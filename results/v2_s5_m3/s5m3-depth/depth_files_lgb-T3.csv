@@ -1,0 +1,17 @@
+part,kind,week,folder,file,sha256,bytes
+lgb-T3,lgb_model-seed42,T3,states/s5m3-depth/final_test/lgb_model-seed42/T3,model.txt,3b05ba2d5d4cedebde53cea18727643b24c6fcae7ce73799a5c4b81401bc9417,3734836
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00000.parquet,1b33fd0a07e1f60e5262bce137eb35880b90b6c6473e670cd8076f0492719ef3,13172097
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00001.parquet,582e2885104061c0883fbe7ff8b2283f2a7a041bb2803f11cf62b0d66f090f1f,13180949
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00002.parquet,94e3928ba8a6499cec58e87cde635ad546865a8f60c36aafa8ffb023b387f233,13192588
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00003.parquet,ba143f5386ac10c7532d290dcc89d4eced635a7faf7b1f100634409241f52c0c,13204786
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00004.parquet,3d6a866a404d4dab9134af8cae4b168ad5a4a512c36a0b45e6d54f2f5f72bd17,13152335
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00005.parquet,5b439795382635c49764faedc2d86f4cb40c021e544c2affbf68efdacd48100a,13183818
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00006.parquet,3a00ebe58fabfb45c926c10fa69e2b60ca5a686ab2e75191f05f40dd4bc14fb7,13216620
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00007.parquet,178457b89a2cea83fe35467877388609a67c9c4542d11b788b3ddaaa3360e60d,13221630
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00008.parquet,eac31de7b7977a88ba6fc0a51e192b20dc16d1eef4d998c6d24a9a28eefbef44,13225806
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00009.parquet,8f7821b710c269386604a2dccea05971147d6766437032d696da50bad640beed,13169394
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00010.parquet,bc66d4dcbf7435eb5242f35d4fb1596750ecb3b08dfc7f8d2b7e337526d8ba98,13200664
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00011.parquet,7b43c05cab813e07b6a70ea3b8ca37c43ac1339f25fab0c2132e5d7fe54dd8b4,13213745
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00012.parquet,085a638dccca61a55c0edadd0336a8bed1434e067c8094495be503c3d9c1d0e0,13183483
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00013.parquet,b92e6f35923f3693890b47624df62e4e7fd9f5e175eaa3a075944c0f685f509e,13210008
+lgb-T3,lgb_scores-seed42,T3,states/s5m3-depth/final_test/lgb_scores-seed42/T3,part-00014.parquet,3fe71f7192751994923e96f81c7fa0366d28e5e62c31c347474fb5b597dda11d,5330462

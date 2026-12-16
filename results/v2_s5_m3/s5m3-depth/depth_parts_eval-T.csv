@@ -1,0 +1,2 @@
+part,weeks,depth,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+eval-T,"[""T1"", ""T2"", ""T3"", ""T4""]",1500,c4-highcpu-16,cpu,13,sha256:08fbed8875b186e5701d3fed860e14beb99b850250c97a5b4be40431145afdc1,2dd9156ece6be64fef748e2c7dd072c537a0c819,eval-T-20261216T175113Z,2026-12-16T17:54:42+00:00

@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-16T14:54:18,c-compare-20261216T145418Z,V4,V,"label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up (v2-s5-m3)",v2_depth.py,af3dc35b667fb70c009f72770e2d0cfc37c0e902

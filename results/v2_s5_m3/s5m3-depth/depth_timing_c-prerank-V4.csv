@@ -1,0 +1,3 @@
+part,week,step,seconds,process_max_rss_gb,machine_type,num_threads,git_commit
+c-prerank-V4,V4,prerank_model,0.26151214299999026,0.115386962890625,c4-highcpu-16,13,af3dc35b667fb70c009f72770e2d0cfc37c0e902
+c-prerank-V4,V4,panel,2.412406868000005,0.11699676513671875,c4-highcpu-16,13,af3dc35b667fb70c009f72770e2d0cfc37c0e902

@@ -1,0 +1,2 @@
+part,weeks,depth,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+c-week-V4,"[""V4""]",800,c4-highcpu-16,cpu,13,sha256:db96a2475d2ed264fe5efc986502ed8657b0ff630055b1665efcc289e472a86e,8d615dda31675459169b5c52a6471738a993ddb6,c-week-V4-20261216T135643Z,2026-12-16T14:00:45+00:00

@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+c-compare,V4,map,True,AP@12 sum 2681.126988519237 on 72035 queries; the record's 2681.126988519237; |difference| 0 <= 1e-09

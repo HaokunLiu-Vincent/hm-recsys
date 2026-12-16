@@ -1,0 +1,56 @@
+week,depth,step,rows,queries,rows_per_query,seconds,usd,ratio_to_800,priced_as,source,detail
+V1,800,table,64482704,82802,778.7578077824207,217.66337785699997,0.047310247678928,,c4-highcpu-16,states/s4m0-ranking/results/prerank_generation_V1.csv,
+V1,800,prerank_training,,,,23.112360155000005,0.005023589609530044,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-models/V1.json,
+V1,800,prerank_panel,,,,65.00333840900001,0.014128807842481354,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-panels/V1.json,"stage 4's panel record: copy, read and score the table"
+V1,1500,table,122389008,82802,1478.0924132267337,306.600087377,0.06664109605850423,1.4085974884503976,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_V1.csv,
+V1,1500,prerank_training,,,,60.77987460999998,0.013210816399175948,2.629756295003528,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/V1.json,
+V1,1500,prerank_panel,,,,108.43419963300005,0.02356872750947513,1.6681327803617365,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-V.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+V2,800,table,58405094,74833,780.4724386300162,179.134505843,0.03893580042133925,,c4-highcpu-16,states/s4m0-ranking/results/prerank_generation_V2.csv,
+V2,800,prerank_training,,,,21.708102207999985,0.004718366967431193,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-models/V2.json,
+V2,800,prerank_panel,,,,58.49261937999998,0.012713669784519826,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-panels/V2.json,"stage 4's panel record: copy, read and score the table"
+V2,1500,table,111219701,74833,1486.2387048494647,287.154555647,0.06241451034871542,1.6030108453737701,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_V2.csv,
+V2,1500,prerank_training,,,,57.31673050300003,0.012458084327005183,2.6403381536446497,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/V2.json,
+V2,1500,prerank_panel,,,,102.62580422400003,0.022306243079974666,1.7545086082961476,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-V.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+V3,800,table,55831715,71094,785.3224604045348,177.105514586,0.038494788801230535,,c4-highcpu-16,states/s4m0-ranking/results/prerank_generation_V3.csv,
+V3,800,prerank_training,,,,22.466348813000025,0.0048831757425106,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-models/V3.json,
+V3,800,prerank_panel,,,,58.353543583999965,0.012683440949427378,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-panels/V3.json,"stage 4's panel record: copy, read and score the table"
+V3,1500,table,106020062,71094,1491.2659577460827,250.79113681899997,0.05451073540897561,1.416054928640967,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_V3.csv,
+V3,1500,prerank_training,,,,58.76945030799993,0.012773840401634248,2.615887912947979,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/V3.json,
+V3,1500,prerank_panel,,,,89.89190522299987,0.019538465047734606,1.5404703759524117,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-V.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+V4,800,table,56277680,72035,781.2546678697855,157.81977296200003,0.03430293428768585,,c4-highcpu-16,states/s4m0-ranking/results/prerank_generation_V4.csv,
+V4,800,prerank_training,,,,21.610394628999984,0.0046971297257412505,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-models/V4.json,
+V4,800,prerank_panel,,,,53.218701802,0.011567356843362799,,c4-highcpu-16,states/s4m0-ranking/prerank_search/m0-panels/V4.json,"stage 4's panel record: copy, read and score the table"
+V4,1500,table,106829582,72035,1483.02328034983,263.37006273399993,0.05724482924888886,1.66880269684214,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_V4.csv,
+V4,1500,prerank_training,,,,55.83155663999992,0.012135274196993475,2.5835509993453325,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/V4.json,
+V4,1500,prerank_panel,,,,91.98747071999992,0.019993946919175665,1.7284801696636456,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-V.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+V1+V2+V3+V4,800,table,234997193,300764,781.334178957588,731.723171248,0.1590437711891836,,c4-highcpu-16,"the sum of the rows of V1, V2, V3, V4",
+V1+V2+V3+V4,800,prerank_training,,,,88.897205805,0.019322262045213087,,c4-highcpu-16,"the sum of the rows of V1, V2, V3, V4",
+V1+V2+V3+V4,800,prerank_panel,,,,235.06820317499995,0.051093275419791355,,c4-highcpu-16,"the sum of the rows of V1, V2, V3, V4","stage 4's panel record: copy, read and score the table"
+V1+V2+V3+V4,1500,table,446458353,300764,1484.414201832666,1107.915842577,0.24081117106508412,1.5141188445452392,c4-highcpu-16,"the sum of the rows of V1, V2, V3, V4",
+V1+V2+V3+V4,1500,prerank_training,,,,232.69761206099986,0.05057801532480885,2.6176032188394367,c4-highcpu-16,"the sum of the rows of V1, V2, V3, V4",
+V1+V2+V3+V4,1500,prerank_panel,,,,392.93937979999987,0.08540738255636006,1.6715973257662178,c4-highcpu-16,"the sum of the rows of V1, V2, V3, V4","m3's timing row: copy, read and score the table, check and commit the panel"
+T1,800,table,62101907,80253,773.8266108432083,178.805918305,0.038864380240507534,,c4-highcpu-16,states/s5m0-test/results/prerank_generation_T1.csv,
+T1,800,prerank_training,,,,25.534226198,0.005549994572402534,,c4-highcpu-16,states/s5m0-test/prerank_search/m0-models/T1.json,
+T1,1500,table,117465657,80253,1463.6917872229076,270.016012423,0.05868936038198033,1.5101066842900437,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_T1.csv,
+T1,1500,prerank_training,,,,54.70720171799999,0.011890889907993857,2.142504781377906,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/T1.json,
+T1,1500,prerank_panel,,,,101.79049053100002,0.022124683379420012,,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-T.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+T2,800,table,58369779,75822,769.8264224103822,166.53779807400002,0.036197841604574066,,c4-highcpu-16,states/s5m0-test/results/prerank_generation_T2.csv,
+T2,800,prerank_training,,,,25.088778271999985,0.005453174188952587,,c4-highcpu-16,states/s5m0-test/prerank_search/m0-models/T2.json,
+T2,1500,table,110027148,75822,1451.1243174804147,292.55146438200006,0.06358755604646789,1.756667061564046,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_T2.csv,
+T2,1500,prerank_training,,,,55.028023953,0.0119606222605292,2.1933321485970216,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/T2.json,
+T2,1500,prerank_panel,,,,99.36799731899998,0.02159814209815983,,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-T.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+T3,800,table,55784360,72019,774.5783751510019,155.80897357199999,0.03386587676285023,,c4-highcpu-16,states/s5m0-test/results/prerank_generation_T3.csv,
+T3,800,prerank_training,,,,24.871941209,0.005406043545031218,,c4-highcpu-16,states/s5m0-test/prerank_search/m0-models/T3.json,
+T3,1500,table,105155315,72019,1460.1051805773477,269.012534049,0.058471249228501956,1.726553534637645,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_T3.csv,
+T3,1500,prerank_training,,,,54.755181214000004,0.011901318496677995,2.2014840238600537,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/T3.json,
+T3,1500,prerank_panel,,,,92.02389556800006,0.020001864046059938,,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-T.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+T4,800,table,53070198,68984,769.3116954656152,148.461923006,0.032268957770738356,,c4-highcpu-16,states/s5m0-test/results/prerank_generation_T4.csv,
+T4,800,prerank_training,,,,23.991703914000027,0.005214719469972356,,c4-highcpu-16,states/s5m0-test/prerank_search/m0-models/T4.json,
+T4,1500,table,100028720,68984,1450.027832540879,231.95201702799997,0.05041595643356728,1.5623670523156685,c4-highcpu-16,states/s5m3-depth/results/prerank_generation_T4.csv,
+T4,1500,prerank_training,,,,51.488310523999985,0.011191247454867409,2.1460881106470597,c4-highcpu-16,states/s5m3-depth/prerank_search/m0-models/T4.json,
+T4,1500,prerank_panel,,,,85.240636139,0.018527487939174136,,c4-highcpu-16,states/s5m3-depth/results/depth_timing_prerank-T.csv,"m3's timing row: copy, read and score the table, check and commit the panel"
+T1+T2+T3+T4,800,table,229326244,297078,771.9395041032994,649.614612957,0.14119705637867017,,c4-highcpu-16,"the sum of the rows of T1, T2, T3, T4",
+T1+T2+T3+T4,800,prerank_training,,,,99.48664959300001,0.021623931776358695,,c4-highcpu-16,"the sum of the rows of T1, T2, T3, T4",
+T1+T2+T3+T4,1500,table,432676840,297078,1456.441877217431,1063.532027882,0.23116412209051743,1.637173805313395,c4-highcpu-16,"the sum of the rows of T1, T2, T3, T4",
+T1+T2+T3+T4,1500,prerank_training,,,,215.97871740899998,0.04694407812006846,2.1709316606054094,c4-highcpu-16,"the sum of the rows of T1, T2, T3, T4",
+T1+T2+T3+T4,1500,prerank_panel,,,,378.4230195570001,0.08225217746281392,,c4-highcpu-16,"the sum of the rows of T1, T2, T3, T4","m3's timing row: copy, read and score the table, check and commit the panel"

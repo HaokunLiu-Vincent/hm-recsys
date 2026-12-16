@@ -1,0 +1,4 @@
+part,week,check,passed,detail
+c-week-V4,V4,sources,True,copied; sha256 equal to the frozen record
+c-week-V4,V4,table,True,equal to stage 4's: 15 parts equal; float sums not bit-equal: 0 (largest 0)
+c-week-V4,V4,samples,True,equal to stage 4's: 15 parts equal; float sums not bit-equal: 0 (largest 0)

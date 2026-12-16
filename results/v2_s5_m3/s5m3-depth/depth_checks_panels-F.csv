@@ -1,0 +1,5 @@
+part,week,check,passed,detail
+panels-F,F4,panel,True,the reuse check passed on 119921623 rows
+panels-F,F1,panel,True,from run A
+panels-F,F2,panel,True,from run A
+panels-F,F3,panel,True,from run A

@@ -1,0 +1,4 @@
+kind,name,statistic,measured,control,difference,weeks_higher,range,noise_yardstick,verdict
+reading,"depth 1,500 on V1-V4",the mean of the three seeds' pooled MAP@12,0.034153880792505704,0.0341064919146036,0.0013894386447237395,4,,0.004811935,no detectable effect
+prediction,V_pooled,"the mean of the three seeds' pooled MAP@12, slice all",0.034153880792505704,0.0341064919146036,0.0013894386447237395,4,"[-0.005, 0.005]",0.004811935,inside
+prediction,V_new_article,"the mean of the three seeds' pooled MAP@12, slice new_article",0.02754586804680303,0.027729462070185243,-0.006620901008375979,1,"[0.01, 0.03]",0.004811935,below

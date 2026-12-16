@@ -1,0 +1,9 @@
+part,week,check,passed,detail
+samples-FV,F1,samples,True,aligned with the wide table; blind record
+samples-FV,F2,samples,True,aligned with the wide table; blind record
+samples-FV,F3,samples,True,aligned with the wide table; blind record
+samples-FV,F4,samples,True,aligned with the wide table; blind record
+samples-FV,V1,samples,True,aligned with the wide table; blind record
+samples-FV,V2,samples,True,aligned with the wide table; blind record
+samples-FV,V3,samples,True,aligned with the wide table; blind record
+samples-FV,V4,samples,True,aligned with the wide table; blind record

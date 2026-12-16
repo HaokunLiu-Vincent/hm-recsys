@@ -1,0 +1,2 @@
+part,weeks,depth,machine_type,device,num_threads,image_digest,git_commit,run_id,finished_at_utc
+lgb-T4,"[""T4""]",1500,c4-highcpu-16,cpu,13,sha256:757685b50eef5257476a601897644e57804ddf57e35c59e9576fe95b9691cb3c,af3dc35b667fb70c009f72770e2d0cfc37c0e902,lgb-T4-20261216T165918Z,2026-12-16T17:10:19+00:00

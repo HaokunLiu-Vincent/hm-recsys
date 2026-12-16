@@ -1,0 +1,3 @@
+part,week,check,passed,detail
+week-T2,T2,sources,True,copied; sha256 equal to the frozen record
+week-T2,T2,table,True,"110027148 rows at 1500; the 58369779 at <= 800 equal the frozen table (0 float-sum values not bit-equal, within 1e-06)"

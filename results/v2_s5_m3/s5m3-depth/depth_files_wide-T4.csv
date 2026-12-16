@@ -1,0 +1,15 @@
+part,kind,week,folder,file,sha256,bytes
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00000.parquet,e887817937d944598b02792d2159948e3f1348209cbf28f3c5c5cdedc703dd5c,114717672
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00001.parquet,61c4852ee7c7aea5f654d8a8c8bc3e152b64dbe6f5e8a2fd76345b99bde151ba,114715402
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00002.parquet,0175d3d5afe79013d8a5eaef5e7ded5459ba434eeeb9d10b6a6b5e286f54c9f8,114619022
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00003.parquet,485d25ae17f30731e8a9f5c10817a107c385f243a3b659ba2aadf9c0468bfeac,113961911
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00004.parquet,74aa9f4f6e81d099ca24c6413dbea039ddc2e4d30e4409800209fc46b937f384,114359595
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00005.parquet,71a08260ab49ae8a06928831b743c9817f131b19b0b87af3eae830bf8555060c,114590748
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00006.parquet,c1f4c55d61fcc827867f395bcb706635800aec98be410e39790c398366bc5862,114211682
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00007.parquet,a383452c55d56acea2ec165630859c2ab0fb7c03b22156bd888b7e159078196a,114424042
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00008.parquet,595a5693def27aae7c4f7101b12d4e07fa87b3b65d73462b413515ec294591e4,113912987
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00009.parquet,4a4b9e94c7a8d9cc13a231e6b7202c9889a850a37ba29638ae678e428f48c7bb,114677818
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00010.parquet,881db3b8e85ece5ea48242e3712aed60f2f072345b3dee1e577a77fccc00fe72,114356921
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00011.parquet,a690938415fd91f389bda8248cf36d82f42e220bc6db825b80f23d83fb18f6bb,114704081
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00012.parquet,d4379f52f32407d152dd3e6afde11d46ce7fa64fecf3dfd95dddddbdec486172,114056237
+wide-T4,wide,T4,states/s5m3-depth/ranking/T4/wide,part-00013.parquet,1e157aadac958ef09fcc79537e8f712aedd95cd0fa89cbf6c049c5fd67adf66a,91503633

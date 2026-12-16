@@ -1,0 +1,16 @@
+part,kind,week,folder,file,sha256,bytes
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00000.parquet,58f5ce551b109597eb54e526513891aefe7ee32c66d6569bc70899a5d8836e35,120440123
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00001.parquet,6c5d2a0b6808fbea796d49e0144a5d3f66a710f989ea19f9cd9e389b0d386aaa,120175031
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00002.parquet,333f52436a1b9c7f0c7bfb39fadf4d4250d94c414baed33c37e3b413a0bef240,119829959
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00003.parquet,410efe5351b84ac5b2e2c499f524f755fc3cdbfc08c67f9258a7081a19a4ebe6,120089733
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00004.parquet,1fcbd56292af2df3c15df109c7f578f87c7607618fb67ac54bcd16b1c7e264a6,120080543
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00005.parquet,91f317edd48da2f99c24fb43164cc6ff8e5171889fc2f05028c528308a60dd96,119719759
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00006.parquet,2d7c71c3318166c6da812c7c47d5ae2e7c163134fa8518be70d312af53e20d73,120441410
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00007.parquet,81a72a974e4e8927bfbf7b6beb44aeb7c0be446116034a90284e83cc9417b3af,120442136
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00008.parquet,242ac8722efbaeb97b9b3e063489bfba2f5035d98319bb475f80d776336a939a,120255950
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00009.parquet,3d9b6d8cedcc3a795c71911d6aae8aa98eb770899720eafc84b504f42e23d7d4,119516522
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00010.parquet,a75e0699ea152988a7040a8c331a77de4f0fed0c755aeb74b8a3a4f353441800,119445891
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00011.parquet,d1da35dccbdcbbe461ecb00a36ce2ff43d79039f7d64547deddc5851513d091d,119950911
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00012.parquet,04fffcd5f9dbbe213ce42ba8074dc32e9d1bd1615183269d7875b1b24097ae72,120295612
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00013.parquet,68352bfd05c6aaf909ebdbe5f3c7725a8efd14b710c64e53a7dcb391743840af,120113864
+wide-V4,wide,V4,states/s5m3-depth/ranking/V4/wide,part-00014.parquet,2d7da7655f9463b423f8bc9e0036315a909777e2f3f9ca68ef5d411708396868,48572697

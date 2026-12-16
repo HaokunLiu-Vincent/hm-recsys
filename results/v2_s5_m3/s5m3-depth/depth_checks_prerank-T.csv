@@ -1,0 +1,5 @@
+part,week,check,passed,detail
+prerank-T,T1,panel,True,"min(300, rows at 1500) rows a query, ranked"
+prerank-T,T2,panel,True,"min(300, rows at 1500) rows a query, ranked"
+prerank-T,T3,panel,True,"min(300, rows at 1500) rows a query, ranked"
+prerank-T,T4,panel,True,"min(300, rows at 1500) rows a query, ranked"

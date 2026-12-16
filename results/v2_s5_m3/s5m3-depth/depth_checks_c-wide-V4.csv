@@ -1,0 +1,2 @@
+part,week,check,passed,detail
+c-wide-V4,V4,wide,True,equal to stage 4's: 15 parts equal; float sums not bit-equal: 0 (largest 0)

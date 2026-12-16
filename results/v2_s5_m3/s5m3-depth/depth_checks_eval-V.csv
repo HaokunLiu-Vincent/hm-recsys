@@ -1,0 +1,5 @@
+part,week,check,passed,detail
+eval-V,V1+V2+V3+V4,control seed 42,True,pooled 0.034207844950375266 = the config's 0.034208
+eval-V,V1+V2+V3+V4,control seed 43,True,pooled 0.03406839175931876 = the config's 0.034068
+eval-V,V1+V2+V3+V4,control seed 44,True,pooled 0.03404323903411677 = the config's 0.034043
+eval-V,all,stages at 800,True,45 values equal their records; largest |difference| 2.22e-16 <= 1e-12
