@@ -6,8 +6,9 @@
       gate import the evaluation's door (hmrec.eval.t_final_labels); only gate creates a permit;
     - no module that touches a T week imports a metric, the evaluation or its door;
     - only the context sets FrozenSettings.stage5_t_weeks;
-    - no other code imports the package, except its three scripts and m2's package hmrec.kaggle
-      with its scripts (v2-s5-m2 reuses m0's path by import, docs/proposal.md §5.15);
+    - no other code imports the package, except its three scripts, m2's package hmrec.kaggle and
+      m3's hmrec.depth_followup with their scripts (v2-s5-m2 and v2-s5-m3 reuse m0's path by
+      import, docs/proposal.md §5.15, §5.16);
     - the scripts import no side at the top; the T table's copy of the wide statistics' header is
       stage 4's.
 
@@ -120,11 +121,14 @@ def test_only_stage_5s_view_lets_a_t_week_through_part_c() -> None:
 
 
 def test_only_the_scripts_import_the_package() -> None:
-    m2 = SRC / "kaggle"
+    # v2-s5-m2 (hmrec.kaggle) and v2-s5-m3 (hmrec.depth_followup) reuse m0's path by import.
+    reusers = (SRC / "kaggle", SRC / "depth_followup")
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
-        if PACKAGE in path.parents or path in SCRIPTS or m2 in path.parents:
+        if PACKAGE in path.parents or path in SCRIPTS:
             continue
-        if path.parent.name == "scripts" and path.name.startswith("v2_kaggle"):
+        if any(reuser in path.parents for reuser in reusers):
+            continue
+        if path.parent.name == "scripts" and path.name.startswith(("v2_kaggle", "v2_depth")):
             continue
         assert not uses(imported_modules(path), "hmrec.final_test"), path
     for script in SCRIPTS:

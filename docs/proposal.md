@@ -1168,7 +1168,7 @@ At 1,500 a week's table holds about 1.9 times the rows at 800: 1,474.9 to 1,499.
 | The wide tables and the ranker's samples of the twelve panels | new | the panels differ |
 | S2-f1: 12 trainings for V1–V4 (three seeds), 4 for T1–T4 (seed 42) | new | trained as m1 trained it. Seeds 43 and 44 are set as v2-s4-m3 set them: `seed` only, with `data_random_seed` 42, so the Dataset is the same |
 
-**The control check, before any run at 1,500** (parts `c-week-V4` to `c-compare`, into `control/` of m3's state). m3's own code runs at depth 800 for target V4:
+**The control check, before any run at 1,500** (parts `c-week-V4` to `c-compare`, into the control check's own state, `states/s5m3-depth-control`). m3's own code runs at depth 800 for target V4:
 - V4's table and the pre-ranker's samples equal stage 4's, value for value; the four float sums of `configs/v2/ranking.yaml` within 1e-6, as stage 4 allowed.
 - V4's pre-ranker, trained on the frozen samples of F4 and V1–V3 at 800, has the sha256 of stage 4's model of V4. Its panel holds the same pairs as stage 4's, with the same scores and ranks.
 - V4's wide table equals stage 4's.
@@ -1213,15 +1213,17 @@ If any of these fails, m3 stops and reports. The check covers seed 42; seeds 43 
    - `lgb-V1` to `lgb-V4` (three seeds each) and `lgb-T1` to `lgb-T4`.
 5. **The two evaluations**: `eval-V`, then `eval-T`. Each result table is written once.
 
-**The code** (**planned**, written in phase 2):
+**The code** (written in phase 2):
 - **A new package, `hmrec.depth_followup`**: it composes stage 5's path (`hmrec.final_test`) and the steps of stages 3 and 4 by import, through a view of m0's context on m3's state. The view replaces the depth of `configs/v2/ranking.yaml` (`v_tables.keep_depth`) and of the pre-ranker lock in memory, and edits neither file.
-- **Changes to existing code**, each leaving its current behaviour unchanged when the new argument is not given:
-  - the pre-ranker's samples step and its training take a depth (today they read it from the lock file);
-  - the table step reads its sources from a state other than the one it writes;
-  - the LightGBM arm takes a seed for m3's seeds 43 and 44 (m0's path keeps refusing any seed but the lock's).
-- **The new T door and three label purposes** (`hmrec.eval.label_access`).
-- **Scripts**: `scripts/v2_depth.py --run <part>` and `scripts/v2_depth_status.py` (laptop: the walk, the reports, and the cost-of-depth table).
-- **Code rules**: `tests/unit/test_depth_followup_code_rules.py`. The package imports no metric module into a part that reads no label. It does not import m1's evaluation, its gate or its doors. It imports no DCNv2 module. Only its answers module imports the T door.
+- **No module of stages 3–5 was changed.** The design planned three optional arguments; m3's own modules do the same with the stages' functions instead:
+  - its samples step reads the depth from the view and its labels from m3's door;
+  - its week part COPIES the week's three sources (R12's vectors, R4's source, the lookups) from the frozen state into m3's state, checked by sha256, so stage 4's unchanged table step reads them there;
+  - its pre-ranker trains the lock's configuration with only the depth replaced;
+  - its LightGBM step sets only LightGBM's `seed`, as v2-s4-m3 did.
+- **The control check writes a state of its own, `states/s5m3-depth-control`** (decided before any job, `docs/decisions.md`, 2026-12-16). A state root lies directly in `states/` (`hmrec.v2_runtime.require_v2_state_root`, which the LightGBM entry applies), so a folder inside m3's state cannot hold the control's outputs. Every job runs on m3's state, and every part's row goes to m3's `results/`.
+- **The new T door** (`hmrec.eval.depth_t_labels`) **and three label purposes** (`hmrec.eval.label_access`).
+- **Scripts**: `scripts/v2_depth.py --run <part>` and `scripts/v2_depth_status.py` (laptop: the walk). The cost-of-depth table is computed on the laptop from the downloaded records.
+- **Code rules**: `tests/unit/test_depth_followup_code_rules.py`. Only `evaluate` imports a metric module. No module imports m1's evaluation, its gate or its doors, or any DCNv2 module. Only `answers` imports the T door and stage 4's F/V door. The code rules of the packages m3 reuses now name it next to `hmrec.kaggle`.
 
 **The job plan** (`results/v2_s5_m3/job_plan.csv`, **planned**, from the measured times of the same operations): 40 jobs on `c4-highcpu-16`, 5.1707 USD realistic and 7.7563 worst (each part 1.5 times its realistic time), under the cap of 10 (8 when the plan was written).
 - **Shares of the realistic cost** (derived from the plan's rows): S2-f1's 16 trainings 2.0344 USD (39.3%), the eight tables at 1,500 1.0303 (19.9%), the twelve wide tables 0.8607 (16.6%), the pre-ranker 0.4694 (9.1%) and the control check 0.3586 (6.9%).
@@ -1236,7 +1238,7 @@ If any of these fails, m3 stops and reports. The check covers seed 42; seeds 43 
 New code may be fixed and its job run again; the report says what was rerun and why.
 
 **The states**:
-- **Written**: m3 writes only `states/s5m3-depth` (new).
+- **Written**: m3 writes only `states/s5m3-depth` (new) and, for the control check, `states/s5m3-depth-control` (new).
 - **Read, never written**: `states/s2m3-candidates`, `states/s2m0-recall`, `states/s3m0-prerank`, `states/s3m1-search`, `states/s4m0-ranking`, `states/s4m1-lgb` and `states/s5m0-test`.
 
 **The limits, stated now**: the LightGBM arm only (the blend, which serves, is not measured at 1,500); one seed on T; T is used data and this is a second look at its labels; the cut of 300 is not varied; the pre-ranker is the lock's configuration, which m1 searched at depth 1,500 on F1–F4 (§5.8), and nothing of it is tuned again.

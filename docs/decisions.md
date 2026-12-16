@@ -2787,3 +2787,19 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v
   6. The new-article predictions apply to the pooled slice.
 - **m3's cap is 10 USD, not 8** (the user's decision of 2026-12-16), to leave room for a rerun. It is written in `configs/v2/depth_followup.yaml` (`cap_usd`) before the first job. The job plan (40 jobs, 5.1707 USD realistic, 7.7563 worst) and the other stop conditions are unchanged. Stage 5's cap stays 20 USD, of which m0, m1 and m2 spent 8.0253 (`docs/final_report.md` §9).
 - **Reason**: the user's review of 2026-12-16. Phase 2 writes the code and runs the jobs.
+
+## 2026-12-16 v2-s5-m3: phase 2's code; the control check writes a state of its own (before any job)
+
+- **The code** (`hmrec.depth_followup`, `hmrec.eval.depth_t_labels`, `scripts/v2_depth.py`, `scripts/v2_depth_status.py`; AGENTS.md §5): a view of stage 5's path with the pre-ranker's depth replaced in memory. **No module of stages 3–5 was changed**: the three optional arguments the design planned are not needed, because m3's own modules compose the stages' functions:
+  - the samples step reads the depth from the view and the labels from m3's door;
+  - the week part copies the three sources from the frozen state into m3's state, each checked by sha256 against its record, so stage 4's table step runs unchanged;
+  - the pre-ranker trains the lock's configuration with only the depth replaced;
+  - the LightGBM step sets only `seed`.
+
+  Changed outside the package: the config's path (`hmrec.paths`), three label purposes (`hmrec.eval.label_access`), `v2-submit`'s list of part commands (`infra/operate.sh`), and the import allow-lists of the code-rule tests of the eight packages m3 reuses (m3 is named next to `hmrec.kaggle`).
+- **A correction found before any job: the control check writes `states/s5m3-depth-control`, not a folder `control/` inside m3's state.**
+  - **Why**: a state root lies directly in `states/` or `scratch/` (`hmrec.v2_runtime.require_v2_state_root`, which the LightGBM entry applies), and the read states are found two levels above a state root (`hmrec.paths.RecallDiagnosisPaths.other_state_root`). A nested folder would have stopped `c-lgb-V4` and sent every read of the control view to a wrong path.
+  - **What changed**: `configs/v2/depth_followup.yaml` names the control check's state (`control_check.state`) instead of a folder. The settings now refuse a control state that is not a state root next to m3's. Everything else of the design is unchanged.
+  - Every job still runs on m3's state, and every part's row goes to m3's `results/`.
+- **The tests**: the T door (8), the settings and the walk (10), the readings (5), the measures (8, with m3's stage sums equal to m1's on the same input), and the code rules (4). `make lint` passes; `make test-fast` passes.
+- **Reason**: the user's approval of phase 1 (2026-12-16). Next: the branch is pushed, its ci run must pass, then the image tag, then the control check.

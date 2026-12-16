@@ -94,6 +94,16 @@ FINAL_EVAL_LABELS_PURPOSE = "label sets of a T week: the one evaluation of T1-T4
 KAGGLE_TRAINING_LABELS_PURPOSE = (
     "label sets of T4: the training samples of the Kaggle week only, no metric (v2-s5-m2)"
 )
+DEPTH_FV_LABELS_PURPOSE = (
+    "label sets of the F or V week: the samples and the evaluation of the depth-1,500 follow-up "
+    "(v2-s5-m3)"
+)
+DEPTH_T_TRAINING_LABELS_PURPOSE = (
+    "label sets of T1, T2 or T3: the training samples of the depth-1,500 follow-up (v2-s5-m3)"
+)
+DEPTH_T_EVALUATION_LABELS_PURPOSE = (
+    "label sets of a T week: the one added evaluation of the depth-1,500 follow-up (v2-s5-m3)"
+)
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

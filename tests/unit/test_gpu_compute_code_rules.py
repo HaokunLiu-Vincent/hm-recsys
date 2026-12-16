@@ -154,7 +154,8 @@ def test_only_the_milestones_scripts_and_the_batch_path_import_the_package() -> 
     for path in python_files():
         if path in IMPORTERS or PACKAGE in path.parents:
             continue
-        stages = (STAGE3, STAGE4, STAGE5, SRC / "kaggle")  # v2-s5-m2: the same two
+        # v2-s5-m2 and v2-s5-m3: the same two.
+        stages = (STAGE3, STAGE4, STAGE5, SRC / "kaggle", SRC / "depth_followup")
         if any(stage in path.parents for stage in stages):
             imports = imported_modules(path)
             used = {m.split(".")[2] for m in imports if m.startswith("hmrec.gpu_compute.")}

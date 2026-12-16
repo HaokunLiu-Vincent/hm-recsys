@@ -1006,6 +1006,7 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     #   a part of stage 5's path (v2-s5-m0)        scripts/v2_final_test.py --run <part>
     #   the one evaluation of T1-T4 (v2-s5-m1)     scripts/v2_final_eval.py --run <part>
     #   a part of the Kaggle week (v2-s5-m2)       scripts/v2_kaggle.py --run <part>
+    #   a part of the depth follow-up (v2-s5-m3)   scripts/v2_depth.py --run <part>
     part_label=""
     if [ -n "$part" ]; then
       if ! printf '%s' "$part" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'; then
@@ -1045,7 +1046,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
         *" scripts/v2_final_test.py --run ${part} ") ;;
         *" scripts/v2_final_eval.py --run ${part} ") ;;
         *" scripts/v2_kaggle.py --run ${part} ") ;;
-        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py, v2_rank_dcn.py, v2_rank_dcn_search.py, v2_rank_final.py, v2_final_test.py, v2_final_eval.py or v2_kaggle.py --run ${part}"; exit 1 ;;
+        *" scripts/v2_depth.py --run ${part} ") ;;
+        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py, v2_rank_dcn.py, v2_rank_dcn_search.py, v2_rank_final.py, v2_final_test.py, v2_final_eval.py, v2_kaggle.py or v2_depth.py --run ${part}"; exit 1 ;;
       esac
       part_label="$(printf '%s' "$part" | tr 'A-Z' 'a-z')"
     fi

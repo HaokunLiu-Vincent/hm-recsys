@@ -167,6 +167,8 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_final_eval.py",
         # v2-s5-m2: the Kaggle week's parts.
         "v2_kaggle.py",
+        # v2-s5-m3: the depth-1,500 follow-up's parts.
+        "v2_depth.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);
@@ -183,6 +185,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "ranking",
         SRC / "final_test",
         SRC / "kaggle",
+        SRC / "depth_followup",
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):

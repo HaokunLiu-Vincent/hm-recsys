@@ -115,8 +115,10 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             modules = {module.split(".")[2] for module in used}
             assert modules <= set(FROZEN_MAY_IMPORT), (path, modules)
             continue
-        if any(stage in path.parents for stage in (SRC / "final_test", SRC / "kaggle")):
-            # v2-s5-m0 (and v2-s5-m2's hmrec.kaggle): the folder records, and R6's vectors of a
+        stages = (SRC / "final_test", SRC / "kaggle", SRC / "depth_followup")
+        if any(stage in path.parents for stage in stages):
+            # v2-s5-m0 (and v2-s5-m2's hmrec.kaggle, v2-s5-m3's hmrec.depth_followup): the
+            # folder records, and R6's vectors of a
             # week from a chain model (as part C's week reads them:
             # hmrec.r6_search.models.week_vectors).
             used = {module for module in imports if module.startswith("hmrec.r6_search.")}

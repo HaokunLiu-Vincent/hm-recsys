@@ -35,7 +35,7 @@ OTHER_DOORS = ("hmrec.eval.metrics", "hmrec.ranking.baselines", "hmrec.eval.t_fi
                "hmrec.eval.t_train_labels", "hmrec.eval.fv_week_labels",
                "hmrec.eval.df_week_labels", "hmrec.eval.d_week_labels",
                "hmrec.final_test.evaluate", "hmrec.final_test.gate",
-               "hmrec.final_test.samples")  # fmt: skip
+               "hmrec.final_test.samples", "hmrec.eval.depth_t_labels")  # fmt: skip
 
 
 def test_every_module_is_on_one_listed_side() -> None:
