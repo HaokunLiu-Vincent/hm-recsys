@@ -631,13 +631,20 @@ def test_the_uploads_of_v2_add_their_inputs_below_their_own_folders() -> None:
     code = "\n".join(_code_lines(INFRA / "operate.sh"))
     v2 = _v2_commands(code)
     copies = [line.strip() for line in v2.splitlines() if "storage cp" in line]
+    uploads = [line for line in copies if line.split()[-1].startswith('"gs://')]
     assert (
-        copies
+        uploads
         == [
             'g storage cp --no-clobber "$file" "gs://${EXPERIMENT_BUCKET}/${V2_INPUTS_FOLDER}/${key}"'
         ]
         * 2
     )
+    # The one other copy is v2-s5-m2's download of a Kaggle file to a folder outside the
+    # repository (the user's decision of 2026-12-15): it writes nothing to the bucket.
+    assert [line for line in copies if line not in uploads] == [
+        'g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/s5m2-kaggle/'
+        'submission/${file}" "${folder}/${file}"'
+    ]
     chain = v2[v2.index("  v2-upload-r6-chain)") : v2.index("  v2-list-r6-chain)")]
     assert '"${V2_R6_CHAIN_FOLDER}"/*.pt) ;;' in chain
     assert "scripts/v2_r6_chain.py sources" in chain and 'bash "$0" v2-check-r6-chain' in chain
@@ -693,9 +700,30 @@ def test_the_records_download_never_takes_the_kaggle_files() -> None:
         assert not INFRA.exists()
         return
     v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
-    download = v2[v2.index("  v2-download-records)") : v2.index("  v2-delete-scratch)")]
+    download = v2[v2.index("  v2-download-records)") : v2.index("  v2-download-submission)")]
     exclude = next(line for line in download.splitlines() if "--exclude" in line)
     assert "|^submission/.*'" in exclude
+
+
+def test_the_kaggle_files_are_downloaded_only_outside_the_repository() -> None:
+    # v2-s5-m2: the user's decision of 2026-12-15 lets the agent download and submit the two
+    # Kaggle files, and the user's rule is that they never enter the repository
+    # (docs/decisions.md). The one command that downloads them names only the two files of m2's
+    # state, refuses a folder inside the repository and never replaces a file.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
+    download = v2[v2.index("  v2-download-submission)") : v2.index("  v2-delete-scratch)")]
+    assert "blend | lightgbm) ;;" in download
+    assert '"${2#/}" = "$2"' in download
+    assert 'folder="$(cd "$2" && pwd -P)"' in download
+    assert '"${repository}/"*)' in download
+    assert 'if [ -e "${folder}/${file}" ]; then' in download
+    assert "g storage cp --no-clobber" in download
+    assert "/s5m2-kaggle/submission/${file}" in download
+    # No other command names a file of that folder.
+    assert "submission/${file}" not in v2.replace(download, "")
 
 
 def _submit_spec(arguments: list[str]) -> dict:

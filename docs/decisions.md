@@ -2686,3 +2686,44 @@ The 50 jobs of m2 ran on 2026-12-13 UTC, at `b9dc16a` (`docs/final_report.md` §
   - Nothing else was removed and no job ran. The bucket was not touched: the two complete files are still in `states/s5m2-kaggle/submission/`, with their sha256 in `results/v2_s5_m2/submission_files_submission.csv`.
 - **The user's rule for the files, stated for the record**: the two files never enter the repository. The user downloads the complete files to a folder outside the repository to submit them. The wording "never onto this machine" or "never onto the laptop" of m2's task and documents means this. The entry of 2026-12-14 is not edited, and AGENTS.md, `docs/proposal.md` §5.15 and the comments of the download command now state the rule this way. The partial copies broke it because they were written into the repository's folder `artifacts/`, which git ignores.
 - **Reason**: the user's decision of 2026-12-15, which closes the open item of `docs/proposal.md` §6.
+
+## 2026-12-15 v2-s5-m2: the agent makes the two Kaggle late submissions (the user's decision; replaces "the user submits both files" for m2's two files only)
+
+- **The decision** (the user's, 2026-12-15): the agent submits m2's two files to the competition `h-and-m-personalized-fashion-recommendations`, exactly once each, in this order:
+  1. `submission_v2_blend.csv`, with the message "v2 blend (4c24a38)";
+  2. `submission_v2_lightgbm.csv`, with the message "v2 LightGBM alone (4c24a38)".
+- **What it replaces**: "the user submits both files; the agent never submits to Kaggle and never uses the Kaggle API" (decision 1 of 2026-12-14, "v2-s5-m2 starts"), **for these two files only**. For anything else, the agent still never submits to Kaggle and never uses the Kaggle API.
+- **No third submission, under any circumstances.** If a submission is refused or errors, the agent stops and reports; it does not retry or resubmit on its own.
+- **The files**:
+  - Each is downloaded to a folder outside the repository by a new command, `infra/operate.sh v2-download-submission <blend|lightgbm> <folder>`. The command names only these two files of `states/s5m2-kaggle/submission/`, refuses a folder inside the repository and never replaces a file. `tests/unit/test_infra_rules.py` checks it, and `v2-download-records` still excludes the folder.
+  - Each file's sha256 is checked against `results/v2_s5_m2/submission_files_submission.csv` before it is submitted.
+- **The tool**: the `kaggle` command-line tool, approved by the user as a new package. It is installed as a uv tool, outside the project's environments, and is in neither `pyproject.toml` nor `uv.lock`.
+- **The token**: a temporary Kaggle API token of the user's. The tool reads it from outside the repository. It is never printed and never written into the repository.
+- **The scores**: once both files are scored, the agent reads the Public and the Private score, the time and the reference of each, and reports them. `scripts/v2_kaggle_verdict.py` runs in m3, and decision 2 of 2026-12-14 (how the scores are read) is unchanged. Whatever the scores, nothing is reselected, retuned, relocked or resubmitted.
+- **Reason**: the user's decision of 2026-12-15.
+
+## 2026-12-16 v2-s5-m2: the two Kaggle late submissions made (by the agent, on the user's decision of 2026-12-15)
+
+- **What was done**, as the entry of 2026-12-15 decided, each file once:
+
+  | Order | File | Message | Kaggle reference | Submitted (UTC, Kaggle's listing) | Status |
+  |---|---|---|---|---|---|
+  | 1 | `submission_v2_blend.csv` | "v2 blend (4c24a38)" | 59963730 | 2026-12-16 11:26:52 | complete |
+  | 2 | `submission_v2_lightgbm.csv` | "v2 LightGBM alone (4c24a38)" | 59963758 | 2026-12-16 11:27:47 | complete |
+
+  The second file was submitted only after the first was scored without an error. Neither was refused, and nothing was retried or submitted a third time.
+- **The files**: both were downloaded with `infra/operate.sh v2-download-submission` to a scratch folder outside the repository. Before either was submitted, each had the size (270,280,083 bytes), the rows (1,371,980) and the sha256 of `results/v2_s5_m2/submission_files_submission.csv`.
+  - The first attempt broke off: gcloud's sliced download failed a component of each file.
+  - The second attempt was cut off by a restart of the laptop, which also cleared the scratch folder and its partial copies.
+  - The third attempt, with the sliced download switched off (`CLOUDSDK_STORAGE_SLICED_OBJECT_DOWNLOAD_THRESHOLD=0`), copied both files whole.
+  - No partial or complete copy entered the repository.
+- **The token**: the user placed it in the tool's own token file in the user's home folder, outside the repository. It was never printed and never written into the repository.
+- **The four scores**, as Kaggle's submissions listing gives them (`kaggle competitions submissions`), recorded and not read here:
+
+  | File | Public | Private |
+  |---|---|---|
+  | `submission_v2_blend.csv` | 0.03624 | 0.03714 |
+  | `submission_v2_lightgbm.csv` | 0.03602 | 0.03700 |
+
+  `scripts/v2_kaggle_verdict.py` has not run. It runs in m3, by decision 2 of 2026-12-14, unchanged. Nothing is reselected, retuned, relocked or resubmitted after these scores.
+- **Reason**: the user's decision of 2026-12-15 and the user's go-ahead of 2026-12-16, after the user placed the token.

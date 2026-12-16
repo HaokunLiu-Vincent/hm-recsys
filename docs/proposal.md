@@ -39,7 +39,7 @@ Each stage is selected on four rolling weeks of its own and then locked. The nex
 - **The two-tower channel (R6) is searched and retrained in v2** (the user's decision 1 of 2026-12-03, evening; it replaces decision 3 of 2026-12-02, under which v2-s1-m1 to v2-s2-m0 used v1's base and chain checkpoints as they are). v2-s2-m1 trains R6's base model on the GPU profile, with one change at a time from v1's locked settings and the age bucket as its only customer field, then its weekly update, and compares v2's R6 with v1's (§5.4). v2's R6 replaces v1's only if it passes that rule; otherwise v1's R6 stays as it is. **It passed** (**measured**, §5.4): from v2-s2-m1 on, v2's recall uses v2's R6. Either way R6 keeps the structure of v1's chain: a base model with a weekly fine-tune (`docs/decisions.md`, 2026-12-01, "The two-tower channel of v2"). The challenger "a fixed sliding window trained from scratch every week" is not run in v2. The limit this leaves is stated in §8; the drift of the score scale is met by the rank columns, and S2b of v2-s4-m1 tests within-query z-scores for the ranker (§4, §5.11).
 - **Ranking** (the user's decisions 2, 3 and 5 of 2026-12-07, §5.10). The ranker is chosen by the rule among LightGBM, DCNv2 and one blend: equal weights of the selected LightGBM and the selected DCNv2, in a form committed in v2-s4-m0 before any learned ranker's V result exists. The blend replaces the best single arm only by the rule. Its features are `configs/v2/ranking_columns.yaml`, computed on the panel's rows only.
 - **Walk-forward panels.** The ranker's training panels are the top-300 lists of earlier weeks. Each panel was truncated by a pre-ranker trained only on the four weeks before that panel, so no pre-ranker truncates a week whose labels it saw. A week's panel is written once and never truncated again. (`docs/decisions.md`, 2026-12-01, says why this replaces cross-fitting by customer halves.)
-- **Final test.** T1–T4, run once, with everything locked; the models are still retrained or updated every week, as in the weeks before. The v1 comparison continues the v1 baseline from the copy of its state after tick V4 (§5.1). T1–T4 is used data: v1 read its labels on five occasions in stages 1 and 2 (`docs/v1/final_report.md` §7.2 item 5) and again in the two replays of stage 3 (`docs/v1/final_report.md` §11.12 item 2), and some design choices of v2 come from diagnostics of those weeks. The report of v2 says so. Two Kaggle late submissions, the blend and the LightGBM arm alone (the user's decision 1 of 2026-12-14, §5.15), give the only numbers on data nobody has looked at; the blend's Private score is v2's Kaggle number. Their files are written (**measured**, §5.15), and the user submits them.
+- **Final test.** T1–T4, run once, with everything locked; the models are still retrained or updated every week, as in the weeks before. The v1 comparison continues the v1 baseline from the copy of its state after tick V4 (§5.1). T1–T4 is used data: v1 read its labels on five occasions in stages 1 and 2 (`docs/v1/final_report.md` §7.2 item 5) and again in the two replays of stage 3 (`docs/v1/final_report.md` §11.12 item 2), and some design choices of v2 come from diagnostics of those weeks. The report of v2 says so. Two Kaggle late submissions, the blend and the LightGBM arm alone (the user's decision 1 of 2026-12-14, §5.15), give the only numbers on data nobody has looked at; the blend's Private score is v2's Kaggle number. Their files are written (**measured**, §5.15), and the agent submitted them on 2026-12-16, on the user's decision of 2026-12-15; their scores are read in m3.
 - **Known and accepted overlaps.** The pre-ranker that predicts F1 is trained on weeks the recall was selected on (D1–D4), and the ranker that predicts V1 is trained on panels of weeks the pre-ranker was selected on (F1–F4).
 
 ## 4. The rules
@@ -981,7 +981,7 @@ The user's task and decisions of 2026-12-14 (`docs/decisions.md`, "v2-s5-m2 star
   - It is applied to (a) the blend against v1's recorded 0.03600 (`docs/v1/final_report.md` §4.6) and (b) the blend against the LightGBM arm alone.
   - The advisor's predictions (no formal source): (a) +3% to +7% (0.03708 to 0.03852); (b) 0% to +1.5%.
   - Nothing is reselected, retuned, relocked or resubmitted after the scores. `scripts/v2_kaggle_verdict.py` applies the readings in m3, by `configs/v2/kaggle.yaml`.
-- **The user submits both files**; the agent uses no Kaggle API.
+- **The agent submits both files**, once each, with the user's messages "v2 blend (4c24a38)" and "v2 LightGBM alone (4c24a38)"; no third submission under any circumstances, and a refused or failed submission stops and is reported, never retried. This is the user's decision of 2026-12-15 (`docs/decisions.md`), which replaced "the user submits both files; the agent uses no Kaggle API" for these two files only. Each file is downloaded to a folder outside the repository by `infra/operate.sh v2-download-submission` and checked against its sha256 before it is submitted.
 
 **The Kaggle week ("K")**:
 - Anchor 2020-09-23; the days Kaggle scores are 2020-09-23 to 2020-09-29.
@@ -1084,7 +1084,7 @@ T1–T3's labels are not read again: their samples are read as m0's files. The r
 - **The order**: the rehearsal first. Then K's training. Then the first shard alone, whose time and peak memory go into `plan_checks.csv` before the other 17 shards run.
 
 **The files and their checks**:
-- **Where they go**: `submission_v2_blend.csv` and `submission_v2_lightgbm.csv` are written to `states/s5m2-kaggle/submission/`, never into the repository. The user downloads the complete files to a folder outside the repository to submit them (the user's rule, stated for the record on 2026-12-15).
+- **Where they go**: `submission_v2_blend.csv` and `submission_v2_lightgbm.csv` are written to `states/s5m2-kaggle/submission/`, never into the repository. The complete files are downloaded only to a folder outside the repository, to be submitted (the user's rule, stated for the record on 2026-12-15).
 - **The checks, each pass or fail**:
   - the header;
   - 1,371,980 rows in the sample's order, and the sample's set of ids;
@@ -1122,7 +1122,8 @@ New code may be fixed and its job run again, reported and labelled, as long as n
 - **The label-free table** (Table 101): K's Top-12s hold fewer new articles than T4's (0.304 against 0.390 for the blend), and the two files share 10.45 of 12 articles a customer.
 - **Cost**: 4.4410 USD of the cap of 10 (0.90 of the realistic plan). The submission job came 0.0011 USD above its part's worst case. Stage 5 so far: 8.0253 USD of 20.
 - **A breach of the rule for the files**: copying m2's records began to copy the two files to the laptop. It was stopped, and two partial copies stayed in a git-ignored folder of the repository; they were removed on 2026-12-15, by the user's decision and as a one-time exception to AGENTS.md §3.4. `infra/operate.sh v2-download-records` now excludes the folder `submission/`.
-- **What is left for m3**: the user submits both files, and `scripts/v2_kaggle_verdict.py` reads the four scores by `configs/v2/kaggle.yaml`.
+- **The submissions**: the agent submitted both files on 2026-12-16 UTC, once each, on the user's decision of 2026-12-15. The references are 59963730 (blend) and 59963758 (LightGBM alone), and both are scored (`docs/decisions.md`, 2026-12-16).
+- **What is left for m3**: `scripts/v2_kaggle_verdict.py` reads the four scores by `configs/v2/kaggle.yaml`.
 
 ## 6. What is not decided yet
 
@@ -1130,7 +1131,7 @@ Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap featu
 
 - Decided on 2026-12-09 and moved to §5.14 and the stage table (the user's decisions of stage 5's start): stage 5's four milestones, the predictions and the descriptions of the final test, the Kaggle choice, and the caps (stage 5 20 USD, m0 8 USD).
 - Decided on 2026-12-14 (the user's decisions of m2's start) and moved to §5.15: two Kaggle late submissions, how their scores are read, the advisor's predictions, m2's cap (10 USD), and that m2's code is merged into `main`. Recorded for m3 and not acted on in m2: the reorganisation of the documents (`docs/decisions.md`, 2026-12-14).
-- Done on 2026-12-13 UTC: m2's full-customer run and the two files (§5.15). The user submits them.
+- Done on 2026-12-13 UTC: m2's full-customer run and the two files (§5.15). Decided on 2026-12-15 (the user's decision): the agent submits them. Done on 2026-12-16 UTC: both were submitted, once each (`docs/decisions.md`, 2026-12-16).
 - Decided on 2026-12-15 (the user's decision): the two partial copies of the files that reached the laptop were removed, as a one-time exception to AGENTS.md §3.4 (`docs/decisions.md`, 2026-12-15).
 - Not decided yet for stage 5: the design of m3.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.

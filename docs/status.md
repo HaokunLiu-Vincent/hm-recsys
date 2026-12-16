@@ -170,7 +170,7 @@ None. **v2-s5-m3**, the final report, starts on the user's task, with the two Ka
 
 ## Waits for the user
 
-- **The two Kaggle late submissions**: the user downloads the two files from `states/s5m2-kaggle/submission/` to a folder outside the repository and submits both. The agent submits nothing and uses no Kaggle API. The four scores (Public and Private of each file) go to `scripts/v2_kaggle_verdict.py` in m3.
+- **The verdict of the two Kaggle scores**: both files were submitted on 2026-12-16 UTC, once each, by the agent on the user's decision of 2026-12-15. The blend is reference 59963730 and the LightGBM arm alone 59963758. Both are scored, and the four scores are in `docs/decisions.md` (2026-12-16). They go to `scripts/v2_kaggle_verdict.py` in m3, which has not run. Nothing is resubmitted.
 - **v2-s5-m3**, the final report and the reorganisation of the documents, starts on the user's task.
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 

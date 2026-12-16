@@ -136,6 +136,9 @@
 #     bash infra/operate.sh v2-state-size <states|scratch>/<name>   objects and bytes of a state
 #     bash infra/operate.sh v2-download-records <states|scratch>/<name>   its SMALL records to
 #                                                       artifacts/v2_cloud/<states|scratch>/<name>/
+#     bash infra/operate.sh v2-download-submission <blend|lightgbm> <folder>   one of v2-s5-m2's
+#                                                       two Kaggle files, to an absolute folder
+#                                                       OUTSIDE the repository (never replaced)
 #     bash infra/operate.sh v2-delete-scratch <name>    delete the state scratch/<name>/ (no other)
 #     bash infra/operate.sh v2-bq-external-table <table> <key below the v2 bucket> [<key> ...]
 #                                                       an external table over parquet files
@@ -1218,6 +1221,41 @@ print(json.dumps(spec, indent=2))' \
       --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|.*/\.failed/.*|^\.volume-check/.*|^submission/.*' \
       "gs://${EXPERIMENT_BUCKET}/${1}" "$target"
     echo "records of ${1} are in ${target}"
+    ;;
+  v2-download-submission)
+    require_v2
+    # v2-s5-m2: one of the two Kaggle files of m2's state, to a folder OUTSIDE the repository.
+    # The user's rule is that the two files never enter the repository; the user's decision of
+    # 2026-12-15 lets the agent download and submit them (docs/decisions.md). Only these two
+    # files are named, and a file that exists is never replaced.
+    case "${1:-}" in
+      blend | lightgbm) ;;
+      *)
+        echo "give the file as blend or lightgbm, then an absolute folder outside the repository"
+        exit 1
+        ;;
+    esac
+    if [ -z "${2:-}" ] || [ "${2#/}" = "$2" ] || [ ! -d "$2" ]; then
+      echo "give the absolute path of an existing folder outside the repository"
+      exit 1
+    fi
+    # Both paths with their links resolved (/tmp is a link on macOS), so that a folder inside
+    # the repository is recognised however it is written. The script runs from the repository.
+    folder="$(cd "$2" && pwd -P)"
+    repository="$(pwd -P)"
+    case "${folder}/" in
+      "${repository}/"*)
+        echo "refused: ${folder} is inside the repository"
+        exit 1
+        ;;
+    esac
+    file="submission_v2_${1}.csv"
+    if [ -e "${folder}/${file}" ]; then
+      echo "refused: ${folder}/${file} exists, and a file is never replaced"
+      exit 1
+    fi
+    g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/s5m2-kaggle/submission/${file}" "${folder}/${file}"
+    echo "${file} is in ${folder}"
     ;;
   v2-delete-scratch)
     require_v2
