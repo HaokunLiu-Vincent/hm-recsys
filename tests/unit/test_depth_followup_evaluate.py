@@ -93,6 +93,46 @@ def test_a_panel_pair_outside_the_table_is_refused() -> None:
                                        "frozen_panel": keys([])}, {})  # fmt: skip
 
 
+def test_the_lookup_counts_what_a_join_counts() -> None:
+    # A random table of 40 queries x up to 30 articles, its panel, a frozen panel and a Top-12:
+    # the usage rows (by binary search over the sorted keys) equal the counts of polars joins
+    # (the code before the memory fix of 2026-12-17).
+    generator = np.random.default_rng(7)
+    pairs = [(query, article) for query in range(40) for article in range(30)
+             if generator.random() < 0.7]  # fmt: skip
+    order = generator.permutation(len(pairs))
+    table = pl.DataFrame({"query_id": [pairs[i][0] for i in order],
+                          "article_idx": [pairs[i][1] for i in order],
+                          "depth": generator.choice([800, 1000, 1500], size=len(pairs))},
+                         schema={"query_id": pl.Int32, "article_idx": pl.Int32,
+                                 "depth": pl.Int16})  # fmt: skip
+    panel = table.sample(fraction=0.4, seed=1).select("query_id", "article_idx")
+    frozen = table.filter(pl.col("depth") <= 800).sample(fraction=0.5, seed=2).select(
+        "query_id", "article_idx")  # fmt: skip
+    top = panel.sample(fraction=0.3, seed=3)
+    rows = usage_rows("V1", (1500, 800), {"table": table, "panel": panel, "frozen_panel": frozen},
+                      {42: top})  # fmt: skip
+    found = {(row["name"], row["seed"]): float(row["count"]) for row in rows}
+    joined = panel.join(table, on=["query_id", "article_idx"], how="left")
+    top_joined = top.join(table, on=["query_id", "article_idx"], how="left")
+    assert found[("panel_rows_beyond_800", "")] == int((joined["depth"] > 800).sum())
+    assert found[("top12_rows_beyond_800", "42")] == int((top_joined["depth"] > 800).sum())
+    common = panel.join(frozen, on=["query_id", "article_idx"], how="semi").height
+    assert found[("panel_rows_in_800_panel", "")] == common
+
+
+def test_the_lookup_refuses_a_pair_twice_and_a_top_pair_outside_the_table() -> None:
+    table = pl.DataFrame({"query_id": [10, 10], "article_idx": [1, 1], "depth": [800, 900]},
+                         schema={"query_id": pl.Int32, "article_idx": pl.Int32,
+                                 "depth": pl.Int16})  # fmt: skip
+    with pytest.raises(ValueError, match="twice in the table"):
+        evaluate.depth_lookup(table, "V1")
+    lookup = evaluate.depth_lookup(table.head(1), "V1")
+    assert evaluate.depths_of(lookup, keys([(10, 1)]), "V1").tolist() == [800]
+    with pytest.raises(ValueError, match="not in the table"):
+        evaluate.depths_of(lookup, keys([(10, 1), (11, 1)]), "V1")
+
+
 def order(week: str, seed: str, name: str, sums: tuple[float, float]) -> dict[str, str]:
     queries, total = sums
     return value_row(week, 1500, ("order", "lightgbm", seed, name),

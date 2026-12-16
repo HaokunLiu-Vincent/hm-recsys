@@ -23,13 +23,14 @@ no_history; stage 4's definitions):
     control  the record's sums (configs/v2/depth_followup.yaml, control), checked against the
              pooled values the config names
 
-The readings and the predictions are applied by hmrec.depth_followup.readings. The values table is
-written last.
+The readings and the predictions are applied by hmrec.depth_followup.readings. The memory line is
+checked before anything is written, and the values table is written last.
 
 This module imports neither torch nor lightgbm.
 """
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -49,7 +50,10 @@ from hmrec.depth_followup.records import (
 )
 from hmrec.depth_followup.settings import EVAL_V, DepthSettings
 from hmrec.final_test.context import week_view
+from hmrec.final_test.job import require_memory
 from hmrec.final_test.records import CHECK_COLUMNS, check_row, write_rows
+from hmrec.logging_utils import get_logger
+from hmrec.memory import read_process_peak_memory
 from hmrec.preranking.answers import WeekAnswers
 from hmrec.preranking.columns import DEPTH
 from hmrec.preranking.samples import label_flags
@@ -62,6 +66,7 @@ from hmrec.recall_search.measure import WeekLabels
 from hmrec.union_search.pairs import LABEL_KEY_BITS
 from hmrec.union_search.parts import part_files
 
+LOGGER = get_logger("depth_followup.evaluate")
 K = 12
 SLICES = ("all", "new_article", "no_history")
 KEYS = [QUERY_ID, ARTICLE_IDX]
@@ -207,25 +212,93 @@ def share_row(week: str, depth: int, key: tuple[str, str], counted: int, among: 
                                                                ratio(counted, among)))  # fmt: skip
 
 
+# ---------------------------------------------------------------- the depth of a pair
+
+
+def pair_keys(frame: pl.DataFrame) -> np.ndarray:
+    """int64 [P]: query_id << 32 | article_idx of each row (the form of the label keys)."""
+    queries = frame[QUERY_ID].to_numpy().astype(np.int64)
+    articles = frame[ARTICLE_IDX].to_numpy().astype(np.int64)
+    return (queries << LABEL_KEY_BITS) | articles
+
+
+def found_in(sorted_keys: np.ndarray, keys: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Where each key is in an ascending key array: (position int64 [P], found bool [P])."""
+    position = np.searchsorted(sorted_keys, keys)
+    inside = position < sorted_keys.size
+    found = np.zeros(keys.size, dtype=bool)
+    found[inside] = sorted_keys[position[inside]] == keys[inside]
+    return position, found
+
+
+@dataclass(frozen=True)
+class DepthLookup:
+    """A table's pairs as ascending keys, with the depth of each: a pair's depth by search.
+
+    usage_rows looks the depth of the panel's and of each Top-12's pairs up here. It joined the
+    table with them before: each join built a hash table of the whole table (about 120 million
+    rows a week at 1,500), and eval-V of 2026-12-16 passed its machine's memory line (a true
+    peak of 25.56 GB against 25.0). The counts are the same integers either way.
+
+    Attributes:
+        keys: int64 [N]: the pairs' keys (pair_keys), ascending, each once.
+        depths: [N]: the depth of each key, in the table's dtype.
+    """
+
+    keys: np.ndarray
+    depths: np.ndarray
+
+
+def depth_lookup(table: pl.DataFrame, week: str) -> DepthLookup:
+    """The lookup of a table (query_id, article_idx, depth; one row per pair).
+
+    Raises:
+        ValueError: If a pair is twice in the table (a join would count its rows twice).
+    """
+    keys = pair_keys(table)
+    order = np.argsort(keys)
+    sorted_keys = keys[order]
+    del keys
+    if sorted_keys.size > 1 and bool((sorted_keys[1:] == sorted_keys[:-1]).any()):
+        raise ValueError(f"{week}: a pair is twice in the table")
+    return DepthLookup(keys=sorted_keys, depths=table[DEPTH].to_numpy()[order])
+
+
+def depths_of(lookup: DepthLookup, pairs: pl.DataFrame, week: str) -> np.ndarray:
+    """The depth of each pair (query_id, article_idx) of a frame, in its row order.
+
+    Raises:
+        ValueError: If a pair is not in the table.
+    """
+    position, found = found_in(lookup.keys, pair_keys(pairs))
+    if not found.all():
+        raise ValueError(f"{week}: a pair of the panel or of a Top-12 is not in the table")
+    return lookup.depths[position]
+
+
+# ---------------------------------------------------------------- the usage
+
+
 def usage_rows(week: str, depths: tuple[int, int], frames: Mapping[str, pl.DataFrame],
                tops: Mapping[int, pl.DataFrame]) -> list[dict[str, str]]:  # fmt: skip
     """How much the deeper candidates are used (see the module docstring).
 
     frames: "table" (query_id, article_idx, depth at the deep depth), "panel" (the deep panel's
-    pairs), "frozen_panel" (the 800 panel's pairs).
+    pairs), "frozen_panel" (the 800 panel's pairs). A depth is found by DepthLookup, not by a join
+    of the whole table.
     """
     deep, shallow = depths
     table, panel, frozen = frames["table"], frames["panel"], frames["frozen_panel"]
-    with_depth = panel.join(table, on=KEYS, how="left")
-    if with_depth[DEPTH].null_count():
-        raise ValueError(f"{week}: a panel pair is not in the table")
-    beyond = int((with_depth[DEPTH] > shallow).sum())
+    lookup = depth_lookup(table, week)
+    beyond = int((depths_of(lookup, panel, week) > shallow).sum())
     rows = [share_row(week, deep, ("panel_rows_beyond_800", ""), beyond, panel.height)]
     for seed, top in tops.items():
-        top_depth = top.select(KEYS).join(table, on=KEYS, how="left")[DEPTH]
+        top_depths = depths_of(lookup, top, week)
         rows.append(share_row(week, deep, ("top12_rows_beyond_800", str(seed)),
-                              int((top_depth > shallow).sum()), top.height))  # fmt: skip
-    common = panel.join(frozen, on=KEYS, how="semi").height
+                              int((top_depths > shallow).sum()), top.height))  # fmt: skip
+    del lookup
+    # The panel's rows that the 800 panel also holds (each pair is once in a panel).
+    common = int(found_in(np.sort(pair_keys(frozen)), pair_keys(panel))[1].sum())
     rows.append(share_row(week, deep, ("panel_rows_in_800_panel", ""), common, panel.height))
     queries = table[QUERY_ID].n_unique()
     rows.append(value_row(week, deep, ("rows", "table_rows", "", "all"),
@@ -488,6 +561,8 @@ def run_eval_part(run: DepthRun, part: str) -> None:
         ranking, _ = week_view(view, week)
         answers = answers_of(view, ranking, week, (part, EVALUATION))
         rows += week_rows(view, settings, week, answers)
+        peak = read_process_peak_memory().process_max_rss_gb
+        LOGGER.info("%s %s: the values of the week; process peak %.2f GB", part, week, peak)
     rows += pooled_order_rows(rows, weeks) + pooled_sum_rows(rows, weeks)
     sums = control_sums(settings, view.paths.project_root, phase)
     rows += control_rows(sums, weeks, settings.control_depth)
@@ -497,6 +572,9 @@ def run_eval_part(run: DepthRun, part: str) -> None:
     seeds = settings.seeds_of(weeks[0])
     comparisons = comparisons_of(rows, sums, weeks, seeds)
     readings = readings_rows(settings.readings, settings.predictions, phase, comparisons)
+    # The memory line before anything is written: eval-T's values table closes m3's T door, so
+    # a run that passed the line must write nothing (eval-V of 2026-12-16 wrote its tables first).
+    require_memory(view, part)
     write_rows(run.results, READINGS, part, READING_COLUMNS, readings)
     write_rows(run.results, CHECKS, part, CHECK_COLUMNS, checks)
     # Last: eval-T's values table closes m3's T door (hmrec.eval.depth_t_labels).
