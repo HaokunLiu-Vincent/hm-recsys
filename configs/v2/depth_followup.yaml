@@ -263,7 +263,8 @@ machine: c4-highcpu-16        # the control's machine type (every job of v2-s4-m
 threads: all                  # the control's thread setting (13 on c4-highcpu-16)
 parallel_cpu_jobs: 3
 job_plan: results/v2_s5_m3/job_plan.csv
-cap_usd: 8.0                  # m3's cap (the user's decision 3); stage 5's is 20 USD (8.0253 spent)
+cap_usd: 10.0                 # m3's cap: 8 in the user's decision 3, raised to 10 by the user's
+                              # decision of 2026-12-16 (room for a rerun); stage 5's is 20 USD (8.0253 spent)
 stop_conditions:
   - the control check fails
   - the cost passes the plan's worst case, or the next job would pass the cap

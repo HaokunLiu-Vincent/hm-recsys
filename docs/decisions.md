@@ -2775,3 +2775,15 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v
   7. **The T door** is one door with two purposes, training (T1–T3) and evaluation (T1–T4, part `eval-T` only, once). It is bound to m3's milestone. `eval-T` runs after `eval-V`.
   8. **Code changes to stages 3–5** (each unchanged without its new argument): a depth for the pre-ranker's samples step and training, a sources state for the table step, and a seed for the LightGBM arm in m3's path only.
 - **Reason**: the user's task of 2026-12-15, phase 1. Phase 2 starts after the advisor's review.
+
+## 2026-12-16 v2-s5-m3: phase 1 approved as designed; m3's cap raised to 10 USD (the user's decision)
+
+- **Phase 1 is approved as designed** (the user's review of 2026-12-16). The eight points of the phase-1 entry stand as written; the six the review named are agreed:
+  1. A d of +1% or more that is higher in fewer than 3 weeks reads "no detectable effect", and the report names the case.
+  2. Run A's models at 1,500 are read at 50 trees, checked by training F4's model again; a difference stops m3.
+  3. The V and T sources are read, not computed again, and each new table's rows with depth ≤ 800 must equal the frozen table.
+  4. The control check's ranker trains on the frozen inputs at 800; m3's builders are tested on V4.
+  5. Seeds 43 and 44 change only LightGBM's `seed`, as in v2-s4-m3.
+  6. The new-article predictions apply to the pooled slice.
+- **m3's cap is 10 USD, not 8** (the user's decision of 2026-12-16), to leave room for a rerun. It is written in `configs/v2/depth_followup.yaml` (`cap_usd`) before the first job. The job plan (40 jobs, 5.1707 USD realistic, 7.7563 worst) and the other stop conditions are unchanged. Stage 5's cap stays 20 USD, of which m0, m1 and m2 spent 8.0253 (`docs/final_report.md` §9).
+- **Reason**: the user's review of 2026-12-16. Phase 2 writes the code and runs the jobs.

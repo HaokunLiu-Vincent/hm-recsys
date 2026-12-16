@@ -5,7 +5,7 @@
 
 ## Milestone in progress
 
-**v2-s5-m3, the depth-1,500 follow-up** (branch `v2-s5-m3-depth`; `docs/proposal.md` §5.16; `configs/v2/depth_followup.yaml`). It is added after the T weeks were opened: one configuration, reported only. **Phase 1** (the design, the config and the job plan: 40 jobs, 5.1707 USD realistic and 7.7563 worst against the cap of 8, `results/v2_s5_m3/job_plan.csv`) ran no job and **waits for the advisor's review**. Phase 2 writes the code, runs the control check at 800 on V4, and then the runs at 1,500.
+**v2-s5-m3, the depth-1,500 follow-up** (branch `v2-s5-m3-depth`; `docs/proposal.md` §5.16; `configs/v2/depth_followup.yaml`). It is added after the T weeks were opened: one configuration, reported only. **Phase 1** (the design, the config and the job plan: 40 jobs, 5.1707 USD realistic and 7.7563 worst, `results/v2_s5_m3/job_plan.csv`) ran no job and **was approved as designed on 2026-12-16**, with the cap raised to 10 USD. Phase 2 writes the code, runs the control check at 800 on V4, and then the runs at 1,500.
 
 ## Done
 
@@ -171,7 +171,6 @@
 ## Waits for the user
 
 - **The verdict of the two Kaggle scores**: both files were submitted on 2026-12-16 UTC, once each, by the agent on the user's decision of 2026-12-15. The blend is reference 59963730 and the LightGBM arm alone 59963758. Both are scored, and the four scores are in `docs/decisions.md` (2026-12-16). They go to `scripts/v2_kaggle_verdict.py` in m4 (the user's decision 2 of 2026-12-15), which has not run. Nothing is resubmitted.
-- **The review of v2-s5-m3's phase 1**, before any job of m3.
 - **v2-s5-m4** (the Kaggle verdict, the computed costs against the bill, the close of stage 5), **stage 6** (MLOps for v2) and **stage 7** (the documents, with the reorganisation recorded on 2026-12-14) start on the user's tasks (the user's decision 2 of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case.
 

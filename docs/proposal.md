@@ -1131,7 +1131,7 @@ New code may be fixed and its job run again, reported and labelled, as long as n
 
 > **Added after the T weeks were opened. One configuration. Reported only.** Nothing is reselected, retuned or relocked, whatever the result.
 
-The user's task and decisions of 2026-12-15 (`docs/decisions.md`, 2026-12-16, "v2-s5-m3 starts"). m3's config is `configs/v2/depth_followup.yaml`, committed before its first job and never extended after a result. m3's cap is 8 USD.
+The user's task and decisions of 2026-12-15 (`docs/decisions.md`, 2026-12-16, "v2-s5-m3 starts"). m3's config is `configs/v2/depth_followup.yaml`, committed before its first job and never extended after a result. m3's cap is 10 USD (8 in the task, raised by the user's decision of 2026-12-16 to leave room for a rerun).
 
 **The question.** Had the pre-ranker's lock said depth 1,500 instead of 800, would the LightGBM arm's MAP@12 be higher? The depth was chosen in v2-s3-m2 on Recall@300, before any ranker result existed (§5.9). At 1,500 the Recall@300 of F1–F4 is 0.64% higher and the new-article Recall@300 5.77% higher (§8). The effect on MAP@12 was never measured.
 
@@ -1223,9 +1223,9 @@ If any of these fails, m3 stops and reports. The check covers seed 42; seeds 43 
 - **Scripts**: `scripts/v2_depth.py --run <part>` and `scripts/v2_depth_status.py` (laptop: the walk, the reports, and the cost-of-depth table).
 - **Code rules**: `tests/unit/test_depth_followup_code_rules.py`. The package imports no metric module into a part that reads no label. It does not import m1's evaluation, its gate or its doors. It imports no DCNv2 module. Only its answers module imports the T door.
 
-**The job plan** (`results/v2_s5_m3/job_plan.csv`, **planned**, from the measured times of the same operations): 40 jobs on `c4-highcpu-16`, 5.1707 USD realistic and 7.7563 worst (each part 1.5 times its realistic time), under the cap of 8.
+**The job plan** (`results/v2_s5_m3/job_plan.csv`, **planned**, from the measured times of the same operations): 40 jobs on `c4-highcpu-16`, 5.1707 USD realistic and 7.7563 worst (each part 1.5 times its realistic time), under the cap of 10 (8 when the plan was written).
 - **Shares of the realistic cost** (derived from the plan's rows): S2-f1's 16 trainings 2.0344 USD (39.3%), the eight tables at 1,500 1.0303 (19.9%), the twelve wide tables 0.8607 (16.6%), the pre-ranker 0.4694 (9.1%) and the control check 0.3586 (6.9%).
-- **Reruns**: the worst case leaves 0.24 USD under the cap for a job run again. A job that would pass the cap stops m3.
+- **Reruns**: under the cap of 8 the worst case left 0.24 USD for a job run again; the user raised the cap to 10 for that reason (2026-12-16). A job that would pass the cap stops m3.
 
 **The stop conditions** (phase 2):
 - the control check fails;
