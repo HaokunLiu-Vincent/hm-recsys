@@ -1146,6 +1146,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "depth_followup.yaml"
 
     @property
+    def stage5_close_config_file(self) -> Path:
+        """configs/v2/stage5_close.yaml: the position, the bill and the storage (v2-s5-m4)."""
+        return self.v2_configs_dir / "stage5_close.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"

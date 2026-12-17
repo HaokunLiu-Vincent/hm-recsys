@@ -1,0 +1,99 @@
+# Stage 5, v2-s5-m4: the Kaggle verdict's position, the computed costs against the bill, and the
+# storage of the v2 bucket (docs/proposal.md §5.14; the user's task of 2026-12-17). Read by
+# hmrec.stage5_close (scripts/v2_stage5_close.py), on the laptop. NO CLOUD JOB RUNS IN m4.
+#
+# Nothing here changes a result: the four Kaggle scores were recorded on 2026-12-16
+# (docs/decisions.md), the verdict is scripts/v2_kaggle_verdict.py's (configs/v2/kaggle.yaml,
+# unchanged), and nothing is reselected, retuned, relocked or resubmitted. No project id, billing
+# account id or bucket name is written here or into a table of m4.
+
+milestone: v2-s5-m4
+
+# ------------------------------------------------------------------------- THE POSITION
+# Where a Private score would stand on the final private leaderboard, found the way v1's position
+# was (docs/v1/decisions.md, 2026-11-19): the number of recorded leaderboard scores strictly above
+# it, plus one. The scores below are the ones v1 recorded from the Kaggle CLI's final leaderboard
+# (branch kaggle-late-submission, commit 84b25be, docs/decisions.md there: "3 teams have a higher
+# Private score (0.03792, 0.03741, 0.03623; the next is 0.03563)"). A score below the last recorded
+# one cannot be placed from them (an unrecorded score could be above it); the code then refuses.
+leaderboard:
+  teams: 2954
+  top_private: [0.03792, 0.03741, 0.03623, 0.03563]
+  source: "the final leaderboard as the Kaggle CLI showed it on 2026-11-19 (v1's late submission; branch kaggle-late-submission, commit 84b25be)"
+  label: "late submission, not an official rank"
+  v1_private: 0.03600       # v1's late submission, position 4 by the same count
+
+# ------------------------------------------------------------------------- THE BILL
+# The billing report of the project, grouped by SKU, from 2026-12-01, exported by the user to a file
+# OUTSIDE the repository; it is read there and never copied in. Only aggregated rows (service, SKU,
+# usage, unit, cost, currency) are written to results/v2_s5_m4/.
+billing:
+  # The export writes its costs as "$" without naming the currency. The user's answer of
+  # 2026-12-17: the billing account is in Australian dollars.
+  currency: AUD
+  currency_source: "the user's answer of 2026-12-17 (the export's header writes \"$\")"
+  # The rate of the billing currency to the USD of the list prices is derived ONLY from the export:
+  # the billed cost of this machine type's core and RAM SKUs over its machine hours (its core
+  # SKU's usage / its vCPUs), against its list price in configs/v2/cloud.yaml. n1-standard-8 is
+  # used because its list price is the pricing page's training price, the table the bill's SKUs
+  # belong to (the C4 price is the prediction table's).
+  rate_machine: n1-standard-8
+  # The SKUs of each machine type of the v2 jobs (configs/v2/runtime.yaml gives the vCPUs and
+  # the memory), and the boot disk each job's machine carries (100 GiB, configs/v2/cloud.yaml).
+  machines:
+    c4-highcpu-16:
+      core: "Vertex AI: Training/Pipelines on C4 Instance Core in Iowa"
+      ram: "Vertex AI: Training/Pipelines on C4 Instance RAM in Iowa"
+      boot_disk: "Vertex AI: Training/Pipelines on Hyperdisk Balanced Capacity in Iowa"
+    n1-standard-8:
+      core: "Vertex AI: Training/Pipelines on N1 Predefined Instance Core running in Americas"
+      ram: "Vertex AI: Training/Pipelines on N1 Predefined Instance Ram running in Americas"
+      boot_disk: "Vertex AI: Training/Pipelines on SSD backed PD Capacity"
+  boot_disk_gib: 100
+  # An accelerator's SKU is the Vertex AI SKU whose description holds this text.
+  accelerators:
+    NVIDIA_TESLA_T4: "T4"
+  # Every SKU of the export falls into one category (the first rule that matches: the service, and
+  # a text the SKU's description holds; an empty text matches every SKU of the service). A SKU
+  # that no rule matches stops the script.
+  categories:
+    - {name: c4 machines, service: "Vertex AI", sku_contains: "C4 Instance"}
+    - {name: n1 machines, service: "Vertex AI", sku_contains: "N1 Predefined Instance"}
+    - {name: accelerators, service: "Vertex AI", sku_contains: "T4"}
+    - {name: boot disks of the jobs, service: "Vertex AI", sku_contains: "Training/Pipelines on"}
+    - {name: Colab runtime, service: "Vertex AI", sku_contains: "Colab"}
+    - {name: bucket storage, service: "Cloud Storage", sku_contains: "Storage"}
+    - {name: bucket operations, service: "Cloud Storage", sku_contains: "Operations"}
+    - {name: network, service: "Cloud Storage", sku_contains: "Download"}
+    - {name: image registry storage, service: "Artifact Registry", sku_contains: "Storage"}
+    - {name: network, service: "Artifact Registry", sku_contains: "Egress"}
+    - {name: network, service: "Compute Engine", sku_contains: "Network"}
+    - {name: licence fees, service: "Compute Engine", sku_contains: "Licensing Fee"}
+    - {name: licence fees, service: "Deep Learning VM", sku_contains: "Licensing Fee"}
+    - {name: logging, service: "Cloud Logging", sku_contains: ""}
+    - {name: scheduler, service: "Cloud Scheduler", sku_contains: ""}
+    - {name: network monitoring, service: "Networking", sku_contains: "Network Intelligence Center"}
+  # The categories the computed cost of jobs.csv covers, and what each one is computed from: a
+  # machine type's hours x its list price, or an accelerator's hours x its list price
+  # (configs/v2/cloud.yaml). Every other category was never in the computed cost.
+  computed:
+    c4 machines: {machine: c4-highcpu-16}
+    n1 machines: {machine: n1-standard-8}
+    accelerators: {accelerator: NVIDIA_TESLA_T4}
+
+# ------------------------------------------------------------------------- THE STORAGE
+# Each state of the v2 bucket, measured one at a time with `infra/operate.sh v2-state-size`, its
+# monthly cost at the list price, and what still reads it. A state still read is one that a lock
+# names, or that K's path names (configs/v2/kaggle.yaml), or the state stage 6 starts from (the
+# user's task of 2026-12-17: K's models and the full-customer prediction set). A state that only
+# the configs of finished milestones name is marked "nothing reads it any more". Nothing is
+# deleted: the user decides.
+storage:
+  usd_per_gib_month: 0.020
+  price_source: "infra/README.md: Standard storage in us-central1, 0.020 USD per GiB-month (read on 2026-11-22)"
+  still_read_by:
+    - configs/v2/recall.lock.yaml
+    - configs/v2/prerank.lock.yaml
+    - configs/v2/rank.lock.yaml
+    - configs/v2/kaggle.yaml
+  stage6_starts_from: states/s5m2-kaggle
