@@ -245,8 +245,9 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
     # v2-s6-m0 proposes 8 (docs/mlops_v2.md §18): the pipeline account (3: its custom role,
     # attach the runtime account of v2 jobs, the pipeline root), the operator (3: its pipeline
     # role, attach the pipeline account, attach the service's account) and the runtime account
-    # of v2's service (2: the stage-6 states, log entries).
-    assert len(grants) == 35
+    # of v2's service (2: the stage-6 states, log entries). The trial's first run (2026-12-17)
+    # adds 1: Vertex AI's service agent may create tokens for the pipeline account.
+    assert len(grants) == 36
     for first_line in grants:
         block: list[str] = []
         above = first_line - 1
@@ -647,6 +648,13 @@ def test_stage_6_grants_stay_within_the_pipeline_root_and_the_stage_6_states() -
     assert "V2_STAGE6_STATES_PREFIX=states/s6" in setup
     assert '--member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" \\' in section
     assert "--role roles/storage.objectViewer --condition-from-file" in section
+    # Vertex AI's service agent may create tokens for the pipeline account, on that account
+    # only (the trial's first run was refused without it): one grant, on one account.
+    agent = '"serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-aiplatform.iam.gserviceaccount.com"'
+    assert section.count(agent) == 1
+    agent_grant = section[: section.index(agent)].rsplit("run gcloud", 1)[1]
+    assert agent_grant.startswith(' iam service-accounts add-iam-policy-binding "$V2_PIPELINE_SA"')
+    assert section.count("roles/iam.serviceAccountTokenCreator") == 1
     # No new API, no predefined Vertex AI role, nothing on the bucket of stage 3.
     for forbidden in ("services enable", "roles/aiplatform.", '"gs://${BUCKET}"'):
         assert forbidden not in section, forbidden

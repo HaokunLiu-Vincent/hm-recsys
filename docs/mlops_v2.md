@@ -796,6 +796,8 @@ m0's cap is 1.5 USD.
 
 **The permissions of role 2 are the trial's first test.** The list is Vertex AI's metadata and custom-job permissions as the documentation of a custom service account names them (`aiplatform.metadataStores.get`, `storage.objects.create`, `storage.objects.get`, and `aiplatform.metadataStores.create` on the first run), plus what the run's metadata writes need. If `gcloud iam roles create` refuses a permission name, the script stops before it grants anything.
 
+**The trial's first run was refused before any task** (2026-12-17, `docs/decisions.md`): Vertex AI's service agent needs `roles/iam.serviceAccountTokenCreator` to get a token for the pipeline account. The grant was proposed on the pipeline account only, approved and run by the user, and the two older comments of `infra/setup.sh` that said no service agent gets a grant were corrected. **If a refusal again asks for a grant to a Google-managed service agent on one of our accounts**, it is proposed the same way, on that one account, and the trial stops for the review.
+
 **If a run is refused for a permission** (the advisor's answer 6): the error names it, and the trial stops. The permission is added to the custom role that lacks it, as a new proposal of `infra/setup.sh` that the user runs; then the trial goes on. **After three such rounds, the agent stops and asks the user** whether the pipeline account gets the predefined role `roles/aiplatform.user` instead.
 
 `tests/unit/test_infra_rules.py` is brought up to date with the proposal:

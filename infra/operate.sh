@@ -431,11 +431,12 @@ v2_rest() {
   printf '%s\n' "$answer"
 }
 
-# Replace the project's names in an answer before it is shown: the project id and number,
-# the v2 bucket. Nothing of an answer is ever written into the repository.
+# Replace the project's names in an answer before it is shown: the project id and number (also
+# inside a Google service agent's address, which an IAM error names), the v2 bucket. Nothing of an answer is ever written into the repository.
 v2_mask() {
   sed -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" \
-    -e 's#projects/[0-9][0-9]*#projects/<number>#g'
+    -e 's#projects/[0-9][0-9]*#projects/<number>#g' \
+    -e 's#service-[0-9][0-9]*@#service-<number>@#g'
 }
 
 # The pipelines of stage 6 that infra/operate.sh may compile, and their configs.

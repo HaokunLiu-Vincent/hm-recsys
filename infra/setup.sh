@@ -34,7 +34,8 @@
 #      BigQuery dataset; the RUNTIME service account of v2 jobs (objects of the v2
 #      bucket, writing logs; nothing on the bucket of stage 3); and what the OPERATOR
 #      needs to run v2 jobs and to query the dataset. No Google-managed service agent
-#      gets a grant (see section 10). Enabling Compute Engine creates the Compute Engine
+#      gets a grant in this section (see section 10); section 11 gives one, for pipeline
+#      runs only (below). Enabling Compute Engine creates the Compute Engine
 #      default service account, which Google usually gives the Editor role on the
 #      project; that binding is REMOVED (nothing of v1 or v2 runs as that account).
 #  11. (v2-s6-m0, docs/mlops_v2.md §18; A PROPOSAL the advisor reads and the user runs)
@@ -43,7 +44,9 @@
 #      run's metadata, and write the pipeline root (pipelines/ of the v2 bucket) only; what
 #      the OPERATOR needs to submit pipeline runs and schedules; and (for m2) the RUNTIME
 #      service account of v2's service: it may read the stage-6 states of the v2 bucket
-#      and write logs, nothing else. No new API.
+#      and write logs, nothing else. One grant to a Google-managed service agent: Vertex
+#      AI's service agent may create tokens for the pipeline account, on that account only
+#      (the trial's first run was refused without it, 2026-12-17). No new API.
 #
 # WHAT IT NEVER DOES: no Owner or Editor role, no key file, nothing public, no change to
 # the bucket's contents, no change to billing or budgets. It creates no resource that
@@ -497,12 +500,14 @@ section "10. v2: APIs, the bucket, the dataset, the runtime account of v2 jobs, 
 # It keeps everything in a bucket of its own and queries it from ONE BigQuery dataset.
 # The runtime account of v2 jobs gets nothing on the bucket of stage 3.
 #
-# No Google-managed service agent gets a grant here. The image lies in this project's
-# Artifact Registry and the runtime account belongs to this project; for both, the
-# documentation of Vertex AI custom training says that no further permission is
-# needed ("Use a custom service account": a grant to the Vertex AI Service Agent is
-# needed only for an account of ANOTHER project; "Create a custom container image":
-# an image of the same project needs no further permission).
+# No Google-managed service agent gets a grant in this section: v2's custom jobs need none.
+# The image lies in this project's Artifact Registry and the runtime account belongs to this
+# project; for both, the documentation of Vertex AI custom training says that no further
+# permission is needed ("Use a custom service account": a grant to the Vertex AI Service
+# Agent is needed only for an account of ANOTHER project; "Create a custom container image":
+# an image of the same project needs no further permission). Pipeline runs are different:
+# section 11 lets Vertex AI's service agent create tokens for the pipeline account, on that
+# account only (the trial's first run was refused without it, v2-s6-m0, 2026-12-17).
 
 # aiplatform: Vertex AI custom jobs (and Colab Enterprise).   bigquery: the dataset
 # and its queries.   dataform: Colab Enterprise keeps its notebooks in Dataform.
@@ -686,6 +691,15 @@ project_role "$OPERATOR" "projects/${PROJECT_ID}/roles/${V2_PIPELINE_OPERATOR_RO
 # documentation: the submitter gets this role on the account). Given on that one account only.
 run gcloud iam service-accounts add-iam-policy-binding "$V2_PIPELINE_SA" --project "$PROJECT_ID" \
   --member "$OPERATOR" --role roles/iam.serviceAccountUser --format=none
+# GRANT: create access tokens for the pipeline account (roles/iam.serviceAccountTokenCreator),
+# ON THAT ONE ACCOUNT ONLY, to Vertex AI's service agent (the Google-managed account
+# service-<project number>@gcp-sa-aiplatform.iam.gserviceaccount.com). WHY: Vertex AI runs a
+# pipeline as the pipeline account by getting a token for it; the trial's first run was refused
+# without this grant, which names this role (v2-s6-m0, 2026-12-17). The service agent gets
+# nothing else here, and teardown.sh removes the grant with the account.
+run gcloud iam service-accounts add-iam-policy-binding "$V2_PIPELINE_SA" --project "$PROJECT_ID" \
+  --member "serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-aiplatform.iam.gserviceaccount.com" \
+  --role roles/iam.serviceAccountTokenCreator --format=none
 
 # For m2: the runtime account of v2's service (the user's decision 3 of 2026-12-17). v1's
 # service and its account are not changed.
