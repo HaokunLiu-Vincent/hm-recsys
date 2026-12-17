@@ -1,11 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-17, at the end of v2-s5-m3.
+> Last written: 2026-12-17, at the end of v2-s5-m4 (stage 5 closed).
 
 ## Milestone in progress
 
-None. **v2-s5-m3, the depth-1,500 follow-up, is finished** (below). Its branch `v2-s5-m3-depth` is merged into `main`, with no tag, once its ci run passes (the user's task). m4 starts on the user's task.
+None. **v2-s5-m4 is finished and stage 5 is closed** (below). Its branch `v2-s5-m4-close` is merged into `main`, with no tag, once its ci run passes (the user's task). **Stage 6 starts with the advisor's design, on the user's task.**
 
 ## Done
 
@@ -176,17 +176,36 @@ None. **v2-s5-m3, the depth-1,500 follow-up, is finished** (below). Its branch `
   - **Three bugs of the new code, fixed and run again** (`docs/decisions.md`, 2026-12-17): the copy of a source's record (the control check moved to `states/s5m3-depth-control-2`), the naming of a control-state folder, and the evaluation's joins, which passed the memory line after its tables were written. The rerun of `eval-V` reproduced them row for row. `eval-T` ran once; m3's T door now refuses another.
   - **Cost**: 43 jobs (3 failed), 4.4038 USD of the cap of 10, against 5.17 realistic and 7.76 worst.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan. To the end of v2-s5-m3: 381 jobs, 65.1472 USD of the budget of 100 USD; stage 5 so far 12.4291 USD of its cap of 20.
+- v2-s5-m4: the Kaggle verdict, the computed costs against the bill, the bucket's states and the close of stage 5 (`docs/final_report.md` §7.3, §7.5, §9; `docs/proposal.md` §5.17; `docs/decisions.md`, the entries of v2-s5-m4), on branch `v2-s5-m4-close`. **No cloud job ran.** The code is `hmrec.stage5_close` and `scripts/v2_stage5_close.py` (`2d3a1a6`); the tables are `results/v2_s5_m4/`.
+  - **The verdict** (`scripts/v2_kaggle_verdict.py`, unchanged, by `configs/v2/kaggle.yaml`):
+    - the blend's Private score 0.03714 is **above v1's 0.03600 on the Kaggle week** (+3.17%);
+    - it **cannot be told apart from the LightGBM arm's 0.03700** (+0.38%);
+    - both of the advisor's predictions are inside their ranges;
+    - on the unseen week the step from v1 holds and the blend's step over the LightGBM arm does not; on T1–T4 and V1–V4 both held.
+  - **The position**: 3 of the 2,954 teams of the final private leaderboard, found among the scores v1 recorded, as v1's position was. **A late submission, not an official rank.**
+  - **The bill** (the user's export of the project from 2026-12-01, read outside the repository; Australian dollars, the user's answer):
+    - the C4 and N1 machines' billed hours equal the jobs' hours;
+    - at 1.506433 AUD per USD, derived from the export, their SKUs charge the list prices the computed cost used, the C4 training SKU included;
+    - **the T4 has no row in the export**;
+    - 14.41 AUD (9.57 USD) of the period's bill was never computed: the image registry, the buckets' storage and operations, the jobs' boot disks, network and a Colab runtime;
+    - a plan should add about 5% for the disks and operations, plus the storage at rest.
+  - **The bucket** (`v2-state-size` state by state, `v2-bucket-size` to its end): 357,181,041,392 bytes, about 6.65 USD a month. **12 states, 141.50 GiB, are read by nothing any more**; nothing was deleted.
+  - **Stage 5 closed**: 136 jobs, 12.4291 USD of its cap of 20, against 13.85 realistic and 23.89 worst. Stage 6 starts from K's models and the full-customer prediction set in `states/s5m2-kaggle`.
+
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and since v2-s5-m4 the bill against them. To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD.
 
 ## Waits for the user
 
-- **The verdict of the two Kaggle scores**: both files were submitted on 2026-12-16 UTC, once each, by the agent on the user's decision of 2026-12-15. The blend is reference 59963730 and the LightGBM arm alone 59963758. Both are scored, and the four scores are in `docs/decisions.md` (2026-12-16). They go to `scripts/v2_kaggle_verdict.py` in m4 (the user's decision 2 of 2026-12-15), which has not run. Nothing is resubmitted.
-- **v2-s5-m4** (the Kaggle verdict, the computed costs against the bill, the close of stage 5), **stage 6** (MLOps for v2) and **stage 7** (the documents, with the reorganisation recorded on 2026-12-14) start on the user's tasks (the user's decision 2 of 2026-12-15).
+- **Stage 6** (MLOps for v2; it starts with the advisor's design) and **stage 7** (the documents, with the reorganisation recorded on 2026-12-14) start on the user's tasks (the user's decision 2 of 2026-12-15).
+- **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides whether any is deleted. The only v2 command that deletes names a `scratch/` state.
+- **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
+- **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. The registry holds the images of v1 and of every v2 tag below, and its size was not measured.
+- **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
 
 ## What exists in the cloud
 
-- **The v2 bucket** (`v2-bucket-size` on 2026-12-14, at the end of v2-s5-m2: `states/` 286,540,967,915 bytes, `scratch/` 0 bytes; `inputs/` 2,539,357,104 bytes on 2026-12-10, and m2 wrote nothing below it):
+- **The v2 bucket** (measured on 2026-12-17 in v2-s5-m4: every state with `v2-state-size`, 01:59–02:01 UTC, and `v2-bucket-size` to its end, 02:01–02:33 UTC: `states/` 354,641,684,288 bytes, `scratch/` 0, `inputs/` 2,539,357,104). Each state's size and what still reads it are in `results/v2_s5_m4/bucket_states.csv` and `docs/final_report.md` §9, Table 6:
   - `inputs/`: the copy of v2-s1-m0; since v2-s1-m1, `v1_r6_chain/835ef201ee4d/D1.pt`–`D3.pt` (3 × 35,172,845 bytes); since v2-s2-m0, `v2_article_departments/` (352,685 bytes);
   - `states/bench-c4h16-t16/` and `states/bench-c4h16-t8/`: the finished benchmark records of v2-s1-m0;
   - `states/s1m1-v1-baseline/`: part A of v2-s1-m1; closed for T1 by the close-only tick, so it takes no later tick;
@@ -218,7 +237,10 @@ None. **v2-s5-m3, the depth-1,500 follow-up, is finished** (below). Its branch `
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
 - **No job is running.** The computed cost of v2 so far: 381 jobs, 65.1472 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
-- **At rest**: the bucket's storage, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, derived: `states/` and `scratch/` of `v2-bucket-size` on 2026-12-14, `inputs/` of 2026-12-10, plus m3's three states of `v2-state-size` on 2026-12-17, 68,100,716,373 bytes) × 0.020 USD per GiB-month (the price in `infra/README.md`). m2's state is 100,519,034,449 bytes of it, m3's main state 63,397,900,927. The images are stored too (Artifact Registry: about 0.10 USD per GB-month above the first 0.5 GB, `infra/README.md`). The tables, the account and the custom role cost nothing.
+- **At rest**:
+  - **the bucket's storage**, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, measured on 2026-12-17) × 0.020 USD per GiB-month (the price in `infra/README.md`). Of it, 95.17 GiB are still read (a lock or K's path), 93.62 GiB are `states/s5m2-kaggle`, which stage 6 starts from, and 141.50 GiB nothing reads any more;
+  - **the images** in Artifact Registry, billed 0.0986 USD per GiB-month (derived from the billing export, `docs/final_report.md` §9): 34.48 GiB-months from 2026-12-01 to 2026-12-17;
+  - the tables, the account and the custom role cost nothing.
 
 ## Open questions
 

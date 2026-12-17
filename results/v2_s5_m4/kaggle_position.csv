@@ -1,0 +1,4 @@
+submission,private_score,recorded_scores_above,position,leaderboard_teams,label,source
+blend,0.03714,0.03792 0.03741,3,2954,"late submission, not an official rank","the final leaderboard as the Kaggle CLI showed it on 2026-11-19 (v1's late submission; branch kaggle-late-submission, commit 84b25be)"
+lightgbm,0.037,0.03792 0.03741,3,2954,"late submission, not an official rank","the final leaderboard as the Kaggle CLI showed it on 2026-11-19 (v1's late submission; branch kaggle-late-submission, commit 84b25be)"
+v1_recorded,0.036,0.03792 0.03741 0.03623,4,2954,"late submission, not an official rank","the final leaderboard as the Kaggle CLI showed it on 2026-11-19 (v1's late submission; branch kaggle-late-submission, commit 84b25be)"

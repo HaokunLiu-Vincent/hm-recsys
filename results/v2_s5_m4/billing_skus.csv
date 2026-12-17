@@ -1,0 +1,29 @@
+service,sku,usage,unit,cost,cost_after_savings,currency,category
+Vertex AI,Vertex AI: Training/Pipelines on C4 Instance Core in Iowa,952.19,hour,57.15,8.435204,AUD,c4 machines
+Vertex AI,Vertex AI: Training/Pipelines on C4 Instance RAM in Iowa,1904.37,gibibyte hour,12.99,1.917334,AUD,c4 machines
+Artifact Registry,Artifact Registry Storage,34.48,gibibyte month,5.12,1.570102,AUD,image registry storage
+Cloud Storage,Standard Storage US Regional,105.87,gibibyte month,3.04,0.85487,AUD,bucket storage
+Cloud Storage,Regional Standard Class A Operations,290487.0,count,2.15,0.544748,AUD,bucket operations
+Vertex AI,Vertex AI: Training/Pipelines on N1 Predefined Instance Core running in Americas,177.06,hour,9.7,0.401907,AUD,n1 machines
+Vertex AI,Vertex AI: Training/Pipelines on N1 Predefined Instance Ram running in Americas,663.99,gibibyte hour,4.87,0.202012,AUD,n1 machines
+Cloud Storage,Download Australia,0.78,gibibyte,0.22,0.195462,AUD,network
+Vertex AI,Vertex AI: Training/Pipelines on Hyperdisk Balanced Capacity in Iowa,8.0,gibibyte month,1.11,0.163586,AUD,boot disks of the jobs
+Vertex AI,Vertex AI: Training/Pipelines on SSD backed PD Capacity,2.97,gibibyte month,0.88,0.036308,AUD,boot disks of the jobs
+Cloud Storage,Regional Standard Class B Operations,354899.0,count,0.18,0.0207,AUD,bucket operations
+Artifact Registry,Artifact Registry Network Internet Egress North America to North America,0.0,gibibyte,0.0,1e-06,AUD,network
+Compute Engine,Network Data Transfer In from Google Services from Americas to Americas,0.02,gibibyte,0.0,0.0,AUD,network
+Cloud Logging,Log Storage cost,0.05,gibibyte,0.0,0.0,AUD,logging
+Artifact Registry,Artifact Registry Network Intra Region Egress,437.37,gibibyte,0.0,0.0,AUD,network
+Artifact Registry,Artifact Registry Network Internet Egress Intercontinental from/to Oceania,0.0,gibibyte,0.0,0.0,AUD,network
+Vertex AI,Vertex Colab RAM for GCE usage - E2 Instance Ram in us-central1,50.47,gibibyte hour,0.27,0.0,AUD,Colab runtime
+Compute Engine,Network Data Transfer to Google Services from Americas to Americas,0.02,gibibyte,0.0,0.0,AUD,network
+Networking,Network Intelligence Center Network Analyzer Resource Hours,5.0,count,0.01,0.0,AUD,network monitoring
+Cloud Scheduler,Jobs,15.0,count,0.0,0.0,AUD,scheduler
+Networking,Network Intelligence Center Internet to Google Cloud Performance Resource Hours,5.0,count,0.01,0.0,AUD,network monitoring
+Deep Learning VM,Licensing Fee for Standard Plan,3.41,hour,0.0,0.0,AUD,licence fees
+Networking,Network Intelligence Center Topology and Google Cloud Performance Resource Hours,5.0,count,0.01,0.0,AUD,network monitoring
+Vertex AI,Vertex Colab Storage for GCE usage - Standard Persistent Disk in us-central1,2.42,gibibyte month,0.17,0.0,AUD,Colab runtime
+Compute Engine,Licensing Fee for Container-Optimized OS from Google (CPU cost),17.05,hour,0.0,0.0,AUD,licence fees
+Compute Engine,Licensing Fee for Container-Optimized OS from Google (RAM cost),54.56,gibibyte hour,0.0,0.0,AUD,licence fees
+Vertex AI,Vertex Colab CPU for GCE usage - E2 Instance Cores in us-central1,12.62,hour,0.5,-1e-06,AUD,Colab runtime
+Vertex AI,Vertex Colab Storage for GCE usage - SSD Persistent Disk in us-central1,2.42,gibibyte month,0.74,-4e-06,AUD,Colab runtime

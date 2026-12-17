@@ -1,0 +1,22 @@
+state,objects,bytes,gib,usd_per_month,measured_at_utc,named_by,still_read_by,status
+states/bench-c4h16-t16,215,5850291174,5.449,0.109,2026-12-17T01:59:06Z,,,nothing reads it any more
+states/bench-c4h16-t8,215,5850275685,5.448,0.109,2026-12-17T01:59:11Z,,,nothing reads it any more
+states/s1m1-v1-baseline,462,12065252245,11.237,0.2247,2026-12-17T01:59:16Z,,,nothing reads it any more
+states/s1m1-v1-after-v4,804,23688189615,22.061,0.4412,2026-12-17T01:59:21Z,configs/v2/final_eval.yaml,,nothing reads it any more
+states/s1m1-d-recall,77,2643892072,2.462,0.0492,2026-12-17T01:59:26Z,configs/v2/gpu_compute.yaml configs/v2/recall_search.yaml,,nothing reads it any more
+states/s2m0-recall,442,13702821485,12.762,0.2552,2026-12-17T01:59:33Z,configs/v2/depth_followup.yaml configs/v2/final_test.yaml configs/v2/kaggle.yaml configs/v2/r12_search.yaml configs/v2/r6_search.yaml configs/v2/ranking.yaml configs/v2/recall.lock.yaml configs/v2/union_ceiling.yaml configs/v2/union_search.yaml,configs/v2/kaggle.yaml configs/v2/recall.lock.yaml,still read
+states/s2m3-candidates,1870,10123722287,9.428,0.1886,2026-12-17T01:59:41Z,configs/v2/depth_followup.yaml configs/v2/final_test.yaml configs/v2/frozen_candidates.yaml configs/v2/kaggle.yaml configs/v2/preranking.yaml configs/v2/ranking.yaml,configs/v2/kaggle.yaml,still read
+states/s3m0-prerank,536,29743014055,27.7,0.554,2026-12-17T01:59:46Z,configs/v2/depth_followup.yaml configs/v2/final_test.yaml configs/v2/preranking.yaml configs/v2/preranking_search.yaml configs/v2/ranking.yaml configs/v2/ranking_columns.yaml,,nothing reads it any more
+states/s3m1-search,1129,7902585521,7.36,0.1472,2026-12-17T01:59:53Z,configs/v2/depth_followup.yaml configs/v2/final_test.yaml configs/v2/kaggle.yaml configs/v2/prerank.lock.yaml configs/v2/prerank_panels.yaml configs/v2/preranking_search.yaml configs/v2/ranking.yaml configs/v2/ranking_columns.yaml,configs/v2/kaggle.yaml configs/v2/prerank.lock.yaml,still read
+states/s4m0-ranking,835,29243595312,27.235,0.5447,2026-12-17T01:59:59Z,configs/v2/depth_followup.yaml configs/v2/final_test.yaml configs/v2/kaggle.yaml configs/v2/ranking.yaml configs/v2/ranking_columns.yaml configs/v2/ranking_dcnv2.yaml configs/v2/ranking_final.yaml configs/v2/ranking_search.yaml,configs/v2/kaggle.yaml,still read
+states/s4m1-lgb,708,1896277641,1.766,0.0353,2026-12-17T02:00:04Z,configs/v2/depth_followup.yaml configs/v2/final_test.yaml configs/v2/rank.lock.yaml configs/v2/ranking_dcnv2.yaml configs/v2/ranking_final.yaml configs/v2/ranking_search.yaml,configs/v2/rank.lock.yaml,still read
+states/s4m2-dcn,2418,11586359252,10.791,0.2158,2026-12-17T02:00:13Z,configs/v2/final_test.yaml configs/v2/rank.lock.yaml configs/v2/ranking_dcnv2.yaml configs/v2/ranking_dcnv2_search.yaml configs/v2/ranking_final.yaml,configs/v2/rank.lock.yaml,still read
+states/s4m3-final,1026,3990438783,3.716,0.0743,2026-12-17T02:00:19Z,configs/v2/final_test.yaml configs/v2/ranking_final.yaml,,nothing reads it any more
+states/s5m0-test,2287,27735202455,25.83,0.5166,2026-12-17T02:00:29Z,configs/v2/depth_followup.yaml configs/v2/final_eval.yaml configs/v2/final_test.yaml configs/v2/kaggle.yaml,configs/v2/kaggle.yaml,still read
+states/s5m1-eval,8,15884,0.0,0.0,2026-12-17T02:00:33Z,configs/v2/final_eval.yaml,,nothing reads it any more
+states/s5m2-kaggle,7776,100519034449,93.616,1.8723,2026-12-17T02:00:54Z,configs/v2/kaggle.yaml configs/v2/stage5_close.yaml,configs/v2/kaggle.yaml,stage 6 starts from it
+states/s5m3-depth,1856,63397900927,59.044,1.1809,2026-12-17T02:01:02Z,configs/v2/depth_followup.yaml,,nothing reads it any more
+states/s5m3-depth-control,28,164021358,0.153,0.0031,2026-12-17T02:01:06Z,configs/v2/depth_followup.yaml,,nothing reads it any more
+states/s5m3-depth-control-2,147,4538794088,4.227,0.0845,2026-12-17T02:01:11Z,configs/v2/depth_followup.yaml,,nothing reads it any more
+scratch/smoke,2,0,0.0,0.0,2026-12-17T02:01:15Z,,,nothing reads it any more
+all listed states,22841,354641684288,330.286,6.6057,,,,

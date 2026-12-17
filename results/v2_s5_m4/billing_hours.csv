@@ -1,0 +1,8 @@
+item,machine_type,jobs,job_hours,per_job_hour,expected_usage,expected_unit,sku,billed_usage,billed_unit,billed_over_expected,job_gib_hours_per_billed_gib_month
+core,c4-highcpu-16,269,59.511667,16,952.186667,hour,Vertex AI: Training/Pipelines on C4 Instance Core in Iowa,952.19,hour,1.000004,
+ram,c4-highcpu-16,269,59.511667,32.0,1904.373333,gibibyte hour,Vertex AI: Training/Pipelines on C4 Instance RAM in Iowa,1904.37,gibibyte hour,0.999998,
+boot disk,c4-highcpu-16,269,59.511667,100.0,5951.166667,gibibyte hour,Vertex AI: Training/Pipelines on Hyperdisk Balanced Capacity in Iowa,8.0,gibibyte month,,743.895833
+core,n1-standard-8,112,22.133056,8,177.064444,hour,Vertex AI: Training/Pipelines on N1 Predefined Instance Core running in Americas,177.06,hour,0.999975,
+ram,n1-standard-8,112,22.133056,30.0,663.991667,gibibyte hour,Vertex AI: Training/Pipelines on N1 Predefined Instance Ram running in Americas,663.99,gibibyte hour,0.999997,
+boot disk,n1-standard-8,112,22.133056,100.0,2213.305556,gibibyte hour,Vertex AI: Training/Pipelines on SSD backed PD Capacity,2.97,gibibyte month,,745.220726
+accelerator NVIDIA_TESLA_T4,n1-standard-8,112,22.133056,1.0,22.133056,hour,no SKU of the export holds 'T4',0.0,hour,0.0,

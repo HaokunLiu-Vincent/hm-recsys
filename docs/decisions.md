@@ -2858,3 +2858,49 @@ Nothing ran in the cloud. The design is `docs/proposal.md` §5.16 and `configs/v
 - **Cost**: 43 jobs (3 failed), 4.4038 USD computed of the cap of 10, against 5.1707 realistic and 7.7563 worst (0.85 and 0.57, derived). v2 so far: 381 jobs, 65.1472 USD.
 - **Reported in** `docs/final_report.md` §7.4, §1, §8 and §9; `docs/proposal.md` §5.16, §6 and §8; `docs/status.md`.
 - **Reason**: the user's task of 2026-12-15 and its approval of 2026-12-16. As the task says, the branch is merged into `main` with no tag once its ci run passes. m4 starts on the user's task.
+
+## 2026-12-17 v2-s5-m4 starts: the Kaggle verdict, the computed costs against the bill, the storage, the close of stage 5 (the user's task; no cloud job)
+
+- **The task** (the user's, 2026-12-17):
+  - run `scripts/v2_kaggle_verdict.py` on the four scores recorded on 2026-12-16, its table in `results/v2_s5_m4/`;
+  - place the blend's Private score on the final private leaderboard the way v1's position was found (`docs/v1/decisions.md`, 2026-11-19), labelled a late submission, not an official rank;
+  - compare the computed costs with the billing report of the project;
+  - measure the bucket per state;
+  - close stage 5 in `docs/final_report.md` §7.5.
+  - **No cloud job runs in m4.** When ci is green, the branch is merged into `main` with no tag; stage 6 starts with the advisor's design, on the user's task.
+- **The verdict ran unchanged.** The script and `configs/v2/kaggle.yaml` are not edited. Its option `--out` writes the table to `results/v2_s5_m4/kaggle_verdict.csv` instead of its default in m2's folder, as the task asks.
+- **The position**: v1 recorded the final leaderboard's first Private scores from the Kaggle CLI: 0.03792, 0.03741, 0.03623, then 0.03563, of 2,954 teams (branch `kaggle-late-submission`, commit `84b25be`, its `docs/decisions.md`). They are enough to place 0.03714, so the user was not asked for more of the leaderboard. The position is the count of recorded scores above a score, plus one, as for v1. A score below the last recorded one is refused.
+- **The billing export**:
+  - **The file.** It was not at the path the task named; the same folder, outside the repository, held a file of the same report under the console's default name. Asked, the user placed the file at the named path, and it is the same file. It is read there and never copied into the repository; only aggregated rows (service, SKU, usage, unit, cost, currency) are written to `results/v2_s5_m4/`.
+  - **The T4.** The export has no row for the T4 GPU, although it bills the N1 hosts of the same jobs. The agent asked how to go on; the user said to use the file. The report gives the T4's computed cost without a billed figure.
+  - **The currency**: the export writes its costs as "$" without naming the currency. **The user's answer of 2026-12-17: the billing account is in Australian dollars (AUD).**
+  - **The rate of AUD to USD comes only from the export**: the billed cost of `n1-standard-8`'s core and RAM SKUs over its machine hours, against its list price in `configs/v2/cloud.yaml`. That list price is the pricing page's training price, the table the bill's SKUs belong to. No exchange rate is taken from anywhere else.
+- **The code** (`2d3a1a6`): `hmrec.stage5_close` (`settings`, `records`, `position`, `billing`, `compare`, `storage`; neither polars, torch nor lightgbm) and `scripts/v2_stage5_close.py position|billing|storage`, from `configs/v2/stage5_close.yaml`, with its tests. The script refuses an export inside the repository and writes each table once.
+- **Reason**: the user's task of 2026-12-17 and the user's two answers about the export.
+
+## 2026-12-17 v2-s5-m4: the results; stage 5 closed
+
+Nothing is reselected, retuned, relocked or resubmitted after the scores. No cloud job ran: m4 read records on the laptop and listed the bucket with `infra/operate.sh`.
+
+- **The verdict** (`results/v2_s5_m4/kaggle_verdict.csv`, applied by `configs/v2/kaggle.yaml`; the Private score counts):
+  - **the blend over v1's recorded submission**: 0.03714 against 0.03600, d = +3.17%: **above on the Kaggle week**. The advisor's prediction, +3% to +7%, holds (inside);
+  - **the blend over the LightGBM arm alone**: 0.03714 against 0.03700, d = +0.38%: **cannot be told apart on this week**. The prediction, 0% to +1.5%, holds (inside);
+  - the Public scores, recorded only: 0.03624, 0.03602 and v1's 0.03548 (d = +2.14% and +0.61%).
+- **The position** (`kaggle_position.csv`): two recorded scores are above 0.03714 (0.03792 and 0.03741), so the blend's Private score would stand at **position 3 of 2,954: late submission, not an official rank**. The LightGBM arm's 0.03700 would also stand at 3. The same count gives v1's 0.03600 its recorded position 4.
+- **Against T1–T4 and V1–V4** (the report's §7.3): the step from v1 to the blend holds on the Kaggle week, as on T1–T4 ("v2 is above v1", +5.88%) and V1–V4 (+6.32%, the served seed). The step from the LightGBM arm to the blend does not: on T1–T4 "the blend holds" was true (+1.39%), but on the Kaggle week the two cannot be told apart. The single week's numbers are not compared with the pooled values.
+- **The bill against the computed cost** (`billing_hours.csv`, `billing_rate.csv`, `billing_compare.csv`, `billing_skus.csv`; the export covers 2026-12-01 to the day it was exported, 2026-12-17):
+  - **the hours match**: the C4 SKUs bill 952.19 core-hours and 1,904.37 GiB-hours against 952.19 and 1,904.37 from the jobs' 59.512 hours (16 vCPUs, 32 GiB); the N1 SKUs bill 177.06 and 663.99 against 177.06 and 663.99 from the GPU jobs' 22.133 hours (8 vCPUs, 30 GiB). Every ratio is within 0.003% of 1;
+  - **the T4 is not in the export**: no SKU holds "T4", against 22.133 accelerator hours (8.9086 USD computed);
+  - **the rate**: 1.506433 AUD per USD (`n1-standard-8`: 14.57 AUD for 22.1325 machine hours, against 0.4369977 USD), known to ±0.069% from the export's rounding of cents;
+  - **the C4 SKU charges the price the computed cost used**: "Vertex AI: Training/Pipelines on C4 Instance Core/RAM in Iowa", 0.78237 USD per hour of `c4-highcpu-16` at the rate, −0.014% from the prediction table's 0.7824784, within the rounding;
+  - **like for like**: the machines' SKUs bill 84.71 AUD, 56.2322 USD at the rate, against 56.2387 USD computed for the same machines (−0.01%). With the T4's 8.9086 USD the computed total is 65.1472 USD;
+  - **never in the computed cost**: 14.41 AUD (9.5656 USD at the rate). That is the image registry's storage 5.12 AUD, the buckets' storage 3.04, the buckets' operations 2.33, the jobs' boot disks 1.99, a Colab runtime 1.68, network 0.22 and network monitoring 0.03; logging, the scheduler and licence fees billed 0;
+  - **the whole bill**: 99.12 AUD before savings (65.7978 USD at the rate). The export's savings bring the amount to 14.342229 AUD.
+- **The bucket** (`bucket_states.csv`): 20 state roots measured one at a time with `v2-state-size` (2026-12-17, 01:59–02:01 UTC). They add up exactly to the 354,641,684,288 bytes of `states/` by `v2-bucket-size`, whose `gcloud storage du` ran 32 minutes to its end. `scratch/` holds 0 bytes (`scratch/smoke`: two empty objects), `inputs/` 2,539,357,104. The bucket holds 357,181,041,392 bytes, about 6.65 USD a month at 0.020 USD per GiB-month (derived), the figure derived at the end of m3.
+  - **still read** (a lock or K's path names them): 7 states, 95.17 GiB, about 1.90 USD a month;
+  - **the state stage 6 starts from**, `states/s5m2-kaggle`: 93.62 GiB, about 1.87 USD a month;
+  - **nothing reads them any more**: 12 states, 141.50 GiB, about 2.83 USD a month. Their milestones' tables are in `results/`.
+  - **Nothing was deleted: the user decides.**
+- **Stage 5 closed**: 136 jobs, 12.4291 USD computed of its cap of 20, against 13.8499 realistic and 23.8942 worst (0.90 and 0.52, derived from the four `job_plan.csv`). v2: 381 jobs, 65.1472 USD computed of the budget of 100.
+- **Reported in** `docs/final_report.md` §7.3, §7.5, §1, §8 and §9; `docs/proposal.md`; `docs/status.md`; AGENTS.md §13.
+- **Reason**: the user's task of 2026-12-17. The branch is merged into `main` with no tag once its ci run passes. Stage 6 starts with the advisor's design, on the user's task.
