@@ -161,6 +161,11 @@
 #     bash infra/operate.sh v2-pipeline-jobs <run>      EVERY custom job created while the run
 #                                                       lasted, ours or not, with machine and times
 #     bash infra/operate.sh v2-pipeline-logs <run> [text]   the run's own log lines
+#     bash infra/operate.sh v2-pipeline-entries run|task <run or custom job>
+#                                                       whole log entries (resource, labels,
+#                                                       jsonPayload) of a run or a task, masked
+#     bash infra/operate.sh v2-pipeline-quotas            Vertex AI's quotas that name pipelines,
+#                                                       C4 or T4 training, as Service Usage holds them
 #     bash infra/operate.sh v2-schedule-create <UTC time> <the options of v2-pipeline-submit>
 #                                                       a schedule of ONE run at that minute
 #     bash infra/operate.sh v2-schedule-list            the schedules
@@ -426,14 +431,18 @@ require_v2_pipeline() {
   esac
 }
 
-# One call of Vertex AI's REST API as the operator: $1 method, $2 path below the location,
-# then curl's own options (a body file, a query). The operator's token goes to curl on its
+# One call of Vertex AI's REST API as the operator: $1 method, $2 path below the location (or a
+# whole https:// URL of another Google API), then curl's own options (a body file, a query). The operator's token goes to curl on its
 # STANDARD INPUT as a config line: it is never printed, logged, written to a file or put on a
 # command line (the advisor's answer 7 of 2026-12-17).
 v2_rest() {
   local method="$1" path="$2" answer status=0
-  local retry=()
+  local retry=() url
   shift 2
+  url="${V2_LOCATION_URL}/${path}"
+  case "$path" in
+    https://*) url="$path" ;;
+  esac
   # A read is tried again after an error: one broken transfer (curl exit 18) stopped the wait of
   # the trial's run of 2026-12-17. A write (a run, a schedule, a cancel, a delete) is never
   # repeated, because it could act twice.
@@ -442,7 +451,7 @@ v2_rest() {
   fi
   answer="$(printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
     curl --silent --show-error --fail-with-body ${retry[@]+"${retry[@]}"} \
-      --config - --request "$method" "$@" "${V2_LOCATION_URL}/${path}")" || status=$?
+      --config - --request "$method" "$@" "$url")" || status=$?
   if [ "$status" -ne 0 ]; then
     # A refusal names what is missing (a permission, a quota): shown masked, and the command stops.
     printf '%s\n' "$answer" | v2_mask >&2
@@ -1601,6 +1610,55 @@ print(job["createTime"], job.get("endTime") or "none")')"
     fi
     g logging read "$filter" --freshness 30d --order asc --limit 5000 \
       --format 'value(timestamp,severity,textPayload,jsonPayload.message)' | v2_mask
+    ;;
+  v2-pipeline-entries)
+    require_v2_pipeline
+    kind="${1:?give run or task}"
+    entry_id="$(v2_job_id "${2:?give the pipeline run or the custom job of a task}")"
+    # Whole log entries as Cloud Logging stores them: the resource type and its labels, the
+    # entry's labels and its jsonPayload, which is what an alert policy of m3 matches (the
+    # trial's point 9). A run's own entries, or a task's JSON lines. Masked; at most 20.
+    case "$kind" in
+      run)
+        filter="resource.type=\"aiplatform.googleapis.com/PipelineJob\" AND resource.labels.pipeline_job_id=\"${entry_id}\""
+        ;;
+      task)
+        filter="resource.type=\"ml_job\" AND resource.labels.job_id=\"${entry_id}\" AND jsonPayload.message:*"
+        ;;
+      *)
+        echo "give run or task, not '${kind}'" >&2
+        exit 1
+        ;;
+    esac
+    g logging read "$filter" --freshness 30d --order asc --limit 20 \
+      --format 'json(logName,resource,severity,labels,jsonPayload)' | v2_mask
+    ;;
+  v2-pipeline-quotas)
+    require_v2_pipeline
+    # The trial's point 11: Vertex AI's quotas that name pipelines, or the custom training of C4
+    # or T4 machines, as Service Usage holds them (what the console's quota page shows), with
+    # the limit in force for the region and globally. Read-only; masked; 500 metrics a page.
+    quota_url="https://serviceusage.googleapis.com/v1beta1/projects/${PROJECT_ID}/services/aiplatform.googleapis.com/consumerQuotaMetrics?view=BASIC&pageSize=500"
+    page_token=""
+    while true; do
+      page="$(v2_rest GET "${quota_url}${page_token:+&pageToken=${page_token}}")"
+      printf '%s\n' "$page" | REGION="$REGION" python3 -c 'import json, os, sys
+region = os.environ["REGION"]
+words = ("pipeline", "c4", "t4")
+for metric in json.load(sys.stdin).get("metrics", []):
+    name = (metric.get("metric", "") + " " + metric.get("displayName", "")).lower()
+    if not any(word in name for word in words):
+        continue
+    for limit in metric.get("consumerQuotaLimits", []):
+        for bucket in limit.get("quotaBuckets", []):
+            where = bucket.get("dimensions", {}).get("region", "global")
+            if where in (region, "global"):
+                print(metric.get("displayName"), "|", limit.get("unit"), "|", where, "|",
+                      bucket.get("effectiveLimit"), "(default", str(bucket.get("defaultLimit")) + ")")' |
+        v2_mask
+      page_token="$(printf '%s\n' "$page" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("nextPageToken", ""))')"
+      [ -n "$page_token" ] || break
+    done
     ;;
   v2-schedule-create)
     require_v2_pipeline

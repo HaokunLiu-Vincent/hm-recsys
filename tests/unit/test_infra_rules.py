@@ -990,6 +990,39 @@ def test_v2_rest_tries_a_read_again_and_never_a_write() -> None:
     assert '${retry[@]+"${retry[@]}"}' in function
 
 
+def test_the_log_entries_of_a_run_or_task_are_read_only_and_masked() -> None:
+    # The trial's point 9 reads whole log entries (resource, labels, jsonPayload): they name
+    # the project's number in the resource's labels, so the command shows them masked.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-pipeline-entries)") :]
+    block = block[: block.index("\n    ;;\n  ")]
+    assert "require_v2_pipeline" in block
+    assert "g logging read" in block
+    assert block.rstrip().endswith("| v2_mask")
+    for write in ("v2_rest", "storage", "delete", "create", "submit"):
+        assert write not in block, write
+
+
+def test_the_quota_listing_reads_through_v2_rest_and_is_masked() -> None:
+    # The trial's point 11 reads Vertex AI's quotas from Service Usage: a GET through v2_rest
+    # (the token on curl's standard input), every page shown masked.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-pipeline-quotas)") :]
+    block = block[: block.index("\n    ;;\n  ")]
+    assert "require_v2_pipeline" in block
+    assert 'v2_rest GET "${quota_url}' in block
+    assert "print-access-token" not in block
+    assert "|\n        v2_mask" in block
+    for write in ("POST", "PATCH", "DELETE", "storage", "create"):
+        assert write not in block, write
+
+
 def test_the_listing_of_a_runs_custom_jobs_has_no_label_filter() -> None:
     # The trial's point 10: every custom job created while a run lasted, ours or not, so that a
     # launcher machine shows up if a pipeline step adds one.
