@@ -105,14 +105,16 @@ def pipeline_job_body(
 
 
 def cron_at(moment: datetime) -> str:
-    """A cron line that fires at that minute of every hour, in UTC.
+    """A cron line that fires at that minute of every hour, with no time-zone prefix.
 
-    Vertex AI refused a cron with the day and the month set ("TZ=UTC 30 14 17 12 *": "Invalid
-    cron schedule", 2026-12-17); its documented examples set only the minute or the hour
-    ("TZ=America/New_York 1 * * * *"). The schedule's window (SCHEDULE_WINDOW either side of
-    the moment) holds exactly one such minute, and its most runs is 1, so it starts one run.
+    Vertex AI refused "TZ=UTC 30 14 17 12 *" and then "TZ=UTC 32 * * * *" ("Invalid cron
+    schedule", 2026-12-17), although its reference documents the prefix "TZ=" with a name of
+    the IANA database; its examples name only America/New_York. An hourly cron fires exactly
+    once in any 60 minutes whatever its time zone, so the schedule's window (SCHEDULE_WINDOW
+    either side of the moment) and its most runs of 1 still start one run. Which zone Vertex AI
+    takes without a prefix is read from the run's start time.
     """
-    return f"TZ=UTC {moment.minute} * * * *"
+    return f"{moment.minute} * * * *"
 
 
 def schedule_body(job: Mapping[str, Any], run: Mapping[str, Any]) -> dict[str, Any]:

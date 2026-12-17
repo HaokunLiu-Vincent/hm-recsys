@@ -241,7 +241,7 @@ class TrialCompileTest(unittest.TestCase):
         )
         body = schedule_body(pipeline_job_body(self.spec, self.trial, deployment, run), run)
         # The minute of every hour, and a window of 30 minutes either side: one firing only.
-        self.assertEqual(body["cron"], "TZ=UTC 4 * * * *")
+        self.assertEqual(body["cron"], "4 * * * *")
         self.assertEqual(body["startTime"], "2999-01-02T02:34:00Z")
         self.assertEqual(body["endTime"], "2999-01-02T03:34:00Z")
         self.assertEqual(body["maxRunCount"], "1")
