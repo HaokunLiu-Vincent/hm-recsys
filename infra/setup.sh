@@ -37,6 +37,13 @@
 #      gets a grant (see section 10). Enabling Compute Engine creates the Compute Engine
 #      default service account, which Google usually gives the Editor role on the
 #      project; that binding is REMOVED (nothing of v1 or v2 runs as that account).
+#  11. (v2-s6-m0, docs/mlops_v2.md §18; A PROPOSAL the advisor reads and the user runs)
+#      stage 6: the PIPELINE service account, as which Vertex AI pipeline runs run: it may
+#      start and watch custom jobs that run as the runtime account of v2 jobs, record the
+#      run's metadata, and write the pipeline root (pipelines/ of the v2 bucket) only; what
+#      the OPERATOR needs to submit pipeline runs and schedules; and (for m2) the RUNTIME
+#      service account of v2's service: it may read the stage-6 states of the v2 bucket
+#      and write logs, nothing else. No new API.
 #
 # WHAT IT NEVER DOES: no Owner or Editor role, no key file, nothing public, no change to
 # the bucket's contents, no change to billing or budgets. It creates no resource that
@@ -66,13 +73,21 @@ set +a
 : "${DEPLOYER_SERVICE_ACCOUNT_NAME:?}" "${JOB_STARTER_ROLE:?}" "${WIF_POOL:?}" "${WIF_PROVIDER:?}"
 : "${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${ALERT_CHANNEL_NAME:?}" "${ALERT_EMAIL:?}"
 : "${EXPERIMENT_BUCKET:?}" "${V2_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${V2_JOB_OPERATOR_ROLE:?}"
-: "${BQ_DATASET:?}"
+: "${BQ_DATASET:?}" "${V2_PIPELINE_SERVICE_ACCOUNT_NAME:?}" "${V2_PIPELINE_RUNNER_ROLE:?}"
+: "${V2_PIPELINE_OPERATOR_ROLE:?}" "${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}"
 
 RUNTIME_SA="${RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SCHEDULER_SA="${SCHEDULER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 DEPLOYER_SA="${DEPLOYER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SERVICE_RUNTIME_SA="${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 V2_RUNTIME_SA="${V2_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+V2_PIPELINE_SA="${V2_PIPELINE_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+V2_SERVICE_RUNTIME_SA="${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+# Stage 6 (docs/mlops_v2.md §3, §18): the folder of the v2 bucket that is the pipelines' root
+# (Vertex AI writes its own task outputs and metadata there), and the prefix of the stage-6
+# state roots, which v2's service may read.
+V2_PIPELINES_FOLDER=pipelines
+V2_STAGE6_STATES_PREFIX=states/s6
 # Every alert policy this script creates has a display name that starts with this, so
 # that it is found again (here and in teardown.sh).
 ALERT_POLICY_PREFIX="hmrec: "
@@ -599,13 +614,114 @@ project_role "$OPERATOR" roles/bigquery.jobUser
 # files of the v2 bucket and queries them.
 dataset_role "$OPERATOR" roles/bigquery.dataEditor
 
+section "11. v2, stage 6: the pipeline account, the operator's pipelines, the service of v2"
+# A PROPOSAL of v2-s6-m0 (docs/mlops_v2.md §18): the advisor reads it, and the user runs it.
+# Vertex AI Pipelines (the user's decision 1 of 2026-12-17) runs a pipeline as an account and
+# starts each of its tasks as a Vertex AI custom job. The tasks run as the runtime account of
+# v2 jobs, whose two grants are not changed. Only the PIPELINE account may start custom jobs,
+# so no task's own code can. No new API: Vertex AI, Cloud Run, Logging and Monitoring are
+# enabled already, and a Vertex AI schedule needs no Cloud Scheduler job.
+service_account "$V2_PIPELINE_SERVICE_ACCOUNT_NAME" "v2: Vertex AI pipeline runs run as this"
+
+# A custom role for the pipeline account: create, get and cancel custom jobs (the pipeline's
+# tasks); read and create the region's metadata store; create, read, list and update the run's
+# metadata (artifacts, contexts, executions and their links), which Vertex AI Pipelines writes
+# for every run. WHY a custom role: the predefined role the documentation names for a pipeline's
+# account (roles/aiplatform.user) reaches every resource of Vertex AI (models, endpoints,
+# notebooks). The list is the trial's first test: a refusal names the missing permission, and
+# the user decides (docs/mlops_v2.md §21, question 6).
+if gcloud iam roles describe "$V2_PIPELINE_RUNNER_ROLE" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  echo "role ${V2_PIPELINE_RUNNER_ROLE}: exists"
+else
+  run gcloud iam roles create "$V2_PIPELINE_RUNNER_ROLE" --project "$PROJECT_ID" \
+    --title "Run the tasks of v2 pipelines" \
+    --description "Start and watch custom jobs and record a pipeline run's metadata (the v2 pipeline account)" \
+    --permissions aiplatform.customJobs.create,aiplatform.customJobs.get,aiplatform.customJobs.cancel,aiplatform.metadataStores.get,aiplatform.metadataStores.create,aiplatform.artifacts.create,aiplatform.artifacts.get,aiplatform.artifacts.list,aiplatform.artifacts.update,aiplatform.contexts.create,aiplatform.contexts.get,aiplatform.contexts.list,aiplatform.contexts.update,aiplatform.contexts.addContextArtifactsAndExecutions,aiplatform.contexts.addContextChildren,aiplatform.executions.create,aiplatform.executions.get,aiplatform.executions.list,aiplatform.executions.update,aiplatform.executions.addExecutionEvents \
+    --stage GA
+fi
+# GRANT: the custom role above, on the project, to the pipeline account. WHY: a pipeline run
+# starts every task as a custom job, watches it, cancels it when the run is cancelled, and
+# records the run in the region's metadata store.
+project_role "serviceAccount:${V2_PIPELINE_SA}" "projects/${PROJECT_ID}/roles/${V2_PIPELINE_RUNNER_ROLE}"
+# GRANT: attach the runtime account of v2 jobs to a custom job, to the pipeline account. WHY:
+# the tasks run as that account (the state, the inputs, the logs); a job that runs as an
+# account may be created only by someone who may act as it. Given on that one account only.
+run gcloud iam service-accounts add-iam-policy-binding "$V2_RUNTIME_SA" --project "$PROJECT_ID" \
+  --member "serviceAccount:${V2_PIPELINE_SA}" --role roles/iam.serviceAccountUser --format=none
+# The IAM condition of the next grant: the bucket itself (to list) and the objects below the
+# pipeline root. A bucket with uniform bucket-level access takes conditions on its bindings.
+PIPELINE_ROOT_CONDITION="$(mktemp)"
+cat > "$PIPELINE_ROOT_CONDITION" <<EOF
+expression: resource.name == "projects/_/buckets/${EXPERIMENT_BUCKET}" || resource.name.startsWith("projects/_/buckets/${EXPERIMENT_BUCKET}/objects/${V2_PIPELINES_FOLDER}/")
+title: v2 pipeline root only
+description: the v2 bucket itself (listing) and the objects below its pipeline root
+EOF
+# GRANT: read, list, create and delete OBJECTS below pipelines/ of the v2 bucket only, to the
+# pipeline account (the condition above). WHY: Vertex AI writes a run's task outputs and
+# metadata below the pipeline root. The account reaches no input and no state.
+run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" --member "serviceAccount:${V2_PIPELINE_SA}" \
+  --role roles/storage.objectUser --condition-from-file "$PIPELINE_ROOT_CONDITION" --format=none
+rm "$PIPELINE_ROOT_CONDITION"
+
+# A custom role for the operator: create, get, list and cancel pipeline runs; create, get, list,
+# update (pause, resume) and delete schedules; get the metadata store. WHY a custom role: as for
+# custom jobs (section 10), the predefined roles reach every resource of Vertex AI. The existing
+# role V2_JOB_OPERATOR_ROLE is left as it is.
+if gcloud iam roles describe "$V2_PIPELINE_OPERATOR_ROLE" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  echo "role ${V2_PIPELINE_OPERATOR_ROLE}: exists"
+else
+  run gcloud iam roles create "$V2_PIPELINE_OPERATOR_ROLE" --project "$PROJECT_ID" \
+    --title "Run v2 pipelines" \
+    --description "Create, get, list and cancel Vertex AI pipeline runs and manage their schedules (the operator)" \
+    --permissions aiplatform.pipelineJobs.create,aiplatform.pipelineJobs.get,aiplatform.pipelineJobs.list,aiplatform.pipelineJobs.cancel,aiplatform.schedules.create,aiplatform.schedules.get,aiplatform.schedules.list,aiplatform.schedules.update,aiplatform.schedules.delete,aiplatform.metadataStores.get \
+    --stage GA
+fi
+# GRANT: the custom role above, on the project, to the operator. WHY: the operator submits,
+# watches and cancels every pipeline run, and creates and deletes the trial's and the replay's
+# schedules (infra/operate.sh).
+project_role "$OPERATOR" "projects/${PROJECT_ID}/roles/${V2_PIPELINE_OPERATOR_ROLE}"
+# GRANT: attach the pipeline account to a pipeline run or a schedule, to the operator. WHY: a
+# run that runs as an account may be created only by someone who may act as it (the
+# documentation: the submitter gets this role on the account). Given on that one account only.
+run gcloud iam service-accounts add-iam-policy-binding "$V2_PIPELINE_SA" --project "$PROJECT_ID" \
+  --member "$OPERATOR" --role roles/iam.serviceAccountUser --format=none
+
+# For m2: the runtime account of v2's service (the user's decision 3 of 2026-12-17). v1's
+# service and its account are not changed.
+service_account "$V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME" "v2: the recommendation service of v2 runs as this"
+STAGE6_STATES_CONDITION="$(mktemp)"
+cat > "$STAGE6_STATES_CONDITION" <<EOF
+expression: resource.name == "projects/_/buckets/${EXPERIMENT_BUCKET}" || resource.name.startsWith("projects/_/buckets/${EXPERIMENT_BUCKET}/objects/${V2_STAGE6_STATES_PREFIX}")
+title: v2 stage-6 states only
+description: the v2 bucket itself (listing) and the objects of the stage-6 state roots
+EOF
+# GRANT: read and list OBJECTS of the stage-6 state roots of the v2 bucket only, to the
+# service's account (the condition above). It cannot write or delete one. WHY: the service
+# mounts the pipeline's state read-only and loads the current release's serving form from it.
+# It reaches no input and no state of stages 1-5.
+run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" --member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" \
+  --role roles/storage.objectViewer --condition-from-file "$STAGE6_STATES_CONDITION" --format=none
+rm "$STAGE6_STATES_CONDITION"
+# GRANT: write log entries, to the service's account. WHY: the service's request lines and
+# alert lines go to Cloud Logging. Nothing can be read with this role.
+project_role "serviceAccount:${V2_SERVICE_RUNTIME_SA}" roles/logging.logWriter
+# GRANT: attach the service's account to a Cloud Run service, to the operator. WHY: the
+# operator creates v2's service, which runs as that account. Given on that one account only.
+run gcloud iam service-accounts add-iam-policy-binding "$V2_SERVICE_RUNTIME_SA" --project "$PROJECT_ID" \
+  --member "$OPERATOR" --role roles/iam.serviceAccountUser --format=none
+
 section "Done"
 cat <<EOF
-setup finished: APIs enabled; repository, 4 service accounts, 1 custom role,
+setup finished: APIs enabled; repository, 7 service accounts and 4 custom roles in all
+(stage 3: 4 accounts and 1 role; v2's jobs: 1 and 1; stage 6: 2 and 2),
 workload identity pool and provider exist; the operator's and the deployer's roles are
 in place; 1 email notification channel and ${N_POLICIES} alert policies exist (5 expected).
 v2 (v2-s1-m0): the bucket of v2, the dataset ${BQ_DATASET}, the runtime account of v2 jobs
 and the custom role ${V2_JOB_OPERATOR_ROLE} exist; the operator's v2 roles are in place.
+stage 6 (v2-s6-m0): the pipeline account, the runtime account of v2's service and the custom
+roles ${V2_PIPELINE_RUNNER_ROLE} and ${V2_PIPELINE_OPERATOR_ROLE} exist; their grants are in place.
 REMINDER: raise the billing budget and check the Vertex AI quota of the machine types
 in ${REGION} before the first v2 job; this script cannot see either.
 

@@ -49,7 +49,8 @@ set +a
 : "${SCHEDULER_JOB_NAME:?}" "${INPUTS_PREFIX:?}" "${STATE_PREFIX:?}"
 : "${SERVICE_NAME:?}" "${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${ALERT_CHANNEL_NAME:?}"
 : "${EXPERIMENT_BUCKET:?}" "${V2_RUNTIME_SERVICE_ACCOUNT_NAME:?}" "${V2_JOB_OPERATOR_ROLE:?}"
-: "${BQ_DATASET:?}"
+: "${BQ_DATASET:?}" "${V2_PIPELINE_SERVICE_ACCOUNT_NAME:?}" "${V2_PIPELINE_RUNNER_ROLE:?}"
+: "${V2_PIPELINE_OPERATOR_ROLE:?}" "${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}"
 
 DELETE_OBJECTS=false
 if [ "${1:-}" = "--delete-objects" ]; then
@@ -64,6 +65,8 @@ SCHEDULER_SA="${SCHEDULER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccoun
 DEPLOYER_SA="${DEPLOYER_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SERVICE_RUNTIME_SA="${SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 V2_RUNTIME_SA="${V2_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+V2_PIPELINE_SA="${V2_PIPELINE_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+V2_SERVICE_RUNTIME_SA="${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 OPERATOR="serviceAccount:${OPERATOR_SERVICE_ACCOUNT}"
 # The display names of the alert policies of setup.sh start with this.
 ALERT_POLICY_PREFIX="hmrec: "
@@ -167,6 +170,34 @@ for channel in $CHANNELS; do
   monitoring_api DELETE "https://monitoring.googleapis.com/v3/${channel}" >/dev/null ||
     echo "  (skipped: the channel could not be deleted)"
 done
+
+section "6b. v2, stage 6: the pipeline account, the operator's pipelines, the service of v2"
+# What section 11 of setup.sh added (docs/mlops_v2.md §18). A pipeline run, a schedule or
+# v2's service that still exists is deleted by the operator before this runs (infra/README.md).
+# Deleting an account also removes the "may act as it" bindings on it.
+attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" --member "$OPERATOR" \
+  --role "projects/${PROJECT_ID}/roles/${V2_PIPELINE_OPERATOR_ROLE}" --condition=None --format=none
+attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
+  --member "serviceAccount:${V2_PIPELINE_SA}" \
+  --role "projects/${PROJECT_ID}/roles/${V2_PIPELINE_RUNNER_ROLE}" --condition=None --format=none
+attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
+  --member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" --role roles/logging.logWriter \
+  --condition=None --format=none
+# The two bucket bindings carry IAM conditions: --all removes the member's bindings of the
+# role whatever their condition.
+attempt gcloud storage buckets remove-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" --member "serviceAccount:${V2_PIPELINE_SA}" \
+  --role roles/storage.objectUser --all --format=none
+attempt gcloud storage buckets remove-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" --member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" \
+  --role roles/storage.objectViewer --all --format=none
+attempt gcloud iam service-accounts remove-iam-policy-binding "$V2_RUNTIME_SA" \
+  --project "$PROJECT_ID" --member "serviceAccount:${V2_PIPELINE_SA}" \
+  --role roles/iam.serviceAccountUser --format=none
+attempt gcloud iam service-accounts delete "$V2_PIPELINE_SA" --project "$PROJECT_ID" --quiet
+attempt gcloud iam service-accounts delete "$V2_SERVICE_RUNTIME_SA" --project "$PROJECT_ID" --quiet
+attempt gcloud iam roles delete "$V2_PIPELINE_RUNNER_ROLE" --project "$PROJECT_ID" --quiet
+attempt gcloud iam roles delete "$V2_PIPELINE_OPERATOR_ROLE" --project "$PROJECT_ID" --quiet
 
 section "7. v2: custom jobs, the dataset, the runtime account, the operator's v2 roles"
 # A custom job that has not ended still runs a machine: cancel it first.

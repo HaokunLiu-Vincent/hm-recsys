@@ -242,7 +242,11 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
     # account of v2 jobs (2: objects of the v2 bucket, log entries) and the operator (5:
     # custom jobs, attach that account, objects of the v2 bucket, BigQuery jobs, the
     # tables of the one dataset, the last by a GRANT statement through dataset_role).
-    assert len(grants) == 27
+    # v2-s6-m0 proposes 8 (docs/mlops_v2.md §18): the pipeline account (3: its custom role,
+    # attach the runtime account of v2 jobs, the pipeline root), the operator (3: its pipeline
+    # role, attach the pipeline account, attach the service's account) and the runtime account
+    # of v2's service (2: the stage-6 states, log entries).
+    assert len(grants) == 35
     for first_line in grants:
         block: list[str] = []
         above = first_line - 1
@@ -532,7 +536,9 @@ def test_the_runtime_account_of_v2_jobs_reaches_the_v2_bucket_only() -> None:
     assert sorted(v2_roles) == ["roles/logging.logWriter", "roles/storage.objectUser"]
     # Its one bucket binding is on the v2 bucket, never on the bucket of stage 3.
     commands = re.findall(r"buckets add-iam-policy-binding \"gs://\$\{(\w+)\}\"", setup)
-    assert commands.count("EXPERIMENT_BUCKET") == 2  # the runtime account and the operator
+    # The runtime account and the operator (v2-s1-m0); the pipeline account and the service's
+    # account, each with an IAM condition (v2-s6-m0, see the test of stage 6 below).
+    assert commands.count("EXPERIMENT_BUCKET") == 4
     stage3 = setup.split('"gs://${BUCKET}"')
     assert all("V2_RUNTIME_SA" not in part[:300] for part in stage3[1:])
     # The operator's custom role holds the four permissions on custom jobs, nothing else.
@@ -599,6 +605,60 @@ def test_no_v2_command_writes_to_the_bucket_of_stage_3_and_only_scratch_is_delet
     scratch = re.search(r"^V2_SCRATCH_FOLDER=(\w+)$", text, flags=re.MULTILINE)
     assert states is not None and scratch is not None
     assert (states.group(1), scratch.group(1)) == folders
+
+
+def test_stage_6_grants_stay_within_the_pipeline_root_and_the_stage_6_states() -> None:
+    """The proposal of v2-s6-m0 (docs/mlops_v2.md §18): least privilege for stage 6."""
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    setup = "\n".join(_code_lines(INFRA / "setup.sh"))
+    section = setup[setup.index('section "11. v2, stage 6') : setup.index('section "Done"')]
+    # The pipeline account's custom role: custom jobs and the run's metadata, nothing else.
+    runner = re.search(
+        r"--permissions (\S+)", setup[setup.index('V2_PIPELINE_RUNNER_ROLE" --project') :]
+    )
+    assert runner is not None
+    runner_permissions = runner.group(1).split(",")
+    assert {permission.split(".")[1] for permission in runner_permissions} == {
+        "customJobs",
+        "metadataStores",
+        "artifacts",
+        "contexts",
+        "executions",
+    }
+    assert all(permission.startswith("aiplatform.") for permission in runner_permissions)
+    assert not any(permission.endswith(".delete") for permission in runner_permissions)
+    # The operator's pipeline role: pipeline runs, schedules and reading the metadata store.
+    operator = re.search(
+        r"--permissions (\S+)", setup[setup.index('V2_PIPELINE_OPERATOR_ROLE" --project') :]
+    )
+    assert operator is not None
+    assert {permission.split(".")[1] for permission in operator.group(1).split(",")} == {
+        "pipelineJobs",
+        "schedules",
+        "metadataStores",
+    }
+    # The two new accounts reach the v2 bucket only through a condition on a prefix.
+    assert section.count("--condition-from-file") == 2
+    assert 'objects/${V2_PIPELINES_FOLDER}/")' in section
+    assert 'objects/${V2_STAGE6_STATES_PREFIX}")' in section
+    assert "V2_PIPELINES_FOLDER=pipelines" in setup
+    assert "V2_STAGE6_STATES_PREFIX=states/s6" in setup
+    assert '--member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" \\' in section
+    assert "--role roles/storage.objectViewer --condition-from-file" in section
+    # No new API, no predefined Vertex AI role, nothing on the bucket of stage 3.
+    for forbidden in ("services enable", "roles/aiplatform.", '"gs://${BUCKET}"'):
+        assert forbidden not in section, forbidden
+    # teardown removes what the section adds.
+    teardown = "\n".join(_code_lines(INFRA / "teardown.sh"))
+    for removed in (
+        'iam service-accounts delete "$V2_PIPELINE_SA"',
+        'iam service-accounts delete "$V2_SERVICE_RUNTIME_SA"',
+        'iam roles delete "$V2_PIPELINE_RUNNER_ROLE"',
+        'iam roles delete "$V2_PIPELINE_OPERATOR_ROLE"',
+    ):
+        assert removed in teardown, removed
 
 
 def test_teardown_keeps_the_v2_bucket_and_its_objects() -> None:
