@@ -2944,3 +2944,31 @@ Nothing is reselected, retuned, relocked or resubmitted after the scores. No clo
   - **Every new package is listed for the user's approval before it is installed**: name, version, why, and in which environment.
 - **m0's phase 1** writes the design, the drafts of the configs it names, the proposed change of `infra/setup.sh`, the list of packages and the trial's job plan. It creates no cloud resource and runs no job, then stops for the advisor's review. **Phase 2** (after the review, the user's run of `setup.sh` and the approval of the packages) runs the trial. If the orchestrator cannot do what the design needs, m0 stops and reports with the evidence.
 - **Reason**: the user's task and decisions of 2026-12-17.
+
+## 2026-12-17 v2-s6-m0: phase 1 approved; the advisor's answers to the eight questions; the two packages approved
+
+- **Phase 1 is approved** (the advisor's review of 2026-12-17). It was committed in three commits (the decision log; the design, the draft configs and the trial's job plan; the proposed change of `infra/setup.sh`). **The trial waits for the user's run of `infra/setup.sh`.**
+- **`infra/setup.sh`, section 11**: read by the advisor, no change needed. One correction outside it: the closing "Done" text named stage 3's count ("4 service accounts, 1 custom role") as if it were the whole. It now gives the totals: 7 service accounts and 4 custom roles (stage 3: 4 and 1; v2's jobs: 1 and 1; stage 6: 2 and 2). The correction went into the proposal's commit.
+- **The two packages are approved by the user, as proposed**: `kfp` 2.18.3 and `google-cloud-pipeline-components` 2.23.1, with what they pull in, in the uv project `orchestration/` on the laptop only. Nothing changes in `.venv`, `.venv-tools` or any image. **By m1, CI gets a job of its own** that installs `orchestration/`'s environment and runs the compile test: the pipeline definition is production code, and CI should see it.
+- **The answers to the eight questions** (`docs/mlops_v2.md` §21):
+  1. **A week without labels**: R6 takes R12's label-free form on `tt_dot` (a Pearson correlation of at least 0.999, a mean absolute difference of at most 1.0e-3 of the mean absolute value). Also reported: bit equality of the remade checkpoint, and the share of customers whose R6 list is identical.
+  2. **m1's close-only tick is wanted.** Both reads of T4's labels inside the pipeline (m1's close-only tick in buyers mode, m2's K tick) are a verification of the pipeline, through stage 6's door, each read recorded first, and **their numbers must equal the records**.
+  3. **The pipeline's own retention**: m2 builds a command limited to the named folders of a closed week of a stage-6 state. It lists what it would delete and deletes nothing by default. **Before its first real deletion, the agent stops and asks the user, with the sizes.** `AGENTS.md`'s rule against deleting under `states/` is changed only for this command. The 12 old states and the registry's images stay for m3.
+  4. **The same-week monitoring rules record and raise nothing in the replay**, as in v1.
+  5. **The alert policies of stage 6** get a second proposal of `infra/setup.sh` in m3, read by the advisor and run by the user.
+  6. **A permission the trial is refused** is added to the custom role that lacks it, as a new proposal of `infra/setup.sh` that the user runs. **After three such rounds, the agent stops and asks the user** whether the pipeline account gets the predefined role instead.
+  7. **Submitting through the REST API with the operator's token is agreed.** The token is never printed, logged or written to a file, and the compiled pipeline stays outside the repository.
+  8. **The trial's states are under `scratch/`**, and they are deleted only on the user's word, after their records are in `results/v2_s6_m0/`.
+- **Reason**: the advisor's review and the user's approvals of 2026-12-17.
+
+## 2026-12-17 v2-s6-m0: the trial's build approved; the image tags; the operator's token in two older commands; every custom job of a run in the report
+
+- **The build of the trial is approved** (the advisor's review of 2026-12-17), in three commits: the review's answers; the trial's code (task code, pipeline definition, final config, tests, CI's job "orchestration"); the pipeline commands of `infra/operate.sh` and the records of pipeline runs.
+- **The user's OK for this milestone's image tags**: `image-v2-s6-m0-<n>` may be pushed once ci has passed on its commit (`AGENTS.md` §12: the agent pushes `image-*` tags only with the user's OK for the milestone).
+- **Two older lines of `infra/operate.sh`** (the advisor's addition; they predate stage 6):
+  - `memory` put the operator's token in a curl header on the command line. It now hands the token to curl on its standard input as a config line, as `v2_rest`, `service-metric` and the BigQuery helper do.
+  - `token` printed the operator's token. Nothing in the repository used it, so it is removed.
+  - A test checks that every line of `operate.sh` that takes the operator's token hands it to curl on its standard input, and that no command prints it.
+- **The trial's report, point 10**: it lists every custom job that exists for a run, whether or not a task of ours created it, with its machine type and times, so that a launcher machine shows up if there is one. `infra/operate.sh v2-pipeline-jobs <run>` lists every custom job of the region created while the run lasted, with no label filter; our tasks carry the labels `pipeline` and `task`. A launcher that does not run as a custom job would not be in that list; the report says so if the bill shows one.
+- **The trial starts when the user says `infra/setup.sh` has run.**
+- **Reason**: the advisor's review and the user's OK of 2026-12-17.

@@ -170,7 +170,10 @@ acceptance:
   gpu_sums_relative: 1.0e-5       # the lock's: a retrained C's and the blend's AP@12 sums
   sums_if_inputs_differ: 1.0e-9   # the other orders' AP@12 sums (configs/v2/final_test.yaml)
   r5_pairs_kept_min: 0.9999       # no formal source; R5's refits kept 0.99999973 or more on D1-D4
-  chain_without_labels:           # docs/mlops_v2.md §9.4; the advisor's question 1
-    r12: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}   # v2-s5-m0's rule
-    r6: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}    # proposed: R12's form on tt_dot
+  chain_without_labels:           # docs/mlops_v2.md §9.4; the advisor's answer 1 of 2026-12-17
+    r12: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}   # v2-s5-m0's rule, on seq_dot
+    r6: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}    # R12's form, on tt_dot (agreed)
     exact: [parent_sha256, new_rows, replay_rows]
+    reported: [bit_equal_checkpoint, share_of_customers_with_identical_r6_list]
+  # The two reads of T4's labels inside the pipeline (m1's close-only tick, m2's K tick) verify the
+  # pipeline: their numbers must equal the records by the rules above (the advisor's answer 2).

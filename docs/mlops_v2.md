@@ -1,6 +1,6 @@
 # MLOps for v2 (stage 6): the design
 
-**Status**: v2-s6-m0, phase 1, 2026-12-17. A design for the advisor's review. Nothing in it is built, and no cloud resource or job exists for it yet. The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
+**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). Phase 2 builds the trial (§17). Nothing of the tick is built yet. The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
 
 Every number here comes from a result table or a decisions entry. A derived number says how it was derived. A threshold without a formal source says so.
 
@@ -26,7 +26,7 @@ Contents:
 18. The proposed change of `infra/setup.sh`
 19. The packages to approve
 20. The cost plan of stage 6
-21. Questions for the advisor
+21. Questions for the advisor, and the answers
 22. The configs this design names
 
 ---
@@ -134,9 +134,12 @@ flowchart LR
 **Submitting a run.** No `gcloud` command creates a pipeline job. The run page of the documentation shows only the console and the Python SDK. The schedules API is a REST method (`POST https://<region>-aiplatform.googleapis.com/v1/projects/<project>/locations/<region>/schedules`). So `infra/operate.sh` does two things:
 
 1. It compiles the spec on the laptop, in the `orchestration/` project (§19), into a temporary file outside the repository. The spec holds image URIs, which hold the project's id.
-2. It sends the spec to the REST API with an access token that its function `g` prints as the operator (`g auth print-access-token`).
+2. It sends the spec to the REST API with an access token of the operator, which its function `g` gives (`g auth print-access-token`).
 
-Every cloud action still goes through `g`, impersonating the operator. Advisor's question 7 (§21) asks whether this is acceptable.
+Every cloud action still goes through `g`, impersonating the operator. **Agreed by the advisor (§21, answer 7), on two conditions:**
+
+- **The operator's token is never printed, logged or written to a file.** It is handed to `curl` on its standard input as a config line (`--config -`), so it appears neither in a command line nor in a file. The same holds for every other command of `infra/operate.sh` that calls an API with the token (`memory` was changed to it, and the command `token`, which printed one and which nothing used, was removed; `docs/decisions.md`, 2026-12-17).
+- **The compiled pipeline stays outside the repository.** It is written into a temporary folder outside it and removed after the call; a record holds only its sha256.
 
 ## 4. The tick
 
@@ -431,7 +434,10 @@ R6 and R12 are chains: the checkpoint after week `w` is the update of the checkp
 - **exactly**: the parent's sha256 is the record's, and the update's new rows and replay rows equal the original update's;
 - **R12**: `seq_dot` of the remade checkpoint's vectors against the original's on a reference panel: a Pearson correlation of at least 0.999, and a mean absolute difference of at most 1.0e-3 of the mean absolute value.
 
-**R6's part of that rule cannot be applied as written.** It compares the recall at the lock's quota (1,350) of the week the checkpoint predicts. The checkpoint after T4 predicts the Kaggle week, which has no labels. The proposal is that R6 takes the R12 form above on `tt_dot`, and that the recall part is reported as not applicable. Bit equality of the remade checkpoints is reported: on Linux an R6 fine-tune runs with deterministic algorithms (`AGENTS.md` §12), so it may well hold. This is question 1 for the advisor (§21).
+**R6's part of that rule cannot be applied as written.** It compares the recall at the lock's quota (1,350) of the week the checkpoint predicts. The checkpoint after T4 predicts the Kaggle week, which has no labels. **Agreed by the advisor (§21, answer 1): for a week without labels, R6 takes R12's label-free form on `tt_dot`** (a Pearson correlation of at least 0.999, a mean absolute difference of at most 1.0e-3 of the mean absolute value), and the recall part is reported as not applicable. **Also reported, for both chains:**
+
+- bit equality of the remade checkpoint against the original (on Linux an R6 fine-tune runs with deterministic algorithms, `AGENTS.md` §12, so it may well hold);
+- the share of customers whose R6 list (the lock's quota, in order) is identical.
 
 **Designed, not built: catching up more than one missed week.** If `k > 1` consecutive releases are withdrawn, `guard` sends the next run to the earliest withdrawn week, and the ticks are made again one after another. Each tick's close continues the chains from the previous tick's checkpoint, so `k` weeks need `k` full ticks: about 4.15 USD and 2 h 20 min each (§4.4). A faster path would update the chains over the `k` weeks first and then open only the latest week. It would need:
 
@@ -530,7 +536,7 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 
 ### 12.3 Monitoring in the replay
 
-- **The same-week signals cannot raise a flag in the replay.** It has two full-customer weeks, and a rule needs 4 previous weeks of the same population. They are recorded. This is the same limit v1 stated for its one `serve` tick.
+- **The same-week signals cannot raise a flag in the replay.** It has two full-customer weeks, and a rule needs 4 previous weeks of the same population. **Agreed by the advisor (§21, answer 4): the same-week rules record their quantities and raise nothing in the replay**, as in v1, which stated the same limit for its one `serve` tick.
 - **The labelled signals of T4** (closed by the K tick) can be judged against the earlier buyers-mode weeks where the quantity was recorded with the same definition: V1–V4 (stage 4's records) and T1–T3 (v2-s5-m1's evaluation, `final_eval_t.csv`; the orders' MAP@12). A quantity without 4 such weeks records and raises nothing. Which quantities have their history is listed by `configs/v2/tick_monitoring.yaml` (`history_sources`), from the tables, before the first tick.
 - **The two flags that need no history** (served order against RRF; blend against LightGBM) work from the first close.
 
@@ -550,7 +556,14 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 
 How the bulk is derived: `states/s5m2-kaggle` measured 93.616 GiB (`results/v2_s5_m4/bucket_states.csv`). Of it, 2.42 GiB are the files m2's tables record (scores, Top-12s, models, samples). The rest, divided by its 20 shards (K01–K18, R01, R02), gives 4.56 GiB a shard. It is an upper bound, because the rest also holds K's query list and R5's factors. m1 records every task's output bytes, so m2's retention works from measured sizes.
 
-**The proposal for m2**: after a week is closed and `c3-samples` has passed, the pipeline may delete that week's shard intermediates (the last row of the table above) and its arms' scores. That is about 84 GiB, or about 1.7 USD a month, per full-customer week (derived at 0.020 USD per GiB-month). What it costs in reproducibility: a past week's tables can no longer be read again; they can be computed again from the kept models and the inputs, exactly except R5's refit, which has reproduced its list on the same machine type and thread count (§7). **Deleting under `states/` is forbidden today** (`AGENTS.md` §13). A command that deletes only these folders of the pipeline's state needs the user's decision (§21, question 3).
+**Decided for m2 (§21, answer 3)**: after a week is closed and `c3-samples` has passed, that week's shard intermediates (the last row of the table above) and its arms' scores may be deleted. That is about 84 GiB, or about 1.7 USD a month, per full-customer week (derived at 0.020 USD per GiB-month). What it costs in reproducibility: a past week's tables can no longer be read again; they can be computed again from the kept models and the inputs, exactly except R5's refit, which has reproduced its list on the same machine type and thread count (§7). **The command (m2 builds it):**
+
+- it is limited to the named folders of a **closed** week of a **stage-6** state; it refuses any other folder, any state of stages 1–5, and a week that is not closed;
+- **it lists what it would delete, with the sizes, and deletes nothing by default**;
+- **before its first real deletion, the agent stops and asks the user, with the sizes**;
+- `AGENTS.md`'s rule against deleting under `states/` (§13) is changed **only for this command**, in m2.
+
+The 12 old states (§13.3) and the registry's images (§13.4) are not touched by it: they stay for m3.
 
 ### 13.2 The orchestrator's files
 
@@ -598,7 +611,7 @@ What deleting an image costs in reproducibility: an image can be built again fro
 m1 runs on its own state (`states/s6m1-rehearsal`) from the bootstrap (§6.2):
 
 1. **The T4 tick in buyers mode** (anchor 2020-09-16; the buyers are stage 5 m0's frozen T4 query list, read as a file). It is run with **R5's factors taken from stage 5 m0's T4 fit** (`r5_source: frozen`, a rehearsal input like v2-s5-m0's). That makes everything downstream comparable bit for bit.
-2. **A close-only tick at the K anchor in buyers mode.** It closes T4: evaluating T4's rehearsal release, T4's samples and the chains' updates on T4. It opens nothing (v1's close-only tick). It reads T4's labels through stage 6's door, recorded first. That is the first of the two reads of T4's labels inside the pipeline; the second is m2's K tick (§21, question 2).
+2. **A close-only tick at the K anchor in buyers mode.** It closes T4: evaluating T4's rehearsal release, T4's samples and the chains' updates on T4. It opens nothing (v1's close-only tick). It reads T4's labels through stage 6's door, recorded first. That is the first of the two reads of T4's labels inside the pipeline; the second is m2's K tick. **Both are wanted (§21, answer 2).** Both are a verification of the pipeline, through stage 6's door, each read recorded first, and **their numbers must equal the records** by the rules of the table below (m2's by §14.2's).
 
 | Compared | Against | Rule |
 |---|---|---|
@@ -663,8 +676,8 @@ Drills 2–4 and 6 read no label. Drill 7 reads T4's purchases for the chains' u
 ### 16.1 Built in later milestones of stage 6 (designed here)
 
 - **m1**: the tick's tasks (`hmrec.tick_v2`), stage 6's label door (§4.2), the inputs view (§4.5), the pipeline definition (`orchestration/tick.py`), the operate commands for pipeline runs (§17.4).
-- **m2**: releases, the pointer, rollback and withdrawal (`scripts/v2_release.py`), the chains' recovery (§9.4), the service (§11), the retention command if the user decides it (§13.1), and v2's ticks and releases in the MLflow view. The view gets an experiment of its own for v2's cloud ticks and a registered model whose versions point to release manifests by key and sha256, as `hmrec.tracking.cloud` does for v1's cloud replay.
-- **m3**: the alert policies for the new kinds (`release_degraded`, `publish_refused`, `tick_cost`) and for a failed pipeline run. They are proposed for `infra/setup.sh` once the trial has shown what a failed run writes to the log (§21, question 5). Then the seven drills, and the decisions on old states and images.
+- **m2**: releases, the pointer, rollback and withdrawal (`scripts/v2_release.py`), the chains' recovery (§9.4), the service (§11), the retention command (§13.1; it deletes nothing by default, and its first real deletion waits for the user's word), and v2's ticks and releases in the MLflow view. The view gets an experiment of its own for v2's cloud ticks and a registered model whose versions point to release manifests by key and sha256, as `hmrec.tracking.cloud` does for v1's cloud replay.
+- **m3**: the alert policies for the new kinds (`release_degraded`, `publish_refused`, `tick_cost`) and for a failed pipeline run. They are a second proposal of `infra/setup.sh`, read by the advisor and run by the user, once the trial has shown what a failed run writes to the log (§21, answer 5). Then the seven drills, and the decisions on old states and images.
 
 ### 16.2 Designed, not built in stage 6
 
@@ -679,7 +692,7 @@ Drills 2–4 and 6 read no label. Drill 7 reads T4's purchases for the chains' u
 
 ### 17.1 What it is
 
-A toy pipeline, `v2-s6-m0-trial`, on the project's images, run **once by hand, once more by hand to resume, and once by a schedule**. It computes nothing of the system: each task writes a marker into the trial's state and one JSON line, and then does the one thing it tests. The trial's states are below `scratch/` (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`), so the existing `v2-delete-scratch` can remove them after their records are in `results/v2_s6_m0/`. The trial's config is `configs/v2/orchestrator_trial.yaml`.
+A toy pipeline, `v2-s6-m0-trial`, on the project's images, run **once by hand, once more by hand to resume, and once by a schedule**. It computes nothing of the system: each task writes a marker into the trial's state and one JSON line, and then does the one thing it tests. The trial's states are below `scratch/` (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`). **They are deleted only on the user's word, after their records are in `results/v2_s6_m0/`** (§21, answer 8), with the existing `v2-delete-scratch`. The trial's config is `configs/v2/orchestrator_trial.yaml`.
 
 | Task | Machine | What it does | What it shows |
 |---|---|---|---|
@@ -689,7 +702,7 @@ A toy pipeline, `v2-s6-m0-trial`, on the project's images, run **once by hand, o
 | `item` (loop, parallelism 3, four items on the first run) | `c4-highcpu-16` | as `cpu`, holding its slot for about 90 seconds | the loop's limit: never more than 3 at once (from the tasks' times); 3 C4 jobs fit the quota. Whether an empty list works (second run) |
 | `decide` | `c4-highcpu-16` | reads the state and outputs `a` or `b` | a condition (`dsl.If`) on a task's output: only branch `a` runs |
 | `branch-a`, `branch-b` | `c4-highcpu-16` | as `cpu` | which branch ran |
-| `fail` | `c4-highcpu-16` | exits with an error on the first run (the run's parameter `fail=true`); succeeds when `fail=false` | how a failure looks: the run's state, the task's state, its log, our state's `.failed/` folder, the failure policy "slow" letting the other branches finish |
+| `fail` | `c4-highcpu-16`, after `decide` | exits with an error on the first run (the run's parameter `fail=true`); succeeds when `fail=false` | how a failure looks: the run's state, the task's state, its log, our state's `.failed/` folder, the failure policy "slow" letting the other branches finish |
 | `after-failure` | `c4-highcpu-16` | `ignore_upstream_failure()`; reads the state and records what failed | the degraded release's pattern (§10) |
 
 ### 17.2 The runs
@@ -709,22 +722,33 @@ A toy pipeline, `v2-s6-m0-trial`, on the project's images, run **once by hand, o
 7. **Resuming**: a second run skips every finished task by our state, with caching off, and the run succeeds.
 8. **The schedule** starts a run at its cron time, as the pipeline account, and starts no second run.
 9. **Logs**: where a task's lines appear (the Cloud Logging resource type and labels), where the run's own lines appear, and whether a JSON line arrives as `jsonPayload`. This is what m3's alert policies need.
-10. **Costs**: every task's custom job found by its labels; its times; the computed cost (the task's wall time × the machine type's price, plus 0.03 USD a run). Whether the run adds any machine of its own (a launcher) beyond the tasks'; the billing label `vertex-ai-pipelines-run-billing-id`, looked for in a later billing export.
+10. **Costs**: **every custom job that exists for a run, whether or not a task of ours created it**, with its machine type and times (`infra/operate.sh v2-pipeline-jobs <run>`: every custom job of the region created while the run lasted, no label filter; ours carry the labels `pipeline` and `task`), so that a launcher machine shows up if there is one; the computed cost (each job's wall time × its machine type's price, plus 0.03 USD a run); the billing label `vertex-ai-pipelines-run-billing-id`, looked for in a later billing export. A launcher that does not run as a custom job is not in that list; only the bill would show it.
 11. **Quotas**: three C4 tasks at once fit the region's custom-training quota; the GPU task runs. The documentation's quotas for pipelines (concurrent runs, tasks per run, a task's longest run time) are recorded as read. The page's figures were read through a summary, not verbatim, so they are confirmed against the console's quota page before they are cited.
-12. **IAM**: the run works with the proposed least-privilege roles (§18). A refusal names the missing permission; the trial stops there and the user decides (§21, question 6).
+12. **IAM**: the run works with the proposed least-privilege roles (§18). A refusal names the missing permission. The trial stops there, and the permission is added to the custom role that lacks it as a new proposal of `infra/setup.sh`, which the user runs (§21, answer 6). After three such rounds, the agent stops and asks the user whether the pipeline account gets the predefined role instead.
 
 **It stops** at the first of these that fails in a way the design needs (1–8, 12), and reports with the evidence. The fallback, a driver of the project's own in a Cloud Run job, is decided then (the user's decision 1).
 
 ### 17.4 What phase 2 builds for the trial
 
-- `src/hmrec/pipeline_trial/` and `scripts/v2_pipeline_trial.py`: the trial's task code (a marker, a JSON line, the runtime fields, the GPU check, the failure on purpose). It goes into the images through a tag `image-v2-s6-m0-1` after the branch's ci passed (the rule of 2026-12-02). It loads no package of the system's computation.
-- `orchestration/` (a uv project of its own, §19): `trial.py` (the pipeline definition) and `compile.py`. It is not in the images and imports nothing of `hmrec`.
+Built on 2026-12-17, before the user's run of `infra/setup.sh`; nothing of it has run in the cloud yet.
+
+- `src/hmrec/pipeline_trial/` and `scripts/v2_pipeline_trial.py`: the trial's task code. A marker is committed through a staging file and a rename, so a marker that exists is complete; every attempt has a record of its own (done, skipped, failed); a failed attempt's staging record is moved to `.failed/`; one JSON line per attempt. The work runs once per pipeline task (`hmrec.job_once`, keyed by the task's id, which the orchestrator puts into the task's arguments). It loads no package of the system's computation, and only the GPU task imports torch. It goes into the images through a tag `image-v2-s6-m0-1` after the branch's ci passed (the rule of 2026-12-02).
+- `orchestration/` (a uv project of its own, §19): `trial.py` (the pipeline definition, from the trial's config) and `compile_request.py` (the body of a REST request: a pipeline run, or a schedule of one run). It is not in the images and imports nothing of `hmrec`. **Found while building it**: `kfp` 2.18.3's `ignore_upstream_failure()` fails on a custom-job task whose optional inputs are left at their defaults. The definition gives `after-failure` every input explicitly; the custom-job component drops empty values before it creates the job.
+- **A change to the draft**: `fail` runs after `decide`, not after `cpu`. So at most 3 C4 tasks run at once (the loop's 3, then `decide`, then `branch-a` and `fail`), which is the region's quota of 3 jobs of `c4-highcpu-16`.
 - `infra/operate.sh`:
-  - `v2-pipeline-submit`: compile into a temporary file outside the repository, then the REST call with the operator's token and labels. It refuses while a run of the same state has not ended;
-  - `v2-pipeline-describe`, `v2-pipeline-list`, `v2-pipeline-cancel`;
-  - `v2-schedule-create`, `v2-schedule-list`, `v2-schedule-delete`.
-- `scripts/v2_record_job.py`: a pipeline's tasks recorded in `jobs.csv` by their custom job ids (kind `pipeline-task`), and one row a run for its fee (kind `pipeline-run`).
-- Tests: the trial's task code, the compile of `trial.py` in the `orchestration/` environment, the operate commands' rules (`tests/unit/test_infra_rules.py`).
+  - `v2-pipeline-submit` builds the request in a temporary folder outside the repository and compiles it in `orchestration/`'s environment, from committed code. Then it calls the REST API through `v2_rest`, which hands the operator's token to curl on its standard input. It refuses while a run of the same state or any v2 custom job has not ended;
+  - `v2-pipeline-describe`, `v2-pipeline-wait`, `v2-pipeline-list`, `v2-pipeline-cancel` and `v2-pipeline-logs` (the run's own log lines). Their answers are shown with the project's names masked;
+  - `v2-pipeline-jobs`: every custom job of the region created while a run lasted, ours or not, with its machine type and times (point 10);
+  - `v2-schedule-create` (one run at a given UTC minute: at most 1 run, at most 1 at once, a window of 30 minutes either side), `v2-schedule-list` and `v2-schedule-delete`.
+- `scripts/v2_record_job.py` and `hmrec.cloud_costs` record two new kinds in `jobs.csv`:
+  - kind `pipeline-task`: a pipeline's tasks, by their custom job ids;
+  - kind `pipeline-run`: one row per run for its fee, from `configs/v2/cloud.yaml`'s new `pipeline_run_fee`.
+- CI's job "orchestration" (the advisor's condition, built in m0): `orchestration/`'s environment from its lock, the compile test, ruff and pyright.
+- Tests:
+  - the trial's task code (`tests/unit/test_pipeline_trial_*.py`) and its import rules;
+  - the compile test (`orchestration/tests/`, the standard library's `unittest`);
+  - the fee's rows (`tests/unit/test_cloud_costs.py`);
+  - the pipeline commands' rules (`tests/unit/test_infra_rules.py`).
 
 ### 17.5 The job plan of the trial
 
@@ -745,6 +769,8 @@ Recorded before the first job in `results/v2_s6_m0/job_plan.csv`. The prices are
 - the worst case doubles the minutes, but not the run's fee.
 
 m0's cap is 1.5 USD.
+
+**Not in the plan: a launcher machine.** Whether a pipeline step adds a billed machine of its own beyond its custom job is not known before the first run (§17.3, item 10). So after each run, the computed cost of every custom job the run created is recorded, any launcher included. The next run starts only if the spent cost plus the next run's worst case, with the launchers the first run showed, stays within the cap; otherwise the agent stops and asks (`configs/v2/orchestrator_trial.yaml`).
 
 ## 18. The proposed change of `infra/setup.sh`
 
@@ -768,7 +794,9 @@ m0's cap is 1.5 USD.
 - the alert policies of stage 6 (m3, after the trial shows what a failed run logs);
 - any grant to a Google-managed service agent. If the schedule or the run needs one, the trial shows the refusal and the user decides.
 
-**The permissions of role 2 are the trial's first test.** The list is Vertex AI's metadata and custom-job permissions as the documentation of a custom service account names them (`aiplatform.metadataStores.get`, `storage.objects.create`, `storage.objects.get`, and `aiplatform.metadataStores.create` on the first run), plus what the run's metadata writes need. If a run is refused for a permission, the error names it; m0 stops, and the user decides whether to add it or to use `roles/aiplatform.user` instead. If `gcloud iam roles create` refuses a permission name, the script stops before it grants anything.
+**The permissions of role 2 are the trial's first test.** The list is Vertex AI's metadata and custom-job permissions as the documentation of a custom service account names them (`aiplatform.metadataStores.get`, `storage.objects.create`, `storage.objects.get`, and `aiplatform.metadataStores.create` on the first run), plus what the run's metadata writes need. If `gcloud iam roles create` refuses a permission name, the script stops before it grants anything.
+
+**If a run is refused for a permission** (the advisor's answer 6): the error names it, and the trial stops. The permission is added to the custom role that lacks it, as a new proposal of `infra/setup.sh` that the user runs; then the trial goes on. **After three such rounds, the agent stops and asks the user** whether the pipeline account gets the predefined role `roles/aiplatform.user` instead.
 
 `tests/unit/test_infra_rules.py` is brought up to date with the proposal:
 
@@ -779,7 +807,7 @@ m0's cap is 1.5 USD.
 
 ## 19. The packages to approve
 
-**For the user's approval before anything is installed** (rule 7):
+**Approved by the user on 2026-12-17, as proposed** (rule 7; `docs/decisions.md`, "v2-s6-m0: phase 1 approved"):
 
 | Package | Version | Why | Environment |
 |---|---|---|---|
@@ -790,7 +818,7 @@ m0's cap is 1.5 USD.
 - **Why a project of its own.** Adding the two to `pyproject.toml` as a dependency group would change the project's one lock for everyone. Measured on a copy of the lock outside the repository, on 2026-12-17: `uv lock` replaced `protobuf` 7.36.2 by 6.33.6 and added 19 packages. `protobuf` 7.36.2 is what MLflow and DVC (the tools environment) and the Google libraries of the lock use today.
 - **Nothing changes in `.venv`, `.venv-tools` or any image.** The images need neither package: a task runs the project's own command in the project's image, and Vertex AI adds what it runs around it.
 - **Python 3.12**: `kfp` requires 3.9 or later and the pipeline components 3.8 or later (PyPI, 2026-12-17).
-- **Lint and tests.** `make lint` runs ruff on `orchestration/` too (ruff needs no import). pyright and the compile test run in `orchestration/`'s environment (`make orchestration-check`). CI does not see the folder, because it is not in the image.
+- **Lint and tests.** `make lint` runs ruff on `orchestration/` too (ruff needs no import). pyright and the compile test run in `orchestration/`'s environment (`make orchestration-check`). The folder is not in any image, so the image's CI job does not see it. **A CI job of its own** (the advisor's condition, by m1) installs `orchestration/`'s environment from its lock and runs the same check: the pipeline definition is production code.
 
 ## 20. The cost plan of stage 6
 
@@ -806,16 +834,18 @@ Derived from the records named. Each milestone writes its own `job_plan.csv` bef
 
 **Storage at rest**: about 170 GiB for the pipeline's state while both weeks are kept whole (derived: 2 × 82 GiB plus the bootstrap), about 3.4 USD a month at 0.020 USD per GiB-month. With m2's retention (§13.1), about 1.7 USD a month less.
 
-## 21. Questions for the advisor
+## 21. Questions for the advisor, and the answers
 
-1. **The chain rule for a week without labels** (§9.4, drill 7 and m2's K tick). R6's part of v2-s5-m0's rule needs the labels of the week the checkpoint predicts, and the Kaggle week has none. Proposal: R6 takes R12's label-free form on `tt_dot` (correlation at least 0.999, mean absolute difference at most 1.0e-3 of the mean absolute value), and bit equality is reported.
-2. **Two reads of T4's labels inside the pipeline**: m1's close-only tick (buyers mode) and m2's K tick (full-customer). Both close T4 inside the pipeline, through stage 6's door, recorded first. Is m1's close wanted? Without it, the close half is first run in m2, at full cost.
-3. **Deleting under `states/`** is forbidden today. Retention in m2 (§13.1) and the proposal for old states (§13.3) each need a command limited to named folders, and the user's rule changed for it.
-4. **The same-week monitoring in the replay** raises nothing (two full-customer weeks, §12.3). The proposal is to accept it as v1 did, rather than seed full-customer history from buyers-mode weeks, which are another population.
-5. **The alert policies of stage 6** need a second proposal of `infra/setup.sh` in m3, once the trial has shown what a failed run logs. That is outside "setup.sh changes only in m0".
-6. **The least privilege of the pipeline account** (§18, role 2) is a list the trial tests. If a permission is missing, the choice is to add that permission or to use `roles/aiplatform.user`.
-7. **Submitting through the REST API** with the operator's token from `g` (§3). No `gcloud` command creates a pipeline job.
-8. **The trial's states are under `scratch/`**, so the existing `v2-delete-scratch` can remove them after their records are copied.
+**Answered by the advisor's review of 2026-12-17** (`docs/decisions.md`, "v2-s6-m0: phase 1 approved"). Each question is kept as it was asked; its answer follows it.
+
+1. **The chain rule for a week without labels** (§9.4, drill 7 and m2's K tick). R6's part of v2-s5-m0's rule needs the labels of the week the checkpoint predicts, and the Kaggle week has none. Proposal: R6 takes R12's label-free form on `tt_dot` (correlation at least 0.999, mean absolute difference at most 1.0e-3 of the mean absolute value), and bit equality is reported. **Answer: agreed. Also reported: bit equality, and the share of customers whose R6 list is identical** (§9.4).
+2. **Two reads of T4's labels inside the pipeline**: m1's close-only tick (buyers mode) and m2's K tick (full-customer). Both close T4 inside the pipeline, through stage 6's door, recorded first. Is m1's close wanted? Without it, the close half is first run in m2, at full cost. **Answer: yes. Both reads are a verification of the pipeline, through stage 6's door, recorded first, and their numbers must equal the records** (§14.1).
+3. **Deleting under `states/`** is forbidden today. Retention in m2 (§13.1) and the proposal for old states (§13.3) each need a command limited to named folders, and the user's rule changed for it. **Answer: m2 builds a command limited to the named folders of a closed week of a stage-6 state, which lists what it would delete and deletes nothing by default. Before its first real deletion, the agent stops and asks the user, with the sizes. `AGENTS.md`'s rule is changed only for this command. The 12 old states and the images stay for m3** (§13.1).
+4. **The same-week monitoring in the replay** raises nothing (two full-customer weeks, §12.3). The proposal is to accept it as v1 did, rather than seed full-customer history from buyers-mode weeks, which are another population. **Answer: agreed: the same-week rules record and raise nothing in the replay, as in v1** (§12.3).
+5. **The alert policies of stage 6** need a second proposal of `infra/setup.sh` in m3, once the trial has shown what a failed run logs. That is outside "setup.sh changes only in m0". **Answer: agreed: a second proposal in m3, read by the advisor and run by the user.**
+6. **The least privilege of the pipeline account** (§18, role 2) is a list the trial tests. If a permission is missing, the choice is to add that permission or to use `roles/aiplatform.user`. **Answer: add the permission the refusal names to the custom role, as a new proposal the user runs. After three such rounds, stop and ask the user whether the pipeline account gets the predefined role instead** (§18).
+7. **Submitting through the REST API** with the operator's token from `g` (§3). No `gcloud` command creates a pipeline job. **Answer: agreed. The operator's token is never printed, logged or written to a file, and the compiled pipeline stays outside the repository** (§3).
+8. **The trial's states are under `scratch/`**, so the existing `v2-delete-scratch` can remove them after their records are copied. **Answer: agreed. They are deleted only on the user's word, after their records are in `results/`** (§17.1).
 
 ## 22. The configs this design names
 
@@ -823,5 +853,5 @@ Derived from the records named. Each milestone writes its own `job_plan.csv` bef
 |---|---|---|
 | `configs/v2/tick.yaml` | the states, the bootstrap's sources, the replay's anchors, the two modes, the tasks with machines, time limits and dependencies, the loop's parallelism, the release's fields and checks, the acceptance rules of m1 and m2, the per-tick plan | **draft**, committed for the review; no code reads it yet. Its final form is committed in m1 before the first tick |
 | `configs/v2/tick_monitoring.yaml` | the monitoring rules and the publish checks of §12 | **draft**; committed in its final form before the first tick, then never changed after a result (rule 4) |
-| `configs/v2/orchestrator_trial.yaml` | the trial (§17): its tasks, runs, states, pipeline root, prices, cap | **draft**; final before the trial's first job |
+| `configs/v2/orchestrator_trial.yaml` | the trial (§17): its tasks, runs, states, pipeline root, prices, cap | **final** (phase 2, 2026-12-17); read by the trial's code; never extended after a result |
 | `results/v2_s6_m0/job_plan.csv` | the trial's job plan | written before the first job |
