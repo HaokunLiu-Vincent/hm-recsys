@@ -2904,3 +2904,43 @@ Nothing is reselected, retuned, relocked or resubmitted after the scores. No clo
 - **Stage 5 closed**: 136 jobs, 12.4291 USD computed of its cap of 20, against 13.8499 realistic and 23.8942 worst (0.90 and 0.52, derived from the four `job_plan.csv`). v2: 381 jobs, 65.1472 USD computed of the budget of 100.
 - **Reported in** `docs/final_report.md` §7.3, §7.5, §1, §8 and §9; `docs/proposal.md`; `docs/status.md`; AGENTS.md §13.
 - **Reason**: the user's task of 2026-12-17. The branch is merged into `main` with no tag once its ci run passes. Stage 6 starts with the advisor's design, on the user's task.
+
+## 2026-12-17 The bucket's 12 states that nothing reads any more are not deleted now; one retention rule, with stage 6's design (the user's decision)
+
+- **The decision** (the user's, 2026-12-17, after m4's results): **none of the 12 states that nothing reads any more is deleted now** (`results/v2_s5_m4/bucket_states.csv`; `docs/final_report.md` §9, Table 6; 141.50 GiB, about 2.83 USD a month at the list price, as in the entry "v2-s5-m4: the results; stage 5 closed").
+- **When it is decided**: once, with stage 6's design, as **one retention rule for the bucket's states and the image registry's images**. The states and the images are decided together by that rule, not one by one before it.
+- **What stays open**: the open item of `docs/proposal.md` §6 on the 12 states stays as it is. The registry's size was not measured in m4 (`docs/status.md`).
+- **Reason**: the user's decision of 2026-12-17.
+
+## 2026-12-17 v2-s6-m0 starts: MLOps for v2; the user's seven decisions and the addition on point 5
+
+- **Stage 6 is MLOps for v2** (the user's decision 2 of 2026-12-15). Its milestones (the user's task of 2026-12-17):
+  - **m0**: the design (`docs/mlops_v2.md`), the rules fixed before any tick, and the trial of the orchestrator;
+  - **m1**: the tick as a pipeline, rehearsed in buyers mode on T4;
+  - **m2**: the two full-customer ticks, the releases, publishing, the service, the retention of the pipeline's own state;
+  - **m3**: the alerts, the drills, the decisions on old states and images, the close.
+- **The user's decisions** (2026-12-17):
+  1. **The orchestrator is Vertex AI Pipelines** (the Kubeflow Pipelines SDK). m0 runs a minimal trial first. If the trial does not work, m0 stops and reports; the fallback, a driver of the project's own in a Cloud Run job, is decided then.
+  2. **The replay is two full-customer ticks started by the scheduler**, at the anchors 2020-09-16 (T4's week) and 2020-09-23 (the Kaggle week).
+  3. **v2 gets a Cloud Run service of its own.** v1's demo (its state, job, service and scheduler job) is not touched.
+  4. **v2's ticks and releases join the existing local MLflow view.**
+  5. **Recovering a chain (R6, R12) after a release is withdrawn** was left open until before m3; the release manifest records every chain checkpoint's parent either way. **Decided the same day (the user's addition, below).**
+  6. **Stage 6's cap is 20 USD; m0's is 1.5 USD.** The user raised the billing budget.
+  7. **From m4**:
+     - the user looked for a T4 SKU in the billing report on 2026-12-17 and found none. It is checked again on December's invoice, and the computed cost keeps its 8.91 USD;
+     - the Colab runtime on the bill was the user's own;
+     - no state is deleted: one retention rule for states and images is decided in stage 6 (the entry above).
+- **The user's addition on point 5** (2026-12-17): **recovering a chain is built in its minimal form, with one drill in m3.**
+  - **What is built**: a "withdrawn" mark on a release; the next tick continues each chain from the last checkpoint that is not withdrawn; the withdrawn week's update is made again from that parent.
+  - **The drill** (the seventh) withdraws the update on T4 and makes it again from the checkpoint after T3. The result must equal the original checkpoint by the rule the chain's rehearsal used in v2-s5-m0.
+  - **Catching up more than one missed week is designed, not built.**
+- **The rules of stage 6** (the user's task):
+  - **Nothing of the system changes**: no lock, feature or model setting. The pipeline calls the functions of stages 2–5; no value of the system is computed by new code.
+  - **Frozen states are read, never written.** The pipeline has a state root of its own, and every drill a state of its own.
+  - **The anchor is the only clock.**
+  - **The monitoring rules and the publish checks are committed before the first tick** and not changed after a result.
+  - **T is open.** T4's labels are read again only to close T4 inside the pipeline, through a door of stage 6's own, each read recorded first. Those numbers are a verification of the pipeline, not a new evaluation. Nothing is submitted to Kaggle.
+  - **`infra/setup.sh` is changed only as a proposal in m0.** The advisor reads it and the user runs it. Every new resource, API, account and role is listed, with the least privilege that works.
+  - **Every new package is listed for the user's approval before it is installed**: name, version, why, and in which environment.
+- **m0's phase 1** writes the design, the drafts of the configs it names, the proposed change of `infra/setup.sh`, the list of packages and the trial's job plan. It creates no cloud resource and runs no job, then stops for the advisor's review. **Phase 2** (after the review, the user's run of `setup.sh` and the approval of the packages) runs the trial. If the orchestrator cannot do what the design needs, m0 stops and reports with the evidence.
+- **Reason**: the user's task and decisions of 2026-12-17.
