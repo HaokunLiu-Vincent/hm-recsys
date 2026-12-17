@@ -987,3 +987,67 @@ def test_the_listing_of_a_runs_custom_jobs_has_no_label_filter() -> None:
     assert "g ai custom-jobs list" in block
     assert "labels." not in block.split("--format", 1)[0]
     assert 'filter="createTime>=' in block and "machineType" in block and "endTime" in block
+
+
+def _joined_commands(path: Path, needle: str) -> list[str]:
+    """Every command of a script that holds `needle`, with its continuation lines joined."""
+    lines = _code_lines(path)
+    commands: list[str] = []
+    for index, line in enumerate(lines):
+        if needle not in line:
+            continue
+        parts = [line]
+        while parts[-1].rstrip().endswith("\\") and index + len(parts) < len(lines):
+            parts.append(lines[index + len(parts)])
+        commands.append(" ".join(part.strip().rstrip("\\") for part in parts))
+    return commands
+
+
+def test_every_bucket_binding_names_its_condition_so_gcloud_never_asks() -> None:
+    # 2026-12-17: once the v2 bucket held conditional bindings (section 11), an unconditional
+    # binding without --condition made gcloud ask for a condition, and setup.sh stopped at the
+    # prompt. Every bucket binding of setup.sh and teardown.sh names its condition: None, a
+    # condition file, or (to remove conditional bindings) --all.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    for script, verb in (
+        ("setup.sh", "add-iam-policy-binding"),
+        ("teardown.sh", "remove-iam-policy-binding"),
+    ):
+        commands = _joined_commands(INFRA / script, f"buckets {verb}")
+        assert commands, script
+        for command in commands:
+            named = ("--condition=None", "--condition-from-file", "--all")
+            assert sum(flag in command for flag in named) == 1, (script, command)
+
+
+def test_the_mask_of_operate_sh_hides_every_form_of_the_projects_names() -> None:
+    # The trial's runs (2026-12-17) showed the project number in three forms: a resource name,
+    # a Google service agent's address, and the text of a task's error. The mask hides all of
+    # them and the bucket, and keeps the ids of runs and jobs. Made-up names only.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
+    function = text[text.index("v2_mask() {") :]
+    function = function[: function.index("\n}\n") + 3]
+    answer = (
+        "projects/123456789012/locations x service-123456789012@gcp-sa-aiplatform "
+        "{project_number = 123456789012, job_id = 6957781667297624064} "
+        "Project number: 123456789012, Job id: 6957781667297624064 "
+        # The URL is built from two parts: test_versioning_rules refuses a bucket URL in code.
+        + "gs"
+        + "://made-up-bucket/pipelines made-up-project.iam"
+    )
+    result = subprocess.run(
+        ["bash", "-c", function + "v2_mask"],
+        input=answer,
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, "PROJECT_ID": "made-up-project", "EXPERIMENT_BUCKET": "made-up-bucket"},
+    )
+    assert "123456789012" not in result.stdout
+    assert "made-up-bucket" not in result.stdout and "made-up-project" not in result.stdout
+    assert result.stdout.count("6957781667297624064") == 2

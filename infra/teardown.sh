@@ -118,7 +118,7 @@ done
 
 section "4. The service accounts (their bindings on the bucket and the project first)"
 attempt gcloud storage buckets remove-iam-policy-binding "gs://${BUCKET}" --project "$PROJECT_ID" \
-  --member "serviceAccount:${RUNTIME_SA}" --role roles/storage.objectUser --format=none
+  --member "serviceAccount:${RUNTIME_SA}" --role roles/storage.objectUser --condition=None --format=none
 attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:${RUNTIME_SA}" --role roles/logging.logWriter \
   --condition=None --format=none
@@ -126,7 +126,8 @@ attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:${SCHEDULER_SA}" \
   --role "projects/${PROJECT_ID}/roles/${JOB_STARTER_ROLE}" --condition=None --format=none
 attempt gcloud storage buckets remove-iam-policy-binding "gs://${BUCKET}" --project "$PROJECT_ID" \
-  --member "serviceAccount:${SERVICE_RUNTIME_SA}" --role roles/storage.objectViewer --format=none
+  --member "serviceAccount:${SERVICE_RUNTIME_SA}" --role roles/storage.objectViewer \
+  --condition=None --format=none
 attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:${SERVICE_RUNTIME_SA}" --role roles/logging.logWriter \
   --condition=None --format=none
@@ -216,7 +217,8 @@ for role in "projects/${PROJECT_ID}/roles/${V2_JOB_OPERATOR_ROLE}" roles/bigquer
 done
 for member in "$OPERATOR" "serviceAccount:${V2_RUNTIME_SA}"; do
   attempt gcloud storage buckets remove-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
-    --project "$PROJECT_ID" --member "$member" --role roles/storage.objectUser --format=none
+    --project "$PROJECT_ID" --member "$member" --role roles/storage.objectUser \
+    --condition=None --format=none
 done
 attempt gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:${V2_RUNTIME_SA}" --role roles/logging.logWriter \

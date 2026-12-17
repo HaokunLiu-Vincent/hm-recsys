@@ -211,7 +211,7 @@ service_account "$RUNTIME_SERVICE_ACCOUNT_NAME" "Weekly pipeline: the Cloud Run 
 # a copy and a delete. The job's mounts show it only the inputs and the state prefixes, so
 # it never sees the DVC data under dvc/.
 run gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --project "$PROJECT_ID" \
-  --member "serviceAccount:${RUNTIME_SA}" --role roles/storage.objectUser --format=none
+  --member "serviceAccount:${RUNTIME_SA}" --role roles/storage.objectUser --condition=None --format=none
 # GRANT: write log entries. WHY: the job's output goes to Cloud Logging. Nothing can be
 # read with this role.
 project_role "serviceAccount:${RUNTIME_SA}" roles/logging.logWriter
@@ -320,7 +320,8 @@ service_account "$SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME" "Recommendation service:
 # WHY: the service mounts the state prefix of the bucket READ-ONLY and loads the current
 # prediction set from it. The mount shows it only that prefix.
 run gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --project "$PROJECT_ID" \
-  --member "serviceAccount:${SERVICE_RUNTIME_SA}" --role roles/storage.objectViewer --format=none
+  --member "serviceAccount:${SERVICE_RUNTIME_SA}" --role roles/storage.objectViewer \
+  --condition=None --format=none
 # GRANT: write log entries. WHY: the service's request lines and alert lines go to Cloud
 # Logging. Nothing can be read with this role.
 project_role "serviceAccount:${SERVICE_RUNTIME_SA}" roles/logging.logWriter
@@ -573,10 +574,12 @@ service_account "$V2_RUNTIME_SERVICE_ACCOUNT_NAME" "v2: Vertex AI custom jobs ru
 # itself, not its IAM policy). WHY: a v2 job reads the copied inputs and writes its
 # state through the /gcs mount of the v2 bucket; delete is needed because Cloud Storage
 # FUSE replaces or moves a file by a copy and a delete. The account gets nothing on the
-# bucket of stage 3, so a v2 job can neither read nor write it.
+# bucket of stage 3, so a v2 job can neither read nor write it. --condition=None, as on every
+# unconditional bucket binding: once a bucket's policy holds a conditional binding (section 11
+# adds two to this bucket), gcloud asks for a condition otherwise and the script stops.
 run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
   --project "$PROJECT_ID" \
-  --member "serviceAccount:${V2_RUNTIME_SA}" --role roles/storage.objectUser --format=none
+  --member "serviceAccount:${V2_RUNTIME_SA}" --role roles/storage.objectUser --condition=None --format=none
 # GRANT: write log entries. WHY: the output of a v2 job goes to Cloud Logging. Nothing
 # can be read with this role.
 project_role "serviceAccount:${V2_RUNTIME_SA}" roles/logging.logWriter
@@ -608,7 +611,7 @@ run gcloud iam service-accounts add-iam-policy-binding "$V2_RUNTIME_SA" --projec
 # bucket of stage 3 existed before and is not changed here.
 run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
   --project "$PROJECT_ID" \
-  --member "$OPERATOR" --role roles/storage.objectUser --format=none
+  --member "$OPERATOR" --role roles/storage.objectUser --condition=None --format=none
 # GRANT: run BigQuery jobs in the project (roles/bigquery.jobUser). WHY: every query,
 # also the statement that creates an external table, runs as a job of the project. The
 # role reads no table and no dataset by itself.
