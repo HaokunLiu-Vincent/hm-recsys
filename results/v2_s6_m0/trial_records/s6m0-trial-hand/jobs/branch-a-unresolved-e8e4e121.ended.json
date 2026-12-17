@@ -1,0 +1,6 @@
+{
+  "key": "branch-a-unresolved-e8e4e121",
+  "script": "scripts/v2_pipeline_trial.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-17T12:40:02+00:00"
+}

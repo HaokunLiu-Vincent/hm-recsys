@@ -1,0 +1,6 @@
+{
+  "key": "fail-2332222440647688192",
+  "script": "scripts/v2_pipeline_trial.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-17T14:12:09+00:00"
+}

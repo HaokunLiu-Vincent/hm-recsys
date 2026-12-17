@@ -1,0 +1,34 @@
+{
+  "accelerator": "none",
+  "at_utc": "2026-12-17T15:06:40+00:00",
+  "attempt": "after-failure-5310438800478961664",
+  "custom_job_id": "7658544004417454080",
+  "device": "cpu",
+  "failed_records": [],
+  "git_commit": "f2d177e313c4fdc6a157ed3898cd968fd5ea44ef",
+  "image_digest": "sha256:f68ce969becd1f35271dd38c2257f57d5cf9c3a624df44a8840d63cf5716e12f",
+  "logical_cpus": "16",
+  "machine_type": "c4-highcpu-16",
+  "milestone": "v2-s6-m0",
+  "num_threads": "13",
+  "run_id": "7330032323997466624",
+  "started_at_utc": "2026-12-17T15:06:40+00:00",
+  "status": "done",
+  "task": "after-failure",
+  "task_id": "5310438800478961664",
+  "thread_source": "cgroup v2 cpu.max",
+  "unit": "after-failure",
+  "units_with_marker": [
+    "cpu",
+    "gpu",
+    "branch-a",
+    "fail",
+    "item-1",
+    "item-2",
+    "item-3",
+    "item-4"
+  ],
+  "units_without_marker": [
+    "branch-b"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "accelerator": "none",
+  "at_utc": "2026-12-17T14:58:49+00:00",
+  "attempt": "items-6463360305085808640",
+  "custom_job_id": "4416655960152473600",
+  "device": "cpu",
+  "git_commit": "f2d177e313c4fdc6a157ed3898cd968fd5ea44ef",
+  "image_digest": "sha256:f68ce969becd1f35271dd38c2257f57d5cf9c3a624df44a8840d63cf5716e12f",
+  "logical_cpus": "16",
+  "machine_type": "c4-highcpu-16",
+  "milestone": "v2-s6-m0",
+  "num_threads": "13",
+  "output": [
+    "item-1",
+    "item-2",
+    "item-3",
+    "item-4"
+  ],
+  "run_id": "7330032323997466624",
+  "status": "read",
+  "task": "items",
+  "task_id": "6463360305085808640",
+  "thread_source": "cgroup v2 cpu.max",
+  "unit": "items"
+}

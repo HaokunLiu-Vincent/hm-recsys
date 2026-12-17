@@ -1,0 +1,6 @@
+{
+  "key": "cpu-n6218776245589508096",
+  "script": "scripts/v2_pipeline_trial.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-17T14:57:07+00:00"
+}
