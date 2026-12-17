@@ -1,11 +1,17 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-17, at the end of v2-s5-m4 (stage 5 closed).
+> Last written: 2026-12-17, at the end of v2-s6-m0's phase 2 (the trial of the orchestrator), before its review.
 
 ## Milestone in progress
 
-None. **v2-s5-m4 is finished and stage 5 is closed** (below). Its branch `v2-s5-m4-close` is merged into `main`, with no tag, once its ci run passes (the user's task). **Stage 6 starts with the advisor's design, on the user's task.**
+**v2-s6-m0: the design of MLOps for v2, the rules fixed before any tick, and the trial of the orchestrator** (stage 6; the user's task and seven decisions of 2026-12-17; the design `docs/mlops_v2.md`), on branch `v2-s6-m0-design`. **It waits for the user's review before it is merged** into `main` (no tag).
+- **Phase 1** (the design, the draft configs, the proposal of `infra/setup.sh`, the trial's job plan) was approved on 2026-12-17; the user ran `infra/setup.sh` (section 11, and the grant to Vertex AI's service agent).
+- **Phase 2, the trial** (`docs/final_report.md` §10.1, `docs/mlops_v2.md` §17.6): three runs of a toy pipeline on Vertex AI Pipelines, by hand with a failure on purpose, by hand again to resume, and by a schedule. **Every point of `docs/mlops_v2.md` §17.3 held**; the design needs no change.
+  - **What m1 needs**: a C4 task names its boot disk (`hyperdisk-balanced`, 100 GB, as `v2-submit`'s jobs get); a task's id is a signed 64-bit integer, which keys `hmrec.job_once` (`{unit}-n{digits}` for a negative one); a schedule's cron has no time-zone prefix and fires in UTC; a task waited 12–665 s for its machine.
+  - **Not tested**: whether a fourth C4 job waits for the quota or fails.
+  - **The cost**: 30 custom jobs in 5 runs, 0.3336 USD computed, 1.1496 USD counting each job from its creation, of m0's cap of 1.5.
+- **m1** (the tick as a pipeline, rehearsed in buyers mode on T4) starts on the user's task.
 
 ## Done
 
@@ -196,7 +202,9 @@ None. **v2-s5-m4 is finished and stage 5 is closed** (below). Its branch `v2-s5-
 
 ## Waits for the user
 
-- **Stage 6** (MLOps for v2; it starts with the advisor's design) and **stage 7** (the documents, with the reorganisation recorded on 2026-12-14) start on the user's tasks (the user's decision 2 of 2026-12-15).
+- **The review of v2-s6-m0** before its branch is merged; then **m1** of stage 6 starts on the user's task. **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
+- **The trial's two states** (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`): their records are in `results/v2_s6_m0/trial_records/`, so they may be deleted with `v2-delete-scratch` on the user's word (`docs/mlops_v2.md` §21, answer 8).
+- **The bill of the trial's days**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
 - **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides whether any is deleted. The only v2 command that deletes names a `scratch/` state.
 - **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
 - **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. The registry holds the images of v1 and of every v2 tag below, and its size was not measured.
@@ -234,9 +242,12 @@ None. **v2-s5-m4 is finished and stage 5 is closed** (below). Its branch `v2-s5-
   - `states/s4m2-dcn/`: m2's state (2,418 objects, 11,586,359,252 bytes, `v2-state-size` on 2026-12-09 after phase B): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables; phase B's models, vocabularies and last-epoch scores of every candidate's seeds (`ranking_dcn_search/`) and its tables (`results/dcn_search_*`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
+  - `scratch/s6m0-trial-hand/` and `scratch/s6m0-trial-schedule/`: the trial's states of v2-s6-m0 (markers, attempt records and `hmrec.job_once`'s records; 66 and 42 JSON files, copied into `results/v2_s6_m0/trial_records/`);
+  - `pipelines/`: the pipeline root of the trial's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`); what Vertex AI wrote there is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **No job is running.** The computed cost of v2 so far: 381 jobs, 65.1472 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent (`infra/setup.sh` section 11). **No pipeline schedule exists**: the two of the trial were deleted.
+- **No job is running.** The computed cost of v2 so far: 411 jobs, 65.4808 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
 - **At rest**:
   - **the bucket's storage**, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, measured on 2026-12-17) × 0.020 USD per GiB-month (the price in `infra/README.md`). Of it, 95.17 GiB are still read (a lock or K's path), 93.62 GiB are `states/s5m2-kaggle`, which stage 6 starts from, and 141.50 GiB nothing reads any more;
   - **the images** in Artifact Registry, billed 0.0986 USD per GiB-month (derived from the billing export, `docs/final_report.md` §9): 34.48 GiB-months from 2026-12-01 to 2026-12-17;
@@ -251,4 +262,5 @@ None. **v2-s5-m4 is finished and stage 5 is closed** (below). Its branch `v2-s5-
 - Decided on 2026-12-09 (`docs/proposal.md` §4, §5.12): DCNv2 trains and scores on the T4.
 - Decided on 2026-12-09 by m3's registered rule (`docs/proposal.md` §5.13): the blend of S2-f1 at 600 trees and C serves; LightGBM alone is the alternative the final test also reports.
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
-- Decided on 2026-12-15 (the user's decision 2): the weekly pipeline and the service of v1 move to v2, in stage 6; its design comes later.
+- Decided on 2026-12-15 (the user's decision 2): the weekly pipeline and the service of v1 move to v2, in stage 6. Its design is `docs/mlops_v2.md` (approved on 2026-12-17); the orchestrator is Vertex AI Pipelines, whose trial held (`docs/final_report.md` §10.1).
+- Open for m1: whether a fourth C4 job waits for the region's quota or fails (`docs/mlops_v2.md` §4.3's parallelism of 4); the trial never had four at once.

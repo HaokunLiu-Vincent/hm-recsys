@@ -1,6 +1,6 @@
 # MLOps for v2 (stage 6): the design
 
-**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). Phase 2 builds the trial (§17). Nothing of the tick is built yet. The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
+**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. Nothing of the tick is built yet. The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
 
 Every number here comes from a result table or a decisions entry. A derived number says how it was derived. A threshold without a formal source says so.
 
@@ -743,12 +743,14 @@ Built on 2026-12-17, before the user's run of `infra/setup.sh`; nothing of it ha
   | `n1-standard-8` + T4 | `4232343726476754944` (v2-s5-m2, `dcn-K18`) | `pd-ssd`, 100 GB | `pd-ssd`, 100 GB |
 
   The trial config names both the type and the size per machine (`boot_disk`, `boot_disk_gb`), and the compile test checks them against these values. The size had been the component's default of 100 GB, which is the same. `v2-pipeline-jobs` shows the boot disk Vertex AI gave each job, so every run's tasks are read back too. The boot disk is billed on a SKU of its own (stage 5: `boot disks of the jobs`, outside the computed cost, `results/v2_s5_m4/billing_compare.csv`). With the same disk, a task's disk cost per hour is a stage-5 job's.
+- **A task's id is a signed 64-bit integer**: Vertex AI resolves `{{$.pipeline_task_uuid}}` to it for every task, and about half are negative. A negative id gives the key `{unit}-n{digits}` of `hmrec.job_once` (`docs/decisions.md`, 2026-12-17); the first version gave such a task a random key. `{{$.pipeline_job_uuid}}` resolves to the run's number.
 - **A change to the draft**: `fail` runs after `decide`, not after `cpu`. So at most 3 C4 tasks run at once (the loop's 3, then `decide`, then `branch-a` and `fail`), which is the region's quota of 3 jobs of `c4-highcpu-16`.
 - `infra/operate.sh`:
   - `v2-pipeline-submit` builds the request in a temporary folder outside the repository and compiles it in `orchestration/`'s environment, from committed code. Then it calls the REST API through `v2_rest`, which hands the operator's token to curl on its standard input. It refuses while a run of the same state or any v2 custom job has not ended;
   - `v2-pipeline-describe`, `v2-pipeline-wait`, `v2-pipeline-list`, `v2-pipeline-cancel` and `v2-pipeline-logs` (the run's own log lines). Their answers are shown with the project's names masked: the project id, the v2 bucket, and the project's number itself wherever it stands as a number of its own (read once per command from the resource name of an enabled service, because the Resource Manager API is not enabled in the project; never printed; the user's instruction of 2026-12-17). A run's or a job's id is another number and stays. A read (a GET) is tried again up to 3 times after an error, because one broken transfer stopped a wait; a write is never repeated;
   - `v2-pipeline-jobs`: every custom job of the region created while a run lasted, ours or not, with its machine type, boot disk and times (point 10);
-  - `v2-schedule-create` (one run at a given UTC minute: at most 1 run, at most 1 at once, a window of 30 minutes either side), `v2-schedule-list` and `v2-schedule-delete`.
+  - `v2-schedule-create` (one run at a given UTC minute: at most 1 run, at most 1 at once, a window of 30 minutes either side), `v2-schedule-list` and `v2-schedule-delete`. **The cron is the minute of every hour, with no time-zone prefix** (`33 * * * *`): Vertex AI refused `TZ=UTC` in two forms, and a cron without a prefix fires in UTC. An hourly cron fires exactly once in the window, whatever the zone;
+  - `v2-pipeline-entries run|task` (whole log entries, masked: point 9) and `v2-pipeline-quotas` (Vertex AI's quotas from Service Usage: point 11), both read-only.
 - `scripts/v2_record_job.py` and `hmrec.cloud_costs` record two new kinds in `jobs.csv`:
   - kind `pipeline-task`: a pipeline's tasks, by their custom job ids;
   - kind `pipeline-run`: one row per run for its fee, from `configs/v2/cloud.yaml`'s new `pipeline_run_fee`.
@@ -780,6 +782,16 @@ Recorded before the first job in `results/v2_s6_m0/job_plan.csv`. The prices are
 m0's cap is 1.5 USD.
 
 **Not in the plan: a launcher machine.** Whether a pipeline step adds a billed machine of its own beyond its custom job is not known before the first run (§17.3, item 10). So after each run, the computed cost of every custom job the run created is recorded, any launcher included. The next run starts only if the spent cost plus the next run's worst case, with the launchers the first run showed, stays within the cap; otherwise the agent stops and asks (`configs/v2/orchestrator_trial.yaml`).
+
+### 17.6 The trial's result (2026-12-17)
+
+The report is `docs/final_report.md` §10.1, with the answer to each point of §17.3 and the plan against actual; the findings and the fixes are in `docs/decisions.md` (the entries of 2026-12-17).
+- **Every point held**, and none of 1–8 and 12 failed in a way the design needs: the fallback (a driver of the project's own in a Cloud Run job) is not needed.
+- **Run 1** (`fail=true`) ended `FAILED` as designed after its two first submissions stopped on the project's set-up: Vertex AI's service agent needed the token-creator role on the pipeline account (§18), and a C4 machine takes only the boot disk `hyperdisk-balanced`. **Run 2** (`fail=false`, the same state) skipped every finished task by its marker and succeeded. **Run 3**, started by a schedule at 14:55:00 UTC on a fresh state, succeeded; the schedule completed after one run and was deleted.
+- **Not in the plan, and found**: a custom job's provisioning took 12–665 s (median 94 s); no launcher machine appeared as a custom job; the operator cannot read the project's number through the Resource Manager API (not enabled), so `infra/operate.sh` reads it from an enabled service's name.
+- **Not tested**: whether a fourth C4 job waits for the quota or fails (§4.3's parallelism of 4). The trial's graph never had four at once.
+- **The cost**: 30 custom jobs in 5 runs, 0.3336 USD computed (start to end, plus 0.03 USD a run), 1.1496 USD counting each job from its creation, of m0's cap of 1.5 USD.
+- **The trial's states** are kept until the user's word; their records are copied into `results/v2_s6_m0/trial_records/` (§21, answer 8).
 
 ## 18. The proposed change of `infra/setup.sh`
 

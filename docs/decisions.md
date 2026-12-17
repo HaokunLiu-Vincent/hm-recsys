@@ -3036,3 +3036,15 @@ Nothing is reselected, retuned, relocked or resubmitted after the scores. No clo
 - **The first schedule of run 3 was deleted before it fired**: created for 14:33 UTC, deleted at 14:30:06, so that run 3 runs the fixed images and checks the key in the cloud. It started no run, and the list of schedules was empty afterwards. It cost nothing.
 - **For m1**: the tick's tasks key `hmrec.job_once` by the task's id in this form; a schedule's cron has no time-zone prefix until a form with one is found that Vertex AI takes.
 - **Spent**: run 2's seven tasks 0.0044 USD computed and its fee 0.03 USD. The trial so far: 0.2169 USD computed, 0.8295 USD on the conservative count, of m0's cap of 1.5 USD. Run 3's worst case, twice run 1's conservative cost plus its fee (0.5827 USD), brings the conservative total to 1.41 USD in the plan's worst case, under the cap.
+
+## 2026-12-17 v2-s6-m0: run 3 by a schedule; the trial's report
+
+- **The images of `image-v2-s6-m0-2`** (from `f2d177e`, after ci passed on it): the pipeline image `sha256:f68ce969becd1f35271dd38c2257f57d5cf9c3a624df44a8840d63cf5716e12f`, the GPU image `sha256:389500f94bdf98b69bb92de2c843cd10460ec9f813e3d0a5f8184f853e84bcbf`.
+- **Run 3** (`trial-20261217065500553`; `fail=false`, `scratch/s6m0-trial-schedule`), at `d376313`: the schedule `8964179762792628224` (cron `55 * * * *`, a window of 30 minutes either side, at most 1 run and 1 at once) created it at 14:55:00 UTC, as the pipeline account, with the run's labels. It ended `SUCCEEDED` at 15:06:52. Eleven custom jobs, all ours; the loop ran at most 3 at once; the GPU task saw one Tesla T4.
+  - **A cron without a time-zone prefix fires in UTC.** The run's name is the pipeline's and the moment in US Pacific time; its billing label and `{{$.pipeline_job_uuid}}` hold its number, `7330032323997466624`.
+  - **The key of a negative task id holds**: all 11 task ids resolved, 6 of them negative, each with the key `{unit}-n{digits}`.
+  - **The schedule** went to `COMPLETED` with one started run and started no second; it was deleted after the run, and the list of schedules was empty.
+- **The trial's records**: the `trial/` and `jobs/` folders of both states (108 JSON files, 432 KB; `v2-download-records` skips the staging and failed folders) are copied into `results/v2_s6_m0/trial_records/`. The states are kept until the user's word (`docs/mlops_v2.md` §21, answer 8).
+- **The report** (`docs/final_report.md` §10.1; `docs/mlops_v2.md` §17.6): every point of `docs/mlops_v2.md` §17.3 held, and none failed in a way the design needs, so the design needs no change and the fallback is not needed. **Not tested**: whether a fourth C4 job waits for the quota or fails; the trial's graph never had four at once.
+- **Spent**: run 3's eleven tasks 0.0867 USD computed and its fee 0.03 USD. The trial: 30 custom jobs in 5 runs, 0.3336 USD computed (0.15 USD of it the runs' fees), 1.1496 USD counting each job from its creation, of m0's cap of 1.5 USD.
+- **Next**: the branch stops for the review before it is merged (the user's word of 2026-12-17).
