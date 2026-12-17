@@ -105,8 +105,14 @@ def pipeline_job_body(
 
 
 def cron_at(moment: datetime) -> str:
-    """A cron line that fires at that minute, in UTC."""
-    return f"TZ=UTC {moment.minute} {moment.hour} {moment.day} {moment.month} *"
+    """A cron line that fires at that minute of every hour, in UTC.
+
+    Vertex AI refused a cron with the day and the month set ("TZ=UTC 30 14 17 12 *": "Invalid
+    cron schedule", 2026-12-17); its documented examples set only the minute or the hour
+    ("TZ=America/New_York 1 * * * *"). The schedule's window (SCHEDULE_WINDOW either side of
+    the moment) holds exactly one such minute, and its most runs is 1, so it starts one run.
+    """
+    return f"TZ=UTC {moment.minute} * * * *"
 
 
 def schedule_body(job: Mapping[str, Any], run: Mapping[str, Any]) -> dict[str, Any]:
