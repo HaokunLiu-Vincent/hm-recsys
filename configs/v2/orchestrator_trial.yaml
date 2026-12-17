@@ -20,14 +20,17 @@ states:
 pipeline_root_folder: pipelines        # gs://<v2 bucket>/pipelines/<state name>/
 
 # The images: the pipeline image and the GPU image of one commit, each by its own digest, from the
-# image workflow (tag image-v2-s6-m0-<n>, after the branch's ci passed). The boot disk TYPE is
-# named per machine: the custom-job component always writes a disk spec (pd-ssd by default, 100
-# GB), and a C4 machine refuses any boot disk but hyperdisk-balanced (the trial's run of
-# 2026-12-17; infra/operate.sh v2-submit writes no disk spec, and Vertex AI picks it there).
+# image workflow (tag image-v2-s6-m0-<n>, after the branch's ci passed). The boot disk (type and
+# size) is named per machine: the custom-job component always writes a disk spec (pd-ssd, 100 GB,
+# by default), and a C4 machine refuses any boot disk but hyperdisk-balanced (the trial's run of
+# 2026-12-17). infra/operate.sh v2-submit writes no disk spec and Vertex AI picks one: read back on
+# 2026-12-17, stage 5's C4 jobs got hyperdisk-balanced of 100 GB and its T4 jobs pd-ssd of 100 GB
+# (docs/mlops_v2.md §17.4). A task gets the same, so its times and costs compare with stage 5's.
 machines:
-  cpu: {machine_type: c4-highcpu-16, boot_disk: hyperdisk-balanced, threads: all, image: pipeline}
-  gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, boot_disk: pd-ssd, threads: all,
-        image: gpu}
+  cpu: {machine_type: c4-highcpu-16, boot_disk: hyperdisk-balanced, boot_disk_gb: 100, threads: all,
+        image: pipeline}
+  gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, boot_disk: pd-ssd,
+        boot_disk_gb: 100, threads: all, image: gpu}
 
 # A task's dependencies (after), its loop and its condition. At most 3 C4 tasks run at once (the
 # region's quota: 3 jobs of c4-highcpu-16, configs/v2/runtime.yaml): the loop's 3, then decide,

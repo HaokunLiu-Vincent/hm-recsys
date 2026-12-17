@@ -975,6 +975,21 @@ def test_the_operators_token_reaches_curl_only_on_its_standard_input() -> None:
     assert "  token)" not in text
 
 
+def test_v2_rest_tries_a_read_again_and_never_a_write() -> None:
+    # A broken transfer stopped a wait of the trial (2026-12-17): a GET is tried again. A POST
+    # or a DELETE could create a second run or schedule, so the retry is set for GET only.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
+    function = text[text.index("v2_rest() {") :]
+    function = function[: function.index("\n}\n")]
+    assert function.count("--retry ") == 1
+    guard = function.index('if [ "$method" = "GET" ]; then')
+    assert guard < function.index("--retry ") < function.index("  fi", guard)
+    assert '${retry[@]+"${retry[@]}"}' in function
+
+
 def test_the_listing_of_a_runs_custom_jobs_has_no_label_filter() -> None:
     # The trial's point 10: every custom job created while a run lasted, ours or not, so that a
     # launcher machine shows up if a pipeline step adds one.
@@ -1022,32 +1037,76 @@ def test_every_bucket_binding_names_its_condition_so_gcloud_never_asks() -> None
             assert sum(flag in command for flag in named) == 1, (script, command)
 
 
-def test_the_mask_of_operate_sh_hides_every_form_of_the_projects_names() -> None:
-    # The trial's runs (2026-12-17) showed the project number in three forms: a resource name,
-    # a Google service agent's address, and the text of a task's error. The mask hides all of
-    # them and the bucket, and keeps the ids of runs and jobs. Made-up names only.
+def _mask_function() -> str:
+    """The function v2_mask of infra/operate.sh, as bash source."""
+    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
+    function = text[text.index("v2_mask() {") :]
+    return function[: function.index("\n}\n") + 3]
+
+
+MASK_ENVIRONMENT = {
+    "PROJECT_ID": "made-up-project",
+    "EXPERIMENT_BUCKET": "made-up-bucket",
+    "V2_PROJECT_NUMBER": "123456789012",
+}
+
+
+def test_the_mask_of_operate_sh_hides_the_project_number_wherever_it_stands() -> None:
+    # The mask replaces the project number itself, not one pattern per form it was seen in
+    # (the user's instruction of 2026-12-17): here the forms the trial's runs showed, and two
+    # it has not shown. Another number stays: the ids of runs and jobs, also one that holds
+    # the number's digits. Made-up names only.
     if _in_image():
         assert not INFRA.exists()
         return
-    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
-    function = text[text.index("v2_mask() {") :]
-    function = function[: function.index("\n}\n") + 3]
+    # The URL is built from two parts: test_versioning_rules refuses a bucket URL in code.
+    bucket_url = "gs" + "://made-up-bucket/pipelines"
     answer = (
         "projects/123456789012/locations x service-123456789012@gcp-sa-aiplatform "
         "{project_number = 123456789012, job_id = 6957781667297624064} "
         "Project number: 123456789012, Job id: 6957781667297624064 "
-        # The URL is built from two parts: test_versioning_rules refuses a bucket URL in code.
-        + "gs"
-        + "://made-up-bucket/pipelines made-up-project.iam"
+        "123456789012-compute@developer 123456789012/123456789012 "
+        "job 9123456789012000000 made-up-project.iam " + bucket_url
     )
     result = subprocess.run(
-        ["bash", "-c", function + "v2_mask"],
+        ["bash", "-c", _mask_function() + "v2_mask"],
         input=answer,
         capture_output=True,
         text=True,
         check=True,
-        env={**os.environ, "PROJECT_ID": "made-up-project", "EXPERIMENT_BUCKET": "made-up-bucket"},
+        env={**os.environ, **MASK_ENVIRONMENT},
     )
-    assert "123456789012" not in result.stdout
+    assert result.stdout.count("<project number>") == 7
     assert "made-up-bucket" not in result.stdout and "made-up-project" not in result.stdout
     assert result.stdout.count("6957781667297624064") == 2
+    assert "job 9123456789012000000 " in result.stdout
+    assert "123456789012" not in result.stdout.replace("9123456789012000000", "")
+
+
+def test_the_mask_shows_nothing_without_the_project_number() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    environment = {**os.environ, **MASK_ENVIRONMENT}
+    del environment["V2_PROJECT_NUMBER"]
+    result = subprocess.run(
+        ["bash", "-c", _mask_function() + "v2_mask"],
+        input="projects/123456789012/locations",
+        capture_output=True,
+        text=True,
+        check=False,
+        env=environment,
+    )
+    assert result.returncode != 0
+    assert result.stdout == ""
+
+
+def test_operate_sh_reads_the_project_number_for_the_mask_and_never_prints_it() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if "V2_PROJECT_NUMBER" in line]
+    assert any("g services list" in line for line in lines)
+    for line in lines:
+        assert "echo" not in line and "printf" not in line, line

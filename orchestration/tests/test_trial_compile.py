@@ -121,8 +121,10 @@ class TrialCompileTest(unittest.TestCase):
             pool = inputs["worker_pool_specs"][0]
             self.assertEqual(pool["machine_spec"]["machine_type"], machine["machine_type"], name)
             self.assertEqual(pool["replica_count"], 1, name)
-            # A C4 machine takes only hyperdisk-balanced; the config names it per machine.
+            # A C4 machine takes only hyperdisk-balanced; the config names type and size per
+            # machine.
             self.assertEqual(pool["disk_spec"]["boot_disk_type"], machine["boot_disk"], name)
+            self.assertEqual(pool["disk_spec"]["boot_disk_size_gb"], machine["boot_disk_gb"], name)
             self.assertEqual(inputs["timeout"], f"{settings['timeout_minutes'] * 60}s", name)
             self.assertIs(inputs["restart_job_on_worker_restart"], False, name)
             self.assertEqual(inputs["service_account"], "runtime@example.invalid", name)
@@ -159,10 +161,17 @@ class TrialCompileTest(unittest.TestCase):
             self.assertEqual(labels["pipeline"], "trial")
             self.assertEqual(labels["task"], name)
 
-    def test_the_c4_tasks_boot_from_hyperdisk_balanced(self) -> None:
+    def test_every_task_boots_from_the_disk_v2_submits_jobs_got(self) -> None:
+        # Read back on 2026-12-17 from stage 5's jobs, where Vertex AI picked the disk: a C4
+        # job got hyperdisk-balanced of 100 GB (the only type a C4 machine takes), a T4 job
+        # pd-ssd of 100 GB. The same disk keeps a task's times and costs like stage 5's.
         machines = self.trial["machines"]
         self.assertEqual(machines["cpu"]["machine_type"], "c4-highcpu-16")
         self.assertEqual(machines["cpu"]["boot_disk"], "hyperdisk-balanced")
+        self.assertEqual(machines["cpu"]["boot_disk_gb"], 100)
+        self.assertEqual(machines["gpu"]["machine_type"], "n1-standard-8")
+        self.assertEqual(machines["gpu"]["boot_disk"], "pd-ssd")
+        self.assertEqual(machines["gpu"]["boot_disk_gb"], 100)
 
     def test_the_run_names_every_task_by_its_task(self) -> None:
         # Vertex AI names a run's task by its DAG key: every key outside the loop and the

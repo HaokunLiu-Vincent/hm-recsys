@@ -410,6 +410,20 @@ require_v2_pipeline() {
   : "${V2_PIPELINE_SERVICE_ACCOUNT_NAME:?}"
   V2_PIPELINE_SA="${V2_PIPELINE_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
   V2_LOCATION_URL="https://${REGION}-aiplatform.googleapis.com/v1/projects/${PROJECT_ID}/locations/${REGION}"
+  # The project's number, for the mask (v2_mask): read once per command from the resource name of
+  # an enabled service (projects/<number>/services/<service>; the operator may list them as a
+  # Service Usage Consumer, while the Resource Manager API is not enabled in the project), and
+  # kept in this shell only, never printed. Its errors are not shown, because they name the
+  # number; without it a command does not go on.
+  V2_PROJECT_NUMBER="$(g services list --enabled --limit 1 --format 'value(name)' --quiet \
+    2>/dev/null </dev/null | sed -n 's#^projects/\([0-9][0-9]*\)/services/.*#\1#p')" ||
+    V2_PROJECT_NUMBER=""
+  case "$V2_PROJECT_NUMBER" in
+    "" | *[!0-9]*)
+      echo "could not read the project's number for the mask; the command stops" >&2
+      exit 1
+      ;;
+  esac
 }
 
 # One call of Vertex AI's REST API as the operator: $1 method, $2 path below the location,
@@ -418,10 +432,17 @@ require_v2_pipeline() {
 # command line (the advisor's answer 7 of 2026-12-17).
 v2_rest() {
   local method="$1" path="$2" answer status=0
+  local retry=()
   shift 2
+  # A read is tried again after an error: one broken transfer (curl exit 18) stopped the wait of
+  # the trial's run of 2026-12-17. A write (a run, a schedule, a cancel, a delete) is never
+  # repeated, because it could act twice.
+  if [ "$method" = "GET" ]; then
+    retry=(--retry 3 --retry-all-errors --retry-delay 5)
+  fi
   answer="$(printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
-    curl --silent --show-error --fail-with-body --config - --request "$method" "$@" \
-      "${V2_LOCATION_URL}/${path}")" || status=$?
+    curl --silent --show-error --fail-with-body ${retry[@]+"${retry[@]}"} \
+      --config - --request "$method" "$@" "${V2_LOCATION_URL}/${path}")" || status=$?
   if [ "$status" -ne 0 ]; then
     # A refusal names what is missing (a permission, a quota): shown masked, and the command stops.
     printf '%s\n' "$answer" | v2_mask >&2
@@ -431,14 +452,17 @@ v2_rest() {
   printf '%s\n' "$answer"
 }
 
-# Replace the project's names in an answer before it is shown: the project id and number (also
-# inside a Google service agent's address, which an IAM error names, and in the text of a task's
-# error: "project_number = N", "Project number: N"), the v2 bucket. Nothing of an answer is ever written into the repository.
+# Replace the project's names in an answer before it is shown: the project id, the v2 bucket, and
+# the project's number itself wherever it stands as a number of its own, whatever its context (a
+# resource name, a Google service agent's address, the text of a task's error). Another number
+# stays, also a longer one that holds the same digits (a run's or a job's id). Nothing of an
+# answer is ever written into the repository.
 v2_mask() {
-  sed -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" \
-    -e 's#projects/[0-9][0-9]*#projects/<number>#g' \
-    -e 's#service-[0-9][0-9]*@#service-<number>@#g' \
-    -e 's#\([Pp]roject[ _]number[ =:]*\)[0-9][0-9]*#\1<number>#g'
+  local number="${V2_PROJECT_NUMBER:?the mask needs the project number (require_v2_pipeline)}"
+  # Applied twice: one pass skips the second of two numbers that share the character between them.
+  local number_rule="s/(^|[^0-9])${number}([^0-9]|\$)/\\1<project number>\\2/g"
+  sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" \
+    -e "$number_rule" -e "$number_rule"
 }
 
 # The pipelines of stage 6 that infra/operate.sh may compile, and their configs.
@@ -1548,6 +1572,8 @@ for job in json.load(sys.stdin).get("pipelineJobs", []):
     # ours created it (no label filter), with its machine type and times: a launcher machine
     # shows up here if a pipeline step adds one (the trial's point 10, the advisor's addition
     # of 2026-12-17). Our tasks carry the labels pipeline and task; any other row is not ours.
+    # The boot disk Vertex AI gave each job is shown too: a task's should equal a v2-submit
+    # job's on the same machine type (docs/mlops_v2.md §17.4).
     read -r run_created run_ended <<< "$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys
 job = json.load(sys.stdin)
 print(job["createTime"], job.get("endTime") or "none")')"
@@ -1556,7 +1582,7 @@ print(job["createTime"], job.get("endTime") or "none")')"
       filter="${filter} AND createTime<=\"${run_ended}\""
     fi
     g ai custom-jobs list --region "$REGION" --filter "$filter" \
-      --format 'table(name.basename():label=JOB,displayName,state,jobSpec.workerPoolSpecs[0].machineSpec.machineType:label=MACHINE,jobSpec.workerPoolSpecs[0].machineSpec.acceleratorType:label=ACCELERATOR,labels.pipeline,labels.task,createTime,startTime,endTime)' |
+      --format 'table(name.basename():label=JOB,displayName,state,jobSpec.workerPoolSpecs[0].machineSpec.machineType:label=MACHINE,jobSpec.workerPoolSpecs[0].machineSpec.acceleratorType:label=ACCELERATOR,jobSpec.workerPoolSpecs[0].diskSpec.bootDiskType:label=DISK,jobSpec.workerPoolSpecs[0].diskSpec.bootDiskSizeGb:label=DISK_GB,labels.pipeline,labels.task,createTime,startTime,endTime)' |
       v2_mask
     ;;
   v2-pipeline-cancel)

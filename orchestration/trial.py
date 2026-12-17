@@ -198,10 +198,11 @@ def custom_job_task(trial: Mapping[str, Any], deployment: Deployment, task: str)
         container_component(kind_of(task), deployment.images[image_kind], task),
         display_name=f"{trial['pipeline']}-{task}",
         machine_type=str(machine["machine_type"]),
-        # The component always writes a disk spec (pd-ssd by default); a C4 machine refuses
-        # any boot disk but hyperdisk-balanced (the trial's run of 2026-12-17), so the config
-        # names it per machine.
+        # The component always writes a disk spec (pd-ssd of 100 GB by default); a C4 machine
+        # refuses any boot disk but hyperdisk-balanced (the trial's run of 2026-12-17). The
+        # config names type and size per machine: what Vertex AI gave v2-submit's jobs.
         boot_disk_type=str(machine["boot_disk"]),
+        boot_disk_size_gb=int(machine["boot_disk_gb"]),
         timeout=f"{int(settings['timeout_minutes']) * 60}s",
         # No restart: a task that stopped is looked at before anything runs again.
         restart_job_on_worker_restart=False,
