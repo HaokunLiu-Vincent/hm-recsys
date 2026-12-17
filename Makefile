@@ -12,6 +12,7 @@ export OMP_NUM_THREADS := 6
 .PHONY: mlflow-sync mlflow-check mlflow-ui test-tools
 .PHONY: weekly image-weekly replay-compare image-replay-compare
 .PHONY: service-image-build service-image-run serve serving-set rollback
+.PHONY: setup-orchestration orchestration-test orchestration-check
 
 ## setup: create / update .venv from uv.lock (the dev group and the serving group)
 # --group serving: FastAPI and uvicorn, for the tests of the recommendation service (M14).
@@ -20,6 +21,25 @@ export OMP_NUM_THREADS := 6
 # `uv run` keeps packages that are installed, so the commands below need no flag.
 setup:
 	uv sync --group serving --extra cpu
+
+## setup-orchestration: create / update orchestration/.venv from orchestration/uv.lock (stage 6)
+# kfp and google-cloud-pipeline-components live in a uv project of their own (docs/mlops_v2.md §19,
+# approved by the user on 2026-12-17): in the project's one lock they would replace protobuf.
+# On the laptop and in CI's job "orchestration" only; never in .venv, .venv-tools or an image.
+setup-orchestration:
+	cd orchestration && uv sync --locked
+
+## orchestration-test: the compile test of the pipeline definitions, in orchestration/'s environment
+# The standard library's unittest: no test package is added to that environment.
+orchestration-test:
+	cd orchestration && uv run --locked python -m unittest discover -s tests -v
+
+## orchestration-check: ruff and pyright on orchestration/ (from .venv), then its compile test
+orchestration-check: setup-orchestration
+	uv run ruff format --check orchestration
+	uv run ruff check orchestration
+	uv run pyright -p orchestration
+	$(MAKE) orchestration-test
 
 ## install-hooks: make the publication-rule tests gate every commit of this clone
 # The hook is .githooks/pre-commit (AGENTS.md §10): it runs tests/unit/test_infra_rules.py

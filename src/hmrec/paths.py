@@ -1151,6 +1151,11 @@ class ProjectPaths:
         return self.v2_configs_dir / "stage5_close.yaml"
 
     @property
+    def orchestrator_trial_config_file(self) -> Path:
+        """configs/v2/orchestrator_trial.yaml: the trial of the orchestrator (v2-s6-m0)."""
+        return self.v2_configs_dir / "orchestrator_trial.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"

@@ -1,0 +1,35 @@
+# The orchestration project of stage 6 (docs/mlops_v2.md §19): the definitions of the Vertex AI
+# pipelines and their compiler, on the laptop only, with a lock of its own.
+#
+# WHY A PROJECT OF ITS OWN: kfp and google-cloud-pipeline-components would replace protobuf 7.36.2
+# by 6.33.6 in the project's one lock (measured on a copy on 2026-12-17). Nothing here enters
+# .venv, .venv-tools or an image: a task runs the project's own command in the project's image.
+# The two packages were approved by the user on 2026-12-17 (docs/decisions.md, "v2-s6-m0: phase 1
+# approved"); adding any other package needs the user's approval first (AGENTS.md §3.4).
+#
+# This code imports nothing of hmrec: it reads the trial's config with PyYAML (pulled in by kfp).
+
+[project]
+name = "hmrec-orchestration"
+version = "0.1.0"
+description = "The Vertex AI pipeline definitions of v2's stage 6 (compiled on the laptop)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "kfp==2.18.3",
+    "google-cloud-pipeline-components==2.23.1",
+]
+
+[tool.uv]
+# The project is a folder of modules, not a package to install.
+package = false
+
+[tool.pyright]
+include = ["."]
+exclude = [".venv"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+# kfp's component signatures annotate parameters with calls (dsl.OutputPath(list)), which is
+# how the SDK declares an output; pyright reports a call in a type expression as an error.
+reportInvalidTypeForm = "none"

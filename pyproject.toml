@@ -125,6 +125,8 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 # Test functions are self-describing by name; docstrings are optional there.
 "tests/**" = ["D100", "D101", "D102", "D103", "D104"]
+# The compile test of orchestration/ (stage 6), the same rule.
+"orchestration/tests/**" = ["D100", "D101", "D102", "D103", "D104"]
 
 # ---------------------------------------------------------------- pyright
 [tool.pyright]

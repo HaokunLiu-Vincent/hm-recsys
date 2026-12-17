@@ -1,44 +1,54 @@
 # Stage 6, v2-s6-m0: the trial of the orchestrator, Vertex AI Pipelines (docs/mlops_v2.md §17;
 # the user's decision 1 of 2026-12-17).
 #
-# DRAFT of phase 1 (2026-12-17), for the advisor's review. Its final form is committed before the
-# trial's first job, and nothing outside it is run. The trial computes nothing of the system:
+# FINAL (phase 2, 2026-12-17), committed before the trial's first job; nothing outside it is run,
+# and it is not extended after a result. Two readers: the task code (hmrec.pipeline_trial.settings)
+# and the pipeline definition (orchestration/trial.py). The trial computes nothing of the system:
 # every task writes a marker into the trial's state and one JSON line, then does the one thing it
 # tests. If the orchestrator cannot do what the design needs, m0 stops and reports with the
 # evidence; the fallback (a driver of the project's own in a Cloud Run job) is decided then.
 
 milestone: v2-s6-m0
-status: draft
+status: final
+pipeline: trial            # the run's display name and its label "pipeline"
 
-# Below scratch/: the existing infra/operate.sh v2-delete-scratch removes them once their records
-# are copied into results/v2_s6_m0/.
+# Below scratch/. They are deleted only on the user's word, after their records are in
+# results/v2_s6_m0/ (the advisor's answer 8 of 2026-12-17), with infra/operate.sh v2-delete-scratch.
 states:
   hand: scratch/s6m0-trial-hand
   schedule: scratch/s6m0-trial-schedule
 pipeline_root_folder: pipelines        # gs://<v2 bucket>/pipelines/<state name>/
 
-# The images: the pipeline image and the GPU image of one commit, by digest, from the image
-# workflow (tag image-v2-s6-m0-<n>, after the branch's ci passed).
+# The images: the pipeline image and the GPU image of one commit, each by its own digest, from the
+# image workflow (tag image-v2-s6-m0-<n>, after the branch's ci passed). The boot disk is left at
+# the custom-job component's own value (pd-ssd, 100 GB), which is the API's default for these
+# machine types, as for every job of infra/operate.sh v2-submit; the report reads it back.
 machines:
   cpu: {machine_type: c4-highcpu-16, threads: all, image: pipeline}
   gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, threads: all, image: gpu}
 
+# A task's dependencies (after), its loop and its condition. At most 3 C4 tasks run at once (the
+# region's quota: 3 jobs of c4-highcpu-16, configs/v2/runtime.yaml): the loop's 3, then decide,
+# then branch-a and fail side by side, then after-failure. The GPU task runs on its own quota.
 tasks:
   cpu:           {machine: cpu, timeout_minutes: 15, minutes: 2}
   gpu:           {machine: gpu, timeout_minutes: 20, minutes: 3}
   items:         {machine: cpu, timeout_minutes: 15, minutes: 1, after: [cpu]}
-  item:          {machine: cpu, timeout_minutes: 15, minutes: 1.5, loop: items, hold_seconds: 90}
+  item:          {machine: cpu, timeout_minutes: 15, minutes: 1.5, loop: items}
   decide:        {machine: cpu, timeout_minutes: 15, minutes: 1, after: [gpu, item]}
-  branch-a:      {machine: cpu, timeout_minutes: 15, minutes: 1, condition: "decide == a"}
-  branch-b:      {machine: cpu, timeout_minutes: 15, minutes: 1, condition: "decide == b"}
-  fail:          {machine: cpu, timeout_minutes: 15, minutes: 1, after: [cpu]}
+  branch-a:      {machine: cpu, timeout_minutes: 15, minutes: 1, condition: a}
+  branch-b:      {machine: cpu, timeout_minutes: 15, minutes: 1, condition: b}
+  fail:          {machine: cpu, timeout_minutes: 15, minutes: 1, after: [decide]}
   after-failure: {machine: cpu, timeout_minutes: 15, minutes: 1, after: [fail],
                   ignore_upstream_failure: true}
 loop:
-  items_first_run: 4
-  parallelism: 3        # 3 jobs of c4-highcpu-16 = the region's 48 C4 CPUs (configs/v2/runtime.yaml)
-failure_policy: slow
-caching: false
+  items: [item-1, item-2, item-3, item-4]   # the first run's items; a rerun gets those not done
+  parallelism: 3
+  hold_seconds: 90      # an item holds its slot this long, so the limit shows in the tasks' times
+# decide outputs "a" when the GPU task and every loop item have their marker, else "b".
+failure_policy: slow    # runtimeConfig.failurePolicy PIPELINE_FAILURE_POLICY_FAIL_SLOW
+caching: false          # every task: the project's state decides what is finished (§6.3)
+retries: 0              # no task gets set_retry: a failed task is looked at before anything reruns
 
 runs:
   - {name: hand-fail, state: hand, trigger: by hand, parameters: {fail: true},
@@ -62,12 +72,24 @@ must_show:
   7: a rerun skips every finished task by the project's state, caching off
   8: the schedule starts one run at its time, as the pipeline account
   9: where a task's and the run's log lines appear; a JSON line as jsonPayload
-  10: every task's custom job and times; the computed cost; any machine the run adds; the billing label
+  10: every custom job that exists for a run, ours or not, with its machine type and times
+      (infra/operate.sh v2-pipeline-jobs, no label filter), so that a launcher machine shows up;
+      the computed cost; the billing label
   11: three C4 tasks at once fit the quota; the documentation's pipeline quotas as read
   12: the run works with the proposed least-privilege roles; a refusal names the permission
 
+# A refused permission (the advisor's answer 6 of 2026-12-17): the trial stops; the permission is
+# added to the custom role that lacks it, as a new proposal of infra/setup.sh that the user runs.
+# After this many rounds, the agent stops and asks the user whether the pipeline account gets the
+# predefined role instead.
+permission_rounds_before_asking: 3
+
 # The computed cost: a task's wall time x its machine type's price (configs/v2/cloud.yaml, read on
-# 2026-12-02), plus the run's fee. Not the bill.
+# 2026-12-02), plus the run's fee. Not the bill. Whether a pipeline step adds a machine of its own
+# (a launcher) beyond its custom job is not known before the first run (must_show 10). So after
+# each run, the computed cost of every custom job the run created (any launcher included) is
+# recorded, and the next run starts only if the spent cost plus the next run's worst case, with
+# the launchers the first run showed, stays within the cap; otherwise the agent stops and asks.
 prices:
   c4-highcpu-16: 0.7824784
   n1-standard-8_with_one_t4: 0.8394977

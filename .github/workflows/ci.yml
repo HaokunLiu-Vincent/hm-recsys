@@ -1,5 +1,6 @@
 # CI of stage 3 (docs/v1/mlops.md §11): on every push and pull request, build the x86-64
-# container image and run lint and both test suites INSIDE it.
+# container image and run lint and both test suites INSIDE it. Stage 6 (v2-s6-m0) adds the job
+# "orchestration": the pipeline definitions, compiled in their own environment.
 #
 # Why inside the image: Cloud Run runs x86-64 Linux, the laptop is arm64 macOS. A problem
 # that only shows on x86-64 Linux is found here, long before the cloud milestone.
@@ -114,3 +115,44 @@ jobs:
           grep '^r6 fine-tune repeatability' r6-repeatability.txt > r6-lines.txt
           test "$(wc -l < r6-lines.txt)" -eq 2
           while read -r line; do echo "::notice title=r6 repeatability::$line"; done < r6-lines.txt
+
+  # Stage 6 (v2-s6-m0; docs/mlops_v2.md §19): the pipeline definitions are production code, and
+  # they are not in the image (.dockerignore is an allow-list). This job installs orchestration/'s
+  # own environment from its lock and runs the compile test, then ruff and pyright on the folder
+  # with the dev group of the project's lock only (no runtime dependency is installed).
+  orchestration:
+    name: orchestration (the pipeline definitions, compiled)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # The runner's Python 3.12 (.python-version); uv downloads none.
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # uv from the image the Dockerfile pins (version and digest), not from a third-party action.
+      - name: Take uv from its image (the Dockerfile's version and digest)
+        run: |
+          uv_image="$(sed -n 's/^FROM \(ghcr\.io\/astral-sh\/uv:[^ ]*\) AS uv$/\1/p' Dockerfile)"
+          test -n "$uv_image"
+          container="$(docker create "$uv_image")"
+          docker cp "${container}:/uv" "${RUNNER_TEMP}/uv"
+          docker rm "$container"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: The environment of orchestration/, from its lock
+        run: make setup-orchestration
+
+      - name: The compile test
+        run: make orchestration-test
+
+      - name: ruff and pyright on orchestration/
+        if: ${{ !cancelled() }}
+        run: |
+          uv sync --locked --only-group dev
+          uv run --no-sync ruff format --check orchestration
+          uv run --no-sync ruff check orchestration
+          uv run --no-sync pyright -p orchestration
