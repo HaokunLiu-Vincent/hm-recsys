@@ -58,6 +58,17 @@ def test_the_key_comes_from_the_task_id_and_fits_job_once() -> None:
     key, resolved = attempt_key("item-2", TASK_UUID)
     assert (key, resolved) == (f"item-2-{TASK_UUID}", True)
     assert JOB_KEY_PATTERN.fullmatch(key)
+    # Vertex AI resolves the placeholder to the task's id, a signed 64-bit integer (the trial's
+    # runs of 2026-12-17): both signs give a key of their own, and both are resolved.
+    key, resolved = attempt_key("cpu", "4638065449861382144")
+    assert (key, resolved) == ("cpu-4638065449861382144", True)
+    assert JOB_KEY_PATTERN.fullmatch(key)
+    key, resolved = attempt_key("items", "-2279463577779699712")
+    assert (key, resolved) == ("items-n2279463577779699712", True)
+    assert JOB_KEY_PATTERN.fullmatch(key)
+    assert attempt_key("cpu", "-1")[0] != attempt_key("cpu", "1")[0]
+    # The same id gives the same key: a container started again finds its first start.
+    assert attempt_key("items", "-2279463577779699712") == (key, True)
     # A placeholder the orchestrator left unresolved still gives a valid key, marked as such.
     key, resolved = attempt_key("cpu", "{{$.pipeline_task_uuid}}")
     assert resolved is False

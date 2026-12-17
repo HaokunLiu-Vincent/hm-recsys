@@ -46,6 +46,12 @@ from hmrec.v2_runtime import V2Runtime
 # A resolved task id: lowercase letters, digits and hyphens (a UUID). A placeholder the
 # orchestrator did not resolve still holds "{{".
 RESOLVED_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,99}$")
+# Vertex AI resolves {{$.pipeline_task_uuid}} to the task's id, a signed 64-bit integer, not a
+# UUID: about half the tasks of the trial's runs of 2026-12-17 had a negative one, such as
+# "-2279463577779699712". job_once's key starts with a letter or a digit, so the minus sign
+# becomes "n" ("n2279463577779699712"); neither a positive id nor a UUID holds an "n".
+NEGATIVE_ID = re.compile(r"^-[0-9]{1,19}$")
+NEGATIVE_PREFIX = "n"
 UNRESOLVED = "unresolved"
 # Vertex AI sets this in a custom job's container (the job's numeric id), if at all.
 CUSTOM_JOB_ID_VARIABLE = "CLOUD_ML_JOB_ID"
@@ -74,9 +80,12 @@ def attempt_key(unit: str, task_id: str) -> tuple[str, bool]:
     """The attempt's key and whether the task id was resolved.
 
     Returns:
-        ("{unit}-{task_id}", True) for a resolved id; ("{unit}-unresolved-{8 hex}", False)
-        otherwise. Both match hmrec.job_once's key pattern.
+        ("{unit}-{task_id}", True) for a resolved id; ("{unit}-n{digits}", True) for a
+        negative one ("-{digits}"); ("{unit}-unresolved-{8 hex}", False) otherwise. Every
+        form matches hmrec.job_once's key pattern.
     """
+    if NEGATIVE_ID.fullmatch(task_id):
+        return f"{unit}-{NEGATIVE_PREFIX}{task_id[1:]}", True
     if RESOLVED_ID.fullmatch(task_id):
         return f"{unit}-{task_id}", True
     return f"{unit}-{UNRESOLVED}-{secrets.token_hex(4)}", False
