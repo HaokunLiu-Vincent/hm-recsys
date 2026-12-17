@@ -1,0 +1,176 @@
+# Stage 6 (MLOps for v2): the weekly tick as a pipeline (docs/mlops_v2.md §4-§10, §14).
+#
+# DRAFT of v2-s6-m0, phase 1 (2026-12-17), committed for the advisor's review. No code reads this
+# file yet. m1 builds the code that reads it and commits its final form before the first tick.
+# After the first tick nothing in it is changed after a result.
+#
+# NOTHING OF THE SYSTEM CHANGES: every value of the system comes from the three locks and the
+# functions of stages 2-5, called by import. This file says only how a tick runs: its states, its
+# tasks, the machines and time limits, the release and the acceptance of m1 and m2.
+
+milestone: v2-s6
+status: draft
+
+# ------------------------------------------------------------------------- THE STATES
+# The pipeline writes only its own state; every drill a state of its own (states/s6m3-drill-<n>).
+# Everything else is read, never written.
+states:
+  rehearsal: {root: states/s6m1-rehearsal, mode: buyers}        # m1
+  pipeline: {root: states/s6m2-pipeline, mode: full-customer}   # m2: the replay's two ticks
+  drills: states/s6m3-drill-                                     # m3: a prefix; one state per drill
+pipeline_root_folder: pipelines   # gs://<v2 bucket>/pipelines/<state name>/: the orchestrator's files
+
+# The bootstrap: the state at the end of T3, copied once into bootstrap/ and checked by sha256
+# (docs/mlops_v2.md §6.2). The first tick closes nothing.
+bootstrap:
+  chains:
+    r6: {state: states/s5m0-test, file: chains/r6/T3/T3.pt, predicts: T4}
+    r12: {state: states/s5m0-test, file: chains/r12/T3/T3.pt, predicts: T4}
+  samples:                        # T4's training window [V4, T1, T2, T3]
+    V4: {state: states/s4m0-ranking}
+    T1: {state: states/s5m0-test}
+    T2: {state: states/s5m0-test}
+    T3: {state: states/s5m0-test}
+  # The monitoring history: rows of result tables with the definitions of
+  # configs/v2/tick_monitoring.yaml (history_sources).
+
+# The locks and the frozen configs whose sha256 the guard checks before any task
+# (the values are those configs/v2/kaggle.yaml checked).
+locks:
+  - {path: configs/v2/recall.lock.yaml, sha256: 87bdb01814f42d4339229f16886d37dc713b9af6dd7d68380563881e07b9332e}
+  - {path: configs/v2/prerank.lock.yaml, sha256: 3483d0465d0473feb751abe406152eb368198a900da514d032fab33506597880}
+  - {path: configs/v2/rank.lock.yaml, sha256: 7d9ade81f81c11261815ce3c6f3a9dac3ddf4fd51b4341d80fdcf38dbccb5ef4}
+frozen_configs:
+  - configs/v2/final_test.yaml
+  - configs/v2/kaggle.yaml
+  - configs/v2/ranking_columns.yaml
+  - configs/v2/preranking_columns.yaml
+  # their sha256 are written here in m1's final form
+
+# ------------------------------------------------------------------------- THE REPLAY
+# The user's decision 2 of 2026-12-17: two full-customer ticks started by the scheduler.
+# The anchor of a run comes from the state, never from the schedule (docs/mlops_v2.md §6.4).
+replay:
+  anchors: [2020-09-16, 2020-09-23]   # T4's week, then the Kaggle week K (it closes T4)
+  weeks: [T4, K]                      # K is added to a view of the fold manifest, as v2-s5-m2 did
+  schedule:
+    cron: to be set by the operator when m2 starts   # two runs, far enough apart for one tick
+    max_concurrent_runs: 1
+    max_runs: 2
+  # m1's rehearsal (buyers mode): the T4 tick, then a close-only tick at the K anchor.
+  rehearsal:
+    anchors: [2020-09-16]
+    close_only: [2020-09-23]
+    buyers_list: {state: states/s5m0-test, week: T4}   # read as a file: no label is read
+    r5_source: frozen                                   # m0's R5 factors of T4 (docs/mlops_v2.md §14.1)
+
+# ------------------------------------------------------------------------- THE MODES
+modes:
+  full-customer:
+    customers: data/processed/customer_id_map.parquet   # 1,371,980
+    shards: {count: 18, size: 76222}                      # as configs/v2/kaggle.yaml
+  buyers:
+    shards: {count: 1}                                    # the buyers list is one shard
+    publishes_to_service: false                           # state "rehearsal"
+
+# ------------------------------------------------------------------------- THE TASKS
+# One task = one Vertex AI custom job (docs/mlops_v2.md §3, §4.2). The machines are those of
+# configs/v2/runtime.yaml. Every task: the image by digest, the runtime account of v2 jobs, the
+# time limit below, restart_job_on_worker_restart false, no retry, caching off, the labels
+# milestone, state, task. Inside a task every step runs in its own process.
+machines:
+  cpu: {machine_type: c4-highcpu-16, threads: all, image: pipeline}
+  gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, threads: all, image: gpu}
+tasks:
+  guard:        {machine: cpu, timeout_minutes: 15, after: []}
+  c1-ingest:    {machine: cpu, timeout_minutes: 20, after: [guard]}
+  c2-evaluate:  {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
+  c3-samples:   {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
+  c4-chain-r6:  {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
+  c4-chain-r12: {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
+  o1-base:      {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
+  o2-prerank:   {machine: cpu, timeout_minutes: 30, after: [c3-samples]}
+  o3-lgb:       {machine: cpu, timeout_minutes: 45, after: [c3-samples]}
+  o4-dcn:       {machine: gpu, timeout_minutes: 45, after: [c3-samples]}
+  o5-shard:     {machine: cpu, timeout_minutes: 45, loop: shards,
+                 after: [o1-base, o2-prerank, o3-lgb, c4-chain-r6, c4-chain-r12]}
+  o6-dcn:       {machine: gpu, timeout_minutes: 30, loop: shards, after: [o5-shard, o4-dcn]}
+  o7-decide:    {machine: cpu, timeout_minutes: 15, after: [shards], ignore_upstream_failure: true}
+  o8-publish:   {machine: cpu, timeout_minutes: 60, after: [o7-decide, c2-evaluate],
+                 condition: "o7-decide != stop"}
+loop:
+  over: the shards guard names as still to run
+  parallelism: 3        # 48 C4 CPUs of quota = 3 jobs of c4-highcpu-16 (configs/v2/runtime.yaml);
+                        # 4 only if the trial shows that a job above the quota waits
+failure_policy: slow    # independent tasks finish after a failure (the documentation's default)
+caching: false          # the project's state decides what is finished (docs/mlops_v2.md §6.3)
+
+# ------------------------------------------------------------------------- THE PLAN OF A TICK
+# Derived from results/v2_s5_m2/jobs.csv (the Kaggle week, 44 jobs, 4.0151 USD) and
+# results/v2_s5_m0/jobs.csv (T4's buyers week); docs/mlops_v2.md §4.4. The worst case is 1.5
+# times the realistic minutes. A task above its worst case raises a cost flag
+# (configs/v2/tick_monitoring.yaml).
+plan:
+  full-customer:
+    tasks: 48
+    wall_minutes: {realistic: 140, worst: 210}
+    usd: {realistic: 4.15, worst: 6.2}
+    minutes_per_task:   # realistic, from the records
+      guard: 1.5
+      c1-ingest: 2
+      c2-evaluate: 2
+      c3-samples: 2.5
+      c4-chain-r6: 2.0
+      c4-chain-r12: 1.5
+      o1-base: 2.5
+      o2-prerank: 1.5
+      o3-lgb: 8.6
+      o4-dcn: 5.0
+      o5-shard: 11.5
+      o6-dcn: 3.4
+      o7-decide: 1.5
+      o8-publish: 12.1
+  buyers:
+    tasks: 14
+    wall_minutes: {realistic: 45, worst: 70}
+    usd: {realistic: 0.7, worst: 1.1}
+pipeline_run_fee_usd: 0.03   # "a run execution fee of $0.03 per Pipeline Run": the Vertex AI
+                             # pricing page, read on 2026-12-17
+
+# ------------------------------------------------------------------------- THE RELEASE
+# docs/mlops_v2.md §8. The manifest is written once by o8-publish; "withdrawn" is a file of its own.
+release:
+  id: "{anchor}-a{attempt}"
+  states: [published, degraded, rehearsal]   # withdrawn: releases/<id>/withdrawn.json
+  served:
+    normal: blend          # configs/v2/rank.lock.yaml, serve
+    degraded: lightgbm     # configs/v2/rank.lock.yaml, alternative
+  fields: [release, state, ranker_served, code, locks, feature_columns, training_windows, r5,
+           chains.r6, chains.r12, prerank, lightgbm, dcnv2, shards, predictions, serving,
+           closed_week, monitoring]
+  consistency_checks:      # each refuses the release (docs/mlops_v2.md §8.3)
+    - one_tick: every task record names the anchor, the attempt, one commit, the two image digests
+    - one_configuration: the locks' and the columns configs' sha256 equal this file's
+    - chains: each parent is the latest earlier release's checkpoint that is not withdrawn (or the bootstrap's); the update week is the week before the anchor
+    - r5: the fit's anchor is the release's; every shard names the fit's sha256
+    - models: the window is the four weeks before the anchor; the samples' sha256 match; every shard names the three models' sha256
+    - shards: they partition the query list; every Top-12 file's sha256 matches its record
+    - ranker: blend iff every shard has DCNv2 scores of this release's C
+    - serving: the serving form's record lists the Top-12 files' sha256
+  pointer_writers: [o8-publish, rollback, withdraw]
+
+# ------------------------------------------------------------------------- THE ACCEPTANCE OF m1 AND m2
+# docs/mlops_v2.md §14. A rule that fails stops the milestone; nothing is tuned or rerun with
+# other settings.
+acceptance:
+  float_tolerance: {relative: 1.0e-6, floor: 1.0}   # tol = 1.0e-6 x max(1, |the record's value|),
+                                                    # v2-s5-m2's rehearsal rule (configs/v2/kaggle.yaml)
+  float_sum_columns: [item_price_mean_4w, item_discount_ratio, ui_decay_ptype, ui_decay_section]
+  min_same_top12_share: 0.99      # the LightGBM arm's and the blend's, each
+  gpu_sums_relative: 1.0e-5       # the lock's: a retrained C's and the blend's AP@12 sums
+  sums_if_inputs_differ: 1.0e-9   # the other orders' AP@12 sums (configs/v2/final_test.yaml)
+  r5_pairs_kept_min: 0.9999       # no formal source; R5's refits kept 0.99999973 or more on D1-D4
+  chain_without_labels:           # docs/mlops_v2.md §9.4; the advisor's question 1
+    r12: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}   # v2-s5-m0's rule
+    r6: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}    # proposed: R12's form on tt_dot
+    exact: [parent_sha256, new_rows, replay_rows]

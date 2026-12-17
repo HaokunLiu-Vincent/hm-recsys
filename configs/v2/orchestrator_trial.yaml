@@ -1,0 +1,76 @@
+# Stage 6, v2-s6-m0: the trial of the orchestrator, Vertex AI Pipelines (docs/mlops_v2.md §17;
+# the user's decision 1 of 2026-12-17).
+#
+# DRAFT of phase 1 (2026-12-17), for the advisor's review. Its final form is committed before the
+# trial's first job, and nothing outside it is run. The trial computes nothing of the system:
+# every task writes a marker into the trial's state and one JSON line, then does the one thing it
+# tests. If the orchestrator cannot do what the design needs, m0 stops and reports with the
+# evidence; the fallback (a driver of the project's own in a Cloud Run job) is decided then.
+
+milestone: v2-s6-m0
+status: draft
+
+# Below scratch/: the existing infra/operate.sh v2-delete-scratch removes them once their records
+# are copied into results/v2_s6_m0/.
+states:
+  hand: scratch/s6m0-trial-hand
+  schedule: scratch/s6m0-trial-schedule
+pipeline_root_folder: pipelines        # gs://<v2 bucket>/pipelines/<state name>/
+
+# The images: the pipeline image and the GPU image of one commit, by digest, from the image
+# workflow (tag image-v2-s6-m0-<n>, after the branch's ci passed).
+machines:
+  cpu: {machine_type: c4-highcpu-16, threads: all, image: pipeline}
+  gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, threads: all, image: gpu}
+
+tasks:
+  cpu:           {machine: cpu, timeout_minutes: 15, minutes: 2}
+  gpu:           {machine: gpu, timeout_minutes: 20, minutes: 3}
+  items:         {machine: cpu, timeout_minutes: 15, minutes: 1, after: [cpu]}
+  item:          {machine: cpu, timeout_minutes: 15, minutes: 1.5, loop: items, hold_seconds: 90}
+  decide:        {machine: cpu, timeout_minutes: 15, minutes: 1, after: [gpu, item]}
+  branch-a:      {machine: cpu, timeout_minutes: 15, minutes: 1, condition: "decide == a"}
+  branch-b:      {machine: cpu, timeout_minutes: 15, minutes: 1, condition: "decide == b"}
+  fail:          {machine: cpu, timeout_minutes: 15, minutes: 1, after: [cpu]}
+  after-failure: {machine: cpu, timeout_minutes: 15, minutes: 1, after: [fail],
+                  ignore_upstream_failure: true}
+loop:
+  items_first_run: 4
+  parallelism: 3        # 3 jobs of c4-highcpu-16 = the region's 48 C4 CPUs (configs/v2/runtime.yaml)
+failure_policy: slow
+caching: false
+
+runs:
+  - {name: hand-fail, state: hand, trigger: by hand, parameters: {fail: true},
+     expect: FAILED; every task but fail finished; after-failure ran}
+  - {name: hand-resume, state: hand, trigger: by hand, parameters: {fail: false},
+     expect: SUCCEEDED; every finished task skipped by the state; the loop empty}
+  - {name: schedule, state: schedule, trigger: a schedule, cron a few minutes ahead, max one run,
+     parameters: {fail: false}, expect: SUCCEEDED; run as the pipeline account; no second run;
+     the schedule deleted afterwards}
+
+# What the report of phase 2 answers (docs/mlops_v2.md §17.3). The trial stops at the first of
+# 1-8 or 12 that fails in a way the design needs.
+must_show:
+  1: every task is a custom job with the machine, accelerator, image digest, runtime account,
+     time limit, no restart and the labels; whether disableRetries can be set
+  2: the GPU visible to torch in the GPU task
+  3: an output parameter reaches the next task and a loop; an empty list works
+  4: the loop's limit holds (at most 3 at once)
+  5: the condition runs one branch only
+  6: a failure's look; the failure policy slow; ignore_upstream_failure runs after-failure
+  7: a rerun skips every finished task by the project's state, caching off
+  8: the schedule starts one run at its time, as the pipeline account
+  9: where a task's and the run's log lines appear; a JSON line as jsonPayload
+  10: every task's custom job and times; the computed cost; any machine the run adds; the billing label
+  11: three C4 tasks at once fit the quota; the documentation's pipeline quotas as read
+  12: the run works with the proposed least-privilege roles; a refusal names the permission
+
+# The computed cost: a task's wall time x its machine type's price (configs/v2/cloud.yaml, read on
+# 2026-12-02), plus the run's fee. Not the bill.
+prices:
+  c4-highcpu-16: 0.7824784
+  n1-standard-8_with_one_t4: 0.8394977
+  pipeline_run_fee: 0.03     # "a run execution fee of $0.03 per Pipeline Run": the Vertex AI
+                             # pricing page, read on 2026-12-17
+cap_usd: 1.5                 # m0's cap (the user's decision 6 of 2026-12-17)

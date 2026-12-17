@@ -1,0 +1,87 @@
+# Stage 6 (MLOps for v2): the monitoring rules and the publish checks of a tick
+# (docs/mlops_v2.md §12).
+#
+# DRAFT of v2-s6-m0, phase 1 (2026-12-17), committed for the advisor's review. Its final form is
+# committed BEFORE THE FIRST TICK and is then never changed after a result (the user's rule of
+# 2026-12-17). No rule changes a configuration: a flag is a row of monitoring.csv and a line of
+# the tick's record; an alert is also one structured log line with the field hmrec_alert
+# (hmrec.structured_logs), which an alert policy matches.
+#
+# Every threshold names its source. "no source" means the advisor proposed it and no record of the
+# project supports the number.
+
+milestone: v2-s6
+status: draft
+
+# "The mean" is the mean over this many previous weeks of the SAME population. A rule with fewer
+# weeks of history records its value and raises nothing. Full-customer weeks and buyers-mode weeks
+# are different populations and never each other's history (v1's rule, docs/v1/mlops.md §10).
+history_weeks: 4
+
+# ------------------------------------------------------------------------- SAME WEEK (no label)
+same_week:
+  transactions:                       # c1-ingest; source: configs/m12_monitoring.yaml (v1, the user's
+    min_ratio: 0.50                   # decision of 2026-11-22)
+    max_ratio: 2.00
+    date_range: first and last day of the new week hold a purchase
+    raises: alert input_check_failed; the tick stops
+  wide_column_missing_rate_max_change: 0.05      # absolute; flag; source: v1 (feature rule)
+  wide_column_mean_max_relative_change: 0.50     # flag; source: v1 (feature rule)
+  output_signal_max_relative_change: 0.25        # flag; source: v1 (output-signal rule)
+  output_signals:
+    - candidates per query                                   # v1
+    - each channel's rows per query                          # v1's rule applied to the lock's six
+    - share of the Top-12s among the 100 most popular articles of the 7 days before the anchor  # v1
+    - distinct articles of the Top-12s                       # v1
+    - share of new articles in the Top-12s (first sold at most 28 days before the anchor)  # no source
+    - share of customers without history                     # no source
+    - the two arms' agreement (articles a customer's blend and LightGBM Top-12 share)      # no source
+  score_mean_max_relative_change: 0.50           # pre-ranker, S2-f1, C; flag; no source (v1's
+                                                 # feature-mean rule applied to scores)
+
+# ------------------------------------------------------------------------- PIPELINE, COST, SERVING
+pipeline:
+  task_failed: alert step_failed                 # v1
+  release_degraded: alert release_degraded       # new kind; the user's design point g
+  publish_refused: alert publish_refused         # new kind; the user's design point i
+cost:
+  task_minutes_above_worst: flag                 # worst case of configs/v2/tick.yaml plan; no
+                                                 # formal source (stage 5's plans: 1.5-2 times)
+  tick_usd_above_realistic_times: 1.5            # flag; no formal source
+  tick_usd_above_worst: alert tick_cost          # new kind; no formal source
+serving:
+  load_failed: alert prediction_set_load_failed  # v1
+
+# ------------------------------------------------------------------------- ONE WEEK LATE (labelled)
+# Computed by c2-evaluate over the closed week's BUYERS: the same population in both modes.
+labelled:
+  channel_recall_max_relative_drop: 0.10         # each of the lock's six channels at its quota; flag; v1
+  union_recall_800_max_relative_drop: 0.10       # flag; v1's channel rule applied (v1's floor of 24%
+                                                 # was v1's union's and is not carried over)
+  panel_recall_300_max_relative_drop: 0.10       # flag; v1's channel rule applied
+  served_must_beat_rrf: true                     # flag; v1 (ranker_must_beat_rrf)
+  blend_must_beat_lightgbm: true                 # flag, published releases only; the lock's rule
+  consecutive_weeks_for_alert: 3                 # alert quality_alert; v1
+  hit_value: recorded only                       # v1
+
+# Where the history of a labelled quantity comes from (docs/mlops_v2.md §12.3): result tables of
+# earlier buyers-mode weeks that recorded the same quantity with the same definition. Filled in
+# m1's final form from the tables; a quantity without 4 such weeks records and raises nothing.
+history_sources:
+  orders_map12: {weeks: [T1, T2, T3], table: results/v2_s5_m1/s5m1-eval/final_eval_t.csv}
+  # V1-V4 and the channels' recalls: listed in the final form
+
+# ------------------------------------------------------------------------- THE PUBLISH CHECKS
+# docs/mlops_v2.md §12.2. "stops": the release is refused, the pointer does not move, the attempt
+# is closed, alert publish_refused. "flags": recorded only.
+publish_checks:
+  stops:
+    - the release's consistency checks (configs/v2/tick.yaml, release.consistency_checks)
+    - one row for every customer of the mode's list and no other
+    - 12 distinct article ids a row, each in the article map
+    - the served order is the lock's serve or, degraded, the lock's alternative
+    - every file's sha256 equals its record; the serving form loads; the fallback holds 12 distinct valid ids
+    - the release is the next week after the latest published release
+  flags:
+    - every same-week flag above
+    - every cost flag above
