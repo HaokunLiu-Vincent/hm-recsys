@@ -109,11 +109,13 @@ def task_environment(
     return [{"name": name, "value": value} for name, value in environment.items()]
 
 
-def container_component(kind: str, image: str) -> Callable[..., Any]:
-    """The container component of one kind of task, on `image`.
+def container_component(kind: str, image: str, task_name: str) -> Callable[..., Any]:
+    """The container component of one kind of task, on `image`, named after its task.
 
     Kinds: "plain" (a marker task, named by its `task` input), "items" (an output list),
     "item" (a loop item), "decide" (an output string), "fail" (the run's `fail` parameter).
+    Vertex AI names a run's task by its component, so every component carries its task's
+    name (a plain task's, e.g. "branch-a", too): the run's task list then names the tasks.
     """
     command: list[CommandLineElement] = ["python", SCRIPT]
     ids = [
@@ -124,11 +126,12 @@ def container_component(kind: str, image: str) -> Callable[..., Any]:
     ]
     if kind == "plain":
 
-        @dsl.container_component
         def plain(task: str):
             return dsl.ContainerSpec(image=image, command=command, args=["--task", task, *ids])
 
-        return plain
+        # The decorator takes the component's name from the function's name.
+        plain.__name__ = task_name.replace("-", "_")
+        return dsl.container_component(plain)
     if kind == "items":
 
         @dsl.container_component
@@ -192,9 +195,13 @@ def custom_job_task(trial: Mapping[str, Any], deployment: Deployment, task: str)
         "task": task,
     }
     component = custom_job_utils.create_custom_training_job_from_component(
-        container_component(kind_of(task), deployment.images[image_kind]),
+        container_component(kind_of(task), deployment.images[image_kind], task),
         display_name=f"{trial['pipeline']}-{task}",
         machine_type=str(machine["machine_type"]),
+        # The component always writes a disk spec (pd-ssd by default); a C4 machine refuses
+        # any boot disk but hyperdisk-balanced (the trial's run of 2026-12-17), so the config
+        # names it per machine.
+        boot_disk_type=str(machine["boot_disk"]),
         timeout=f"{int(settings['timeout_minutes']) * 60}s",
         # No restart: a task that stopped is looked at before anything runs again.
         restart_job_on_worker_restart=False,

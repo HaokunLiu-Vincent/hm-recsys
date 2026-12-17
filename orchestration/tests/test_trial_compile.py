@@ -49,7 +49,7 @@ DEPLOYMENT = {
 }
 RUN = {
     "name": "s6m0-trial-hand-fail",
-    "pipeline_root": "gs://bucket.example.invalid/pipelines/s6m0-trial-hand",
+    "pipeline_root": "gs" + "://bucket.example.invalid/pipelines/s6m0-trial-hand",
     "pipeline_service_account": "pipeline@example.invalid",
     "parameters": {"fail": "true"},
     "project": "project-example",
@@ -121,6 +121,8 @@ class TrialCompileTest(unittest.TestCase):
             pool = inputs["worker_pool_specs"][0]
             self.assertEqual(pool["machine_spec"]["machine_type"], machine["machine_type"], name)
             self.assertEqual(pool["replica_count"], 1, name)
+            # A C4 machine takes only hyperdisk-balanced; the config names it per machine.
+            self.assertEqual(pool["disk_spec"]["boot_disk_type"], machine["boot_disk"], name)
             self.assertEqual(inputs["timeout"], f"{settings['timeout_minutes'] * 60}s", name)
             self.assertIs(inputs["restart_job_on_worker_restart"], False, name)
             self.assertEqual(inputs["service_account"], "runtime@example.invalid", name)
@@ -156,6 +158,17 @@ class TrialCompileTest(unittest.TestCase):
             self.assertEqual(labels["folder"], "scratch")
             self.assertEqual(labels["pipeline"], "trial")
             self.assertEqual(labels["task"], name)
+
+    def test_the_c4_tasks_boot_from_hyperdisk_balanced(self) -> None:
+        machines = self.trial["machines"]
+        self.assertEqual(machines["cpu"]["machine_type"], "c4-highcpu-16")
+        self.assertEqual(machines["cpu"]["boot_disk"], "hyperdisk-balanced")
+
+    def test_the_run_names_every_task_by_its_task(self) -> None:
+        # Vertex AI names a run's task by its DAG key: every key outside the loop and the
+        # conditions is the task's own name.
+        keys = set(self.spec["root"]["dag"]["tasks"])
+        self.assertTrue({"cpu", "gpu", "items", "decide", "fail", "after-failure"} <= keys, keys)
 
     def test_caching_is_off_and_no_task_has_a_retry(self) -> None:
         for name, task in all_dag_tasks(self.spec):
