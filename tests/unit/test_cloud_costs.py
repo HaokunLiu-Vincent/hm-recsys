@@ -27,6 +27,7 @@ from hmrec.cloud_costs import (
     state_root_key,
     v2_job_from_description,
     v2_job_row,
+    v2_pipeline_run_row,
 )
 from hmrec.v2_runtime import load_v2_runtime_config
 
@@ -282,3 +283,77 @@ def test_a_job_that_is_not_a_v2_job_is_refused() -> None:
     with pytest.raises(ValueError, match=r"/gcs/<bucket>/<key>"):
         state_root_key("/mnt/hmrec/pipeline")
     assert parse_api_time("2026-12-02T09:00:00Z") == datetime(2026, 12, 2, 9, tzinfo=UTC)
+
+
+# ---------------------------------------------------------------- stage 6: pipeline runs (v2-s6-m0)
+
+FEE_PRICES = {
+    "prices": {
+        **READ_PRICES["prices"],
+        "pipeline_run_fee": {
+            "usd_per_run": 0.03,
+            "read_on": datetime(2026, 12, 17).date(),
+            "how_read": "the page's section Vertex AI Pipelines",
+        },
+    }
+}
+
+
+def _pipeline_run(**changes: object) -> dict:
+    """A finished pipeline run as pipelineJobs.get describes it (its names masked)."""
+    run = {
+        "name": "projects/<number>/locations/us-central1/pipelineJobs/trial-20261218100000",
+        "displayName": "s6m0-trial-hand-fail",
+        "state": "PIPELINE_STATE_FAILED",
+        "labels": {"milestone": "v2-s6-m0", "state": "s6m0-trial-hand", "folder": "scratch"},
+        "createTime": "2026-12-18T10:00:00.123Z",
+        "startTime": "2026-12-18T10:00:30Z",
+        "endTime": "2026-12-18T10:20:30Z",
+    }
+    run.update(changes)
+    return run
+
+
+def test_the_committed_v2_config_holds_the_pipeline_run_fee() -> None:
+    config = load_v2_cloud_config(REPO / "configs" / "v2" / "cloud.yaml")
+    assert config.pipeline_run_fee is not None
+    assert config.pipeline_run_fee.usd_per_run == 0.03
+    assert config.pipeline_run_fee.read_on.isoformat() == "2026-12-17"
+
+
+def test_a_pipeline_run_row_holds_the_fee_and_nothing_private() -> None:
+    row = v2_pipeline_run_row(
+        "trial, by hand, fail=true", _pipeline_run(), parse_v2_cloud_config(FEE_PRICES)
+    )
+    assert tuple(row) == V2_JOB_COLUMNS
+    assert row["kind"] == "pipeline-run"
+    assert row["job_id"] == "trial-20261218100000"
+    assert row["state_root"] == "scratch/s6m0-trial-hand"
+    assert row["machine_type"] == "pipeline run"
+    # From the start (10:00:30) to the end (10:20:30): 1,200 s; the fee is per run.
+    assert float(row["wall_seconds"]) == 1200.0
+    assert float(row["cost_usd"]) == 0.03
+    assert (row["prices_read_on"], row["outcome"]) == ("2026-12-17", "failed")
+
+
+def test_a_pipeline_run_is_recorded_only_when_it_ended_with_a_fee_and_v2_labels() -> None:
+    with pytest.raises(ValueError, match="has not ended"):
+        v2_pipeline_run_row("x", _pipeline_run(endTime=None), parse_v2_cloud_config(FEE_PRICES))
+    with pytest.raises(ValueError, match="no pipeline_run_fee"):
+        v2_pipeline_run_row("x", _pipeline_run(), parse_v2_cloud_config(READ_PRICES))
+    with pytest.raises(ValueError, match="missing labels"):
+        v2_pipeline_run_row("x", _pipeline_run(labels={}), parse_v2_cloud_config(FEE_PRICES))
+
+
+def test_a_pipeline_task_is_a_custom_job_and_a_run_is_not() -> None:
+    job = v2_job_from_description(_description())
+    config = parse_v2_cloud_config(FEE_PRICES)
+    assert v2_job_row("trial: cpu", "pipeline-task", job, config)["kind"] == "pipeline-task"
+    with pytest.raises(ValueError, match="not a custom job"):
+        v2_job_row("trial", "pipeline-run", job, config)
+
+
+def test_a_malformed_fee_is_refused() -> None:
+    bad = {"prices": {**FEE_PRICES["prices"], "pipeline_run_fee": {"usd_per_run": 0.03}}}
+    with pytest.raises(ValueError):
+        parse_v2_cloud_config(bad)

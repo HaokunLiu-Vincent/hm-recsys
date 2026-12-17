@@ -244,8 +244,17 @@ V2_JOB_COLUMNS: tuple[str, ...] = (
     "outcome",
 )
 # smoke: a smoke test; tick: a tick of the weekly pipeline; batch: a batch job that is
-# not a tick (v2-s1-m1: the generation and the diagnosis of the D weeks).
-V2_JOB_KINDS = ("smoke", "tick", "batch")
+# not a tick (v2-s1-m1: the generation and the diagnosis of the D weeks); pipeline-task: a
+# task of a Vertex AI pipeline run, which is a custom job; pipeline-run: the run itself, whose
+# row holds the run's fee (stage 6, v2-s6-m0).
+V2_JOB_KINDS = ("smoke", "tick", "batch", "pipeline-task", "pipeline-run")
+PIPELINE_TASK_KIND = "pipeline-task"
+PIPELINE_RUN_KIND = "pipeline-run"
+PIPELINE_STATE_PREFIX = "PIPELINE_STATE_"
+# The machine type column of a pipeline run's row: the run has no machine of its own here; its
+# tasks' custom jobs have their own rows.
+PIPELINE_RUN_MACHINE = "pipeline run"
+PIPELINE_FEE_BASIS = "the run execution fee of Vertex AI Pipelines, per run (not the bill)"
 
 
 @dataclass(frozen=True)
@@ -262,6 +271,21 @@ class MachinePrice:
 
 
 @dataclass(frozen=True)
+class PipelineRunFee:
+    """The fee of one Vertex AI pipeline run (configs/v2/cloud.yaml, v2-s6-m0).
+
+    Attributes:
+        usd_per_run: The list fee of one run.
+        read_on: The date it was read from the pricing page.
+        how_read: How the number was read.
+    """
+
+    usd_per_run: float
+    read_on: date
+    how_read: str
+
+
+@dataclass(frozen=True)
 class V2CloudConfig:
     """configs/v2/cloud.yaml.
 
@@ -271,12 +295,31 @@ class V2CloudConfig:
         prices: Machine type -> its price.
         accelerators: Accelerator type (e.g. "NVIDIA_TESLA_T4") -> its price per
             accelerator and hour (v2-s1-m2); empty when the file has none.
+        pipeline_run_fee: The fee of one Vertex AI pipeline run (v2-s6-m0); None when the
+            file has none.
     """
 
     read_on: date | None
     source: str
     prices: Mapping[str, MachinePrice]
     accelerators: Mapping[str, MachinePrice]
+    pipeline_run_fee: PipelineRunFee | None = None
+
+
+def parse_pipeline_run_fee(raw: Mapping[str, Any]) -> PipelineRunFee:
+    """The block pipeline_run_fee of the prices.
+
+    Raises:
+        ValueError: If a key is missing or unknown, or a value is malformed.
+    """
+    where = "v2 cloud.prices.pipeline_run_fee"
+    check_keys(raw, {"usd_per_run", "read_on", "how_read"}, where)
+    fee = get_float(raw, "usd_per_run", where)
+    require_positive(fee, f"{where}.usd_per_run")
+    read_on = raw["read_on"]
+    if not isinstance(read_on, date) or isinstance(read_on, datetime):
+        raise ValueError(f"{where}.read_on: a date YYYY-MM-DD, got {read_on!r}")
+    return PipelineRunFee(fee, read_on, get_str(raw, "how_read", where))
 
 
 def parse_machine_price(name: str, raw: Mapping[str, Any], read: bool) -> MachinePrice:
@@ -305,8 +348,9 @@ def parse_v2_cloud_config(raw: Mapping[str, Any]) -> V2CloudConfig:
     """
     check_keys(raw, {"prices"}, "v2 cloud")
     prices = get_mapping(raw, "prices", "v2 cloud")
-    # "accelerators" (v2-s1-m2) is the one key the prices may leave out.
-    keys = {"read_on", "source", "machine_types"} | ({"accelerators"} & set(prices))
+    # "accelerators" (v2-s1-m2) and "pipeline_run_fee" (v2-s6-m0) may be left out.
+    optional = {"accelerators", "pipeline_run_fee"} & set(prices)
+    keys = {"read_on", "source", "machine_types"} | optional
     check_keys(prices, keys, "v2 cloud.prices")
     read_on = prices["read_on"]
     if read_on is not None and (not isinstance(read_on, date) or isinstance(read_on, datetime)):
@@ -331,6 +375,11 @@ def parse_v2_cloud_config(raw: Mapping[str, Any]) -> V2CloudConfig:
             )
             for name in accelerators
         },
+        pipeline_run_fee=(
+            parse_pipeline_run_fee(get_mapping(prices, "pipeline_run_fee", "v2 cloud.prices"))
+            if "pipeline_run_fee" in prices
+            else None
+        ),
     )
 
 
@@ -456,6 +505,8 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
     """
     if kind not in V2_JOB_KINDS:
         raise ValueError(f"kind must be one of {V2_JOB_KINDS}, got {kind!r}")
+    if kind == PIPELINE_RUN_KIND:
+        raise ValueError("a pipeline run is not a custom job: its row is v2_pipeline_run_row's")
     if job.finished is None:
         raise ValueError(f"job {job.job_id} has not ended ({job.state}); record it when it has")
     if config.read_on is None:
@@ -493,4 +544,62 @@ def v2_job_row(label: str, kind: str, job: V2Job, config: V2CloudConfig) -> dict
         "cost_usd": repr(seconds / SECONDS_PER_HOUR * usd_per_hour),
         "cost_basis": COST_BASIS,
         "outcome": job.state,
+    }
+
+
+def v2_pipeline_run_row(
+    label: str, raw: Mapping[str, Any], config: V2CloudConfig
+) -> dict[str, str]:
+    """One row of jobs.csv for a pipeline run: its fee (stage 6, v2-s6-m0).
+
+    The run's tasks are custom jobs with rows of their own (kind "pipeline-task"); this row
+    holds what the run adds: the fee per run of configs/v2/cloud.yaml. Its machine columns
+    say "pipeline run", and its wall time is the run's, from start to end.
+
+    Args:
+        label: What ran, e.g. "trial, by hand, fail=true".
+        raw: The run's description (pipelineJobs.get, as infra/operate.sh v2-pipeline-describe
+            json prints it).
+        config: configs/v2/cloud.yaml.
+
+    Raises:
+        ValueError: If the run has not ended, lacks the labels of a v2 run, or the file has
+            no pipeline fee.
+        KeyError: If the description lacks a field every run has.
+    """
+    fee = config.pipeline_run_fee
+    if fee is None:
+        raise ValueError("configs/v2/cloud.yaml has no pipeline_run_fee")
+    labels = raw.get("labels", {})
+    missing = sorted({MILESTONE_LABEL, "state", "folder"} - set(labels))
+    if missing:
+        raise ValueError(f"not a v2 pipeline run: missing labels {missing}")
+    finished = _optional_time(raw, "endTime")
+    if finished is None:
+        raise ValueError(
+            f"run {raw['name']} has not ended ({raw.get('state')}); record it when it has"
+        )
+    started = _optional_time(raw, "startTime")
+    seconds = 0.0 if started is None else (finished - started).total_seconds()
+    return {
+        "label": label,
+        "kind": PIPELINE_RUN_KIND,
+        "job_id": str(raw["name"]).rsplit("/", 1)[-1],
+        "display_name": str(raw["displayName"]),
+        "milestone": str(labels[MILESTONE_LABEL]),
+        "machine_type": PIPELINE_RUN_MACHINE,
+        "accelerator": NO_ACCELERATOR,
+        "accelerator_count": "0",
+        "thread_setting": "",
+        "image_digest": "",
+        "state_root": f"{labels['folder']}/{labels['state']}",
+        "created_at_utc": parse_api_time(str(raw["createTime"])).isoformat(timespec="seconds"),
+        "started_at_utc": "" if started is None else started.isoformat(timespec="seconds"),
+        "finished_at_utc": finished.isoformat(timespec="seconds"),
+        "wall_seconds": repr(seconds),
+        "usd_per_hour": "",
+        "prices_read_on": fee.read_on.isoformat(),
+        "cost_usd": repr(fee.usd_per_run),
+        "cost_basis": PIPELINE_FEE_BASIS,
+        "outcome": str(raw["state"]).removeprefix(PIPELINE_STATE_PREFIX).lower(),
     }

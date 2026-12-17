@@ -891,3 +891,91 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     assert "${part_label:+,part=${part_label}}" in submit
     # The driver's folders come from configs/v2/gpu_compute.yaml; the key is new per job.
     assert "driver.library_folders" in submit and 'job_key="${name}-$(date -u' in submit
+
+
+def test_pipeline_runs_keep_the_token_off_every_command_line_file_and_log() -> None:
+    # v2-s6-m0 (docs/mlops_v2.md §3; the advisor's answer 7 of 2026-12-17): a pipeline run is
+    # created through the REST API with the operator's token, which is never printed, logged or
+    # written to a file, and the compiled pipeline stays outside the repository.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    code = _code_lines(INFRA / "operate.sh")
+    text = "\n".join(code)
+    helpers = text[text.index("require_v2_pipeline() {") : text.index("service_url() {")]
+    pipeline = text[text.index("  v2-pipeline-submit)") : text.index("  status)")]
+    # The token goes to curl's standard input as a config line, once, in v2_rest.
+    assert helpers.count("print-access-token") == 1
+    assert pipeline.count("print-access-token") == 0
+    assert "Bearer %s" in helpers and "Bearer $(" not in helpers
+    assert helpers.count("--config - --request") == 1
+    rest = text[text.index("v2_rest() {") : text.index("v2_mask() {")]
+    assert "--config -" in rest and "-H " not in rest and "Bearer" in rest
+    # Every pipeline command calls the API through v2_rest, never curl itself.
+    assert "curl" not in pipeline
+    # The request and the compiled body live in a temporary folder that is removed.
+    for command in ("  v2-pipeline-submit)", "  v2-schedule-create)"):
+        block = pipeline[pipeline.index(command) :]
+        block = block[: block.index(";;")]
+        assert 'workdir="$(mktemp -d)"' in block and "trap 'rm -rf \"$workdir\"' EXIT" in block
+    body = text[text.index("v2_pipeline_body() {") : text.index("v2_pipeline_summary() {")]
+    assert "uv run --project orchestration --locked python orchestration/compile_request.py" in body
+    assert "git status --porcelain -- orchestration configs src scripts" in body
+    assert '"$V2_PIPELINE_SA"' in body and '"$V2_RUNTIME_SA"' in body
+    assert "require_no_v2_work" in body
+
+
+def test_pipeline_commands_delete_only_a_schedule_and_use_the_pipeline_root_of_setup() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    deletes = [line.strip() for line in text.splitlines() if "v2_rest DELETE" in line]
+    assert deletes == ['v2_rest DELETE "schedules/${schedule}" >/dev/null']
+    folder = r"^V2_PIPELINES_FOLDER=(\w+)$"
+    operate = re.search(folder, text, flags=re.MULTILINE)
+    setup = re.search(folder, (INFRA / "setup.sh").read_text(encoding="utf-8"), flags=re.MULTILINE)
+    assert operate is not None and setup is not None
+    assert operate.group(1) == setup.group(1) == "pipelines"
+    # Every answer that is shown goes through the mask of the project's names.
+    pipeline = text[text.index("  v2-pipeline-submit)") : text.index("  status)")]
+    shown = [line for line in pipeline.splitlines() if line.strip().startswith("v2_rest GET")]
+    for line in shown:
+        assert "| v2_mask" in line or line.rstrip().endswith("|") or "python3 -c" in line, line
+
+
+def test_the_operators_token_reaches_curl_only_on_its_standard_input() -> None:
+    # v2-s6-m0 (the advisor's review of 2026-12-17): every command that calls an API with curl
+    # hands the operator's token to curl as a config line on its standard input, so it is on
+    # no command line; and no command prints the token (the old `token` command is gone).
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    code = _code_lines(INFRA / "operate.sh")
+    token_lines = [line.strip() for line in code if "print-access-token" in line]
+    assert token_lines, "operate.sh calls APIs with the operator's token"
+    config_line = "".join(
+        [
+            """printf 'header = "Authorization: Bearer %s"\\n' """,
+            '"$(g auth print-access-token 2>/dev/null)" |',
+        ]
+    )
+    for line in token_lines:
+        assert line.endswith(config_line), line
+    text = "\n".join(code)
+    assert "Bearer $(" not in text
+    assert "  token)" not in text
+
+
+def test_the_listing_of_a_runs_custom_jobs_has_no_label_filter() -> None:
+    # The trial's point 10: every custom job created while a run lasted, ours or not, so that a
+    # launcher machine shows up if a pipeline step adds one.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-pipeline-jobs)") :]
+    block = block[: block.index(";;")]
+    assert "g ai custom-jobs list" in block
+    assert "labels." not in block.split("--format", 1)[0]
+    assert 'filter="createTime>=' in block and "machineType" in block and "endTime" in block

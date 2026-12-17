@@ -54,3 +54,10 @@ prices:
     NVIDIA_TESLA_T4:
       usd_per_hour: 0.4025
       how_read: "the page's price of the GPU, Custom-trained models > Accelerators, us-central1, on demand: $0.4025 / 1 hour"
+  # Vertex AI Pipelines (stage 6, v2-s6-m0): the fee of one pipeline run, read on 2026-12-17
+  # from the same page (section "Vertex AI Pipelines"). The machines of a run's tasks are custom
+  # jobs and cost what the prices above say. A pipeline run's row of jobs.csv holds this fee.
+  pipeline_run_fee:
+    usd_per_run: 0.03
+    read_on: 2026-12-17
+    how_read: "the page's section Vertex AI Pipelines: \"a run execution fee of $0.03 per Pipeline Run\""

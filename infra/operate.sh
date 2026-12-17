@@ -28,7 +28,6 @@
 #                                                       (manifests, step records, tables) to the laptop
 #     bash infra/operate.sh state-size                  bytes under each prefix of the bucket
 #     bash infra/operate.sh status                      every resource that exists
-#     bash infra/operate.sh token                       an access token of the operator (for curl)
 #
 # The recommendation service (M14):
 #     bash infra/operate.sh create-service [sha256:<digest>]   the Cloud Run service; without a
@@ -145,6 +144,28 @@
 #     bash infra/operate.sh v2-bq-query <SQL>           run a query of the dataset; prints the
 #                                                       bytes it processed and its result rows
 #
+# Stage 6 (v2-s6-m0, docs/mlops_v2.md §3, §17): Vertex AI pipeline runs, through the REST API
+# (no gcloud command creates one). The operator's token goes to curl on its standard input and
+# is never printed, logged or written; the compiled pipeline is built in a temporary folder
+# outside the repository, from committed code, in orchestration/'s own environment.
+#     bash infra/operate.sh v2-pipeline-submit --pipeline trial --state scratch/<name>
+#             --digest sha256:<pipeline image> --gpu-digest sha256:<GPU image>
+#             --milestone v2-s6-m<n> --name <run name> [--param key=value ...]
+#                                                       one pipeline run, as the pipeline account;
+#                                                       refused while a run of the state or any v2
+#                                                       custom job has not ended
+#     bash infra/operate.sh v2-pipeline-describe <run> [json]   its state, times and tasks
+#     bash infra/operate.sh v2-pipeline-wait <run>      wait until a run ended
+#     bash infra/operate.sh v2-pipeline-list [milestone]   the pipeline runs (of one milestone)
+#     bash infra/operate.sh v2-pipeline-cancel <run>    cancel a run
+#     bash infra/operate.sh v2-pipeline-jobs <run>      EVERY custom job created while the run
+#                                                       lasted, ours or not, with machine and times
+#     bash infra/operate.sh v2-pipeline-logs <run> [text]   the run's own log lines
+#     bash infra/operate.sh v2-schedule-create <UTC time> <the options of v2-pipeline-submit>
+#                                                       a schedule of ONE run at that minute
+#     bash infra/operate.sh v2-schedule-list            the schedules
+#     bash infra/operate.sh v2-schedule-delete <schedule>   delete a schedule
+#
 # `execute` takes the arguments of the container, a script first, for example
 #     bash infra/operate.sh execute scripts/m13_volume_check.py --megabytes 1024 --hash-inputs
 #     bash infra/operate.sh execute scripts/weekly.py --anchor 2020-07-29 --mode eval
@@ -230,6 +251,9 @@ V2_R6_CHAIN_FOLDER=v1_r6_chain
 V2_DEPARTMENTS_FOLDER=v2_article_departments
 V2_STATES_FOLDER=states
 V2_SCRATCH_FOLDER=scratch
+# v2-s6-m0: the pipeline root of Vertex AI Pipelines, gs://<v2 bucket>/pipelines/<state name>/
+# (docs/mlops_v2.md §6.5). Only the pipeline account writes there (infra/setup.sh, section 11).
+V2_PIPELINES_FOLDER=pipelines
 # No v2 job may run longer than this; every job states its own limit below it.
 V2_MAX_TIMEOUT_MINUTES=480
 # The states of a v2 job that mean it ended.
@@ -378,6 +402,187 @@ for row in answer.get("rows", []):
     print(json.dumps(dict(zip(names, [cell["v"] for cell in row["f"]]))))'
 }
 
+# ---------------------------------------------------------------- stage 6: pipeline runs (v2-s6-m0)
+# docs/mlops_v2.md §3, §17. No gcloud command creates a pipeline run, so these commands call
+# Vertex AI's REST API as the operator. The names of stage 6 come from infra/.env.
+require_v2_pipeline() {
+  require_v2
+  : "${V2_PIPELINE_SERVICE_ACCOUNT_NAME:?}"
+  V2_PIPELINE_SA="${V2_PIPELINE_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+  V2_LOCATION_URL="https://${REGION}-aiplatform.googleapis.com/v1/projects/${PROJECT_ID}/locations/${REGION}"
+}
+
+# One call of Vertex AI's REST API as the operator: $1 method, $2 path below the location,
+# then curl's own options (a body file, a query). The operator's token goes to curl on its
+# STANDARD INPUT as a config line: it is never printed, logged, written to a file or put on a
+# command line (the advisor's answer 7 of 2026-12-17).
+v2_rest() {
+  local method="$1" path="$2" answer status=0
+  shift 2
+  answer="$(printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
+    curl --silent --show-error --fail-with-body --config - --request "$method" "$@" \
+      "${V2_LOCATION_URL}/${path}")" || status=$?
+  if [ "$status" -ne 0 ]; then
+    # A refusal names what is missing (a permission, a quota): shown masked, and the command stops.
+    printf '%s\n' "$answer" | v2_mask >&2
+    echo "Vertex AI answered ${method} ${path} with an error (curl exit ${status})" >&2
+    return 1
+  fi
+  printf '%s\n' "$answer"
+}
+
+# Replace the project's names in an answer before it is shown: the project id and number,
+# the v2 bucket. Nothing of an answer is ever written into the repository.
+v2_mask() {
+  sed -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" \
+    -e 's#projects/[0-9][0-9]*#projects/<number>#g'
+}
+
+# The pipelines of stage 6 that infra/operate.sh may compile, and their configs.
+v2_pipeline_config() {
+  case "$1" in
+    trial) echo "configs/v2/orchestrator_trial.yaml" ;;
+    *) echo "unknown pipeline '$1'; known: trial" >&2; return 1 ;;
+  esac
+}
+
+# Stop while a pipeline run of the state has not ended, or while any v2 custom job has not
+# ended: a run needs the machine quotas for its own tasks (the trial: 3 C4 jobs at once).
+require_no_v2_work() {
+  local state_name="$1" folder="$2" running
+  running="$(v2_rest GET pipelineJobs --get \
+    --data-urlencode "filter=labels.state=\"${state_name}\" AND labels.folder=\"${folder}\"" |
+    python3 -c 'import json, sys
+ended = {"PIPELINE_STATE_SUCCEEDED", "PIPELINE_STATE_FAILED", "PIPELINE_STATE_CANCELLED"}
+for job in json.load(sys.stdin).get("pipelineJobs", []):
+    if job.get("state") not in ended:
+        print(job["name"].rsplit("/", 1)[-1], job.get("state"))')"
+  if [ -n "$running" ]; then
+    echo "a pipeline run of the state has not ended: ${running}. One run at a time per state."
+    exit 1
+  fi
+  running="$(g ai custom-jobs list --region "$REGION" \
+    --filter "labels.milestone:* AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
+    --format 'value(name.basename())' 2>/dev/null || true)"
+  if [ -n "$running" ]; then
+    echo "v2 custom jobs have not ended: ${running}. A pipeline run starts only when none runs."
+    exit 1
+  fi
+}
+
+# Build the body of a pipeline run (or, with a time in $2, of a schedule of one run) into the
+# file $1, from the options that follow. Compiled in orchestration/'s own environment, from
+# COMMITTED code and config, into a temporary folder outside the repository.
+v2_pipeline_body() {
+  local body="$1" schedule_at="$2"
+  shift 2
+  local pipeline="" state="" digest="" gpu_digest="" milestone="" name="" parameters="{}"
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --pipeline) pipeline="${2:-}" ;;
+      --state) state="${2:-}" ;;
+      --digest) digest="${2:-}" ;;
+      --gpu-digest) gpu_digest="${2:-}" ;;
+      --milestone) milestone="${2:-}" ;;
+      --name) name="${2:-}" ;;
+      --param)
+        if ! printf '%s' "${2:-}" | grep -Eq '^[a-z_]+=[a-z0-9_-]+$'; then
+          echo "give --param as key=value (a-z, 0-9, _ and -)"
+          exit 1
+        fi
+        parameters="$(python3 -c 'import json, sys
+values = json.loads(sys.argv[1]); key, value = sys.argv[2].split("=", 1); values[key] = value
+print(json.dumps(values))' "$parameters" "$2")"
+        ;;
+      *) echo "unknown option: $1"; exit 1 ;;
+    esac
+    shift 2
+  done
+  local config
+  config="$(v2_pipeline_config "$pipeline")"
+  require_digest "$digest"
+  require_digest "$gpu_digest"
+  require_v2_state "$state"
+  if ! printf '%s' "$milestone" | grep -Eq '^v2-s6-m[0-9]+$'; then
+    echo "give --milestone as v2-s6-m<n>: pipeline runs are stage 6's"
+    exit 1
+  fi
+  if ! printf '%s' "$name" | grep -Eq '^[a-z0-9][a-z0-9-]{0,100}$'; then
+    echo "give --name in a-z, 0-9 and -"
+    exit 1
+  fi
+  if ! uv run python -c 'import sys
+from hmrec.paths import get_paths
+from hmrec.pipeline_trial.settings import load_trial_settings
+sys.exit(0 if sys.argv[1] in load_trial_settings(get_paths().orchestrator_trial_config_file).states.values() else 1)' "$state"; then
+    echo "the trial runs only on its states (configs/v2/orchestrator_trial.yaml)"
+    exit 1
+  fi
+  # The compiled spec must belong to one commit, as every image does.
+  if [ -n "$(git status --porcelain -- orchestration configs src scripts)" ]; then
+    echo "commit first: orchestration/, configs/, src/ or scripts/ differ from HEAD"
+    exit 1
+  fi
+  local folder="${state%%/*}" state_name="${state#*/}" driver_library_path
+  require_no_v2_work "$state_name" "$folder"
+  driver_library_path="$(uv run python -c 'from hmrec.gpu_compute.settings import load_gpu_compute_settings
+from hmrec.paths import get_paths
+driver = load_gpu_compute_settings(get_paths().gpu_compute_config_file).driver
+print(":".join(str(folder) for folder in driver.library_folders))')"
+  python3 -c 'import json, sys
+(region, state, mount, inputs, image, gpu_image, digest, gpu_digest, runtime_sa, driver,
+ milestone, name, root, pipeline_sa, parameters, project, schedule_at, commit) = sys.argv[1:19]
+request = {
+    "deployment": {
+        "region": region,
+        "state": state,
+        "state_root": f"{mount}/{state}",
+        "inputs_root": inputs,
+        "images": {"pipeline": image, "gpu": gpu_image},
+        "digests": {"pipeline": digest, "gpu": gpu_digest},
+        "runtime_service_account": runtime_sa,
+        "driver_library_path": driver,
+        "milestone": milestone,
+    },
+    "run": {
+        "name": name,
+        "pipeline_root": root,
+        "pipeline_service_account": pipeline_sa,
+        "parameters": json.loads(parameters),
+        "project": project,
+        "schedule_at": schedule_at,
+        "commit": commit,
+    },
+}
+json.dump(request, open(sys.argv[19], "x"))' \
+    "$REGION" "$state" "$V2_MOUNT" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" \
+    "${IMAGE_REPOSITORY}@${digest}" "${IMAGE_REPOSITORY}-gpu@${gpu_digest}" "$digest" "$gpu_digest" \
+    "$V2_RUNTIME_SA" "$driver_library_path" "$milestone" "$name" \
+    "gs://${EXPERIMENT_BUCKET}/${V2_PIPELINES_FOLDER}/${state_name}" "$V2_PIPELINE_SA" \
+    "$parameters" "$PROJECT_ID" "$schedule_at" "$(git rev-parse --short=12 HEAD)" \
+    "$(dirname "$body")/request.json"
+  uv run --project orchestration --locked python orchestration/compile_request.py "$pipeline" \
+    --config "$config" --request "$(dirname "$body")/request.json" --out "$body"
+}
+
+# The fields of a pipeline run that the trial reads: its state and times, and every task's
+# state, times and custom job (by its id only).
+v2_pipeline_summary() {
+  python3 -c 'import json, sys
+job = json.load(sys.stdin)
+print("run", job["name"].rsplit("/", 1)[-1], job.get("displayName"), job.get("state"))
+print("  created", job.get("createTime"), "started", job.get("startTime"), "ended", job.get("endTime"))
+print("  labels", json.dumps(job.get("labels", {}), sort_keys=True))
+if "error" in job:
+    print("  error", json.dumps(job["error"]))
+for task in job.get("jobDetail", {}).get("taskDetails", []):
+    custom = task.get("executorDetail", {}).get("customJobDetail", {}).get("job", "")
+    print("  task", task.get("taskName"), task.get("state"), task.get("startTime"), task.get("endTime"),
+          "custom job", custom.rsplit("/", 1)[-1] if custom else "none")
+    if "error" in task:
+        print("    error", json.dumps(task["error"]))'
+}
+
 service_url() {
   g run services describe "$SERVICE_NAME" --region "$REGION" --format 'value(status.url)'
 }
@@ -486,9 +691,10 @@ case "$command" in
     end="${2:?give the end, e.g. 2026-11-22T09:20:00Z}"
     # Cloud Monitoring: the memory use of the job's container as a share of its limit, the
     # 99th percentile of every minute; the highest of those minutes is printed. The request
-    # goes to the Monitoring API of the project with a token of the operator.
-    curl --silent --fail --get \
-      --header "Authorization: Bearer $(g auth print-access-token 2>/dev/null)" \
+    # goes to the Monitoring API of the project with a token of the operator, which curl reads
+    # on its standard input as a config line: it is on no command line (v2-s6-m0).
+    printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
+      curl --silent --fail --get --config - \
       --data-urlencode "filter=metric.type=\"run.googleapis.com/container/memory/utilizations\" AND resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"${JOB_NAME}\"" \
       --data-urlencode "interval.startTime=${start}" \
       --data-urlencode "interval.endTime=${end}" \
@@ -1293,6 +1499,110 @@ print(json.dumps(spec, indent=2))' \
     require_v2
     v2_bq_query "${1:?give the SQL statement}"
     ;;
+  v2-pipeline-submit)
+    require_v2_pipeline
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    v2_pipeline_body "${workdir}/body.json" "" "$@"
+    v2_rest POST pipelineJobs --header "Content-Type: application/json" \
+      --data-binary "@${workdir}/body.json" | v2_pipeline_summary | v2_mask
+    ;;
+  v2-pipeline-describe)
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    if [ "${2:-}" = "json" ]; then
+      v2_rest GET "pipelineJobs/${run}" | v2_mask
+    else
+      v2_rest GET "pipelineJobs/${run}" | v2_pipeline_summary | v2_mask
+    fi
+    ;;
+  v2-pipeline-wait)
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    while true; do
+      run_state="$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("state"))')"
+      case "$run_state" in
+        PIPELINE_STATE_SUCCEEDED | PIPELINE_STATE_FAILED | PIPELINE_STATE_CANCELLED) break ;;
+      esac
+      sleep 60
+    done
+    v2_rest GET "pipelineJobs/${run}" | v2_pipeline_summary | v2_mask
+    ;;
+  v2-pipeline-list)
+    require_v2_pipeline
+    v2_rest GET pipelineJobs --get --data-urlencode "filter=labels.milestone=\"${1:-v2-s6-m0}\"" |
+      python3 -c 'import json, sys
+for job in json.load(sys.stdin).get("pipelineJobs", []):
+    labels = job.get("labels", {})
+    print(job["name"].rsplit("/", 1)[-1], job.get("displayName"), job.get("state"),
+          labels.get("folder", "") + "/" + labels.get("state", ""), job.get("createTime"), job.get("endTime"))' |
+      v2_mask
+    ;;
+  v2-pipeline-jobs)
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    # EVERY custom job of the region created while the run lasted, whether or not a task of
+    # ours created it (no label filter), with its machine type and times: a launcher machine
+    # shows up here if a pipeline step adds one (the trial's point 10, the advisor's addition
+    # of 2026-12-17). Our tasks carry the labels pipeline and task; any other row is not ours.
+    read -r run_created run_ended <<< "$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys
+job = json.load(sys.stdin)
+print(job["createTime"], job.get("endTime") or "none")')"
+    filter="createTime>=\"${run_created}\""
+    if [ "$run_ended" != "none" ]; then
+      filter="${filter} AND createTime<=\"${run_ended}\""
+    fi
+    g ai custom-jobs list --region "$REGION" --filter "$filter" \
+      --format 'table(name.basename():label=JOB,displayName,state,jobSpec.workerPoolSpecs[0].machineSpec.machineType:label=MACHINE,jobSpec.workerPoolSpecs[0].machineSpec.acceleratorType:label=ACCELERATOR,labels.pipeline,labels.task,createTime,startTime,endTime)' |
+      v2_mask
+    ;;
+  v2-pipeline-cancel)
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    v2_rest POST "pipelineJobs/${run}:cancel" --header "Content-Type: application/json" --data '{}' |
+      v2_mask
+    ;;
+  v2-pipeline-logs)
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    # The run's own lines (not its tasks'; a task is a custom job: v2-logs <custom job id>).
+    filter="resource.type=\"aiplatform.googleapis.com/PipelineJob\" AND resource.labels.pipeline_job_id=\"${run}\""
+    if [ -n "${2:-}" ]; then
+      filter="${filter} AND \"${2}\""
+    fi
+    g logging read "$filter" --freshness 30d --order asc --limit 5000 \
+      --format 'value(timestamp,severity,textPayload,jsonPayload.message)' | v2_mask
+    ;;
+  v2-schedule-create)
+    require_v2_pipeline
+    at="${1:?give the UTC time of the one run, e.g. 2026-12-18T10:05:00Z}"
+    shift
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    v2_pipeline_body "${workdir}/body.json" "$at" "$@"
+    v2_rest POST schedules --header "Content-Type: application/json" \
+      --data-binary "@${workdir}/body.json" |
+      python3 -c 'import json, sys
+schedule = json.load(sys.stdin)
+print("schedule", schedule["name"].rsplit("/", 1)[-1], schedule.get("state"), schedule.get("cron"),
+      "max runs", schedule.get("maxRunCount"), "at once", schedule.get("maxConcurrentRunCount"))' |
+      v2_mask
+    ;;
+  v2-schedule-list)
+    require_v2_pipeline
+    v2_rest GET schedules | python3 -c 'import json, sys
+for schedule in json.load(sys.stdin).get("schedules", []):
+    last = schedule.get("lastScheduledRunResponse", {}).get("runResponse", "")
+    print(schedule["name"].rsplit("/", 1)[-1], schedule.get("displayName"), schedule.get("state"),
+          schedule.get("cron"), "started runs", schedule.get("startedRunCount", "0"),
+          "last run", last.rsplit("/", 1)[-1] if last else "none")' | v2_mask
+    ;;
+  v2-schedule-delete)
+    require_v2_pipeline
+    schedule="$(v2_job_id "${1:?give the schedule (its id or resource name)}")"
+    v2_rest DELETE "schedules/${schedule}" >/dev/null
+    echo "schedule ${schedule}: deleted"
+    ;;
   status)
     echo "== Cloud Run jobs"
     g run jobs list --region "$REGION" || true
@@ -1305,9 +1615,6 @@ print(json.dumps(spec, indent=2))' \
     echo "== images"
     g artifacts docker images list "$IMAGE_REPOSITORY" --include-tags || true
     g artifacts docker images list "$SERVICE_IMAGE_REPOSITORY" --include-tags || true
-    ;;
-  token)
-    g auth print-access-token
     ;;
   *)
     # The head of this file, up to the line before `set -euo pipefail`.
