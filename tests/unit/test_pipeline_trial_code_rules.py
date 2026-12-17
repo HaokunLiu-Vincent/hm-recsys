@@ -14,11 +14,14 @@
 A newly written module of the package must be added to MODULES.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 from test_weekly_code_rules import imported_modules, uses
+
+from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src" / "hmrec"
@@ -28,6 +31,11 @@ TORCH_SIDE = ("gpu.py",)
 SCRIPT = REPO / "scripts" / "v2_pipeline_trial.py"
 ALLOWED = ("hmrec.config", "hmrec.v2_runtime", "hmrec.structured_logs", "hmrec.pipeline_trial")
 ORCHESTRATION = REPO / "orchestration"
+
+
+def in_image() -> bool:
+    """True inside a container image, which holds no orchestration/ (.dockerignore)."""
+    return IMAGE_COMMIT_VARIABLE in os.environ
 
 
 def test_every_module_is_listed() -> None:
@@ -75,10 +83,15 @@ def test_only_the_script_imports_the_package() -> None:
 
 
 def test_orchestration_imports_nothing_of_hmrec_and_no_code_imports_kfp() -> None:
-    sources = [path for path in ORCHESTRATION.rglob("*.py") if ".venv" not in path.parts]
-    assert sources, "orchestration/ holds the pipeline definitions"
-    for path in sources:
-        assert not uses(imported_modules(path), "hmrec"), path
+    if in_image():
+        # The image holds no orchestration/: the definitions never enter an image.
+        assert not ORCHESTRATION.exists()
+    else:
+        sources = [path for path in ORCHESTRATION.rglob("*.py") if ".venv" not in path.parts]
+        assert sources, "orchestration/ holds the pipeline definitions"
+        for path in sources:
+            assert not uses(imported_modules(path), "hmrec"), path
+    # Both branches: nothing of src/ or scripts/ imports kfp or the pipeline components.
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         modules = imported_modules(path)
         assert not uses(modules, "kfp"), path
@@ -86,12 +99,16 @@ def test_orchestration_imports_nothing_of_hmrec_and_no_code_imports_kfp() -> Non
 
 
 def test_orchestration_has_its_own_lock_and_never_enters_an_image() -> None:
+    project = (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    assert "kfp" not in project
+    assert "google-cloud-pipeline-components" not in project
+    if in_image():
+        # The image holds neither orchestration/ nor the ignore files that keep it out.
+        assert not ORCHESTRATION.exists()
+        return
     assert (ORCHESTRATION / "pyproject.toml").exists()
     assert (ORCHESTRATION / "uv.lock").exists()
     # .dockerignore is an allow-list (AGENTS.md §12): orchestration/ is not on it.
     for ignore_file in (REPO / ".dockerignore", REPO / "Dockerfile.serving.dockerignore"):
         allowed = [line.strip() for line in ignore_file.read_text(encoding="utf-8").splitlines()]
         assert not any(line.startswith("!") and "orchestration" in line for line in allowed)
-    project = (REPO / "pyproject.toml").read_text(encoding="utf-8")
-    assert "kfp" not in project
-    assert "google-cloud-pipeline-components" not in project
