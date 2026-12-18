@@ -61,7 +61,7 @@ KEYS = ("query_id", "article_idx")
 VALUE_COLUMNS = ("week", "kind", "name", "slice", "count", "total", "value")
 # The tables of o5-shard's steps in the work state: part C's candidates and stage 4's week.
 STEP_TABLES = ("frozen_generation", "prerank_generation")
-STEP_TABLE_COLUMNS = ("run_id", "step")
+STEP_TABLE_COLUMNS = ("run_id", "step")  # the two columns step_outcome reads
 
 
 @dataclass(frozen=True)
@@ -380,12 +380,34 @@ def structure_outcome(
     return Outcome(passed, measured)
 
 
+def step_table_rows(path: Path) -> list[dict[str, str]]:
+    """The rows of one of stage 2-5's step tables; empty if the table does not exist.
+
+    The tables are written by frozen_candidates.week and preranking.week (the torch side, so
+    their column lists are not imported here), and their headers hold many more columns than
+    the two this check reads. read_rows wants the whole header, so these two tables are read
+    by the columns the check needs (the T4 comparison of v2-s6-m1 stopped on read_rows).
+
+    Raises:
+        ValueError: If the table lacks run_id or step.
+    """
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        header = list(reader.fieldnames or [])
+        missing = [column for column in STEP_TABLE_COLUMNS if column not in header]
+        if missing:
+            raise ValueError(f"{path} has columns {header}, without {missing}")
+        return list(reader)
+
+
 def step_outcome(work_root: Path, week: str) -> Outcome:
     """o5-shard's steps: each recorded once in its table (a finished step was never redone)."""
     counts: dict[str, int] = {}
     run_ids: set[str] = set()
     for table in STEP_TABLES:
-        for row in read_rows(work_root / "results" / f"{table}_{week}.csv", STEP_TABLE_COLUMNS):
+        for row in step_table_rows(work_root / "results" / f"{table}_{week}.csv"):
             counts[f"{table}:{row['step']}"] = counts.get(f"{table}:{row['step']}", 0) + 1
             run_ids.add(row["run_id"])
     twice = sorted(step for step, count in counts.items() if count != 1)

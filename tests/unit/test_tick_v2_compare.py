@@ -96,17 +96,33 @@ def test_the_structure_rule() -> None:
 
 
 def test_each_step_of_o5_recorded_once(tmp_path: Path) -> None:
+    # The tables' real headers (stage 2-5's writers): run_id and step among many more columns.
+    # A fixture with only the two columns hid the first T4 comparison's stop (v2-s6-m1).
+    from hmrec.frozen_candidates.week import GENERATION_COLUMNS as FROZEN_COLUMNS  # noqa: PLC0415
+    from hmrec.preranking.week import GENERATION_COLUMNS as PRERANK_COLUMNS  # noqa: PLC0415
+
     results = tmp_path / "results"
     results.mkdir()
-    for table, steps in (("frozen_generation", ["r1", "r2"]), ("prerank_generation", ["table"])):
+    tables = (("frozen_generation", FROZEN_COLUMNS, ["r1", "r2"]),
+              ("prerank_generation", PRERANK_COLUMNS, ["table"]))  # fmt: skip
+    for table, columns, steps in tables:
         with (results / f"{table}_T4.csv").open("w", encoding="utf-8", newline="") as file:
-            writer = csv.DictWriter(file, fieldnames=["run_id", "step"])
+            writer = csv.DictWriter(file, fieldnames=list(columns), restval="x")
             writer.writeheader()
             writer.writerows({"run_id": "run-1", "step": step} for step in steps)
     assert step_outcome(tmp_path, "T4").passed
-    with (results / "prerank_generation_T4.csv").open("a", encoding="utf-8") as file:
-        file.write("run-2,table\n")
+    extra = {column: "x" for column in PRERANK_COLUMNS} | {"run_id": "run-2", "step": "table"}
+    with (results / "prerank_generation_T4.csv").open("a", encoding="utf-8", newline="") as file:
+        csv.DictWriter(file, fieldnames=list(PRERANK_COLUMNS)).writerow(extra)
     assert not step_outcome(tmp_path, "T4").passed
+
+
+def test_a_step_table_without_the_step_column_is_refused(tmp_path: Path) -> None:
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "frozen_generation_T4.csv").write_text("run_id,fold\nrun-1,T4\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="without"):
+        step_outcome(tmp_path, "T4")
 
 
 def test_a_sum_within_the_tolerance_and_the_same_count() -> None:
