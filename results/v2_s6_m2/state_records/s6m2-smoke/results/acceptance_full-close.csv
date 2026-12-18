@@ -1,0 +1,11 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+full-close,map,order:blend,final_eval_t.csv,sum within 1e-05 relative,every buyer's Top-12 identical; sum relative difference 0.0,yes,2026-12-18T18:52:41+00:00
+full-close,map,order:lightgbm,final_eval_t.csv,sum within 1e-05 relative,every buyer's Top-12 identical; sum relative difference 0.0,yes,2026-12-18T18:52:41+00:00
+full-close,map,order:dcnv2,final_eval_t.csv,the 99% rule (at least 0.99 identical); the sum's difference reported,68982 of 68984 identical (0.9999710077699177); 2 differ; sum relative difference 0.0,yes,2026-12-18T18:52:41+00:00
+full-close,map,order:prerank,final_eval_t.csv,sum within 1e-05 relative,every buyer's Top-12 identical; sum relative difference 0.0,yes,2026-12-18T18:52:41+00:00
+full-close,map,order:rrf,final_eval_t.csv,sum within 1e-05 relative,every buyer's Top-12 identical; sum relative difference 0.0,yes,2026-12-18T18:52:41+00:00
+full-close,samples,prerank/T4/samples,states/s5m2-kaggle,share of equal rows reported,2916257 of 2916257 rows equal (1.0),reported,2026-12-18T18:52:41+00:00
+full-close,samples,ranking/T4/samples,states/s5m2-kaggle,share of equal rows reported,20695200 of 20695200 rows equal (1.0),reported,2026-12-18T18:52:41+00:00
+full-close,models,the rule of K's models,T4's samples and wide,exact iff both equal,samples equal True; wide table equal True: rule exact,reported,2026-12-18T18:52:41+00:00
+full-close,models,prerank_search/m0-models/K,prerank_search/m0-models/K,exact,files {'model.txt': 'bd7a94d66237cc66717b8d036ec36d1fd973955f7335f81c44bc8c53f7c8efcb'} against {'model.txt': 'bd7a94d66237cc66717b8d036ec36d1fd973955f7335f81c44bc8c53f7c8efcb'},yes,2026-12-18T18:52:41+00:00
+full-close,models,final_test/lgb_model/K,final_test/lgb_model/K,exact,files {'model.txt': 'cd84b0dac826592f504eecfbb06c631045c47477b403a7857ee4a85b8746c134'} against {'model.txt': 'cd84b0dac826592f504eecfbb06c631045c47477b403a7857ee4a85b8746c134'},yes,2026-12-18T18:52:41+00:00

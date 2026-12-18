@@ -1,0 +1,31 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "checkpoint": "T3.pt",
+  "files": [
+    {
+      "bytes": 35286837,
+      "key": "states/s6m2-smoke-20200916-a1/chains/r12/T3/T3.pt",
+      "sha256": "47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895"
+    },
+    {
+      "bytes": 314,
+      "key": "states/s6m2-smoke-20200916-a1/chains/r12/T3.json",
+      "sha256": "644f44c100a245bf2d5ff7f4d49e2de066e38076b29ec58c9106450129591cb6"
+    }
+  ],
+  "finished_at_utc": "2026-12-18T16:33:01+00:00",
+  "first": true,
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00",
+  "gpu_digest": "sha256:b1d4a99052439d89ed041c9c0e9a01e06ca4088b98006a06689501b2b9d8e161",
+  "machine_type": "n1-standard-8",
+  "pipeline_digest": "sha256:5141b373b250f3a22c4f7974d1fa8ce241f786d000578718db037a862a8b5234",
+  "run": "2321923985245208576",
+  "seconds": 45.590882685000025,
+  "status": "done",
+  "threads": "all",
+  "try": "c4-chain-r12-1900589359954919424",
+  "unit": "c4-chain-r12",
+  "week": "T4",
+  "work_state": "states/s6m2-smoke-20200916-a1"
+}

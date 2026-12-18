@@ -1,0 +1,35 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 476200,
+      "key": "states/s6m2-smoke-20200923-a1/final_test/dcn_model/K/model.pt",
+      "sha256": "2b57adc978c7f016a769b4fe724f5d2769713260a3058294ee065c53af2bf157"
+    },
+    {
+      "bytes": 315,
+      "key": "states/s6m2-smoke-20200923-a1/final_test/dcn_model/K.json",
+      "sha256": "bd1da28d1a01dbe51dba8bb5699f4545569cd35a29fb6e01a266ffb89b71628a"
+    }
+  ],
+  "finished_at_utc": "2026-12-18T18:07:40+00:00",
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00",
+  "gpu_digest": "sha256:b1d4a99052439d89ed041c9c0e9a01e06ca4088b98006a06689501b2b9d8e161",
+  "machine_type": "n1-standard-8",
+  "pipeline_digest": "sha256:5141b373b250f3a22c4f7974d1fa8ce241f786d000578718db037a862a8b5234",
+  "run": "6775421066761207808",
+  "seconds": 307.639952115,
+  "status": "done",
+  "threads": "all",
+  "try": "o4-dcn-6964042716002910208",
+  "unit": "o4-dcn",
+  "week": "K",
+  "window": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "work_state": "states/s6m2-smoke-20200923-a1"
+}

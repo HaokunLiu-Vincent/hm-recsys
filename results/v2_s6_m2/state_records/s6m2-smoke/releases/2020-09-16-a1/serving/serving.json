@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "anchor": "2020-09-16",
+  "week": "T4",
+  "mode": "rehearsal",
+  "top_k": 12,
+  "n_customers": 68984,
+  "n_articles": 105542,
+  "prediction_sha256": "c13126ab1f82eb96469fce372372b7273d9aee2d85b94f38f4cdcb409fdc038d",
+  "ranker_sha256": "73ba1f12e799a5f22b4d22ab5cb91044420cb7279a43b06feb279ee8c200aefd",
+  "model_version": "73ba1f12e799",
+  "fallback": {
+    "age_bucket": "AGE_UNKNOWN",
+    "article_ids": [
+      "0547780001",
+      "0372860002",
+      "0863477001",
+      "0685816002",
+      "0608776020",
+      "0614854005",
+      "0894780001",
+      "0824995001",
+      "0824995006",
+      "0863595006",
+      "0448509014",
+      "0640021024"
+    ],
+    "source": "states/s6m2-smoke-20200916-a1/search/S01/r1_popularity/part-00000.parquet",
+    "source_sha256": "8b01e21186fe41acf038f48310cc662d175d03c2465f7492e0beca93a5691c3c"
+  },
+  "files": {
+    "customer_ids.npy": {
+      "sha256": "44299c6858624b7da4b78e391c5f2ac9977a5c6a3ed39585478a6a4bb9fba02f",
+      "dtype": "|S64",
+      "shape": [
+        68984
+      ]
+    },
+    "top_articles.npy": {
+      "sha256": "eeef90dcafcceb3b0a6112f39b8becd5923bdb7d959e6e5d29ca219adc1c439c",
+      "dtype": "<i4",
+      "shape": [
+        68984,
+        12
+      ]
+    },
+    "article_ids.npy": {
+      "sha256": "1aac4cf546ab5d1c5240ddfa7aa758f005722bf9141446312912fdd1578789b0",
+      "dtype": "|S10",
+      "shape": [
+        105542
+      ]
+    }
+  },
+  "built_by": "6450035993683689472",
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00"
+}

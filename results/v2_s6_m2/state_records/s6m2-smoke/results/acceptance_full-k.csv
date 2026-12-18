@@ -1,0 +1,3 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+full-k,top12,lightgbm,lightgbm,at least 0.99 identical,67733 of 68984 identical (0.9818653600834977); 1251 differ,no,2026-12-18T19:01:23+00:00
+full-k,top12,blend,blend,at least 0.99 identical,67856 of 68984 identical (0.9836483822335614); 1128 differ,no,2026-12-18T19:01:23+00:00

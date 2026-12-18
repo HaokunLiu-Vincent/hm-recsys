@@ -1,0 +1,27 @@
+release,check,passed,detail
+2020-09-16-a1,one_tick,True,19 task records; differing: []
+2020-09-16-a1,one_configuration,True,changed: []
+2020-09-16-a1,chains,True,problems: []
+2020-09-16-a1,r5,True,the fit of T4 (cde52b3dc213); problems: []
+2020-09-16-a1,partition,True,5 shards hold 68984 customers; the week's list 68984
+2020-09-16-a1,models,True,"window ['V4', 'T1', 'T2', 'T3']; problems: []"
+2020-09-16-a1,shards,True,68984 queries of 68984 in the list
+2020-09-16-a1,rows,True,12 distinct article ids a row: True; valid: True
+2020-09-16-a1,ranker,True,"served blend; the lock: blend, alternative lightgbm"
+2020-09-16-a1,files,True,46 files; differing: []
+2020-09-16-a1,next_week,True,releases at or after 2020-09-16-a1: []
+2020-09-16-a1,week_after,True,no earlier release; first tick: True
+2020-09-16-a1,serving,True,"68984 customers; fallback Fallback(age_bucket='AGE_UNKNOWN', article_ids=('0547780001', '0372860002', '0863477001', '0685816002', '0608776020', '0614854005', '0894780001', '0824995001', '0824995006', '0863595006', '0448509014', '0640021024'), source='states/s6m2-smoke-20200916-a1/search/S01/r1_popularity/part-00000.parquet', source_sha256='8b01e21186fe41acf038f48310cc662d175d03c2465f7492e0beca93a5"
+2020-09-23-a1,one_tick,True,19 task records; differing: []
+2020-09-23-a1,one_configuration,True,changed: []
+2020-09-23-a1,chains,True,problems: []
+2020-09-23-a1,r5,True,the fit of K (643a8ef31ef0); problems: []
+2020-09-23-a1,partition,True,5 shards hold 68984 customers; the week's list 68984
+2020-09-23-a1,models,True,"window ['T1', 'T2', 'T3', 'T4']; problems: []"
+2020-09-23-a1,shards,True,68984 queries of 68984 in the list
+2020-09-23-a1,rows,True,12 distinct article ids a row: True; valid: True
+2020-09-23-a1,ranker,True,"served blend; the lock: blend, alternative lightgbm"
+2020-09-23-a1,files,True,46 files; differing: []
+2020-09-23-a1,next_week,True,releases at or after 2020-09-23-a1: []
+2020-09-23-a1,week_after,True,the latest earlier release 2020-09-16-a1: 7 days
+2020-09-23-a1,serving,True,"68984 customers; fallback Fallback(age_bucket='AGE_UNKNOWN', article_ids=('0719530003', '0854818005', '0889550002', '0762143011', '0890022002', '0448509014', '0806131012', '0862751001', '0866731001', '0871311002', '0911870009', '0919499001'), source='states/s6m2-smoke-20200923-a1/search/S01/r1_popularity/part-00000.parquet', source_sha256='2da426a76809879114aaceb48fb099531dd44b23fe344d9ec4ed8aabdf"

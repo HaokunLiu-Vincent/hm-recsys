@@ -1,0 +1,27 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 18812,
+      "key": "states/s6m2-smoke/releases/2020-09-23-a1/manifest.json",
+      "sha256": "e936ab412dc902d26deb28295d1b686fdac9340eeca4ee85d813fd46acc21b17"
+    }
+  ],
+  "finished_at_utc": "2026-12-18T18:33:40+00:00",
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00",
+  "gpu_digest": "sha256:b1d4a99052439d89ed041c9c0e9a01e06ca4088b98006a06689501b2b9d8e161",
+  "machine_type": "c4-highcpu-16",
+  "outcome": "{\"release\": \"2020-09-23-a1\", \"published\": true, \"state\": \"rehearsal\", \"manifest_sha256\": \"e936ab412dc902d26deb28295d1b686fdac9340eeca4ee85d813fd46acc21b17\"}",
+  "pipeline_digest": "sha256:5141b373b250f3a22c4f7974d1fa8ce241f786d000578718db037a862a8b5234",
+  "release": "2020-09-23-a1",
+  "run": "6775421066761207808",
+  "seconds": 196.306638604,
+  "state": "rehearsal",
+  "status": "done",
+  "threads": "all",
+  "try": "o8-publish-3665718938907443200",
+  "unit": "o8-publish",
+  "week": "K",
+  "work_state": "states/s6m2-smoke-20200923-a1"
+}

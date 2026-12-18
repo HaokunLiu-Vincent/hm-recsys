@@ -1,0 +1,35 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 376702,
+      "key": "states/s6m2-smoke-20200916-a1/prerank_search/m0-models/T4/model.txt",
+      "sha256": "b02087befe08b1d74787317cacd651257ea38e92533abbf2c2e4ee788b8747ef"
+    },
+    {
+      "bytes": 622,
+      "key": "states/s6m2-smoke-20200916-a1/prerank_search/m0-models/T4.json",
+      "sha256": "50fe42dd28d17129c29eef92ef045c801c5f670930df8b9718ca019e6ddc6d23"
+    }
+  ],
+  "finished_at_utc": "2026-12-18T16:34:47+00:00",
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00",
+  "gpu_digest": "sha256:b1d4a99052439d89ed041c9c0e9a01e06ca4088b98006a06689501b2b9d8e161",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:5141b373b250f3a22c4f7974d1fa8ce241f786d000578718db037a862a8b5234",
+  "run": "2321923985245208576",
+  "seconds": 70.914522143,
+  "status": "done",
+  "threads": "all",
+  "try": "o2-prerank-n7509682061435731968",
+  "unit": "o2-prerank",
+  "week": "T4",
+  "window": [
+    "V4",
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "work_state": "states/s6m2-smoke-20200916-a1"
+}
