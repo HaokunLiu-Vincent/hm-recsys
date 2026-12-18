@@ -39,7 +39,7 @@ import yaml
 
 from hmrec.csv_records import read_rows
 from hmrec.r6_search.records import output_record, verified_folder
-from hmrec.tick_v2.guard import CLOSE_ONLY, OPEN, attempt_closed
+from hmrec.tick_v2.guard import CLOSE_ONLY, OPEN, attempt_closed, superseded
 from hmrec.tick_v2.layout import PipelineState, state_root_of
 from hmrec.tick_v2.records import (
     DONE,
@@ -301,11 +301,15 @@ class Attempt:
 def closed_attempt(settings: TickSettings, state: PipelineState, anchor: date) -> Attempt:
     """The attempt of the tick at `anchor` that closed (published, or a close-only tick done).
 
+    A superseded attempt is skipped: it closed by a person's decision, not by its tick.
+
     Raises:
         ValueError: If no attempt at the anchor is closed.
     """
     kind = CLOSE_ONLY if settings.is_close_only(state.root.name, anchor) else OPEN
     for attempt in reversed(state.attempts(anchor)):
+        if superseded(state, anchor, attempt):
+            continue  # closed by a person's decision, not by its tick: never compared
         if attempt_closed(state, anchor, attempt, kind):
             record = read_json(state.attempt_file(anchor, attempt))
             return Attempt(anchor, attempt, state_root_of(state.root, str(record["work_state"])))

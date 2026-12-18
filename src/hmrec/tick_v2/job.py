@@ -22,11 +22,13 @@ import os
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from hmrec.frozen_candidates.job import committed_stamp
 from hmrec.gpu_compute.settings import load_gpu_compute_settings
+from hmrec.logging_utils import get_logger
 from hmrec.paths import ProjectPaths, RecallDiagnosisPaths
 from hmrec.recall_diagnosis.context import V2Process, load_v2_process, new_run_id
 from hmrec.tick_v2.guard import (
@@ -44,6 +46,8 @@ from hmrec.tick_v2.settings import BUYERS, TickSettings, check_frozen_files, loa
 from hmrec.tick_v2.task import UnitContext, check_injection, run_unit, try_key
 from hmrec.tick_v2.view import TickView, TickWeek, tick_view
 from hmrec.v2_runtime import read_v2_milestone
+
+LOGGER = get_logger("tick_v2.job")
 
 # o5-shard's steps, kind by kind, each in its own process (torch: candidates, week, wide;
 # LightGBM: panel, lgb; plain: lgb_order).
@@ -480,4 +484,28 @@ def run_compare(
     failed = write_acceptance(context.state, part, rows)
     if failed:
         raise RuntimeError(f"{failed} rows of acceptance_{part}.csv failed their rule: stop")
+    return 0
+
+
+def run_supersede(
+    project: ProjectPaths, environment: Mapping[str, str], anchor: str, attempt: int, reason: str
+) -> int:
+    """Supersede one open attempt of the process's pipeline state (hmrec.tick_v2.supersede); 0.
+
+    A recorded job of its own (a person's decision): the commit that supersedes is the image's,
+    the job its key.
+
+    Raises:
+        ValueError: If the attempt may not be superseded (nothing is written).
+    """
+    from hmrec.tick_v2.supersede import SupersedeRequest, supersede_attempt  # noqa: PLC0415
+
+    run = environment.get("HMREC_V2_JOB_KEY", "supersede")
+    digest = environment.get("HMREC_IMAGE_DIGEST", "")
+    context = task_context(
+        project, environment, TaskArgs("supersede", "", run, "", "", "", (digest, ""), "", "")
+    )
+    request = SupersedeRequest(date.fromisoformat(anchor), attempt, reason)
+    record = supersede_attempt(context.settings, context.state, request, context.identity)
+    LOGGER.info("superseded attempt %s at %s: %s", attempt, anchor, record["reason"])
     return 0

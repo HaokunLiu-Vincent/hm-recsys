@@ -4,12 +4,16 @@ No task asks a clock: the scheduler only starts a run, and guard takes the ancho
 
     the anchor   the first anchor of the state (configs/v2/tick.yaml) whose tick is not done.
                  An opening tick is done when its release exists and is not withdrawn; a
-                 close-only tick when every close task of its attempt has its record. With every
-                 anchor done, the run has "nothing to do" and writes nothing.
+                 close-only tick when every close task of an attempt that is not superseded has
+                 its record. With every anchor done, the run has "nothing to do" and writes
+                 nothing.
     the attempt  the latest attempt at that anchor if it is still open (a rerun resumes it:
                  its finished tasks skip); a new one (n + 1) when there is none or the latest is
-                 closed: published, refused (refused.json), or withdrawn. A new attempt starts
-                 from nothing of the earlier ones: it has a work state of its own.
+                 closed: published, refused (refused.json), withdrawn, or superseded
+                 (superseded.json, hmrec.tick_v2.supersede: a person's decision when new code
+                 replaces an open attempt; docs/mlops_v2.md §6.3, 2026-12-18). A new attempt
+                 starts from nothing of the earlier ones: it has a work state of its own, and no
+                 output of a superseded attempt is ever read again.
     the code     an attempt is continued only with the commit and the two image digests it was
                  opened with (consistency check 1 of docs/mlops_v2.md §8.3).
     the shards   the shards whose o6-dcn record is missing, so a finished shard costs no job.
@@ -30,6 +34,7 @@ from hmrec.tick_v2.settings import BUYERS, CLOSE_TASKS, TickSettings
 
 OPEN, CLOSE_ONLY = "open", "close-only"
 REFUSED_FILE, WITHDRAWN_FILE = "refused.json", "withdrawn.json"
+SUPERSEDED_FILE = "superseded.json"
 FIRST_TASKS = ("c1-ingest", *CLOSE_TASKS)
 
 
@@ -132,8 +137,15 @@ def withdrawn(state: PipelineState, release: str) -> bool:
     return (state.release_dir(release) / WITHDRAWN_FILE).exists()
 
 
+def superseded(state: PipelineState, anchor: date, attempt: int) -> bool:
+    """True if the attempt was superseded (its superseded.json exists)."""
+    return (state.attempt_dir(anchor, attempt) / SUPERSEDED_FILE).exists()
+
+
 def attempt_closed(state: PipelineState, anchor: date, attempt: int, kind: str) -> bool:
-    """True if the attempt is closed: published, refused or withdrawn, or (close-only) done."""
+    """True if the attempt is closed: superseded, published, refused or withdrawn, or done."""
+    if superseded(state, anchor, attempt):
+        return True
     if kind == CLOSE_ONLY:
         return all(state.task_file(anchor, attempt, task).exists() for task in FIRST_TASKS)
     release = release_id(anchor, attempt)
@@ -145,6 +157,8 @@ def attempt_closed(state: PipelineState, anchor: date, attempt: int, kind: str) 
 def tick_done(state: PipelineState, anchor: date, kind: str) -> bool:
     """True if the tick at this anchor is done (see the module docstring)."""
     for attempt in state.attempts(anchor):
+        if superseded(state, anchor, attempt):
+            continue  # closed, but its tick is not done: the next attempt makes it again
         if kind == CLOSE_ONLY and attempt_closed(state, anchor, attempt, kind):
             return True
         release = release_id(anchor, attempt)

@@ -311,6 +311,14 @@ Each file is copied, never moved, and compared with its record before the copy, 
 
 **A failed attempt.** A failed task leaves the attempt open: its finished tasks stay finished. **An attempt is closed only by its publish, by a refused publish (§12.2), or by withdrawal.** A refused publish or a withdrawal makes the next tick of that week attempt `n + 1`, which starts from nothing of attempt `n`.
 
+**Superseding an attempt** (added to the design on 2026-12-18, the user's decision; `docs/decisions.md`, "v2-s6-m1: the supersede command"). An attempt is continued only with the code it was opened with (guard; consistency check 1, §8.3), so a fix of the tick's code leaves an open attempt that nothing can close. The supersede command closes it:
+
+- `scripts/v2_tick.py --supersede <anchor> --attempt <n> --reason "..."`, a recorded job (`infra/operate.sh v2-submit` on the pipeline state; `hmrec.tick_v2.supersede`). **Each use is a person's decision**, like a withdrawal.
+- It writes `weeks/<anchor>/a<n>/superseded.json` once: the reason, the commit (and image digests) that opened the attempt, the commit (and image digest) of the job that supersedes it, the time, and the units the attempt had finished. It writes one row of the state's `results/monitoring.csv` (signal `attempt_superseded`).
+- **It refuses** an attempt that does not exist, an attempt that has published (**a release is withdrawn, never superseded**, §9.3), an attempt that is closed already, and an empty reason.
+- **It changes and deletes nothing else.** The attempt's records and its work state stay as the record of what happened; retention (§13.1) treats them like any other closed attempt's.
+- **guard treats a superseded attempt as closed**, and the tick of its anchor as not done: the next run opens attempt `n + 1` from nothing (a work state of its own). **No output of a superseded attempt is ever reused**: the comparisons of §14.1 skip it too.
+
 ### 6.4 The anchor of a run
 
 `guard` computes the anchor from the state alone, as v1's `next_tick_anchor` does after M14:

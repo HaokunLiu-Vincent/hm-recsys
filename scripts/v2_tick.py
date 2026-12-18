@@ -22,6 +22,11 @@ job; t4 after the T4 tick, close and chains after the close-only tick):
     bash infra/operate.sh v2-submit ... --state states/s6m1-rehearsal -- \
         python scripts/v2_tick.py --compare t4|close|chains
 
+Supersede an open attempt that new code replaces (a person's decision; docs/mlops_v2.md §6.3):
+
+    bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
+        python scripts/v2_tick.py --supersede <anchor> --attempt <n> --reason "<why>"
+
 A task runs once per job (hmrec.job_once, keyed by the task's id), from committed code. Exit
 code 0: the task finished (or was finished before).
 """
@@ -50,6 +55,7 @@ from hmrec.tick_v2.job import (  # noqa: E402
     run_compare,
     run_probe,
     run_shard_step,
+    run_supersede,
     run_task,
     step_view,
     unit_name,
@@ -83,6 +89,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--run-id", default="", help="the --one step's run")
     parser.add_argument("--bootstrap", action="store_true", help="build the bootstrap state")
     parser.add_argument("--compare", choices=COMPARE_PARTS, help="one part of m1's acceptance")
+    parser.add_argument("--supersede", metavar="ANCHOR", help="supersede an open attempt")
+    parser.add_argument("--attempt", type=int, default=0, help="the attempt to supersede")
+    parser.add_argument("--reason", default="", help="why the attempt is superseded")
     return parser.parse_args()
 
 
@@ -127,6 +136,13 @@ def main() -> int:
             environment,
             script.name,
             lambda: run_probe(project, os.environ, args.item, args.run),
+        )
+    if args.supersede:
+        return run_once(
+            state_root / "jobs",
+            os.environ,
+            script.name,
+            lambda: run_supersede(project, os.environ, args.supersede, args.attempt, args.reason),
         )
     if args.compare:
         return run_once(
