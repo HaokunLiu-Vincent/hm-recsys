@@ -208,6 +208,21 @@ plan:
     tasks: 48
     wall_minutes: {realistic: 140, worst: 210}
     usd: {realistic: 4.15, worst: 6.2}
+  # v2-s6-m2: a full-customer tick's plan by customer list and week, from results/v2_s6_m2/
+  # job_plan.csv (its realistic minutes; the worst case is worst_factor times), for the cost flags
+  # (configs/v2/tick_monitoring.yaml, cost): a task above its worst minutes raises a flag; a tick
+  # above 1.5 times its realistic usd a flag, above its worst usd the alert tick_cost.
+  lists:
+    all:
+      minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 20.0, c4-chain-r6: 3.0,
+                c4-chain-r12: 2.0, o1-base: 2.5, o2-prerank: 1.5, o3-lgb: 9.0, o4-dcn: 6.0,
+                o5-shard: 11.5, o6-dcn: 3.4, o7-decide: 1.5, o8-publish: 13.0}
+      usd: {T4: {realistic: 4.1216, worst: 6.1674}, K: {realistic: 4.4375, worst: 6.6412}}
+    smoke:
+      minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 6.0, c4-chain-r6: 3.0,
+                c4-chain-r12: 2.0, o1-base: 2.5, o2-prerank: 1.5, o3-lgb: 9.0, o4-dcn: 6.0,
+                o5-shard: 4.0, o6-dcn: 2.0, o7-decide: 1.0, o8-publish: 3.0}
+      usd: {T4: {realistic: 0.8296, worst: 1.2294}, K: {realistic: 0.9628, worst: 1.4293}}
 pipeline_run_fee_usd: 0.03   # "a run execution fee of $0.03 per Pipeline Run": the Vertex AI
                              # pricing page, read on 2026-12-17
 

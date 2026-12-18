@@ -30,13 +30,19 @@ from pathlib import Path
 import polars as pl
 
 from hmrec.data.folds import Fold, FoldManifest
-from hmrec.data.queries import build_fold_queries, check_fold_queries
+from hmrec.data.queries import (
+    build_fold_queries,
+    check_fold_queries,
+    label_week_purchase_values,
+)
 from hmrec.eval.label_access import S6_CLOSE_LABELS_PURPOSE, record_label_access
 
 MILESTONES = ("v2-s6-m1", "v2-s6-m2")
 CLOSE_TASKS = ("c2-evaluate", "c3-samples", "c3-check")
 # The exact check of docs/mlops_v2.md §7 is v2-s6-m2's (full-customer mode); m1 had none.
 CHECK_TASK, CHECK_MILESTONE = "c3-check", "v2-s6-m2"
+# The hit value of the closed week (v2-s6-m2): c2-evaluate reads T4's purchase values.
+HIT_VALUE_TASK = "c2-evaluate"
 # The Kaggle week's anchor (docs/mlops_v2.md §4.2): the only tick that closes T4.
 CLOSING_ANCHOR = date(2020, 9, 23)
 T_PHASE, KAGGLE_PHASE = "T", "K"
@@ -172,3 +178,42 @@ def load_close_answers(
     )
     check_fold_queries(built)
     return CloseAnswers(queries=built.queries, labels=built.labels)
+
+
+def load_close_purchase_values(
+    transactions: pl.LazyFrame,
+    catalog: pl.DataFrame,
+    target: tuple[Fold, FoldManifest, date],
+    access: tuple[Path, Mapping[str, str]],
+    read: CloseRead,
+) -> pl.DataFrame:
+    """What every T4 buyer paid for each article, for the hit value, after the read was recorded.
+
+    The hit value of the closed week (docs/mlops_v2.md §12.1; docs/v1/mlops.md §10), recorded only
+    (v2-s6-m2). Only c2-evaluate reads it: the same refusals as load_close_answers, then the read
+    is recorded first, then hmrec.data.queries.label_week_purchase_values builds it (the one other
+    reader of the label week inside hmrec.data.queries).
+
+    Args:
+        transactions: The tick's own processed transactions.
+        catalog: The catalog C.
+        target: (T4, the view of the manifest with K after T4, day 0 of t_dat_day).
+        access: (the label-access table, the run's fields).
+        read: The job's milestone, the task (c2-evaluate) and the tick's anchor.
+
+    Returns:
+        One row per (customer_idx, article_idx) bought in T4, with purchase_value (float64).
+
+    Raises:
+        ValueError: On any refusal (nothing is read or recorded then), or another task.
+    """
+    fold, manifest, day_zero = target
+    require_close_read(fold, manifest, read)
+    if read.task != HIT_VALUE_TASK:
+        raise ValueError(f"the purchase values are read by {HIT_VALUE_TASK} only, not {read.task}")
+    table, fields = access
+    record_label_access(
+        table,
+        {**fields, "week": fold.name, "phase": fold.phase, "purpose": S6_CLOSE_LABELS_PURPOSE},
+    )
+    return label_week_purchase_values(transactions, catalog, fold, day_zero)

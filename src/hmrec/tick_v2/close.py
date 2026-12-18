@@ -25,10 +25,12 @@ This module imports neither torch nor lightgbm.
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
 
+from hmrec.eval.hit_value import hit_value
 from hmrec.final_test.context import week_view
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.preranking.answers import WeekAnswers
@@ -41,7 +43,7 @@ from hmrec.ranking.columns import ARTICLE_IDX
 from hmrec.ranking.context import RankingRun
 from hmrec.ranking.steps import PANELS_RUN
 from hmrec.recall_search.measure import WeekLabels
-from hmrec.tick_v2.answers import closed_week_answers
+from hmrec.tick_v2.answers import closed_purchase_values, closed_week_answers
 from hmrec.tick_v2.view import PREV, TickView
 from hmrec.union_search.pairs import LABEL_KEY_BITS
 from hmrec.union_search.parts import part_files
@@ -207,10 +209,57 @@ def order_folder(closed: RecallDiagnosisPaths, order: str, week: str) -> Path | 
     return None
 
 
-def evaluate_closed_week(view: TickView, full: bool) -> list[dict[str, str]]:
-    """c2-evaluate's rows (see the module docstring); `full` for a full-customer state."""
+def channel_rows(
+    week: str, closed: RecallDiagnosisPaths, labels: WeekLabels, channels: list[str]
+) -> list[dict[str, str]]:
+    """Each locked channel's recall at its quota on the three slices (v2-s6-m2, §12.1).
+
+    The channel's folder holds its list at the lock's quota; its sums are stage_sums', so the
+    definition is the union's and the panel's (pooled by query; new articles by label).
+    """
+    rows = []
+    for channel in channels:
+        sums = stage_sums(read_parts(closed.search_week_dir(week) / channel, KEYS), labels)
+        values = stage_values(sums, sums)["union_recall_800"]
+        rows.append(value_row(week, ("channel", channel, "all"),
+                              (sums["queries"], sums["recall_sum"], values["all"])))  # fmt: skip
+        for name in SLICES[1:]:
+            rows.append(value_row(week, ("channel", channel, name), (0.0, values[name],
+                                                                     values[name])))  # fmt: skip
+    return rows
+
+
+def hit_value_row(
+    week: str, closed: RecallDiagnosisPaths, answers: WeekAnswers, served: tuple[str, Any]
+) -> dict[str, str]:
+    """The hit value of the served order of the closed week's release (recorded only, §12.1).
+
+    served: (the served order, what every buyer paid for each article: the door's).
+    """
+    order, purchase_values = served
+    folder = order_folder(closed, order, week)
+    if folder is None:
+        raise ValueError(f"the closed week's release made no {order} order")
+    top = read_parts(folder, KEYS)
+    total = hit_value(top, answers.queries, purchase_values)
+    queries = float(answers.queries.height)
+    return value_row(week, ("hit_value", order, "all"), (queries, total, total))
+
+
+def evaluate_closed_week(view: TickView, full: bool, served: str) -> list[dict[str, str]]:
+    """c2-evaluate's rows (see the module docstring); `full` for a full-customer state.
+
+    served: the order the closed week's release served (its manifest's ranker_served).
+    """
     week = closed_week(view)
-    ranking, _ = closed_view(view)
+    ranking, prerank = closed_view(view)
     closed = evaluated_state(view, full)
     answers = closed_week_answers(view, ranking, "c2-evaluate", (closed, False))
-    return [*order_rows(week, closed, answers), *stage_rows(week, closed, answers.labels)]
+    purchase_values = closed_purchase_values(view, ranking)
+    channels = list(prerank.lock.quotas)
+    return [
+        *order_rows(week, closed, answers),
+        *stage_rows(week, closed, answers.labels),
+        *channel_rows(week, closed, answers.labels, channels),
+        hit_value_row(week, closed, answers, (served, purchase_values)),
+    ]

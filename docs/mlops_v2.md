@@ -593,6 +593,18 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 | One week late | Any labelled flag | the same flag in 3 consecutive weeks | **alert** `quality_alert` | v1 |
 | One week late | The hit value | — | recorded only | v1 |
 
+**As built in m2, before the smoke** (the user's answer 2 of 2026-12-19; `docs/decisions.md`, "v2-s6-m2: the signals of point 12"; `hmrec.tick_v2.signals`, `close`, `monitoring`). Where the tick writes the numbers, the records are aggregated and no shard's table is read again:
+
+| Signal | Built from | Its history in the replay |
+|---|---|---|
+| Candidates per query; each channel's rows per query | the shards' generation tables (the table step's rows; part C's channel steps' rows) | none: two full-customer weeks; records only |
+| A wide column's missing rate and mean (73 columns) | the shards' wide statistics (`wide_stats_<shard>.csv`), weighted by rows; the pre-ranker's score mean is the wide column `prerank_score` | none; records only |
+| S2-f1's and C's score means | the score folders' records (their sum and rows, written by the tick's scorers from m2 on) | none; records only |
+| The popularity share; the new articles' share; the customers without history | the served Top-12 and the tick's own transactions (`hmrec.data.asof`; stage 3's slices: 28 and 30 days); `configs/v2/tick_monitoring.yaml`, `popularity` (7 days, 100 articles) | none; records only |
+| A channel's recall at its locked quota (the lock's six), on the three slices | `c2-evaluate`, on the closed week's buyers' view, by `stage_sums` (the union's definition) | none: stage 5's evaluation has orders and stages only; records only |
+| The hit value of the served order | `c2-evaluate`; the purchases' values read through stage 6's door, recorded first (`load_close_purchase_values`, c2-evaluate only) | recorded only (v1) |
+| A task's minutes; the tick's computed cost (start to end, plus each run's fee) | the attempt's task rows, against `configs/v2/tick.yaml`, `plan.lists` (from `results/v2_s6_m2/job_plan.csv`) | the plan: a flag above a task's worst; a flag above 1.5 times the tick's realistic cost; the alert `tick_cost` above its worst |
+
 **The labelled signals are computed over the closed week's buyers**, which is the same population in both modes. So their history may come from the result tables of earlier weeks where the same quantity was recorded with the same definition (§12.3).
 
 ### 12.2 The publish checks

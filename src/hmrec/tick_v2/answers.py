@@ -13,12 +13,13 @@ from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
+import polars as pl
 
 from hmrec.config import load_queries_config
 from hmrec.data.catalog import build_catalog
 from hmrec.data.folds import FoldManifest
 from hmrec.data.metadata import scan_processed_parquet
-from hmrec.eval.s6_close_labels import CloseRead, load_close_answers
+from hmrec.eval.s6_close_labels import CloseRead, load_close_answers, load_close_purchase_values
 from hmrec.eval.slices import USER_SLICE, article_freshness_slices, user_history_slices
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.preranking.answers import PAIR, WeekAnswers
@@ -119,4 +120,25 @@ def closed_week_answers(
         queries,
         users.select(QUERY_ID, USER_SLICE),
         articles,
+    )
+
+
+def closed_purchase_values(view: TickView, ranking: RankingRun) -> pl.DataFrame:
+    """What every buyer of the closed week paid for each article (the hit value), read first.
+
+    c2-evaluate only, through stage 6's door (load_close_purchase_values), the read recorded first
+    in label_access_c2-evaluate.csv. One row per (customer_idx, article_idx) with purchase_value.
+    """
+    week = view.settings.windows[view.tick.week][-1]
+    paths, preprocess = view.paths, ranking.preprocess
+    metadata = paths.processed_metadata_file
+    transactions = scan_processed_parquet(paths.transactions_file, metadata, preprocess)
+    catalog = build_catalog(scan_processed_parquet(paths.articles_file, metadata, preprocess))
+    fields = {"run_id": view.run_id, "script": view.script, "git_commit": view.stamp.git_commit}
+    return load_close_purchase_values(
+        transactions,
+        catalog,
+        (view.manifest.get(week), view.manifest, preprocess.day_zero),
+        (part_table_file(paths, LABEL_ACCESS, "c2-evaluate"), fields),
+        CloseRead(read_v2_milestone(), "c2-evaluate", view.tick.anchor),
     )

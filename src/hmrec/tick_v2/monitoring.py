@@ -23,6 +23,7 @@ history) and the channels' recall, the hit value and the cost flags are v2-s6-m2
 This module imports neither torch nor lightgbm.
 """
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,7 +32,7 @@ import numpy as np
 import polars as pl
 
 from hmrec.csv_records import append_row, read_rows
-from hmrec.r6_search.records import verified_folder
+from hmrec.r6_search.records import output_record, verified_folder
 from hmrec.ranking.columns import ARTICLE_IDX, QUERY_ID
 from hmrec.ranking.search_measure import SCORE
 from hmrec.tick_v2.layout import DCN_SCORES_DIR as DCN_SCORES
@@ -114,9 +115,28 @@ def read_all(folder: Path, columns: list[str]) -> pl.DataFrame:
 
 
 def score_mean(folders: Sequence[Path]) -> float:
-    """The mean of the kept scores of committed score folders (float64)."""
+    """The mean of the kept scores of committed score folders (float64).
+
+    From their records when every record holds the scores' sum and rows (the tick's scorers write
+    them from v2-s6-m2 on, so o8-publish reads no shard's scores again); else from the scores.
+    """
+    records = [output_record(folder) for folder in folders]
+    if records and all("score_sum" in record and "score_rows" in record for record in records):
+        rows = sum(int(record["score_rows"]) for record in records)
+        total = math.fsum(float(record["score_sum"]) for record in records)
+        return total / rows if rows else float("nan")
     scores = pl.concat([read_all(folder, [SCORE]) for folder in folders])[SCORE].to_numpy()
     return float(np.mean(scores.astype(np.float64))) if scores.size else float("nan")
+
+
+def score_fields(folder: Path) -> dict[str, float | int]:
+    """The sum (float64, math.fsum over the parts' sums) and rows of a staged score folder."""
+    sums, rows = [], 0
+    for path in part_files(folder):
+        scores = pl.read_parquet(path, columns=[SCORE])[SCORE].to_numpy().astype(np.float64)
+        sums.append(float(scores.sum()))
+        rows += int(scores.size)
+    return {"score_sum": math.fsum(sums), "score_rows": rows}
 
 
 def agreement(blend: pl.DataFrame, lightgbm: pl.DataFrame) -> float:
@@ -131,13 +151,11 @@ def same_week_signals(
 ) -> list[Signal]:
     """o8-publish's same-week signals (no history of the same population in m1)."""
     keys = [QUERY_ID, ARTICLE_IDX]
-    table_rows = sum(
-        read_all(view.paths.prerank_output_dir(shard, "table"), keys).height for shard in shards
-    )
     queries = float(served_rows[QUERY_ID].n_unique())
+    # Candidates per query come from the generation tables' records (hmrec.tick_v2.signals),
+    # not from the shards' tables (v2-s6-m2).
     values = {
         "queries": queries,
-        "candidates_per_query_800": table_rows / queries if queries else float("nan"),
         "served_distinct_articles": float(served_rows[ARTICLE_IDX].n_unique()),
         "lightgbm_score_mean": score_mean(
             [view.paths.final_test_dir(LGB_SCORES, shard) for shard in shards]
@@ -197,6 +215,13 @@ def labelled_signals(
         signals.append(
             Signal("one week late", f"{kind}:{name}", by_key[(kind, name, "all")], history, NOTHING)
         )
+    # v2-s6-m2: each channel's recall at its locked quota, and the hit value (recorded only).
+    # Their history: no earlier week's table holds them with the same definition (stage 5's
+    # evaluation has orders and stages only), so they record and raise nothing (§12.3).
+    for (kind, name, slice_name), value in by_key.items():
+        if kind in ("channel", "hit_value") and slice_name == "all":
+            history = history_of(history_rows, kind, name, "all", history_weeks)
+            signals.append(Signal("one week late", f"{kind}:{name}", value, history, NOTHING))
     served = by_key.get(("order", "blend", "all"), float("nan"))
     rrf = by_key.get(("order", "rrf", "all"), float("nan"))
     lightgbm = by_key.get(("order", "lightgbm", "all"), float("nan"))

@@ -36,6 +36,10 @@ same_week:
     - share of new articles in the Top-12s (first sold at most 28 days before the anchor)  # no source
     - share of customers without history                     # no source
     - the two arms' agreement (articles a customer's blend and LightGBM Top-12 share)      # no source
+  # v2-s6-m2 (built before the smoke, the user's answer 2 of 2026-12-19): the numbers the signals
+  # above state in words. The new articles' window and the recent-purchase window are stage 3's
+  # slices (configs/v2/preranking.yaml: 28 and 30 days), one definition with the evaluation's.
+  popularity: {days: 7, top: 100}       # "the 100 most popular articles of the 7 days before"
   score_mean_max_relative_change: 0.50           # pre-ranker, S2-f1, C; flag; no source (v1's
                                                  # feature-mean rule applied to scores)
 

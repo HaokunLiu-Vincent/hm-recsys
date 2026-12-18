@@ -16,7 +16,12 @@ import pytest
 from hmrec.data.folds import Fold, FoldManifest
 from hmrec.eval import s6_close_labels
 from hmrec.eval.label_access import S6_CLOSE_LABELS_PURPOSE
-from hmrec.eval.s6_close_labels import CloseRead, load_close_answers, require_close_read
+from hmrec.eval.s6_close_labels import (
+    CloseRead,
+    load_close_answers,
+    load_close_purchase_values,
+    require_close_read,
+)
 
 T3 = Fold("T3", "T", date(2020, 9, 9), date(2020, 9, 15))
 T4 = Fold("T4", "T", date(2020, 9, 16), date(2020, 9, 22))
@@ -104,3 +109,38 @@ def test_the_exact_check_of_m2_is_granted_and_recorded_first(
                        (table, FIELDS), check)  # fmt: skip
     assert seen == [True]
     assert S6_CLOSE_LABELS_PURPOSE in table.read_text(encoding="utf-8").splitlines()[1]
+
+
+def test_the_hit_values_purchases_are_read_by_c2_only_and_recorded_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # v2-s6-m2: the hit value of the closed week needs what each buyer paid (recorded only).
+    table = tmp_path / "label_access_c2-evaluate.csv"
+    seen = []
+
+    def values(*_: object) -> pl.DataFrame:
+        seen.append(table.exists())
+        return pl.DataFrame({"customer_idx": [7], "article_idx": [2], "purchase_value": [0.5]})
+
+    monkeypatch.setattr(s6_close_labels, "label_week_purchase_values", values)
+    target = (T4, VIEW, date(2018, 9, 20))
+    bought = load_close_purchase_values(
+        pl.LazyFrame(),
+        pl.DataFrame(),
+        target,
+        (table, FIELDS),
+        CloseRead("v2-s6-m2", "c2-evaluate", date(2020, 9, 23)),
+    )
+    assert seen == [True] and bought.height == 1
+    assert S6_CLOSE_LABELS_PURPOSE in table.read_text(encoding="utf-8").splitlines()[1]
+    for task in ("c3-samples", "c3-check"):
+        other = tmp_path / f"label_access_{task}.csv"
+        with pytest.raises(ValueError, match="c2-evaluate only"):
+            load_close_purchase_values(
+                pl.LazyFrame(),
+                pl.DataFrame(),
+                target,
+                (other, FIELDS),
+                CloseRead("v2-s6-m2", task, date(2020, 9, 23)),
+            )
+        assert not other.exists()

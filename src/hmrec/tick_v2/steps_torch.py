@@ -48,6 +48,7 @@ from hmrec.ranking.dcn_score import Scored, score_panel
 from hmrec.ranking.dcn_train import ModelShape, Trained, train_seed
 from hmrec.ranking.search_inputs import Features, index_of
 from hmrec.ranking.wide import run_wide
+from hmrec.tick_v2.monitoring import score_fields
 from hmrec.tick_v2.settings import file_sha256
 from hmrec.tick_v2.view import TickView
 from hmrec.union_search.parts import part_files
@@ -262,6 +263,8 @@ def dcn_scores(view: TickView, shard: str) -> Path:
             "target": shard,
             "model_sha256": file_sha256(folder / MODEL_FILE),
             "seconds": time.perf_counter() - started,
+            # The scores' sum and rows, for o8-publish's score mean (v2-s6-m2).
+            **score_fields(staging),
             "run_id": view.run_id,
         },
     )

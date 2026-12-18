@@ -27,6 +27,7 @@ from hmrec.paths import RecallDiagnosisPaths
 from hmrec.ranking.steps import V_STEPS
 from hmrec.recall_diagnosis.context import new_run_id, run_steps_in_processes
 from hmrec.structured_logs import INPUT_CHECK_FAILED, emit_alert
+from hmrec.tick_v2.alerts import TICK_COST, emit_tick_alert
 from hmrec.tick_v2.guard import TickPlan
 from hmrec.tick_v2.job import (
     TaskArgs,
@@ -154,7 +155,7 @@ def evaluate(context: TaskContext, view: TickView, unit: UnitContext) -> Work:
     from hmrec.tick_v2.monitoring import labelled_signals, write_signals  # noqa: PLC0415
 
     full = context.settings.state(context.state_name).mode != BUYERS
-    rows = evaluate_closed_week(view, full)
+    rows = evaluate_closed_week(view, full, served_of_closed_week(context, unit.plan))
     table = view.paths.state_root / "results" / VALUES_TABLE
     if table.exists():
         raise FileExistsError(f"{VALUES_TABLE} is written once; it exists")
@@ -180,6 +181,23 @@ def evaluate(context: TaskContext, view: TickView, unit: UnitContext) -> Work:
         table.relative_to(context.bucket_root).as_posix(), file_sha256(table), table.stat().st_size
     )
     return [entry], {"rows": len(rows), "signals": [signal.name for signal in signals]}
+
+
+def served_of_closed_week(context: TaskContext, plan: TickPlan) -> str:
+    """The order the closed week's release served (its manifest's ranker_served).
+
+    Raises:
+        ValueError: If the closed week has no release (the state's first tick closes nothing).
+    """
+    from hmrec.tick_v2.guard import previous_release  # noqa: PLC0415
+    from hmrec.tick_v2.records import read_json  # noqa: PLC0415
+
+    if plan.anchor is None:
+        raise ValueError("c2-evaluate runs only inside a tick")
+    release = previous_release(context.state, plan.anchor)
+    if release is None:
+        raise ValueError(f"the week before {plan.anchor} has no release to evaluate")
+    return str(read_json(context.state.manifest_file(release))["ranker_served"])
 
 
 def samples(context: TaskContext, view: TickView) -> Work:
@@ -410,6 +428,66 @@ def shard_dcn(context: TaskContext, view: TickView, shard_name: str) -> Work:
     return folder_files([scores, *orders.values()], context.bucket_root), {"shard": shard_name}
 
 
+def machine_prices(context: TaskContext, view: TickView) -> dict[str, float]:
+    """USD per hour of the tick's two machines ("cpu", "gpu"; configs/v2/cloud.yaml).
+
+    The GPU machine is the n1 machine type plus its accelerator.
+
+    Raises:
+        ValueError: If a price is not read.
+    """
+    machines = context.settings.raw["machines"]
+    cpu = view.prices.prices[str(machines["cpu"]["machine_type"])].usd_per_hour
+    gpu = view.prices.prices[str(machines["gpu"]["machine_type"])].usd_per_hour
+    accelerator = view.prices.accelerators[str(machines["gpu"]["accelerator"])].usd_per_hour
+    if cpu is None or gpu is None or accelerator is None:
+        raise ValueError("configs/v2/cloud.yaml holds no price of the tick's machines")
+    return {"cpu": cpu, "gpu": gpu + accelerator}
+
+
+def week_signals(
+    context: TaskContext, view: TickView, plan: TickPlan, shards: list[str], served: Any
+) -> list[Any]:
+    """o8-publish's signals beyond m1's (hmrec.tick_v2.signals; v2-s6-m2).
+
+    Both modes: candidates per query and each channel's rows per query, from the generation
+    tables. Full-customer mode also: the wide columns, the popularity, the new articles', the
+    customers without history, and the cost flags; the alert tick_cost when the tick's computed
+    cost passes its worst case.
+    """
+    import yaml as monitoring_yaml  # noqa: PLC0415
+
+    from hmrec.tick_v2.records import task_rows  # noqa: PLC0415
+    from hmrec.tick_v2.signals import (  # noqa: PLC0415
+        cost_signals,
+        full_week_signals,
+        generation_signals,
+        plan_of,
+    )
+
+    queries = served["query_id"].n_unique()
+    if context.settings.state(context.state_name).mode == BUYERS:
+        return generation_signals(view, shards, queries)
+    rules = monitoring_yaml.safe_load(
+        context.project.tick_monitoring_config_file.read_text(encoding="utf-8")
+    )
+    popular = rules["same_week"]["popularity"]
+    signals = full_week_signals(view, shards, served, (int(popular["days"]), int(popular["top"])))
+    machines = {name: task.machine for name, task in context.settings.tasks.items()}
+    list_name = context.settings.state(context.state_name).customers
+    cost_plan = plan_of(context.settings.raw, list_name, plan.week, machine_prices(context, view),
+                        machines)  # fmt: skip
+    attempt = (plan.plain()["anchor"], plan.attempt)
+    costs, alert = cost_signals(task_rows(context.state.results), attempt, cost_plan)
+    if alert:
+        emit_tick_alert(
+            TICK_COST,
+            f"the tick at {attempt[0]} costs more than its worst case so far",
+            {"anchor": attempt[0], "attempt": plan.attempt, "run": context.identity.run},
+        )
+    return [*signals, *costs]
+
+
 def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan) -> Work:
     """o8-publish: the checks, the manifest, the pointer, the same-week monitoring rows."""
     from hmrec.tick_v2.monitoring import (  # noqa: PLC0415
@@ -434,7 +512,9 @@ def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan
     )
     # The same-week signals come first: the manifest names their counts (docs/mlops_v2.md §8.1).
     shards = list(inputs.shards())
-    signals = same_week_signals(view, shards, served_rows(view, served, shards))
+    served_frame = served_rows(view, served, shards)
+    signals = same_week_signals(view, shards, served_frame)
+    signals += week_signals(context, view, plan, shards, served_frame)
     raised = [signal for signal in signals if signal.raised != NOTHING]
     counts = {
         "signals": len(signals),

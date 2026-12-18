@@ -35,6 +35,7 @@ from hmrec.final_test.records import blind_fields, file_sha256
 from hmrec.logging_utils import get_logger
 from hmrec.r6_search.records import commit_folder, output_is_done, verified_folder
 from hmrec.ranking.steps import MODELS_RUN
+from hmrec.tick_v2.monitoring import score_fields
 from hmrec.tick_v2.view import TickView
 
 LOGGER = get_logger("tick_v2.steps_lgb")
@@ -100,6 +101,8 @@ def full_lgb_scores(view: TickView, shard: str) -> Path:
             "trees": view.settings.lightgbm_read_trees,
             "seconds": seconds,
             "model_sha256": file_sha256(model),
+            # The scores' sum and rows, for o8-publish's score mean (no shard's scores read again).
+            **score_fields(staging),
             "run_id": view.run_id,
         },
     )
