@@ -2,6 +2,9 @@
 #
 # FINAL FORM of v2-s6-m1 (committed in phase 1, before the first tick). Read by hmrec.tick_v2.settings.
 # After the first tick NOTHING IN IT IS CHANGED AFTER A RESULT (the user's rule of 2026-12-17).
+# v2-s6-m2's phase 1 ADDED what full-customer mode needs (the smoke state, the customer lists and
+# shards of a full-customer state, the query ids, one schedule per tick), before m2's first tick;
+# no value m1's ticks read was changed (docs/decisions.md, 2026-12-19, "v2-s6-m2: phase 1 built").
 #
 # NOTHING OF THE SYSTEM CHANGES: every value of the system comes from the three locks and the
 # functions of stages 2-5, called by import. This file says only how a tick runs: its states, its
@@ -18,9 +21,15 @@ pipeline: tick   # the pipeline's name: every run's label (orchestration/tick.py
 #   <name>-<yyyymmdd>-a<n>   the work state of attempt n of the tick at that anchor, where the
 #                            functions of stages 2-5 run unchanged (docs/mlops_v2.md §6.1 as built)
 state_folder: states
+# A full-customer state names its customer list and whether its releases are served
+# (docs/mlops_v2.md §5, §8.2): the smoke runs the SAME code as the pipeline on a small list, and its
+# releases are rehearsal releases, never served (the user's decision 1 of 2026-12-19).
 states:
   rehearsal: {name: s6m1-rehearsal, mode: buyers, milestone: v2-s6-m1}         # m1
-  pipeline: {name: s6m2-pipeline, mode: full-customer, milestone: v2-s6-m2}     # m2
+  smoke: {name: s6m2-smoke, mode: full-customer, milestone: v2-s6-m2, customers: smoke,
+          releases: rehearsal}                                                  # m2, first
+  pipeline: {name: s6m2-pipeline, mode: full-customer, milestone: v2-s6-m2, customers: all,
+             releases: served}                                                  # m2
 drill_prefix: s6m3-drill-                                                       # m3: one state each
 pipeline_root_folder: pipelines   # gs://<v2 bucket>/pipelines/<state name>/: the orchestrator's files
 
@@ -67,7 +76,11 @@ weeks:
   K: {anchor: 2020-09-23, label_end: 2020-09-29, phase: K}
 replay:
   anchors: [2020-09-16, 2020-09-23]   # m2: full-customer ticks at T4, then K (which closes T4)
-  schedule: {max_concurrent_runs: 1, max_runs: 2}   # its cron is set by the operator in m2
+  # ONE schedule per tick, each with max_runs 1 (the user's task of 2026-12-19, which replaced one
+  # schedule with max_runs 2): a state's second schedule is created only after the comparisons of
+  # its first tick passed, so the scheduler starts both ticks and "compare, then read labels"
+  # holds. Each schedule is deleted after its run. Its cron is set by the operator.
+  schedule: {max_concurrent_runs: 1, max_runs: 1, per_tick: true}
 rehearsal:
   anchors: [2020-09-16]               # m1: the T4 tick in buyers mode (it publishes a rehearsal)
   close_only: [2020-09-23]            # then a close-only tick at K: closes T4, opens nothing
@@ -78,6 +91,24 @@ modes:
   full-customer:
     customers: data/processed/customer_id_map.parquet   # 1,371,980 (configs/v2/kaggle.yaml)
     shards: {count: 18, size: 76222}                      # as v2-s5-m2 cut them
+    # A state's customer list (states.<key>.customers), sorted by customer_idx and cut into shards
+    # of `size` in that order (the last holds the rest); `count` must be what the cut gives.
+    #   all    every customer of the customer map: customer_idx 0 .. 1,371,979
+    #   smoke  T4's 68,984 buyers, read as stage 5 m0's frozen T4 query list (a file; no label is
+    #          read), in 5 shards, so that the loop holds more items than its parallelism (4)
+    customer_lists:
+      all: {map: data/processed/customer_id_map.parquet, customers: 1371980,
+            shards: {count: 18, size: 76222}}
+      smoke: {frozen: {state: states/s5m0-test, file: recall/T4/queries.parquet}, customers: 68984,
+              shards: {count: 5, size: 13797}}
+    # A shard is a week of its own for stage 5's code, as in v2-s5-m2: in its view of the fold
+    # manifest it follows the window's last week, with the tick's anchor and label end and a phase
+    # no label door knows. Its query list is every customer of the shard: query_id = base +
+    # customer_idx, the bases of v2-s5-m2 (configs/v2/kaggle.yaml: K's 160,000,000, the
+    # rehearsal's at T4's anchor 170,000,000), so a shard's files compare with v2-s5-m2's by query.
+    shard_name: "S{shard:02d}"
+    shard_phase: S
+    query_id_base: {T4: 170000000, K: 160000000}
   buyers:
     shards: {count: 1}          # the buyers list is one shard, named after the week ("T4")
     publishes_to_service: false # its release's state is "rehearsal"
@@ -115,8 +146,8 @@ machines:
 tasks:
   guard:        {machine: cpu, timeout_minutes: 15, after: []}
   c1-ingest:    {machine: cpu, timeout_minutes: 20, after: [guard]}
-  c2-evaluate:  {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
-  c3-samples:   {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
+  c2-evaluate:  {machine: cpu, timeout_minutes: 30, after: [c3-samples]}   # m2: reads c3's buyers' view
+  c3-samples:   {machine: cpu, timeout_minutes: 60, after: [c1-ingest]}   # m2: moves the buyers' rows
   c4-chain-r6:  {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
   c4-chain-r12: {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
   o1-base:      {machine: cpu, timeout_minutes: 30, after: [c1-ingest], opens: true}
@@ -266,3 +297,54 @@ acceptance:
   # table and panel, so they are held to sums_if_inputs_differ as the orders of row 3.
   stage_kinds: [stage_sum]
   samples: [prerank/T4/samples, ranking/T4/samples]   # row 4: exact, against records.t4_samples
+
+# ------------------------------------------------------------------------- THE ACCEPTANCE OF m2
+# docs/mlops_v2.md §14.2, committed in v2-s6-m2's phase 1, BEFORE the first full-customer tick of
+# either state was scheduled, and never changed after a result. A rule that fails stops the
+# milestone; nothing is tuned or rerun with other settings. Each part is a job of its own
+# (scripts/v2_tick.py --compare <part>, or --check7), writing acceptance_<part>.csv of the state:
+#   full-t4      after the T4 tick, BEFORE the K tick's schedule is created (so "compare, then
+#                read labels" holds): R5's list, the two models, T4's buyers' Top-12
+#   check7       after the K tick: the exact check of §7 (it reads T4's labels as "c3-check")
+#   full-close   after the K tick: MAP@12 of T4, T4's samples against v2-s5-m2's, K's models
+#   full-chains  after the K tick: the chains' updates on T4 (m1's label-free rule)
+#   full-k       after the K tick: every customer's Top-12 of K against the two submitted files
+#   releases     after the K tick: both releases' checks, the pointer, each release loads
+acceptance_m2:
+  frozen_t4_queries: {state: states/s5m0-test, file: recall/T4/queries.parquet}   # T4's buyers
+  records:
+    t4_week: states/s5m0-test          # m0's T4: R5's list, the two models, the frozen Top-12
+    t4_evaluation: states/s5m1-eval    # results/final_eval_t.csv, week T4
+    kaggle: states/s5m2-kaggle         # samples-T4, prerank-K, lgb-K, K's chains, K's Top-12
+  r5_channel: r5_wals
+  r5_pairs_kept_min: 0.9999            # no formal source (docs/mlops_v2.md §14.2)
+  top12_identical_min: 0.99            # v2-s5-m2's rehearsal rule (configs/v2/kaggle.yaml)
+  float_sums_relative: 1.0e-6          # the four float-sum columns, as every stage-5 comparison
+  # MAP@12 of T4 (the advisor's correction of 2026-12-19, before any run): where every T4 buyer's
+  # Top-12 of an order is identical to stage 5 m0's, the order's AP@12 sum must be within
+  # map_relative of final_eval_t.csv; where some differ, the 99% rule alone judges, and the sum's
+  # difference is reported with the number of buyers that differ.
+  map_relative: 1.0e-5
+  orders: [blend, lightgbm, dcnv2, prerank, rrf]
+  served_orders: [lightgbm, blend]     # full-t4 and full-k: the 99% rule on each
+  samples: [prerank/T4/samples, ranking/T4/samples]
+  t4_wide: ranking/T4/wide
+  k_models: [prerank_search/m0-models/K, final_test/lgb_model/K]
+  t4_models: [prerank_search/m0-models/T4, final_test/lgb_model/T4]
+  # The exact check of §7: what it builds in buyers mode on <state>-check and compares, value for
+  # value (NaN equal to NaN; the four float sums within float_sums_relative), with the buyers' view
+  # c3-samples of the K tick moved from the shards.
+  check7:
+    file: recall/T4/queries.parquet
+    folders:
+      - search/T4/r1_popularity
+      - search/T4/r2_repurchase
+      - search/T4/r3_sibling
+      - search/T4/r5_wals
+      - search/T4/r6_twotower
+      - search/T4/r7_coldstart
+      - prerank/T4/table
+      - prerank_search/m0-panels/T4
+      - ranking/T4/wide
+      - prerank/T4/samples
+      - ranking/T4/samples
