@@ -1,0 +1,26 @@
+# Stage 6, v2-s6-m1, phase 2 step 1: the probe for m2's loop (the user's task of 2026-12-18).
+#
+# Does a FOURTH C4 custom job wait for the region's quota, or fail? The region's quota of custom
+# training CPUs for C4 is 48 (Service Usage, read in v2-s6-m0): three jobs of c4-highcpu-16. The
+# probe is a pipeline of four tasks in one loop at parallelism 4; each holds its machine for
+# hold_seconds and writes one record into the probe's scratch state. It computes nothing of the
+# system and reads no input. Its answer is read from the four custom jobs' states and times
+# (infra/operate.sh v2-pipeline-jobs) and the run's own log lines. Read by orchestration/probe.py
+# and hmrec.tick_v2.probe. Final before its run; never extended after a result.
+
+pipeline: probe
+status: final
+milestone: v2-s6-m1
+state: scratch/s6m1-probe
+failure_policy: slow     # independent tasks finish after a failure
+caching: false
+items: [p1, p2, p3, p4]  # four C4 tasks; the quota fits three
+parallelism: 4
+hold_seconds: 90
+machines:
+  cpu: {machine_type: c4-highcpu-16, boot_disk: hyperdisk-balanced, boot_disk_gb: 100, threads: all,
+        image: pipeline}
+tasks:
+  hold: {machine: cpu, timeout_minutes: 30}   # a fourth job that waits may wait for the others
+plan:                    # results/v2_s6_m1/job_plan.csv: 4 jobs of about 2 minutes, and the fee
+  usd: {realistic: 0.13, worst: 0.24}

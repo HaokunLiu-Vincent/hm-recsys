@@ -1,9 +1,9 @@
 # Stage 6 (MLOps for v2): the monitoring rules and the publish checks of a tick
 # (docs/mlops_v2.md §12).
 #
-# DRAFT of v2-s6-m0, phase 1 (2026-12-17), committed for the advisor's review. Its final form is
-# committed BEFORE THE FIRST TICK and is then never changed after a result (the user's rule of
-# 2026-12-17). No rule changes a configuration: a flag is a row of monitoring.csv and a line of
+# FINAL FORM of v2-s6-m1 (committed in phase 1, BEFORE THE FIRST TICK), and never changed after a
+# result (the user's rule of 2026-12-17). Read by hmrec.tick_v2 (c1-ingest's input check, the
+# monitoring rows of c2-evaluate and o8-publish). No rule changes a configuration: a flag is a row of monitoring.csv and a line of
 # the tick's record; an alert is also one structured log line with the field hmrec_alert
 # (hmrec.structured_logs), which an alert policy matches.
 #
@@ -11,7 +11,7 @@
 # project supports the number.
 
 milestone: v2-s6
-status: draft
+status: final
 
 # "The mean" is the mean over this many previous weeks of the SAME population. A rule with fewer
 # weeks of history records its value and raises nothing. Full-customer weeks and buyers-mode weeks
@@ -65,11 +65,28 @@ labelled:
   hit_value: recorded only                       # v1
 
 # Where the history of a labelled quantity comes from (docs/mlops_v2.md §12.3): result tables of
-# earlier buyers-mode weeks that recorded the same quantity with the same definition. Filled in
-# m1's final form from the tables; a quantity without 4 such weeks records and raises nothing.
+# earlier buyers-mode weeks that recorded the same quantity with the same definition. A quantity
+# without 4 such weeks records and raises nothing.
+#   - MAP@12 of every order and the union's (depth 800) and the panel's (300) recall: stage 5's one
+#     evaluation recorded them with c2-evaluate's definitions for T1, T2 and T3 (its T4 row is the
+#     week the tick closes). 3 weeks: recorded, nothing raised in m1.
+#   - V1-V4 have no row with these definitions in one table (stage 4's reports read the union at
+#     every depth and the orders by seed), so they are not a history here.
+#   - the channels' recalls at their locked quotas: c2-evaluate of m1 does not compute them; they,
+#     the hit value and the cost flags are v2-s6-m2's, with the full-customer signals below.
 history_sources:
-  orders_map12: {weeks: [T1, T2, T3], table: results/v2_s5_m1/s5m1-eval/final_eval_t.csv}
-  # V1-V4 and the channels' recalls: listed in the final form
+  orders_and_stages: {weeks: [T1, T2, T3], table: results/v2_s5_m1/s5m1-eval/final_eval_t.csv}
+
+# What m1 writes (hmrec.tick_v2.monitoring), as rows of {pipeline state}/results/monitoring.csv:
+#   o8-publish   queries, candidates per query at depth 800, the served Top-12's distinct articles,
+#                the arms' agreement, the mean of the LightGBM and DCNv2 scores (same week; no
+#                history of the same population: recorded, nothing raised)
+#   c2-evaluate  the union's and the panel's recall, MAP@12 of each order (one week late), and the
+#                two flags without history (served above RRF; blend above LightGBM, published
+#                releases only)
+# Not written before v2-s6-m2: the popularity share, the new articles' share, the share of
+# customers without history, the wide columns' missing rates and means, the channels' rows and
+# recalls, the hit value, the cost flags.
 
 # ------------------------------------------------------------------------- THE PUBLISH CHECKS
 # docs/mlops_v2.md §12.2. "stops": the release is refused, the pointer does not move, the attempt

@@ -1,86 +1,117 @@
 # Stage 6 (MLOps for v2): the weekly tick as a pipeline (docs/mlops_v2.md §4-§10, §14).
 #
-# DRAFT of v2-s6-m0, phase 1 (2026-12-17), committed for the advisor's review. No code reads this
-# file yet. m1 builds the code that reads it and commits its final form before the first tick.
-# After the first tick nothing in it is changed after a result.
+# FINAL FORM of v2-s6-m1 (committed in phase 1, before the first tick). Read by hmrec.tick_v2.settings.
+# After the first tick NOTHING IN IT IS CHANGED AFTER A RESULT (the user's rule of 2026-12-17).
 #
 # NOTHING OF THE SYSTEM CHANGES: every value of the system comes from the three locks and the
 # functions of stages 2-5, called by import. This file says only how a tick runs: its states, its
-# tasks, the machines and time limits, the release and the acceptance of m1 and m2.
+# bootstrap, its weeks, its tasks, the machines and time limits, the release and the acceptance.
 
 milestone: v2-s6
-status: draft
+status: final
+pipeline: tick   # the pipeline's name: every run's label (orchestration/tick.py)
 
 # ------------------------------------------------------------------------- THE STATES
-# The pipeline writes only its own state; every drill a state of its own (states/s6m3-drill-<n>).
-# Everything else is read, never written.
+# The pipeline writes only its own states; every drill a state of its own. Everything else is
+# read, never written. Next to a pipeline state lie (hmrec.tick_v2.layout):
+#   <name>-boot              the bootstrap: frozen files copied once, each checked by sha256
+#   <name>-<yyyymmdd>-a<n>   the work state of attempt n of the tick at that anchor, where the
+#                            functions of stages 2-5 run unchanged (docs/mlops_v2.md §6.1 as built)
+state_folder: states
 states:
-  rehearsal: {root: states/s6m1-rehearsal, mode: buyers}        # m1
-  pipeline: {root: states/s6m2-pipeline, mode: full-customer}   # m2: the replay's two ticks
-  drills: states/s6m3-drill-                                     # m3: a prefix; one state per drill
+  rehearsal: {name: s6m1-rehearsal, mode: buyers, milestone: v2-s6-m1}         # m1
+  pipeline: {name: s6m2-pipeline, mode: full-customer, milestone: v2-s6-m2}     # m2
+drill_prefix: s6m3-drill-                                                       # m3: one state each
 pipeline_root_folder: pipelines   # gs://<v2 bucket>/pipelines/<state name>/: the orchestrator's files
 
-# The bootstrap: the state at the end of T3, copied once into bootstrap/ and checked by sha256
-# (docs/mlops_v2.md §6.2). The first tick closes nothing.
+# ------------------------------------------------------------------------- THE BOOTSTRAP
+# The state at the end of T3, as stage 5 m0 left it (docs/mlops_v2.md §6.2). Every entry is a
+# committed folder of a frozen state (its record <folder>.json beside it lists each file's sha256),
+# copied once into the bootstrap state at the same place, each file checked by sha256 before and
+# after the copy. The frozen states are read, never written.
+#
+# Found in m1: the rankers' training reads the window's WIDE TABLES as well as their samples (a
+# ranker sample is a key into the wide table; hmrec.ranking.search_inputs.week_parts), so the
+# wide tables of V4, T1, T2 and T3 are copied too (6.54 GiB of the bootstrap's about 7.4 GiB,
+# measured with infra/operate.sh v2-state-list on 2026-12-18).
 bootstrap:
-  chains:
-    r6: {state: states/s5m0-test, file: chains/r6/T3/T3.pt, predicts: T4}
-    r12: {state: states/s5m0-test, file: chains/r12/T3/T3.pt, predicts: T4}
-  samples:                        # T4's training window [V4, T1, T2, T3]
-    V4: {state: states/s4m0-ranking}
-    T1: {state: states/s5m0-test}
-    T2: {state: states/s5m0-test}
-    T3: {state: states/s5m0-test}
-  # The monitoring history: rows of result tables with the definitions of
-  # configs/v2/tick_monitoring.yaml (history_sources).
+  folders:
+    - {state: states/s5m0-test, folder: chains/r6/T3}          # R6's checkpoint that predicts T4
+    - {state: states/s5m0-test, folder: chains/r12/T3}         # R12's checkpoint that predicts T4
+    - {state: states/s4m0-ranking, folder: prerank/V4/samples} # T4's window: V4, T1, T2, T3
+    - {state: states/s4m0-ranking, folder: ranking/V4/samples}
+    - {state: states/s4m0-ranking, folder: ranking/V4/wide}
+    - {state: states/s5m0-test, folder: prerank/T1/samples}
+    - {state: states/s5m0-test, folder: prerank/T2/samples}
+    - {state: states/s5m0-test, folder: prerank/T3/samples}
+    - {state: states/s5m0-test, folder: ranking/T1/samples}
+    - {state: states/s5m0-test, folder: ranking/T2/samples}
+    - {state: states/s5m0-test, folder: ranking/T3/samples}
+    - {state: states/s5m0-test, folder: ranking/T1/wide}
+    - {state: states/s5m0-test, folder: ranking/T2/wide}
+    - {state: states/s5m0-test, folder: ranking/T3/wide}
+  # Buyers mode only (m1's rehearsal, docs/mlops_v2.md §5, §14.1): stage 5 m0's frozen T4 query
+  # list (who bought in T4, written by part C's query step; read as a file, no label is read) and
+  # m0's R5 fit of T4 (r5_source: frozen), so that everything downstream compares bit for bit.
+  rehearsal_inputs:
+    - {state: states/s5m0-test, file: recall/T4/queries.parquet}   # record: recall/T4/queries.json
+    - {state: states/s5m0-test, folder: search/T4/r5_factors}
+  chains: {start_week: T3, predicts: T4}   # the checkpoints after T3 predict T4
+  window: [V4, T1, T2, T3]                 # T4's training window (configs/v2/final_test.yaml)
 
-# The locks and the frozen configs whose sha256 the guard checks before any task
-# (the values are those configs/v2/kaggle.yaml checked).
+# ------------------------------------------------------------------------- THE WEEKS
+# A tick at anchor a predicts [a, a + 6] and closes the week before it. The fold manifest is used
+# as it is; the Kaggle week K is added to a VIEW of it after T4, as v2-s5-m2 did (it has no labels).
+weeks:
+  T4: {anchor: 2020-09-16}
+  K: {anchor: 2020-09-23, label_end: 2020-09-29, phase: K}
+replay:
+  anchors: [2020-09-16, 2020-09-23]   # m2: full-customer ticks at T4, then K (which closes T4)
+  schedule: {max_concurrent_runs: 1, max_runs: 2}   # its cron is set by the operator in m2
+rehearsal:
+  anchors: [2020-09-16]               # m1: the T4 tick in buyers mode (it publishes a rehearsal)
+  close_only: [2020-09-23]            # then a close-only tick at K: closes T4, opens nothing
+  r5_source: frozen                   # m0's R5 fit of T4 (bootstrap rehearsal_inputs)
+
+# ------------------------------------------------------------------------- THE MODES
+modes:
+  full-customer:
+    customers: data/processed/customer_id_map.parquet   # 1,371,980 (configs/v2/kaggle.yaml)
+    shards: {count: 18, size: 76222}                      # as v2-s5-m2 cut them
+  buyers:
+    shards: {count: 1}          # the buyers list is one shard, named after the week ("T4")
+    publishes_to_service: false # its release's state is "rehearsal"
+
+# ------------------------------------------------------------------------- THE LOCKS AND FROZEN CONFIGS
+# guard checks every sha256 before any task. The values are the files at v2-s5-m4's close.
 locks:
   - {path: configs/v2/recall.lock.yaml, sha256: 87bdb01814f42d4339229f16886d37dc713b9af6dd7d68380563881e07b9332e}
   - {path: configs/v2/prerank.lock.yaml, sha256: 3483d0465d0473feb751abe406152eb368198a900da514d032fab33506597880}
   - {path: configs/v2/rank.lock.yaml, sha256: 7d9ade81f81c11261815ce3c6f3a9dac3ddf4fd51b4341d80fdcf38dbccb5ef4}
 frozen_configs:
-  - configs/v2/final_test.yaml
-  - configs/v2/kaggle.yaml
-  - configs/v2/ranking_columns.yaml
-  - configs/v2/preranking_columns.yaml
-  # their sha256 are written here in m1's final form
-
-# ------------------------------------------------------------------------- THE REPLAY
-# The user's decision 2 of 2026-12-17: two full-customer ticks started by the scheduler.
-# The anchor of a run comes from the state, never from the schedule (docs/mlops_v2.md §6.4).
-replay:
-  anchors: [2020-09-16, 2020-09-23]   # T4's week, then the Kaggle week K (it closes T4)
-  weeks: [T4, K]                      # K is added to a view of the fold manifest, as v2-s5-m2 did
-  schedule:
-    cron: to be set by the operator when m2 starts   # two runs, far enough apart for one tick
-    max_concurrent_runs: 1
-    max_runs: 2
-  # m1's rehearsal (buyers mode): the T4 tick, then a close-only tick at the K anchor.
-  rehearsal:
-    anchors: [2020-09-16]
-    close_only: [2020-09-23]
-    buyers_list: {state: states/s5m0-test, week: T4}   # read as a file: no label is read
-    r5_source: frozen                                   # m0's R5 factors of T4 (docs/mlops_v2.md §14.1)
-
-# ------------------------------------------------------------------------- THE MODES
-modes:
-  full-customer:
-    customers: data/processed/customer_id_map.parquet   # 1,371,980
-    shards: {count: 18, size: 76222}                      # as configs/v2/kaggle.yaml
-  buyers:
-    shards: {count: 1}                                    # the buyers list is one shard
-    publishes_to_service: false                           # state "rehearsal"
+  - {path: configs/fold_manifest.yaml, sha256: b17f929da07adacb31170a82a3983e8b0ed59e4e4d21a0e30e4fcc37aa71c681}
+  - {path: configs/v2/final_test.yaml, sha256: aea6173120f2e3641b6aa52c85a1ee87b3c216e24f3a5d21c8511082a2de7065}
+  - {path: configs/v2/kaggle.yaml, sha256: d3a53faa94c30684726296052475c46e2dda66e80b665541cdf29d44a96a1763}
+  - {path: configs/v2/final_eval.yaml, sha256: 7751d339b5fbeafb97836a4c83a6d45546412787ed7477fe89055f6939a2368a}
+  - {path: configs/v2/ranking.yaml, sha256: cd4c7c852ffa9ff8d5b896ed240d15262f99dfb371ae8dcb0f07de5b70816930}
+  - {path: configs/v2/ranking_columns.yaml, sha256: d52d908749716085d24f0ef6c9ade702c735deb964e101b1d35cb782ad25b7cc}
+  - {path: configs/v2/preranking_columns.yaml, sha256: d1aaef2eaa05a2d660fe248924f5401655cb70d288e2a038eaee95750ed1543a}
+  - {path: configs/v2/ranking_search.yaml, sha256: 942f1a4c603f270252f23dc14d0edb921cea225755534b8d635f38e548788d25}
+  - {path: configs/v2/ranking_dcnv2.yaml, sha256: 1f9c11ee409487d62993397bab15fe44f2b765c43a521c3931800dd06fe23f88}
+  - {path: configs/v2/ranking_dcnv2_search.yaml, sha256: 13140097245b199859a90098655c1d791ef2e0bb6e9bf03eecdb58a202bb5baa}
+  - {path: configs/v2/preranking.yaml, sha256: a6dbc8e71f3bf7d81a6594c5df1fa7770d088e5fd9ba7e23965bf4ec365fd46b}
 
 # ------------------------------------------------------------------------- THE TASKS
-# One task = one Vertex AI custom job (docs/mlops_v2.md §3, §4.2). The machines are those of
-# configs/v2/runtime.yaml. Every task: the image by digest, the runtime account of v2 jobs, the
-# time limit below, restart_job_on_worker_restart false, no retry, caching off, the labels
-# milestone, state, task. Inside a task every step runs in its own process.
+# One task = one Vertex AI custom job (docs/mlops_v2.md §3, §4.2). Every task: the image by digest,
+# the runtime account of v2 jobs, the time limit below, restart_job_on_worker_restart false, no
+# retry, caching off, the labels milestone, state, folder, pipeline, task. Inside a task every step
+# runs in its own process (torch and LightGBM never share one). The boot disk is the one Vertex AI
+# gave v2-submit's jobs (docs/mlops_v2.md §17.4).
 machines:
-  cpu: {machine_type: c4-highcpu-16, threads: all, image: pipeline}
-  gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, threads: all, image: gpu}
+  cpu: {machine_type: c4-highcpu-16, boot_disk: hyperdisk-balanced, boot_disk_gb: 100, threads: all,
+        image: pipeline}
+  gpu: {machine_type: n1-standard-8, accelerator: NVIDIA_TESLA_T4, boot_disk: pd-ssd,
+        boot_disk_gb: 100, threads: all, image: gpu}
 tasks:
   guard:        {machine: cpu, timeout_minutes: 15, after: []}
   c1-ingest:    {machine: cpu, timeout_minutes: 20, after: [guard]}
@@ -88,52 +119,58 @@ tasks:
   c3-samples:   {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
   c4-chain-r6:  {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
   c4-chain-r12: {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
-  o1-base:      {machine: cpu, timeout_minutes: 30, after: [c1-ingest]}
-  o2-prerank:   {machine: cpu, timeout_minutes: 30, after: [c3-samples]}
-  o3-lgb:       {machine: cpu, timeout_minutes: 45, after: [c3-samples]}
-  o4-dcn:       {machine: gpu, timeout_minutes: 45, after: [c3-samples]}
-  o5-shard:     {machine: cpu, timeout_minutes: 45, loop: shards,
-                 after: [o1-base, o2-prerank, o3-lgb, c4-chain-r6, c4-chain-r12]}
-  o6-dcn:       {machine: gpu, timeout_minutes: 30, loop: shards, after: [o5-shard, o4-dcn]}
-  o7-decide:    {machine: cpu, timeout_minutes: 15, after: [shards], ignore_upstream_failure: true}
+  o1-base:      {machine: cpu, timeout_minutes: 30, after: [c1-ingest], opens: true}
+  o2-prerank:   {machine: cpu, timeout_minutes: 30, after: [c3-samples], opens: true}
+  o3-lgb:       {machine: cpu, timeout_minutes: 45, after: [c3-samples], opens: true}
+  o4-dcn:       {machine: gpu, timeout_minutes: 45, after: [c3-samples], opens: true}
+  o5-shard:     {machine: cpu, timeout_minutes: 45, after: [o1-base, o2-prerank, o3-lgb,
+                 c4-chain-r6, c4-chain-r12], loop: shards, opens: true}
+  o6-dcn:       {machine: gpu, timeout_minutes: 30, after: [o5-shard, o4-dcn], loop: shards,
+                 opens: true}
+  o7-decide:    {machine: cpu, timeout_minutes: 15, after: [o6-dcn], ignore_upstream_failure: true,
+                 opens: true}
   o8-publish:   {machine: cpu, timeout_minutes: 60, after: [o7-decide, c2-evaluate],
-                 condition: "o7-decide != stop"}
+                 condition: "o7-decide != stop", opens: true}
 loop:
-  over: the shards guard names as still to run
-  parallelism: 3        # 48 C4 CPUs of quota = 3 jobs of c4-highcpu-16 (configs/v2/runtime.yaml);
-                        # 4 only if the trial shows that a job above the quota waits
-failure_policy: slow    # independent tasks finish after a failure (the documentation's default)
-caching: false          # the project's state decides what is finished (docs/mlops_v2.md §6.3)
+  parallelism: 3   # 48 C4 CPUs of quota = 3 jobs of c4-highcpu-16 (configs/v2/runtime.yaml). Set
+                   # from m1's probe (does a fourth C4 job wait or fail) BEFORE the first tick, and
+                   # never changed after it. Buyers mode has one shard.
+failure_policy: slow   # independent tasks finish after a failure
+caching: false         # the project's state decides what is finished (docs/mlops_v2.md §6.3)
+# A failure injected on purpose (m1's step 3): the run parameter fail_task names "<task>:<step>";
+# that task raises right after that step. Refused in any state but the rehearsal state.
+failure_injection: {allowed_states: [s6m1-rehearsal]}
 
 # ------------------------------------------------------------------------- THE PLAN OF A TICK
-# Derived from results/v2_s5_m2/jobs.csv (the Kaggle week, 44 jobs, 4.0151 USD) and
-# results/v2_s5_m0/jobs.csv (T4's buyers week); docs/mlops_v2.md §4.4. The worst case is 1.5
-# times the realistic minutes. A task above its worst case raises a cost flag
+# Minutes of a running machine, realistic, from the records named; the worst case is 1.5 times.
+# The wait for a machine (creation to start) is separate: the median and the largest of the
+# trial's 30 custom jobs (94 s and 665 s, results/v2_s6_m0/jobs.csv) for a CPU task, and of stage
+# 5's 32 GPU jobs (168 s and 677 s) for a GPU task. A task above its worst case raises a cost flag
 # (configs/v2/tick_monitoring.yaml).
 plan:
-  full-customer:
+  wait_seconds:
+    cpu: {realistic: 94, worst: 665}
+    gpu: {realistic: 168, worst: 677}
+  worst_factor: 1.5
+  buyers:            # from results/v2_s5_m0/jobs.csv, T4's parts, and the trial's small tasks
+    guard: 1.0
+    c1-ingest: 2.0
+    c2-evaluate: 1.0         # the first tick closes nothing; the close-only tick: 3.0
+    c3-samples: 1.0          # the close-only tick: 3.0
+    c4-chain-r6: 1.0         # the first tick copies; the close-only tick: 3.0 (one update)
+    c4-chain-r12: 1.0        # the close-only tick: 2.0
+    o1-base: 1.5
+    o2-prerank: 1.5
+    o3-lgb: 9.0
+    o4-dcn: 6.0
+    o5-shard: 14.0           # candidates 4.0, week 4.0, panel 0.5, wide 4.0, scores 1.0 (m0's T4)
+    o6-dcn: 2.0
+    o7-decide: 1.0
+    o8-publish: 2.0
+  full-customer:     # from results/v2_s5_m2/jobs.csv (docs/mlops_v2.md §4.4)
     tasks: 48
     wall_minutes: {realistic: 140, worst: 210}
     usd: {realistic: 4.15, worst: 6.2}
-    minutes_per_task:   # realistic, from the records
-      guard: 1.5
-      c1-ingest: 2
-      c2-evaluate: 2
-      c3-samples: 2.5
-      c4-chain-r6: 2.0
-      c4-chain-r12: 1.5
-      o1-base: 2.5
-      o2-prerank: 1.5
-      o3-lgb: 8.6
-      o4-dcn: 5.0
-      o5-shard: 11.5
-      o6-dcn: 3.4
-      o7-decide: 1.5
-      o8-publish: 12.1
-  buyers:
-    tasks: 14
-    wall_minutes: {realistic: 45, worst: 70}
-    usd: {realistic: 0.7, worst: 1.1}
 pipeline_run_fee_usd: 0.03   # "a run execution fee of $0.03 per Pipeline Run": the Vertex AI
                              # pricing page, read on 2026-12-17
 
@@ -141,38 +178,49 @@ pipeline_run_fee_usd: 0.03   # "a run execution fee of $0.03 per Pipeline Run": 
 # docs/mlops_v2.md §8. The manifest is written once by o8-publish; "withdrawn" is a file of its own.
 release:
   id: "{anchor}-a{attempt}"
-  states: [published, degraded, rehearsal]   # withdrawn: releases/<id>/withdrawn.json
+  states: [published, degraded, rehearsal]   # withdrawn: releases/<id>/withdrawn.json (m2)
   served:
     normal: blend          # configs/v2/rank.lock.yaml, serve
     degraded: lightgbm     # configs/v2/rank.lock.yaml, alternative
-  fields: [release, state, ranker_served, code, locks, feature_columns, training_windows, r5,
-           chains.r6, chains.r12, prerank, lightgbm, dcnv2, shards, predictions, serving,
-           closed_week, monitoring]
   consistency_checks:      # each refuses the release (docs/mlops_v2.md §8.3)
-    - one_tick: every task record names the anchor, the attempt, one commit, the two image digests
-    - one_configuration: the locks' and the columns configs' sha256 equal this file's
-    - chains: each parent is the latest earlier release's checkpoint that is not withdrawn (or the bootstrap's); the update week is the week before the anchor
-    - r5: the fit's anchor is the release's; every shard names the fit's sha256
-    - models: the window is the four weeks before the anchor; the samples' sha256 match; every shard names the three models' sha256
-    - shards: they partition the query list; every Top-12 file's sha256 matches its record
-    - ranker: blend iff every shard has DCNv2 scores of this release's C
-    - serving: the serving form's record lists the Top-12 files' sha256
+    - one_tick
+    - one_configuration
+    - chains
+    - r5
+    - models
+    - shards
+    - ranker
+    - serving              # full-customer releases only (m2 builds the serving form)
   pointer_writers: [o8-publish, rollback, withdraw]
 
-# ------------------------------------------------------------------------- THE ACCEPTANCE OF m1 AND m2
-# docs/mlops_v2.md §14. A rule that fails stops the milestone; nothing is tuned or rerun with
-# other settings.
+# ------------------------------------------------------------------------- THE ACCEPTANCE OF m1
+# docs/mlops_v2.md §14.1. A rule that fails stops the milestone; nothing is tuned or rerun with
+# other settings. The records are stage 5's: states/s5m0-test (T4), states/s5m1-eval
+# (final_eval_t.csv), states/s5m2-kaggle (samples-T4, K's chains).
 acceptance:
-  float_tolerance: {relative: 1.0e-6, floor: 1.0}   # tol = 1.0e-6 x max(1, |the record's value|),
-                                                    # v2-s5-m2's rehearsal rule (configs/v2/kaggle.yaml)
   float_sum_columns: [item_price_mean_4w, item_discount_ratio, ui_decay_ptype, ui_decay_section]
-  min_same_top12_share: 0.99      # the LightGBM arm's and the blend's, each
+  float_sums_relative: 1.0e-6     # configs/v2/final_test.yaml, rehearsal.tolerances.float_sums
   gpu_sums_relative: 1.0e-5       # the lock's: a retrained C's and the blend's AP@12 sums
   sums_if_inputs_differ: 1.0e-9   # the other orders' AP@12 sums (configs/v2/final_test.yaml)
-  r5_pairs_kept_min: 0.9999       # no formal source; R5's refits kept 0.99999973 or more on D1-D4
+  records:
+    t4_week: states/s5m0-test
+    t4_evaluation: states/s5m1-eval   # results/final_eval_t.csv, week T4
+    t4_samples: states/s5m2-kaggle    # prerank/T4/samples, ranking/T4/samples
+    k_chains: states/s5m2-kaggle      # chains/r6/T4, chains/r12/T4
   chain_without_labels:           # docs/mlops_v2.md §9.4; the advisor's answer 1 of 2026-12-17
-    r12: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}   # v2-s5-m0's rule, on seq_dot
-    r6: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}    # R12's form, on tt_dot (agreed)
+    r12: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}   # on seq_dot
+    r6: {min_correlation: 0.999, max_mean_abs_difference: 1.0e-3}    # on tt_dot (agreed)
+    # The checkpoints after T4 predict K. The reference is m2's first shard of K: its panel's
+    # pairs, its query list (anchor 2020-09-23), and the vectors m2's K chains gave it. The
+    # remade checkpoints' vectors of the same queries are compared with those on the same pairs.
+    reference:
+      state: states/s5m2-kaggle
+      shard: K01
+      panel: prerank_search/m0-panels/K01
+      queries: recall/K01/queries.parquet
+      r6_vectors: search/K01/r6v2_vectors
+      r12_vectors: prerank/K01/r12_vectors
+      r6_list: search/K01/r6_twotower      # the share of identical R6 lists (reported)
     exact: [parent_sha256, new_rows, replay_rows]
     reported: [bit_equal_checkpoint, share_of_customers_with_identical_r6_list]
   # The two reads of T4's labels inside the pipeline (m1's close-only tick, m2's K tick) verify the
