@@ -1006,6 +1006,23 @@ def test_the_log_entries_of_a_run_or_task_are_read_only_and_masked() -> None:
         assert write not in block, write
 
 
+def test_the_log_lines_of_a_custom_job_are_read_only_and_masked() -> None:
+    # v2-s6-m1 (the user's word of 2026-12-18): a task's log named the project's number, and
+    # gcloud's own lines on standard error name the project, so v2-logs shows both streams
+    # through the mask, like the pipeline commands' answers.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-logs)") :]
+    block = block[: block.index("\n    ;;\n  ")]
+    assert "require_v2_pipeline" in block
+    assert "g logging read" in block
+    assert block.rstrip().endswith("2>&1 | v2_mask")
+    for write in ("v2_rest", "storage", "delete", "create", "submit"):
+        assert write not in block, write
+
+
 def test_the_quota_listing_reads_through_v2_rest_and_is_masked() -> None:
     # The trial's point 11 reads Vertex AI's quotas from Service Usage: a GET through v2_rest
     # (the token on curl's standard input), every page shown masked.

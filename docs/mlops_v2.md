@@ -61,6 +61,7 @@ These hold for every milestone of stage 6 (the user's task of 2026-12-17; `docs/
 5. **T is open.** T4's labels are read again only to close T4 inside the pipeline, through a door of stage 6's own, each read recorded first (§4.2). Those numbers verify the pipeline; they are not a new evaluation. Nothing is submitted to Kaggle.
 6. **`infra/setup.sh` is changed only as a proposal in m0** (§18). The advisor reads it and the user runs it. Every new resource, API, account and role is listed, with the least privilege that works.
 7. **Every new package is listed for the user's approval before it is installed** (§19).
+8. **No two tasks that can run at the same time ever write the same object** (the user's rule of 2026-12-18). What many tasks report is a file per writer, read by listing. §6.6 checks the tick against it.
 
 The rules of v2 jobs still hold for every task of a pipeline:
 
@@ -330,6 +331,40 @@ Each file is copied, never moved, and compared with its record before the copy, 
 ### 6.5 The pipeline root
 
 Vertex writes its own files (task outputs, metadata) below `gs://<v2 bucket>/pipelines/<state name>/`. They are the orchestrator's, not the project's records: no record of the project points into them, and no task reads them. Their retention is in §13.
+
+### 6.6 One writer per object (rule 8 of §2), checked
+
+**The rule** (the user's, 2026-12-18, after attempt 2 of m1's T4 tick failed on one shared table): **no two tasks that can run at the same time ever write the same object. What many tasks report is a file per writer, read by listing.** A task reaches the bucket through its mount, which rewrites a whole object on every write; two machines that write one object can fail ("Stale file handle") or lose a write. A table with more than one writer is allowed only where the pipeline's order, or the rule of one run per state, makes the writers sequential.
+
+**What can run at the same time** (`orchestration/tick.py`):
+
+- after `c1-ingest`: `c2-evaluate`, `c3-samples`, `c4-chain-r6`, `c4-chain-r12` and `o1-base`;
+- after `c3-samples`: `o2-prerank`, `o3-lgb` and `o4-dcn`, beside whatever of the above still runs;
+- the loop: up to `loop.parallelism` items (4), each `o5-shard` then `o6-dcn` of one shard, so the `o6-dcn` of one shard runs beside the `o5-shard` of another;
+- `o7-decide` after every `o6-dcn`; `o8-publish` after `o7-decide` and `c2-evaluate`.
+
+**What each writes, checked on paper for both modes on 2026-12-18** (the code of `c68bf58`):
+
+| Object | Its writers | Why no two at once |
+|---|---|---|
+| `weeks/<anchor>/a<n>/<unit>/task.json` | the unit's task | one per unit; a loop item's unit names its shard (`o5-shard-k01`) |
+| `weeks/<anchor>/a<n>/.failed/<unit>.<try key>.json` | the failed try | one per try |
+| `results/tasks/<anchor>-a<n>.<try key>.<status>.csv` | the try | one per try (from `c68bf58`; `results/tasks.csv` holds attempts 1 and 2 of m1's T4 tick and is not written again) |
+| `jobs/<key>` (`hmrec.job_once`) | the task's container | one per task's key |
+| `results/ticks.csv` | `guard` | one `guard` per run, one run per state at a time |
+| `results/monitoring.csv` | `c2-evaluate`, `o8-publish`, the supersede job | `o8-publish` runs after `c2-evaluate`; a supersede is a person's job, run after the attempt's run has ended (`v2-submit` refuses it while a task's job of the state has not ended) |
+| `pointer/current.json`, `releases/<id>/…` | `o8-publish`; rollback and withdrawal, a person's commands | one task; the commands run when no run of the state runs |
+| the work state's `results/tick_values.csv` | `c2-evaluate` | written once |
+| the work state's `results/label_access_<task>.csv`, `label_access_chain_<chain>.csv` | `c2-evaluate`, `c3-samples`, each chain | one per task or chain |
+| the work state's `results/chain_<chain>.csv`, `final_test_files_<part>.csv`, `final_test_checks_<part>.csv` | one chain; the task of one part of stage 5's code (a chain, a trained model) | one per chain or part |
+| a week's tables (`*_generation_<week>.csv`, `wide_stats_<week>.csv`), folders and their records (`<folder>.json`), step files and their records | the steps of one week | per week; **a shard is a week for stage 5's code**, so per shard |
+| the models of `o2-prerank`, `o3-lgb` and `o4-dcn`; R5's fit and the query lists of `o1-base` | one task each | written before the loop, which only reads them |
+| the Top-12 folders (`final_test/top12-<order>/<shard>`), the scores (`lgb_scores/<shard>`, `dcn_scores/<shard>`) | that shard's `o5-shard` or `o6-dcn` | per shard |
+
+**So the full-customer path of m2, 18 shards four at a time, adds no shared object**: everything a loop item writes names its shard. Two things m2 builds so that the "one run per state" in the table stays true:
+
+1. **A run started by a schedule** is created by Vertex AI at its time, without the check of `infra/operate.sh` (`require_no_v2_work`) that refuses a hand run beside a run. While a schedule of the state can fire, nothing else is run on the state.
+2. **`v2-submit`'s check sees a task's custom job, not a run between two tasks.** m2 makes `v2-submit` refuse a job on a state while a pipeline run of that state has not ended, so a supersede or a comparison can never meet a run's `guard` or `c2-evaluate`.
 
 ## 7. Closing a full-customer week
 

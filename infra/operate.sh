@@ -1433,15 +1433,18 @@ print(json.dumps(spec, indent=2))' \
     g ai custom-jobs cancel "$(v2_job_id "${1:?give the job (its id or resource name)}")" --region "$REGION"
     ;;
   v2-logs)
-    require_v2
+    # require_v2_pipeline reads the project's number for the mask (v2-s6-m1: a task's log
+    # named the number, and gcloud's own lines on standard error name the project).
+    require_v2_pipeline
     job="$(v2_job_id "${1:?give the job (its id or resource name)}")"
     # A custom job logs to the resource type ml_job, labelled with the job's id.
     filter="resource.type=\"ml_job\" AND resource.labels.job_id=\"${job}\""
     if [ -n "${2:-}" ]; then
       filter="${filter} AND \"${2}\""
     fi
+    # Both streams through the mask, like the pipeline commands' answers.
     g logging read "$filter" --freshness 30d --order asc --limit 5000 \
-      --format 'value(timestamp,textPayload,jsonPayload.message)'
+      --format 'value(timestamp,textPayload,jsonPayload.message)' 2>&1 | v2_mask
     ;;
   v2-bucket-size)
     require_v2
