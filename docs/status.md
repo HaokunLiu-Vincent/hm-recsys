@@ -1,17 +1,15 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-17, at the end of v2-s6-m0's phase 2 (the trial of the orchestrator), before its review.
+> Last written: 2026-12-18, at the end of v2-s6-m1's phase 1 (the tick built, no job run), before its review.
 
 ## Milestone in progress
 
-**v2-s6-m0: the design of MLOps for v2, the rules fixed before any tick, and the trial of the orchestrator** (stage 6; the user's task and seven decisions of 2026-12-17; the design `docs/mlops_v2.md`), on branch `v2-s6-m0-design`. **It waits for the user's review before it is merged** into `main` (no tag).
-- **Phase 1** (the design, the draft configs, the proposal of `infra/setup.sh`, the trial's job plan) was approved on 2026-12-17; the user ran `infra/setup.sh` (section 11, and the grant to Vertex AI's service agent).
-- **Phase 2, the trial** (`docs/final_report.md` §10.1, `docs/mlops_v2.md` §17.6): three runs of a toy pipeline on Vertex AI Pipelines, by hand with a failure on purpose, by hand again to resume, and by a schedule. **Every point of `docs/mlops_v2.md` §17.3 held**; the design needs no change.
-  - **What m1 needs**: a C4 task names its boot disk (`hyperdisk-balanced`, 100 GB, as `v2-submit`'s jobs get); a task's id is a signed 64-bit integer, which keys `hmrec.job_once` (`{unit}-n{digits}` for a negative one); a schedule's cron has no time-zone prefix and fires in UTC; a task waited 12–665 s for its machine.
-  - **Not tested**: whether a fourth C4 job waits for the quota or fails.
-  - **The cost**: 30 custom jobs in 5 runs, 0.3336 USD computed, 1.1496 USD counting each job from its creation, of m0's cap of 1.5.
-- **m1** (the tick as a pipeline, rehearsed in buyers mode on T4) starts on the user's task.
+**v2-s6-m1: the tick as a pipeline, rehearsed in buyers mode on T4** (the user's task and decisions of 2026-12-18; `docs/mlops_v2.md` §4–§10, §14.1), on branch `v2-s6-m1-tick`. **Phase 1 is built and waits for the advisor's review**; no job has run.
+- **Built**: `hmrec.tick_v2`, stage 6's door to T4's labels (`hmrec.eval.s6_close_labels`), `scripts/v2_tick.py`, `orchestration/tick.py` and `orchestration/probe.py` with their compile test, the commands of `infra/operate.sh` for them, the final `configs/v2/tick.yaml` and `configs/v2/tick_monitoring.yaml`, `configs/v2/quota_probe.yaml`, `results/v2_s6_m1/job_plan.csv` (38 custom jobs, 1.3290 USD realistic, 1.9334 USD worst, of the cap of 3).
+- **For the review**: five points where building it showed the design wrong or missing (`docs/decisions.md`, 2026-12-18): the work states next to the pipeline's state, the bootstrap's wide tables, the split of training and scoring, the LightGBM order's own folder, the close-only tick without o8.
+- **Phase 2** (after the review): the probe, the bootstrap, the T4 tick with an injected failure and its resume, the close-only tick at K, the comparisons of §14.1 (their code first).
+- **m0 is closed**: merged into `main` at `5132df4` with no tag; the trial's two states are deleted, each listed first in `results/v2_s6_m0/`.
 
 ## Done
 
@@ -202,8 +200,7 @@
 
 ## Waits for the user
 
-- **The review of v2-s6-m0** before its branch is merged; then **m1** of stage 6 starts on the user's task. **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
-- **The trial's two states** (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`): their records are in `results/v2_s6_m0/trial_records/`, so they may be deleted with `v2-delete-scratch` on the user's word (`docs/mlops_v2.md` §21, answer 8).
+- **The advisor's review of v2-s6-m1's phase 1**, then phase 2. **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of the trial's days**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
 - **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides whether any is deleted. The only v2 command that deletes names a `scratch/` state.
 - **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
@@ -242,7 +239,7 @@
   - `states/s4m2-dcn/`: m2's state (2,418 objects, 11,586,359,252 bytes, `v2-state-size` on 2026-12-09 after phase B): the unit parts' records, unit-gpu's model and V1 scores, the ref parts' models (seeds 42, 43, 44 for V1–V4) and their scores after epoch 5, S2-f1's scores at 600 trees (`ranking_dcn/S2-f1-600/`), the gate's tables; phase B's models, vocabularies and last-epoch scores of every candidate's seeds (`ranking_dcn_search/`) and its tables (`results/dcn_search_*`);
   - `scratch/s2m3-ceiling/` was deleted on 2026-12-06, after its 39 tables were found byte-identical to `results/v2_s2_m3/` and its 68 records were copied there (`docs/decisions.md`, "v2-s2-m3: the ceiling's scratch state deleted");
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
-  - `scratch/s6m0-trial-hand/` and `scratch/s6m0-trial-schedule/`: the trial's states of v2-s6-m0 (markers, attempt records and `hmrec.job_once`'s records; 66 and 42 JSON files, copied into `results/v2_s6_m0/trial_records/`);
+  - the trial's states of v2-s6-m0 were deleted on 2026-12-18 (the user's word), each listed first in `results/v2_s6_m0/deleted_state_*.csv`;
   - `pipelines/`: the pipeline root of the trial's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`); what Vertex AI wrote there is not measured.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
 - **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).

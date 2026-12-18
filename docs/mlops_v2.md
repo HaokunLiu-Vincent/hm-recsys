@@ -1,6 +1,6 @@
 # MLOps for v2 (stage 6): the design
 
-**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. Nothing of the tick is built yet. The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
+**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing; they wait for the advisor's review (§6.1, §6.2, §16.1). The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
 
 Every number here comes from a result table or a decisions entry. A derived number says how it was derived. A threshold without a formal source says so.
 
@@ -274,6 +274,8 @@ states/<state>/
 
 A **release id** is `<anchor>-a<n>`, for example `2020-09-23-a1`.
 
+**As built in v2-s6-m1** (`docs/decisions.md`, 2026-12-18, point 1; for the advisor's review): stage 5's code runs only on a state root that lies directly in `states/`, so an attempt's outputs are not in `weeks/<anchor>/a<n>/` of the pipeline's state but in a WORK STATE next to it, `states/<pipeline>-<yyyymmdd>-a<n>`, in stage 5's layout; the pipeline's state keeps the pointer, the releases, the attempts (`weeks/<anchor>/a<n>/attempt.json`), the task records (`weeks/<anchor>/a<n>/<unit>/task.json`), the failed tries (`.failed/`) and the tables. The bootstrap is `states/<pipeline>-boot` (`hmrec.tick_v2.layout`).
+
 ### 6.2 The bootstrap state
 
 The first tick starts from the state at the end of T3, as stage 5 m0 left it, copied once into `bootstrap/`:
@@ -283,6 +285,8 @@ The first tick starts from the state at the end of T3, as stage 5 m0 left it, co
 - the monitoring history: the rows of the result tables where a quantity was recorded with the definition §12 uses (§12.3).
 
 Each file is copied, never moved, and compared with its record before the copy, as `data/bootstrap/` was built in v1's M11. The frozen states are read, never written (rule 2).
+
+**As built in v2-s6-m1** (`docs/decisions.md`, 2026-12-18, point 2): the rankers' training reads the window's WIDE TABLES as well as its samples (a ranker sample is a key into the wide table), so the bootstrap also copies the wide tables of V4, T1, T2 and T3: 6.54 GiB of about 7.4 GiB. A buyers-mode state's bootstrap also holds the rehearsal inputs (stage 5 m0's T4 query list and R5 fit). The copy is one job of its own before the first tick (`scripts/v2_tick.py --bootstrap`); guard refuses a tick until the bootstrap's record exists. The monitoring history is read from the repository's result tables (`configs/v2/tick_monitoring.yaml`, `history_sources`), not copied.
 
 ### 6.3 What the orchestrator does, and what the project's state does
 
@@ -675,7 +679,7 @@ Drills 2–4 and 6 read no label. Drill 7 reads T4's purchases for the chains' u
 
 ### 16.1 Built in later milestones of stage 6 (designed here)
 
-- **m1**: the tick's tasks (`hmrec.tick_v2`), stage 6's label door (§4.2), the inputs view (§4.5), the pipeline definition (`orchestration/tick.py`), the operate commands for pipeline runs (§17.4).
+- **m1**: the tick's tasks (`hmrec.tick_v2`), stage 6's label door (§4.2), the inputs view (§4.5), the pipeline definition (`orchestration/tick.py`), the operate commands for pipeline runs (§17.4). **Built in phase 1 (2026-12-18)**: also the probe for m2's loop (`orchestration/probe.py`, `configs/v2/quota_probe.yaml`); o3-lgb and o4-dcn train and commit the models, o5-shard and o6-dcn score the shards (point 3 of the decisions entry); o5 writes the LightGBM order a degraded release serves into a folder of its own (point 4); a close-only tick has no o8-publish (point 5). Not built in phase 1: the comparisons of §14.1 (first in phase 2, before any tick's result), and full-customer mode (m2).
 - **m2**: releases, the pointer, rollback and withdrawal (`scripts/v2_release.py`), the chains' recovery (§9.4), the service (§11), the retention command (§13.1; it deletes nothing by default, and its first real deletion waits for the user's word), and v2's ticks and releases in the MLflow view. The view gets an experiment of its own for v2's cloud ticks and a registered model whose versions point to release manifests by key and sha256, as `hmrec.tracking.cloud` does for v1's cloud replay.
 - **m3**: the alert policies for the new kinds (`release_degraded`, `publish_refused`, `tick_cost`) and for a failed pipeline run. They are a second proposal of `infra/setup.sh`, read by the advisor and run by the user, once the trial has shown what a failed run writes to the log (§21, answer 5). Then the seven drills, and the decisions on old states and images.
 
