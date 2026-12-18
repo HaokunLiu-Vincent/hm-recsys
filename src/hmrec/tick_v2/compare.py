@@ -45,9 +45,8 @@ from hmrec.tick_v2.records import (
     DONE,
     FAILED,
     SKIPPED,
-    TASK_COLUMNS,
-    TASKS_TABLE,
     read_json,
+    task_rows,
     utc_now,
 )
 from hmrec.tick_v2.settings import TickSettings, file_sha256
@@ -398,7 +397,7 @@ def step_outcome(work_root: Path, week: str) -> Outcome:
 def structure_rows(state: PipelineState, tick: Attempt, week: str) -> list[dict[str, str]]:
     """Row 6: the tick's structure, from the pipeline state's records."""
     anchor = tick.anchor.isoformat()
-    rows = [row for row in read_rows(state.results / TASKS_TABLE, TASK_COLUMNS)
+    rows = [row for row in task_rows(state.results)
             if row["anchor"] == anchor and row["attempt"] == str(tick.attempt)]  # fmt: skip
     failed_dir = state.attempt_dir(tick.anchor, tick.attempt) / ".failed"
     records = [read_json(path) for path in sorted(failed_dir.glob("*.json"))]
@@ -407,7 +406,7 @@ def structure_rows(state: PipelineState, tick: Attempt, week: str) -> list[dict[
             "finished task again")  # fmt: skip
     where = f"{state.root.name} weeks/{anchor}/a{tick.attempt}"
     return [
-        acceptance_row("t4", "6", (f"{where}: tasks.csv, .failed/", "the design"), rule,
+        acceptance_row("t4", "6", (f"{where}: results/tasks/, .failed/", "the design"), rule,
                        structure_outcome(rows, injected)),
         acceptance_row("t4", "6", (f"{tick.work_root.name}: o5-shard's step tables",
                                    "the design"), rule, step_outcome(tick.work_root, week)),

@@ -1,6 +1,7 @@
 """One unit of a tick: skipped when finished, recorded last, a failure kept (v2-s6-m1; §6.3)."""
 
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 from hmrec.job_once import JOB_KEY_PATTERN
 from hmrec.tick_v2.guard import RunIdentity, TickPlan
 from hmrec.tick_v2.layout import PipelineState
-from hmrec.tick_v2.records import FileEntry, read_json
+from hmrec.tick_v2.records import TASK_ROWS_DIR, FileEntry, read_json, task_rows, write_task_row
 from hmrec.tick_v2.task import (
     InjectedFailure,
     UnitContext,
@@ -85,3 +86,25 @@ def test_a_failure_is_injected_only_where_the_config_allows_it(tmp_path: Path) -
     inject_after(unit, "o5-shard", "candidates")
     with pytest.raises(InjectedFailure, match="on purpose"):
         inject_after(unit, "o5-shard", "week")
+
+
+def test_every_try_writes_its_row_to_a_file_of_its_own(tmp_path: Path) -> None:
+    # Tasks on different machines once appended to one tasks.csv through the bucket's mount and
+    # one append failed ("Stale file handle"): each try's row is now a file no other task writes.
+    unit = context(tmp_path)
+    run_unit(unit, lambda: ([], {}), clock)
+    other = replace(unit, unit="c2-evaluate", try_key="c2-evaluate-77")
+    run_unit(other, lambda: ([], {}), clock)
+    run_unit(unit, lambda: ([], {}), clock)
+    names = sorted(path.name for path in (unit.state.results / TASK_ROWS_DIR).iterdir())
+    assert names == [
+        "2020-09-16-a1.c1-ingest-n42.done.csv",
+        "2020-09-16-a1.c1-ingest-n42.skipped.csv",
+        "2020-09-16-a1.c2-evaluate-77.done.csv",
+    ]
+    assert not (unit.state.results / "tasks.csv").exists()
+    rows = task_rows(unit.state.results)
+    assert sorted((row["unit"], row["status"]) for row in rows) == [
+        ("c1-ingest", "done"), ("c1-ingest", "skipped"), ("c2-evaluate", "done")]  # fmt: skip
+    with pytest.raises(FileExistsError):
+        write_task_row(unit.state.results, rows[0], "c1-ingest-n42")

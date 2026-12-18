@@ -3,7 +3,8 @@
 A unit is a task, or a shard's task ("o5-shard-t4"). The project's state decides what is finished:
 
     finished    its record weeks/<anchor>/a<n>/<unit>/task.json exists: the unit starts, records
-                "skipped" in results/tasks.csv and ends, so a rerun never computes it again
+                "skipped" in a row of its own (results/tasks/) and ends, so a rerun never
+                computes it again
     a run       the unit's work runs; its record is written LAST, once, naming the attempt, the
                 commit, the two image digests, the machine, the seconds and every file it
                 committed (by key below the bucket, with sha256)
@@ -34,9 +35,9 @@ from hmrec.tick_v2.records import (
     FAILED,
     SKIPPED,
     FileEntry,
-    append_task_row,
     utc_now,
     write_new_json,
+    write_task_row,
 )
 
 # A resolved task id: Vertex AI gives {{$.pipeline_task_uuid}} as a signed 64-bit integer (the
@@ -155,7 +156,11 @@ def run_unit(
         raise ValueError("a unit runs only inside a tick (guard found nothing to do)")
     record_file = context.state.task_file(plan.anchor, plan.attempt, context.unit)
     if record_file.exists():
-        append_task_row(context.state.results, task_row(context, SKIPPED, 0.0, "finished before"))
+        write_task_row(
+            context.state.results,
+            task_row(context, SKIPPED, 0.0, "finished before"),
+            context.try_key,
+        )
         return SKIPPED
     started = clock()
     try:
@@ -175,7 +180,7 @@ def run_unit(
             "finished_at_utc": utc_now(),
         },
     )
-    append_task_row(context.state.results, task_row(context, DONE, seconds, ""))
+    write_task_row(context.state.results, task_row(context, DONE, seconds, ""), context.try_key)
     return DONE
 
 
@@ -197,7 +202,11 @@ def failed_record(context: UnitContext, error: Exception, seconds: float) -> Pat
             "failed_at_utc": utc_now(),
         },
     )
-    append_task_row(context.state.results, task_row(context, FAILED, seconds, type(error).__name__))
+    write_task_row(
+        context.state.results,
+        task_row(context, FAILED, seconds, type(error).__name__),
+        context.try_key,
+    )
     emit_alert(
         STEP_FAILED,
         f"{context.unit} failed: {error}"[:500],

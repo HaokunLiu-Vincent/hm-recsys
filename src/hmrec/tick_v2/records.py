@@ -11,6 +11,7 @@ A record names files by their key below the bucket ("states/<state>/<path>", the
 hmrec.csv_records.
 """
 
+import csv
 import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -21,8 +22,13 @@ from typing import Any
 from hmrec.csv_records import append_row, read_rows
 from hmrec.tick_v2.settings import file_sha256
 
-TASKS_TABLE = "tasks.csv"
-TASK_COLUMNS = (
+TASKS_TABLE = "tasks.csv"  # attempts 1 and 2 of the T4 tick of v2-s6-m1 only (see TASK_ROWS_DIR)
+# One file per try of a unit, never appended by another task: tasks that run side by side on
+# different machines appended to one tasks.csv through the bucket's mount, and the mount
+# rewrites a whole object on each append, so one task's append failed with "Stale file handle"
+# (v2-s6-m1, attempt 2 of the T4 tick; two appends at once can also lose a row).
+TASK_ROWS_DIR = "tasks"
+TASK_COLUMNS: tuple[str, ...] = (
     "recorded_at_utc",
     "anchor",
     "attempt",
@@ -119,9 +125,32 @@ def entries_bytes(entries: Iterable[FileEntry]) -> int:
     return sum(entry.size for entry in entries)
 
 
-def append_task_row(results: Path, row: Mapping[str, str]) -> None:
-    """One row of {pipeline state}/results/tasks.csv (a task's outcome in one run)."""
-    append_row(results / TASKS_TABLE, TASK_COLUMNS, {"recorded_at_utc": utc_now(), **row})
+def task_row_file(results: Path, row: Mapping[str, str], try_key: str) -> Path:
+    """{pipeline state}/results/tasks/<anchor>-a<n>.<try key>.<status>.csv: one try's row."""
+    name = f"{row['anchor']}-a{row['attempt']}.{try_key}.{row['status']}.csv"
+    return results / TASK_ROWS_DIR / name
+
+
+def write_task_row(results: Path, row: Mapping[str, str], try_key: str) -> Path:
+    """A unit's outcome in one try, as a file of its own, written once; its path.
+
+    Raises:
+        FileExistsError: If the try's file of that status exists.
+    """
+    path = task_row_file(results, row, try_key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(TASK_COLUMNS))
+        writer.writeheader()
+        writer.writerow({"recorded_at_utc": utc_now(), **row})
+    return path
+
+
+def task_rows(results: Path) -> list[dict[str, str]]:
+    """Every try's row (results/tasks/), in the order they were recorded."""
+    rows = [row for path in sorted((results / TASK_ROWS_DIR).glob("*.csv"))
+            for row in read_rows(path, TASK_COLUMNS)]  # fmt: skip
+    return sorted(rows, key=lambda row: row["recorded_at_utc"])
 
 
 def append_tick_row(results: Path, row: Mapping[str, str]) -> None:

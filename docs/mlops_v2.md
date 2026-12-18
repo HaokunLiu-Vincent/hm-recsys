@@ -280,7 +280,7 @@ states/<state>/
 
 A **release id** is `<anchor>-a<n>`, for example `2020-09-23-a1`.
 
-**As built in v2-s6-m1, agreed on 2026-12-18** (`docs/decisions.md`, "v2-s6-m1: phase 1 built", point 1): stage 5's code runs only on a state root that lies directly in `states/`, so an attempt's outputs are not in `weeks/<anchor>/a<n>/` of the pipeline's state but in a WORK STATE next to it, `states/<pipeline>-<yyyymmdd>-a<n>`, in stage 5's layout; the pipeline's state keeps the pointer, the releases, the attempts (`weeks/<anchor>/a<n>/attempt.json`), the task records (`weeks/<anchor>/a<n>/<unit>/task.json`), the failed tries (`.failed/`) and the tables. The bootstrap is `states/<pipeline>-boot` (`hmrec.tick_v2.layout`).
+**As built in v2-s6-m1, agreed on 2026-12-18** (`docs/decisions.md`, "v2-s6-m1: phase 1 built", point 1): stage 5's code runs only on a state root that lies directly in `states/`, so an attempt's outputs are not in `weeks/<anchor>/a<n>/` of the pipeline's state but in a WORK STATE next to it, `states/<pipeline>-<yyyymmdd>-a<n>`, in stage 5's layout; the pipeline's state keeps the pointer, the releases, the attempts (`weeks/<anchor>/a<n>/attempt.json`), the task records (`weeks/<anchor>/a<n>/<unit>/task.json`), the failed tries (`.failed/`) and the tables. **A task's row is a file of its own** (`results/tasks/<anchor>-a<n>.<try key>.<status>.csv`): tasks on different machines that appended to one table through the bucket's mount failed with "Stale file handle" (`docs/decisions.md`, 2026-12-18, "attempt 2 failed on the shared tasks table"), so no table of the pipeline's state is appended by two tasks that can run side by side. The bootstrap is `states/<pipeline>-boot` (`hmrec.tick_v2.layout`).
 
 ### 6.2 The bootstrap state
 
