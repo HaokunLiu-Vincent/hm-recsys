@@ -132,9 +132,12 @@ tasks:
   o8-publish:   {machine: cpu, timeout_minutes: 60, after: [o7-decide, c2-evaluate],
                  condition: "o7-decide != stop", opens: true}
 loop:
-  parallelism: 3   # 48 C4 CPUs of quota = 3 jobs of c4-highcpu-16 (configs/v2/runtime.yaml). Set
-                   # from m1's probe (does a fourth C4 job wait or fail) BEFORE the first tick, and
-                   # never changed after it. Buyers mode has one shard.
+  parallelism: 4   # 48 C4 CPUs of quota = 3 jobs of c4-highcpu-16 (configs/v2/runtime.yaml). Set
+                   # from m1's probe BEFORE the first tick, and never changed after it: the fourth
+                   # C4 job of the probe WAITED (JOB_STATE_QUEUED while three ran, then it ran and
+                   # succeeded; results/v2_s6_m1/probe_states.csv), so by docs/mlops_v2.md §4.3
+                   # four iterations keep three CPU jobs and one GPU job busy. Buyers mode has one
+                   # shard.
 failure_policy: slow   # independent tasks finish after a failure
 caching: false         # the project's state decides what is finished (docs/mlops_v2.md §6.3)
 # A failure injected on purpose (m1's step 3): the run parameter fail_task names "<task>:<step>";
