@@ -33,7 +33,6 @@ from hmrec.threads import configure_polars_threads
 configure_polars_threads()
 
 import argparse  # noqa: E402  (after the thread setup above, see comment)
-import json  # noqa: E402
 import logging  # noqa: E402
 import os  # noqa: E402
 import sys  # noqa: E402
@@ -43,7 +42,7 @@ from hmrec.job_once import JOB_KEY_VARIABLE, run_once  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
 from hmrec.paths import PIPELINE_STATE_ROOT_VARIABLE, get_paths  # noqa: E402
 from hmrec.tick_v2.compare import PARTS as COMPARE_PARTS  # noqa: E402
-from hmrec.tick_v2.guard import plan_of  # noqa: E402
+from hmrec.tick_v2.guard import decode_plan  # noqa: E402
 from hmrec.tick_v2.job import (  # noqa: E402
     SHARD_KINDS,
     TaskArgs,
@@ -114,7 +113,7 @@ def main() -> int:
         view = step_view(
             project,
             os.environ,
-            plan_of(json.loads(args.plan)),
+            decode_plan(args.plan),
             args.state,
             (args.run_id, script.name),
         )

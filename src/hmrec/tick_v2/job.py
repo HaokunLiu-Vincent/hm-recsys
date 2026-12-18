@@ -34,7 +34,8 @@ from hmrec.tick_v2.guard import (
     RunIdentity,
     TickPlan,
     decide,
-    plan_of,
+    decode_plan,
+    encode_plan,
     previous_release,
 )
 from hmrec.tick_v2.layout import PipelineState, StateNames
@@ -212,7 +213,7 @@ def run_guard(context: TaskContext, args: TaskArgs) -> TickPlan:
             "gpu_digest": context.identity.gpu_digest,
         },
     )
-    write_output(args.output, json.dumps(plan.plain(), sort_keys=True))
+    write_output(args.output, encode_plan(plan))
     shards, opens, ticks = args.guard_outputs
     write_output(shards, json.dumps(list(plan.shards)))
     write_output(opens, "yes" if plan.kind == "open" else "no")
@@ -257,7 +258,7 @@ def run_task(
     if args.task == "guard":
         run_guard(context, args)
         return 0
-    plan = plan_of(json.loads(args.plan))
+    plan = decode_plan(args.plan)
     if plan.anchor is None:
         return 0
     check_injection(args.fail_task, context.state_name, context.settings.injection_states)
@@ -312,8 +313,8 @@ def folder_files(folders: list[Path], bucket_root: Path) -> list[FileEntry]:
 
 
 def plan_argument(plan: TickPlan) -> str:
-    """The plan as one command-line argument."""
-    return json.dumps(plan.plain(), sort_keys=True)
+    """The plan as one command-line argument (base64url, as guard passes it to the tasks)."""
+    return encode_plan(plan)
 
 
 def step_view(

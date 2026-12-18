@@ -16,9 +16,12 @@ from hmrec.tick_v2.guard import (
     FIRST_TASKS,
     NOTHING,
     OPEN,
+    PLAN_ARGUMENT,
     REFUSED_FILE,
     RunIdentity,
     decide,
+    decode_plan,
+    encode_plan,
     plan_of,
     previous_release,
 )
@@ -95,6 +98,12 @@ def test_the_first_run_opens_attempt_1_at_the_first_anchor(tmp_path: Path) -> No
     record = json.loads(pipeline.attempt_file(T4, 1).read_text(encoding="utf-8"))
     assert (record["opened_by_run"], record["git_commit"]) == ("101", IDENTITY.git_commit)
     assert plan_of(json.loads(json.dumps(plan.plain()))) == plan
+    # The plan travels as base64url: no double quote, space or backslash reaches a job's request.
+    argument = encode_plan(plan)
+    assert PLAN_ARGUMENT.fullmatch(argument) and '"' not in argument
+    assert decode_plan(argument) == plan
+    with pytest.raises(ValueError, match="base64url"):
+        decode_plan(json.dumps(plan.plain()))
 
 
 def test_a_rerun_resumes_the_open_attempt_and_skips_finished_shards(tmp_path: Path) -> None:

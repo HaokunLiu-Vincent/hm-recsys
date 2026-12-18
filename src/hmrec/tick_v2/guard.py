@@ -17,6 +17,9 @@ No task asks a clock: the scheduler only starts a run, and guard takes the ancho
 This module imports only the standard library and the tick's own plain modules.
 """
 
+import base64
+import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -83,6 +86,31 @@ class TickPlan:
 
 
 NOTHING = TickPlan(None, "", 0, "", "", False, ())
+
+
+# How the plan travels as a task's argument. Vertex AI's custom-job component puts a task's
+# arguments into the JSON of the job's request without escaping them, so an argument that holds a
+# double quote makes the request unreadable: T4's first run (v2-s6-m1) failed so at c1-ingest,
+# before any task ran. The plan's JSON is therefore passed as base64url, which holds only
+# A-Z, a-z, 0-9, "-", "_" and "=".
+PLAN_ARGUMENT = re.compile(r"^[A-Za-z0-9_=-]*$")
+
+
+def encode_plan(plan: TickPlan) -> str:
+    """The plan as one task argument: base64url of its JSON (sorted keys, no spaces)."""
+    text = json.dumps(plan.plain(), sort_keys=True, separators=(",", ":"))
+    return base64.urlsafe_b64encode(text.encode("utf-8")).decode("ascii")
+
+
+def decode_plan(argument: str) -> TickPlan:
+    """The plan from its task argument (encode_plan).
+
+    Raises:
+        ValueError: If the argument holds a character base64url does not use.
+    """
+    if not PLAN_ARGUMENT.fullmatch(argument):
+        raise ValueError("a plan argument is base64url (encode_plan)")
+    return plan_of(json.loads(base64.urlsafe_b64decode(argument.encode("ascii"))))
 
 
 def plan_of(fields: dict[str, Any]) -> TickPlan:
