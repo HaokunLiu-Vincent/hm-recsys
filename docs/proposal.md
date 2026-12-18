@@ -1312,11 +1312,12 @@ Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap featu
 - Done on 2026-12-16 UTC: m3's runs (§5.16). By its readings, depth 1,500 has no detectable effect on the LightGBM arm, on V1–V4 or on T1–T4; nothing is reselected, retuned or relocked.
 - Decided on 2026-12-17 (the user's task and decisions of stage 6's start) and moved to §5.18 and the stage table: stage 6's milestones, its design `docs/mlops_v2.md`, the orchestrator and its trial, and the caps (stage 6 20 USD, m0 1.5 USD). Done on 2026-12-17: m0's trial (§5.18).
 - Done on 2026-12-17: m4 (§5.17), with no cloud job. The verdict and the position, the computed costs against the bill (in AUD, the user's answer of 2026-12-17), and the bucket's states; nothing was deleted. **Stage 5 is closed.**
+- Done on 2026-12-18: **the trial's two states** (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`) were deleted on the user's word, after their records were in `results/v2_s6_m0/trial_records/` (`docs/decisions.md`, 2026-12-18).
+- Answered on 2026-12-18 by m1's probe and moved to §5.19: **a fourth C4 job waits for the region's quota** (it is queued while three run, then runs), so the loop's parallelism is 4 (`docs/mlops_v2.md` §4.3).
 - Not decided yet:
   - **the bucket's 12 states that nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides whether any is deleted;
   - **the T4's charge**: it has no row in the billing export of 2026-12-17;
-  - **the trial's two states** (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`): their records are in `results/v2_s6_m0/trial_records/`; the user decides when they are deleted;
-  - **whether a fourth C4 job waits for the region's quota or fails**, which decides the loop's parallelism in m2 (`docs/mlops_v2.md` §4.3).
+  - **m1's states and the probe's scratch state**: `states/s6m1-rehearsal`, its bootstrap `states/s6m1-rehearsal-boot` and its work states, and `scratch/s6m1-probe`, are kept (`docs/status.md`); the user decides when any is deleted.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
 
 ## 7. The cloud environment and the runtime
