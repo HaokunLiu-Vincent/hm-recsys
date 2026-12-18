@@ -12,7 +12,8 @@ BUYERS MODE, from the T4 tick's own R5 factors and models, and compares the two 
                  candidates, the table's steps (no samples), the panel (LightGBM side), the wide
                  table, with the T4 tick's inputs (every row before T4's anchor)
     3. samples   T4's samples by the same functions as c3-samples', with T4's label sets read
-                 through stage 6's door as "c3-check", recorded first (close_samples.check_samples)
+                 through stage 6's door as "c3-check", recorded first (close_samples.check_samples),
+                 on a view whose inputs are the K tick's (T4's purchases lie before K's anchor)
     4. compare   the query list, the six channels, the table, the panel, the wide table and the two
                  sample folders against the K tick's buyers' view, value for value
                  (hmrec.tick_v2.compare_full.check7_rows)
@@ -95,5 +96,9 @@ def run_check7(
     k_week = context.settings.week_at(context.settings.replay_anchors[1]).name
     manifest = tick_manifest(context.settings, view.manifest, k_week)
     target = ClosedTarget(CHECKED_WEEK, context.settings.replay_anchors[1], manifest)
-    check_samples(view, target)
+    # T4's samples need T4's purchases, which only the K tick's file holds (every row before K's
+    # anchor): the week's steps above read the T4 tick's (every row before T4's anchor). The
+    # smoke's first check read the T4 tick's file, found no purchase of T4 and stopped.
+    samples_view, _ = check_view(context, plan, k.work_root)
+    check_samples(samples_view, target)
     return check7_rows(view.paths.state_root, k.work_root, acceptance)
