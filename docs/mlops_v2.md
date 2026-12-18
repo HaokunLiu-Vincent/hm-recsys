@@ -1,6 +1,6 @@
 # MLOps for v2 (stage 6): the design
 
-**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing. **The advisor's review of 2026-12-18 agreed all five as built** (`docs/decisions.md`, "v2-s6-m1: phase 1 approved"), and this document states each of them as built: the work state of an attempt (§6.1), the bootstrap's wide tables (§6.2), training and scoring as separate tasks (§4.2), the LightGBM-alone order's folder (§10), no publish in a close-only tick (§4.2), and o7-decide's plan default (§10). **v2-s6-m1's phase 2 ran on 2026-12-18** (`docs/final_report.md` §10.2): every rule of §14.1 held. It added, by the user's decisions of 2026-12-18, the supersede command (§6.3) and rule 8, one writer per object (§2, §6.6). The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
+**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing. **The advisor's review of 2026-12-18 agreed all five as built** (`docs/decisions.md`, "v2-s6-m1: phase 1 approved"), and this document states each of them as built: the work state of an attempt (§6.1), the bootstrap's wide tables (§6.2), training and scoring as separate tasks (§4.2), the LightGBM-alone order's folder (§10), no publish in a close-only tick (§4.2), and o7-decide's plan default (§10). **v2-s6-m1's phase 2 ran on 2026-12-18** (`docs/final_report.md` §10.2): every rule of §14.1 held. It added, by the user's decisions of 2026-12-18, the supersede command (§6.3) and rule 8, one writer per object (§2, §6.6). **v2-s6-m2's phase 1 built full-customer mode, the releases' commands, the service, retention and the comparisons of §14.2** (2026-12-19, `docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built"); its points that differ from this design are stated where they apply, for the advisor's review. The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
 
 Every number here comes from a result table or a decisions entry. A derived number says how it was derived. A threshold without a formal source says so.
 
@@ -211,6 +211,7 @@ flowchart TD
 - `c2-evaluate` does not hold up the open half. The publish waits for it, so that a release's record holds the closed week's numbers.
 - **The loop's parallelism is 3.** One iteration is a shard and its DCNv2 task. The region's quota for custom training is 48 C4 CPUs, so 3 jobs of `c4-highcpu-16` (`configs/v2/runtime.yaml`). Whether a fourth CPU job waits for the quota or fails is one of the trial's questions (§17.3). If it waits, a parallelism of 4 keeps three CPU jobs and one GPU job busy and shortens the loop. **The probe of v2-s6-m1 answered it: the fourth waits** (`JOB_STATE_QUEUED` while three ran, then it ran; `docs/decisions.md`, 2026-12-18, "the probe's answer"), **so the loop's parallelism is 4.**
 - On the first tick, the close tasks start, find nothing to close in the bootstrap state, record that, and end.
+- **As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 2): `c2-evaluate` runs after `c3-samples`, in both modes, because in full-customer mode it evaluates the closed week on the buyers' view `c3-samples` moves from the shards (§7).
 - **As run in m1**: kfp starts the open half's condition group only when every close task that a task inside it depends on has ended (the chains for o5-shard, `c3-samples` for the trainings, `c2-evaluate` for the publish), so `o1-base` starts after the whole close half although it depends on `c1-ingest` alone. In the T4 tick it started 5 minutes after `c1-ingest` ended (`docs/final_report.md` §10.2).
 
 ### 4.4 How many tasks, how long, how much
@@ -362,6 +363,8 @@ Vertex writes its own files (task outputs, metadata) below `gs://<v2 bucket>/pip
 | the models of `o2-prerank`, `o3-lgb` and `o4-dcn`; R5's fit and the query lists of `o1-base` | one task each | written before the loop, which only reads them |
 | the Top-12 folders (`final_test/top12-<order>/<shard>`), the scores (`lgb_scores/<shard>`, `dcn_scores/<shard>`) | that shard's `o5-shard` or `o6-dcn` | per shard |
 
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built"): `c3-samples` writes the closed week's buyers' view into its own tick's work state (one writer; `c2-evaluate` reads it after `c3-samples`); o8-publish writes the serving form `releases/<id>/serving/` once; a retention run writes its own table `results/retention_<anchor>.<run>.csv`; the exact check of §7 writes only its check state `<pipeline>-check` and `acceptance_check7.csv`; the rollback and the withdrawal write the pointer, `pointer_moves.csv` and `withdrawn.json`, as one job while no run of the state runs (point 10).
+
 **So the full-customer path of m2, 18 shards four at a time, adds no shared object**: everything a loop item writes names its shard. Two things m2 builds so that the "one run per state" in the table stays true:
 
 1. **A run started by a schedule** is created by Vertex AI at its time, without the check of `infra/operate.sh` (`require_no_v2_work`) that refuses a hand run beside a run. While a schedule of the state can fire, nothing else is run on the state.
@@ -381,6 +384,8 @@ To close week `w` (the week before the anchor), the close half needs the trainin
 
 - **Exact**: a check task builds T4's buyers-mode table and wide table from the full-customer T4 tick's own R5 factors and models, then its samples, and compares them with `c3-samples`' output of the K tick. They must be equal value for value, NaN equal to NaN. The four float-sum columns may differ within 1.0e-6 relative, as in every stage-5 comparison.
 - **Against the frozen record**: the K tick's T4 samples against `samples-T4` of `states/s5m2-kaggle` (built from m0's T4 buyers-mode table). The share of equal rows is reported. R5's refit on the same machine type and thread count has reproduced its list before (the frozen list's pairs kept: 1.0000 on V4, `docs/final_report.md` §7.1), so equality is expected but not required here.
+
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 1): the buyers mode numbers a week's queries by their position among the week's buyers (the week's base plus the position, `configs/queries.yaml`), not by `customer_idx`. `c3-samples` takes the door's query list of buyers, checks that every buyer is in the shards, and MOVES the buyers' rows of every shard into its own work state as the closed week's buyers-mode folders (its query list, the six channels, the table, the panel, the wide table, every Top-12 of the release), in the buyers mode's parts (`hmrec.tick_v2.buyers_view`); m1's buyers-mode close then runs on that view unchanged. The draws are seeded by `(seed, query_id)`, so the samples are the buyers mode's. **The exact check is a job of its own** (`--compare check7`, point 7): on `states/<pipeline>-check` it builds T4 in buyers mode from the T4 tick's own R5 factors and models with m1's buyers-mode steps, then T4's samples, which read T4's label sets through stage 6's door as `c3-check` (m2 only, for the advisor's decision), and compares everything with the buyers' view value for value.
 
 **After the close.** Once `c3-samples` of the next tick has finished and its record exists, week `w`'s full tables are no longer read by the pipeline. Deleting them is retention's question (§13.1).
 
@@ -412,6 +417,8 @@ To close week `w` (the week before the anchor), the close half needs the trainin
 
 **As built in v2-s6-m1, buyers mode** (`hmrec.tick_v2.publish.manifest_of`; the rehearsal's release `2020-09-16-a3`): the manifest holds `release`, `state`, `ranker_served`, `code`, `locks_and_configs` (the three locks, the two column files and the other frozen configs, 14 files by sha256), `training_window` (the four weeks), `r5`, `chains` (each checkpoint, its sha256, its start, its parent's sha256 and its update weeks), `models` (the pre-ranker's, S2-f1's and C's files), `shards`, `files` (every Top-12 and record file by sha256), `serving` (none in buyers mode) and `closed_week`. m2 adds what the table holds and a buyers-mode release does not: the shards' customer ranges, the training windows' sample files, the chains' parent release and rows, the serving form and the monitoring counts. **The manifest names no work state**: the work state of a release is named by its attempt's record `weeks/<anchor>/a<n>/attempt.json`, from which the next tick reads it (`hmrec.tick_v2.guard.release_work_state`; the K tick of m1 stopped reading it from the manifest).
 
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", points 5 and 11): a full-customer manifest holds every field of the table above; `serving` is `{"folder": "releases/<id>/serving", "record_sha256": …}`, relative to the pipeline state, where the service reads it; `chains.<chain>.parent_release` names the release of the parent (or `bootstrap`) and `update` its record; `training_windows` names each window week's samples by key and record sha256; `model_records` the models' records by sha256. A state whose releases are not served (the smoke) makes `rehearsal` releases.
+
 ### 8.2 The states of a release
 
 | State | Set by | The service may answer from it | A rollback may target it |
@@ -435,6 +442,8 @@ To close week `w` (the week before the anchor), the close half needs the trainin
 8. **The serving form** was built from these Top-12 files: its record lists their sha256.
 
 Drill 4 (§15) makes check 5 fail on purpose.
+
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 11): check 4 holds because every shard's R5 rows name the sha256 of the fit's record; check 6 is `partition` (the shards' query lists, in order, are the week's); check 8 is `serving`: the form is built from the served Top-12 files and loaded with the service's own loader (`hmrec.serving_release`) before the manifest is written. A publish check `week_after` holds §9.1's rule.
 
 ## 9. The pointer: publishing, rollback, withdrawal, and the chains' recovery
 
@@ -474,6 +483,8 @@ It refuses a target that:
 - it changes nothing else. The release's files and manifest stay, and nothing is deleted.
 
 A withdrawn release is never served and never a rollback target. **Its week is then unpublished for `guard`**, so the next run of the pipeline makes that week again as attempt `n + 1`.
+
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 8): `scripts/v2_release.py rollback --to …` and `withdraw <id> --reason …` (`hmrec.tick_v2.pointer`), each a recorded job on the pipeline state. The withdrawal of the only servable release is refused (a person decides). In a state whose releases are rehearsals (the smoke, a drill) a rollback may target a rehearsal release.
 
 ### 9.4 The chains' recovery (minimal; the user's decision of 2026-12-17 on point 5)
 
@@ -540,6 +551,8 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 | A new release | The service reads `pointer/current.json` at start, before it accepts a request, and then every 60 seconds. It loads the named release's serving form completely next to the old one and swaps it in. A form that fails to load leaves the old one in place and writes `prediction_set_load_failed`. With no release loaded it answers 503 |
 | What it reads | The pipeline's state prefix, read-only, through a mount. Its runtime account may read objects of the stage-6 states only (§18) |
 | Access | Authenticated calls only, minimum instances 0, a small maximum; no customer id in a log line of the service (v1's rules) |
+
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 6): `hmrec.serving_v2` loads a release with `hmrec.serving_release`, the loader o8-publish and the rollback use too, which refuses a withdrawn, a rehearsal and a mismatched release. Its image is `Dockerfile.serving-v2`, built by the image workflow on an `image-*` tag and deployed by `infra/operate.sh v2-create-service <digest>`; it mounts `states/s6m2-pipeline` read-only. `GET /v2/health` answers the release, its ranker, its customers and the image's commit. `infra/setup.sh` needs no change: section 11 created the service's account and its grants (§18, items 7 to 10).
 
 **Memory.** v1's full-customer set took 155 MB of files and 0.19 GiB of instance memory (`docs/v1/mlops.md` §9.1). A v2 serving form holds the same shape (1,371,980 × 12) and a few fields more. 1 GiB is planned, and the switch between two full-customer releases is measured in drill 5.
 
@@ -625,6 +638,8 @@ How the bulk is derived: `states/s5m2-kaggle` measured 93.616 GiB (`results/v2_s
 - `AGENTS.md`'s rule against deleting under `states/` (§13) is changed **only for this command**, in m2.
 
 The 12 old states (§13.3) and the registry's images (§13.4) are not touched by it: they stay for m3.
+
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 9): `scripts/v2_tick.py --retention <anchor> [--delete]` (`hmrec.tick_v2.retention`), a job on the pipeline state. It lists the named folders of every shard of the closed week's work state with their sizes, one table per run, and deletes them, records included, only with `--delete`. The registry is listed read-only by `infra/operate.sh v2-images-list`.
 
 ### 13.2 The orchestrator's files
 
@@ -716,6 +731,8 @@ v2-s5-m0 found C trained again within 5.2e-6 of its kept scores (`docs/final_rep
 | K | Every customer's LightGBM and blend Top-12 | the two submitted files' Top-12 arrays (`states/s5m2-kaggle`, the shards' `top12-*`) | the 99% rule |
 | Both | Releases, pointer, service | §8, §9, §11 | every check passes; the service answers the 12 ids of the current release for a sample of known customers and the fallback for unknown ids, as v1's probe did |
 
+**Corrected before any run** (the advisor's correction of 2026-12-19, `docs/decisions.md`, "v2-s6-m2 starts"): the row "T4 (closed by K): MAP@12 of every order" holds 1.0e-5 relative only where every T4 buyer's Top-12 of the order is identical to stage 5 m0's; where some differ, the 99% rule alone judges, and the sum's difference is reported with the number of buyers that differ. The rules as committed are `configs/v2/tick.yaml`, `acceptance_m2`; the parts are `hmrec.tick_v2.compare_full` and `check7` (§7).
+
 **A failure of an acceptance rule stops the milestone.** It is diagnosed read-only, from the first step that differs. Nothing is tuned and nothing is run again with other settings (`AGENTS.md` §12, §13).
 
 ## 15. The seven drills
@@ -741,6 +758,7 @@ Drills 2–4 and 6 read no label. Drill 7 reads T4's purchases for the chains' u
 - **m1**: the tick's tasks (`hmrec.tick_v2`), stage 6's label door (§4.2), the inputs view (§4.5), the pipeline definition (`orchestration/tick.py`), the operate commands for pipeline runs (§17.4). **Built in phase 1 (2026-12-18)**: also the probe for m2's loop (`orchestration/probe.py`, `configs/v2/quota_probe.yaml`); o3-lgb and o4-dcn train and commit the models, o5-shard and o6-dcn score the shards (point 3 of the decisions entry); o5 writes the LightGBM order a degraded release serves into a folder of its own (point 4); a close-only tick has no o8-publish (point 5). Not built in phase 1: the comparisons of §14.1, built first in phase 2 and committed before the T4 tick was submitted (`hmrec.tick_v2.compare`, `compare_chains`; `scripts/v2_tick.py --compare t4|close|chains`, three jobs; `docs/decisions.md`, 2026-12-18, "the comparisons of §14.1"), and full-customer mode (m2).
 - **m1's phase 2 ran on 2026-12-18** (`docs/final_report.md` §10.2): the probe, the bootstrap, the T4 tick with a failure injected inside `o5-shard` and its resume, the close-only tick at K, and the comparisons of §14.1 (`hmrec.tick_v2.compare`, `compare_chains`); also the supersede command (§6.3) and the check of rule 8 (§6.6). What m2 needs that m1 showed is listed there.
 - **m2**: releases, the pointer, rollback and withdrawal (`scripts/v2_release.py`), the chains' recovery (§9.4), the service (§11), the retention command (§13.1; it deletes nothing by default, and its first real deletion waits for the user's word), and v2's ticks and releases in the MLflow view. The view gets an experiment of its own for v2's cloud ticks and a registered model whose versions point to release manifests by key and sha256, as `hmrec.tracking.cloud` does for v1's cloud replay.
+- **m2's phase 1 (2026-12-19)** built: full-customer mode (`hmrec.tick_v2.shards`, `shards_torch`, `buyers_view`, `serving_form`, `publish_full`), the releases' commands (`pointer`, `scripts/v2_release.py`), the service (`hmrec.serving_v2`, `hmrec.serving_release`, `Dockerfile.serving-v2`), retention (`retention`), one run per state in `infra/operate.sh`, the comparisons of §14.2 (`compare_full`, `check7`), the service's check (`service_check`, `scripts/v2_service_check.py`) and the MLflow view of v2's ticks and releases (`hmrec.tracking.v2_ticks`, `v2_releases`). Not built: the signals of point 12 of `docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built".
 - **m3**: the alert policies for the new kinds (`release_degraded`, `publish_refused`, `tick_cost`) and for a failed pipeline run. They are a second proposal of `infra/setup.sh`, read by the advisor and run by the user, once the trial has shown what a failed run writes to the log (§21, answer 5). Then the seven drills, and the decisions on old states and images.
 
 ### 16.2 Designed, not built in stage 6

@@ -1,11 +1,16 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-18, at the end of v2-s6-m1.
+> Last written: 2026-12-19, at the end of v2-s6-m2's phase 1.
 
 ## Milestone in progress
 
-**None.** v2-s6-m1 is finished (below) and is merged into `main` with no tag once ci passes on its last commit. **v2-s6-m2 starts on the user's task.**
+**v2-s6-m2**: the two full-customer ticks started by the scheduler, the releases, the service (the user's task of 2026-12-19; `docs/decisions.md`, "v2-s6-m2 starts"), on branch `v2-s6-m2-ticks`. Cap 14 USD computed.
+
+- **Phase 1 is built and waits for the advisor's review** (`docs/decisions.md`, "v2-s6-m2: phase 1 built"): full-customer mode of the tick, the closed week's buyers' view, the serving form and the service of v2, rollback and withdrawal, retention, one run per state, the comparisons of `docs/mlops_v2.md` §14.2 and the exact check of §7, the MLflow view of v2's ticks and releases, and the smoke's design. No cloud job has run.
+- **The plan** (`results/v2_s6_m2/job_plan.csv`): 157 jobs, 11.77 USD realistic, 17.60 USD worst, against the cap of 14 USD; the smoke alone 2.38 and 3.54.
+- **Open for the review**: the door's third caller `c3-check` (the exact check of §7); the signals not built (point 12); the smoke's worst case above 2 USD.
+- **Phase 2**, after the approval: the smoke, then the T4 tick on `states/s6m2-pipeline` started by its schedule and its comparisons, then the K tick and its comparisons, the service, the retention listing, the MLflow view.
 
 ## Done
 
