@@ -171,9 +171,12 @@ loop:
                    # shard.
 failure_policy: slow   # independent tasks finish after a failure
 caching: false         # the project's state decides what is finished (docs/mlops_v2.md §6.3)
-# A failure injected on purpose (m1's step 3): the run parameter fail_task names "<task>:<step>";
-# that task raises right after that step. Refused in any state but the rehearsal state.
-failure_injection: {allowed_states: [s6m1-rehearsal]}
+# A failure injected on purpose (m1's step 3): the run parameter fail_task names "<task>:<step>"
+# (every shard's task) or "<unit>:<step>" (one shard's, e.g. "o5-shard-s03:week"); that task
+# raises right after that step. Refused in any state but these. v2-s6-m2: the smoke's T4 tick gets
+# one failure inside one middle shard's o5-shard, then a resume by a hand run of the same images
+# (the user's addition of 2026-12-19); never on states/s6m2-pipeline.
+failure_injection: {allowed_states: [s6m1-rehearsal, s6m2-smoke]}
 
 # ------------------------------------------------------------------------- THE PLAN OF A TICK
 # Minutes of a running machine, realistic, from the records named; the worst case is 1.5 times.

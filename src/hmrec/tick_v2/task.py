@@ -98,9 +98,13 @@ def check_injection(fail_task: str, state_name: str, allowed: tuple[str, ...]) -
 
 
 def inject_after(context: UnitContext, task: str, step: str) -> None:
-    """Raise InjectedFailure if the run asked this task to fail after this step."""
-    if context.fail_task == f"{task}:{step}":
-        raise InjectedFailure(f"{task} fails on purpose after {step} (the run's fail_task)")
+    """Raise InjectedFailure if the run asked this task, or this unit, to fail after this step.
+
+    "<task>:<step>" fails the task in every shard; "<unit>:<step>" (e.g. "o5-shard-s03:week",
+    v2-s6-m2) fails one shard's task only, while the loop's other items go on.
+    """
+    if context.fail_task in (f"{task}:{step}", f"{context.unit}:{step}"):
+        raise InjectedFailure(f"{context.unit} fails on purpose after {step} (the run's fail_task)")
 
 
 def record_fields(context: UnitContext) -> dict[str, Any]:

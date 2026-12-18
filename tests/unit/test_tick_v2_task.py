@@ -88,6 +88,21 @@ def test_a_failure_is_injected_only_where_the_config_allows_it(tmp_path: Path) -
         inject_after(unit, "o5-shard", "week")
 
 
+def test_a_failure_injected_into_one_shard_leaves_the_others(tmp_path: Path) -> None:
+    # v2-s6-m2: "<unit>:<step>" fails one shard's o5-shard; the smoke's state allows it, the
+    # pipeline's does not (configs/v2/tick.yaml, failure_injection).
+    allowed = ("s6m1-rehearsal", "s6m2-smoke")
+    check_injection("o5-shard-s03:week", "s6m2-smoke", allowed)
+    with pytest.raises(ValueError, match="only in"):
+        check_injection("o5-shard-s03:week", "s6m2-pipeline", allowed)
+    third = replace(context(tmp_path, "o5-shard-s03:week"), unit="o5-shard-s03")
+    second = replace(third, unit="o5-shard-s02")
+    inject_after(second, "o5-shard", "week")
+    inject_after(third, "o5-shard", "candidates")
+    with pytest.raises(InjectedFailure, match="o5-shard-s03 fails on purpose after week"):
+        inject_after(third, "o5-shard", "week")
+
+
 def test_every_try_writes_its_row_to_a_file_of_its_own(tmp_path: Path) -> None:
     # Tasks on different machines once appended to one tasks.csv through the bucket's mount and
     # one append failed ("Stale file handle"): each try's row is now a file no other task writes.
