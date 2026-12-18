@@ -4,6 +4,7 @@ Every case runs on a made-up pipeline state in a temporary folder, with configs/
 is committed: its rehearsal state ticks T4 (2020-09-16), then closes T4 at K (2020-09-23).
 """
 
+import inspect
 import json
 from datetime import date
 from pathlib import Path
@@ -24,8 +25,10 @@ from hmrec.tick_v2.guard import (
     encode_plan,
     plan_of,
     previous_release,
+    release_work_state,
 )
-from hmrec.tick_v2.layout import PipelineState, StateNames, release_id
+from hmrec.tick_v2.layout import PipelineState, StateNames, release_attempt, release_id
+from hmrec.tick_v2.publish import manifest_of
 from hmrec.tick_v2.settings import (
     TASKS,
     changed_frozen_files,
@@ -46,10 +49,24 @@ def state(tmp_path: Path) -> PipelineState:
 
 
 def publish(pipeline: PipelineState, anchor: date, attempt: int, work_state: str) -> None:
-    """A made-up release (only its manifest's work state is read by guard and the view)."""
-    manifest = pipeline.manifest_file(release_id(anchor, attempt))
+    """A made-up release: its attempt's record, which names the work state, and a manifest.
+
+    The manifest holds the writer's release block only (hmrec.tick_v2.publish.manifest_of
+    writes no work state: the K tick of v2-s6-m1 stopped reading one from it).
+    """
+    attempt_file = pipeline.attempt_file(anchor, attempt)
+    if not attempt_file.exists():  # a test that ran guard first keeps guard's record
+        attempt_file.parent.mkdir(parents=True)
+        attempt_file.write_text(
+            json.dumps(
+                {"anchor": anchor.isoformat(), "attempt": attempt, "work_state": work_state}
+            ),
+            encoding="utf-8",
+        )
+    release = release_id(anchor, attempt)
+    manifest = pipeline.manifest_file(release)
     manifest.parent.mkdir(parents=True)
-    manifest.write_text(json.dumps({"work_state": work_state}), encoding="utf-8")
+    manifest.write_text(json.dumps({"release": {"id": release}}), encoding="utf-8")
 
 
 def test_the_config_is_final_and_its_locks_are_the_files() -> None:
@@ -158,3 +175,21 @@ def test_a_withdrawn_release_is_not_a_previous_release(tmp_path: Path) -> None:
     publish(pipeline, T4, 1, "states/s6m1-rehearsal-20200916-a1")
     (pipeline.release_dir("2020-09-16-a1") / "withdrawn.json").write_text("{}", encoding="utf-8")
     assert previous_release(pipeline, K) is None
+
+
+def test_the_previous_releases_work_state_is_read_from_its_attempt(tmp_path: Path) -> None:
+    pipeline = state(tmp_path)
+    publish(pipeline, T4, 3, "states/s6m1-rehearsal-20200916-a3")
+    assert previous_release(pipeline, K) == "2020-09-16-a3"
+    assert release_work_state(pipeline, "2020-09-16-a3") == "states/s6m1-rehearsal-20200916-a3"
+    assert release_attempt("2020-09-16-a3") == (T4, 3)
+    for wrong in ("2020-09-16", "2020-09-16-a0", "2020-09-16-a3/x"):
+        with pytest.raises(ValueError, match="release id"):
+            release_attempt(wrong)
+
+
+def test_the_manifest_writer_names_no_work_state() -> None:
+    # The view takes the previous release's work state from its attempt's record, never from
+    # its manifest; this keeps the two in step if the manifest's fields change.
+    source = inspect.getsource(manifest_of)
+    assert '"work_state"' not in source

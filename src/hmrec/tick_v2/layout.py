@@ -75,6 +75,21 @@ def release_id(anchor: date, attempt: int) -> str:
     return f"{anchor_text(anchor)}-a{attempt}"
 
 
+RELEASE_ID = re.compile(r"^(\d{4}-\d{2}-\d{2})-a([1-9][0-9]*)$")
+
+
+def release_attempt(release: str) -> tuple[date, int]:
+    """The anchor and the attempt of a release id: "2020-09-16-a3" -> (2020-09-16, 3).
+
+    Raises:
+        ValueError: If the id is not "<yyyy-mm-dd>-a<n>".
+    """
+    match = RELEASE_ID.match(release)
+    if match is None:
+        raise ValueError(f"a release id is <yyyy-mm-dd>-a<n>, not {release!r}")
+    return date.fromisoformat(match.group(1)), int(match.group(2))
+
+
 @dataclass(frozen=True)
 class StateNames:
     """The names of a pipeline state and of the states next to it.

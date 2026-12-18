@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from hmrec.tick_v2.layout import PipelineState, release_id
+from hmrec.tick_v2.layout import PipelineState, release_attempt, release_id
 from hmrec.tick_v2.records import read_json, utc_now, write_new_json
 from hmrec.tick_v2.settings import BUYERS, CLOSE_TASKS, TickSettings
 
@@ -266,3 +266,18 @@ def previous_release(state: PipelineState, anchor: date) -> str | None:
         if date.fromisoformat(release[:10]) < anchor and not withdrawn(state, release)
     ]
     return earlier[-1] if earlier else None
+
+
+def release_work_state(state: PipelineState, release: str) -> str:
+    """The work state a release's files lie in ("states/<pipeline>-<yyyymmdd>-a<n>").
+
+    It is read from the record of the release's attempt (weeks/<anchor>/a<n>/attempt.json,
+    written once by guard), which names it; the release's manifest names the release's files
+    and checkpoints, not the work state (docs/mlops_v2.md §8.1). The K tick of v2-s6-m1 stopped
+    reading it from the manifest.
+
+    Raises:
+        ValueError: If the release id is not "<yyyy-mm-dd>-a<n>".
+    """
+    anchor, attempt = release_attempt(release)
+    return str(read_json(state.attempt_file(anchor, attempt))["work_state"])

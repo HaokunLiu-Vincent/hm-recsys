@@ -39,9 +39,10 @@ from hmrec.tick_v2.guard import (
     decode_plan,
     encode_plan,
     previous_release,
+    release_work_state,
 )
 from hmrec.tick_v2.layout import PipelineState, StateNames
-from hmrec.tick_v2.records import FileEntry, append_tick_row, folder_entries, read_json
+from hmrec.tick_v2.records import FileEntry, append_tick_row, folder_entries
 from hmrec.tick_v2.settings import BUYERS, TickSettings, check_frozen_files, load_tick_settings
 from hmrec.tick_v2.task import UnitContext, check_injection, run_unit, try_key
 from hmrec.tick_v2.view import TickView, TickWeek, tick_view
@@ -140,7 +141,7 @@ def tick_week(context: TaskContext, plan: TickPlan) -> TickWeek:
     previous = previous_release(context.state, plan.anchor)
     previous_state = ""
     if previous is not None:
-        previous_state = str(read_json(context.state.manifest_file(previous))["work_state"])
+        previous_state = release_work_state(context.state, previous)
     return TickWeek(
         plan.week,
         plan.anchor,
