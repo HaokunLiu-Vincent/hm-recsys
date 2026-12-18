@@ -133,6 +133,7 @@
 #     bash infra/operate.sh v2-logs <job> [text]        its log lines (optionally those with a text)
 #     bash infra/operate.sh v2-bucket-size              bytes under each folder of the v2 bucket
 #     bash infra/operate.sh v2-state-size <states|scratch>/<name>   objects and bytes of a state
+#     bash infra/operate.sh v2-state-list <states|scratch>/<name>   every object of a state (CSV)
 #     bash infra/operate.sh v2-download-records <states|scratch>/<name>   its SMALL records to
 #                                                       artifacts/v2_cloud/<states|scratch>/<name>/
 #     bash infra/operate.sh v2-download-submission <blend|lightgbm> <folder>   one of v2-s5-m2's
@@ -1445,6 +1446,17 @@ print(json.dumps(spec, indent=2))' \
     for folder in "$V2_INPUTS_FOLDER" "$V2_STATES_FOLDER" "$V2_SCRATCH_FOLDER"; do
       g storage du --summarize "gs://${EXPERIMENT_BUCKET}/${folder}" || true
     done
+    ;;
+  v2-state-list)
+    require_v2
+    require_v2_state "${1:-}"
+    # Every object of a state, as CSV: its path relative to the state and its size in bytes.
+    # Read-only; what a deletion of a scratch state lists before it runs (v2-s6-m1, the trial's
+    # states). The bucket's name is cut from every line.
+    echo "object,bytes"
+    g storage ls --recursive --long "gs://${EXPERIMENT_BUCKET}/${1}/**" 2>/dev/null |
+      awk -v prefix="gs://${EXPERIMENT_BUCKET}/${1}/" '$1 ~ /^[0-9]+$/ {
+        name = $NF; sub(prefix, "", name); printf "%s,%d\n", name, $1 }' | sort
     ;;
   v2-state-size)
     require_v2

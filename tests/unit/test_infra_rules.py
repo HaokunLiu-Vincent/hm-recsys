@@ -1023,6 +1023,22 @@ def test_the_quota_listing_reads_through_v2_rest_and_is_masked() -> None:
         assert write not in block, write
 
 
+def test_the_listing_of_a_state_is_read_only_and_cuts_the_bucket() -> None:
+    # v2-s6-m1: a scratch state is listed object by object before v2-delete-scratch removes
+    # it; the listing reads only, and every line is a path relative to the state.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-state-list)") :]
+    block = block[: block.index("\n    ;;\n  ")]
+    assert 'require_v2_state "${1:-}"' in block
+    assert "g storage ls --recursive --long" in block
+    assert 'sub(prefix, "", name)' in block
+    for write in (" rm ", " cp ", " mv ", "rsync", "delete"):
+        assert write not in block, write
+
+
 def test_the_listing_of_a_runs_custom_jobs_has_no_label_filter() -> None:
     # The trial's point 10: every custom job created while a run lasted, ours or not, so that a
     # launcher machine shows up if a pipeline step adds one.
