@@ -149,7 +149,7 @@
 # (no gcloud command creates one). The operator's token goes to curl on its standard input and
 # is never printed, logged or written; the compiled pipeline is built in a temporary folder
 # outside the repository, from committed code, in orchestration/'s own environment.
-#     bash infra/operate.sh v2-pipeline-submit --pipeline trial --state scratch/<name>
+#     bash infra/operate.sh v2-pipeline-submit --pipeline trial|tick|probe --state <folder>/<name>
 #             --digest sha256:<pipeline image> --gpu-digest sha256:<GPU image>
 #             --milestone v2-s6-m<n> --name <run name> [--param key=value ...]
 #                                                       one pipeline run, as the pipeline account;
@@ -479,7 +479,9 @@ v2_mask() {
 v2_pipeline_config() {
   case "$1" in
     trial) echo "configs/v2/orchestrator_trial.yaml" ;;
-    *) echo "unknown pipeline '$1'; known: trial" >&2; return 1 ;;
+    tick) echo "configs/v2/tick.yaml" ;;
+    probe) echo "configs/v2/quota_probe.yaml" ;;
+    *) echo "unknown pipeline '$1'; known: trial, tick, probe" >&2; return 1 ;;
   esac
 }
 
@@ -523,8 +525,8 @@ v2_pipeline_body() {
       --milestone) milestone="${2:-}" ;;
       --name) name="${2:-}" ;;
       --param)
-        if ! printf '%s' "${2:-}" | grep -Eq '^[a-z_]+=[a-z0-9_-]+$'; then
-          echo "give --param as key=value (a-z, 0-9, _ and -)"
+        if ! printf '%s' "${2:-}" | grep -Eq '^[a-z_]+=[a-z0-9_:-]+$'; then
+          echo "give --param as key=value (a-z, 0-9, _, - and :)"
           exit 1
         fi
         parameters="$(python3 -c 'import json, sys
@@ -550,9 +552,9 @@ print(json.dumps(values))' "$parameters" "$2")"
   fi
   if ! uv run python -c 'import sys
 from hmrec.paths import get_paths
-from hmrec.pipeline_trial.settings import load_trial_settings
-sys.exit(0 if sys.argv[1] in load_trial_settings(get_paths().orchestrator_trial_config_file).states.values() else 1)' "$state"; then
-    echo "the trial runs only on its states (configs/v2/orchestrator_trial.yaml)"
+from hmrec.tick_v2.pipelines import allowed_states
+sys.exit(0 if sys.argv[2] in allowed_states(get_paths(), sys.argv[1]) else 1)' "$pipeline" "$state"; then
+    echo "the pipeline $pipeline runs only on the states of its config ($config)"
     exit 1
   fi
   # The compiled spec must belong to one commit, as every image does.

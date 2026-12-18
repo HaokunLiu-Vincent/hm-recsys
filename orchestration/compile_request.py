@@ -28,6 +28,8 @@ from typing import Any
 
 import yaml
 from kfp import compiler
+from probe import build_probe_pipeline
+from tick import build_tick_pipeline
 from trial import build_trial_pipeline, deployment_from
 
 FAIL_SLOW = "PIPELINE_FAILURE_POLICY_FAIL_SLOW"
@@ -42,6 +44,15 @@ RUN_KEYS = {
 }
 # A schedule that has not started its one run by then ends: a missed time starts nothing later.
 SCHEDULE_WINDOW = timedelta(minutes=30)
+
+
+# The pipelines of stage 6, each built from its config: the trial (v2-s6-m0), the tick and the
+# probe for m2's loop (v2-s6-m1).
+BUILDERS = {
+    "trial": build_trial_pipeline,
+    "tick": build_tick_pipeline,
+    "probe": build_probe_pipeline,
+}
 
 
 def compiled_spec(pipeline: Any) -> dict[str, Any]:
@@ -151,14 +162,14 @@ def request_parts(raw: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any
 def main() -> int:
     """Compile the named pipeline and write the request's body; print the spec's sha256."""
     parser = argparse.ArgumentParser(description="Compile a pipeline of stage 6 into a REST body")
-    parser.add_argument("pipeline", choices=("trial",))
+    parser.add_argument("pipeline", choices=tuple(BUILDERS))
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     trial = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     deployment_raw, run = request_parts(json.loads(args.request.read_text(encoding="utf-8")))
-    spec = compiled_spec(build_trial_pipeline(trial, deployment_from(deployment_raw)))
+    spec = compiled_spec(BUILDERS[args.pipeline](trial, deployment_from(deployment_raw)))
     body = pipeline_job_body(spec, trial, deployment_raw, run)
     if run.get("schedule_at"):
         body = schedule_body(body, run)
