@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and §9 sets the computed costs against the bill. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1. The compute and cost of every milestone are in §9, with the bill and the bucket's states. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and §9 sets the computed costs against the bill. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, and the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2. The compute and cost of every milestone are in §9, with the bill and the bucket's states. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -57,6 +57,13 @@ m3 cost 4.40 USD of its cap of 10, over 43 jobs.
 - **Every point the trial had to show held.** Each task ran as a custom job with the settings of a `v2-submit` job, and the GPU task saw the T4. Outputs reached the next task and the loop, an empty list included. The loop ran at most 3 at once, and the condition ran one branch. A failure left the independent tasks to finish and ran the task after it. A second run skipped every finished task by the project's state. The schedule started one run, as the pipeline account. A task's JSON line arrives in Cloud Logging as `jsonPayload`. Every custom job of a run was ours, and the runs needed no permission beyond the least-privilege roles, except one grant to Vertex AI's service agent.
 - **What m1 needs from it**: a C4 task names its boot disk (`hyperdisk-balanced`); a task's id is a signed integer, which keys its work; a schedule's cron has no time-zone prefix; a task waited up to 11 minutes for its machine.
 - **The cost**: 30 custom jobs in 5 runs, 0.33 USD computed (1.15 USD counting each job from its creation) of m0's cap of 1.5. v2: 411 jobs and 65.48 USD computed of its budget of 100 (§9).
+
+Its second milestone, m1 (§10.2), ran the tick as a pipeline on a state of its own, rehearsed in buyers mode: the T4 tick from a bootstrap of frozen files, then a close-only tick at K's anchor that closed T4.
+- **Every rule of the acceptance held.** The T4 week's 17 compared files and folders equal stage 5 m0's by sha256. T4's AP@12 sums of the five orders, DCNv2 and the blend included, equal the one evaluation's records with relative difference 0.0. T4's samples equal those of the Kaggle week's run by sha256. The chains' updates on T4 met the label-free chain rule against K's models.
+- **A failure injected inside o5-shard resumed both ways**: the rerun skipped the 9 finished tasks by their records and o5-shard's 13 finished steps by theirs, then published the rehearsal release, whose ten checks passed. T4's labels were read twice inside the pipeline, by c2-evaluate and c3-samples, each through stage 6's door and recorded first.
+- **The probe**: a fourth C4 job waits for the quota instead of failing, so m2's loop runs four shards at once.
+- **Three attempts failed on bugs of the tick's code** (the plan's quotes in a job request, two tasks appending to one table through the bucket's mount, a field read from a manifest that has none); each was fixed and the attempt superseded. The rule behind the second, **no two tasks that can run at the same time write the same object**, is now the design's.
+- **The cost**: 57 custom jobs, 1.12 USD computed (2.52 USD counting each job from its creation) of m1's cap of 3. v2: 468 jobs and 66.60 USD computed of its budget of 100 (§9).
 
 ## 2. Stage 0: documents
 
@@ -4121,6 +4128,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s5-m4 (stage 5 closed)** | **381** | **22.133** | **59.512** | **65.1472** | | | |
 | v2-s6-m0: the design of MLOps for v2, the trial of the orchestrator | 30 (in 5 pipeline runs; 2 runs refused) | 0.003 | 0.232 | 0.3336 (0.15 of it the runs' fees) | 0.61 realistic, 1.12 worst (`job_plan.csv`; cap 1.5) | 0.30–0.55 | 5.68 h (2026-12-17) |
 | **all, to v2-s6-m0** | **411** | **22.136** | **59.744** | **65.4808** | | | |
+| v2-s6-m1: the tick as a pipeline, rehearsed in buyers mode on T4 | 57 (49 pipeline tasks in 7 runs, 8 batch jobs; 3 attempts failed and were superseded) | 0.258 | 0.884 | 1.1176 (0.21 of it the runs' fees) | 1.33 realistic, 1.93 worst (`job_plan.csv`; cap 3) | 0.58–0.84 | 7.12 h (2026-12-18) |
+| **all, to v2-s6-m1** | **468** | **22.394** | **60.628** | **66.5984** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -4386,3 +4395,107 @@ All on 2026-12-17. The first two submissions of run 1 stopped on the project's s
 - a negative task id gives a key of its own (`f2d177e`), with a new image, `image-v2-s6-m0-2`; the first schedule of run 3 was deleted before it fired, so that run 3 checks it.
 
 **Not done in m0**: the trial's states (`scratch/s6m0-trial-hand`, `scratch/s6m0-trial-schedule`) are kept until the user's word; their records are in `results/v2_s6_m0/trial_records/`. The bill of the trial's days is not read yet. Whether a fourth C4 job waits for the quota is not known.
+
+### 10.2 v2-s6-m1: the tick as a pipeline, rehearsed in buyers mode on T4
+
+The tick of `docs/mlops_v2.md` §4 runs as a Vertex AI pipeline on its own state, `states/s6m1-rehearsal`, from a bootstrap copied once from frozen states (`states/s6m1-rehearsal-boot`, 247 objects, 7,985,535,489 bytes, each file checked by sha256 before and after its copy). Every task calls the functions of stages 2–5; the new code (`hmrec.tick_v2`) places, checks, records and publishes. The rehearsal is the T4 tick in buyers mode (anchor 2020-09-16, m0's frozen T4 query list and R5 fit), then a close-only tick at K's anchor (2020-09-23) that closes T4. Phase 1 (the code, the tests, the final configs and the job plan) was approved on 2026-12-18, with the five points where the build differs from the design agreed as built (`docs/mlops_v2.md` §4.2, §6.1, §6.2, §10).
+
+**What ran** (2026-12-18 UTC; `results/v2_s6_m1/jobs.csv`; the state's small records are copied into `results/v2_s6_m1/state_records/`):
+
+| Step | Run or job | Images | Outcome |
+|---|---|---|---|
+| The probe for m2's loop | run `2539117114149568512` | `image-v2-s6-m1-1` (`2d56b62`) | four C4 tasks at parallelism 4: **the fourth waits** (below) |
+| The bootstrap | job `7831411421559652352` | `-1` | 247 objects copied and checked |
+| T4 tick, attempt 1 | run `4387281811231735808` | `-2` (`5acb0e3`) | failed before any work: the plan, a JSON string, broke the next task's job request; **superseded** (the user's word) |
+| T4 tick, attempt 2 | run `5315023334470057984` | `-3` (`0815042`) | failed in the close half: two tasks appended to one table through the bucket's mount ("Stale file handle"); **superseded** (the user's word) |
+| T4 tick, attempt 3, run 1 | run `9132668443596685312` | `-4` (`c68bf58`) | **failed where injected**, inside o5-shard; o7-decide answered "stop", nothing published |
+| T4 tick, attempt 3, run 2 | run `6679895496540028928` | `-4` | **SUCCEEDED**: the resume; the rehearsal release `2020-09-16-a3` published |
+| T4 comparison, first job | job `5547329946482900992` | `-4` | stopped on a reading bug of the comparison, before any row |
+| K tick, attempt 1 | run `1468104827765522432` | `-4` | failed in the close half's setup, before any label was read; **superseded** (the user's standing word) |
+| T4 comparison | job `172002316239503360` | `-6` (`34aca11`) | **every row passed** (rows 1 and 6) |
+| K tick, attempt 2 | run `7525446326578839552` | `-6` | **SUCCEEDED**: T4 closed |
+| Close and chains comparisons | jobs `3458504144313122816`, `1267925138062442496` | `-6` | **every row passed** (rows 2–5) |
+
+**Table 4: the acceptance of `docs/mlops_v2.md` §14.1** (the rules of `configs/v2/tick.yaml`, `acceptance`, committed at `2d56b62` before the T4 tick was submitted; the tables `acceptance_t4.csv`, `acceptance_close.csv` and `acceptance_chains.csv` of the pipeline state, one row per compared item):
+
+| Row | Compared | Against | Rule | Measured | Passed |
+|---|---|---|---|---|---|
+| 1 | The T4 week: the query list, R6's and R12's vectors, the six channels, the table at depth 800, the pre-ranker, the panel, the wide table, S2-f1's model and scores at 600 trees, the LightGBM Top-12 (17 items) | `states/s5m0-test`, T4 | exact | every file's sha256 equal; the LightGBM-alone order equals the LightGBM order | **yes**, 17 of 17 |
+| 2 | The AP@12 sums of the DCNv2 order and the blend (C retrained in the tick), three slices | `final_eval_t.csv` of `states/s5m1-eval`, T4 | within 1.0e-5 relative | relative difference 0.0 on all six, the same counts (blend 3063.518943589679 on 68,984 queries) | **yes**, 6 of 6 |
+| 2, reported | C's scores; the blend's Top-12 | `states/s5m0-test` | reported | largest score difference 5.245208740234375e-06; the blend's ordered Top-12 identical for all 68,984 queries | – |
+| 3 | The AP@12 sums of LightGBM, the pre-ranker and RRF (three slices), and the union's and the panel's stage sums | the same table | within 1.0e-9 relative | relative difference 0.0 on all 21 (LightGBM 3032.232650172098) | **yes**, 21 of 21 |
+| 4 | T4's samples built by the close (the pre-ranker's and the ranker's) | `states/s5m2-kaggle` | exact | 14 files each, every sha256 equal | **yes**, 2 of 2 |
+| 5 | The chains' updates on T4 | K's models of `states/s5m2-kaggle` | the label-free chain rule of §9.4: the same parent and rows; on K01's panel, correlation ≥ 0.999 and mean absolute difference ≤ 0.001 of the mean | parents equal; rows R6 215,083 new and 215,083 replayed, R12 201,022 and 201,022, as the records; R6's dot products: correlation 0.9999999999999998, mean absolute difference 0.0; R12's: 0.9999996476724395 and 0.0001152 (22,866,600 pairs each) | **yes**, 4 of 4 |
+| 5, reported | The checkpoints' files; R6's lists of K01 | the same | reported | the checkpoints are not bit-equal (a training); R6's ordered lists identical for all 76,222 queries | – |
+| 6 | The tick's structure | the design | every task ran once; a rerun after an injected failure resumed without computing a finished task again | 12 units as the rule says; o5-shard failed only where injected and was then done; 9 units skipped by their records; o5-shard's 11 recorded steps each recorded once, all by run 1 | **yes**, 2 of 2 |
+
+**The injected failure and the resume** (the user's rule 2 of phase 2). The failure was put **inside o5-shard, after its steps of the kinds `candidates` and `week`** (the channels and the pre-ranking week: R12's vectors, R4's source, the lookups and the table) and before `panel`, `wide`, `lgb` and `lgb_order` (`fail_task=o5-shard:week`; `hmrec.tick_v2.job_tasks.shard`). Run 1 committed those 13 steps (2 of them, the query list and R5's factors, placed by o1-base from the bootstrap and found recorded), then raised `InjectedFailure: o5-shard fails on purpose after week (the run's fail_task)`; the failed try is recorded in `weeks/2020-09-16/a3/.failed/` and in its own row file, the run ended `FAILED`, o7-decide ran after the failure (`ignore_upstream_failure`) and answered "stop", and o8-publish was not triggered. Run 2, on the same state with the same images (its compiled spec has the same sha256 as run 1's), **resumed both ways at once**: the 9 finished tasks each found their record and wrote a row with the status `skipped` (1–19 s from start to end, against 0–526 s in run 1), and o5-shard's step processes found the 13 finished steps' records ("recorded by an earlier run; skipped", "done before, skipped") and computed only the panel, the wide table and the LightGBM scores and order; o6-dcn, o7-decide (the blend) and o8-publish ran.
+
+**The probe's answer, and m2's parallelism** (the user's rule 3): four C4 tasks of one loop at parallelism 4, each holding its machine 90 s (`configs/v2/quota_probe.yaml`). **The fourth job waits; it does not fail**: it showed `JOB_STATE_PENDING`, then `JOB_STATE_QUEUED` while the three ran, then started after they had ended and succeeded (`results/v2_s6_m1/probe_states.csv`). No error and no log line names the quota. So `loop.parallelism` is 4, set before the T4 tick and not changed: in m2 four `o5-shard` jobs are created at once, three run, and the fourth waits for one to end while the GPU tasks of finished shards overlap them (`docs/mlops_v2.md` §4.4: about 1 h 50 min for a full-customer tick, against about 2 h 20 min at 3).
+
+**The release of the rehearsal** (`releases/2020-09-16-a3/manifest.json`, state `rehearsal`, the blend served; not published to a service): the release, its code (commit `c68bf58`, both images' digests, run `6679895496540028928`), the 14 locks and frozen configs by sha256, the training window V4–T3, R5's fit, the two chains' checkpoints with their parents, the three models' files, the one shard and 36 files by sha256. **Its ten checks passed** (`release_checks.csv`): one tick (11 task records of one attempt), one configuration, the chains, R5 (the bootstrap's frozen fit), the models' window, the shards (68,984 queries of 68,984), the rows (12 distinct articles a row, all valid), the ranker (the lock's blend), the files (36, none differing) and no later release. The pointer moved once (`pointer_moves.csv`), and o8-publish wrote six same-week monitoring rows, none raised.
+
+**The label reads, each recorded first.** T4's labels were read only by the K tick's attempt 2, in its work state `states/s6m1-rehearsal-20200923-a2`: c2-evaluate and c3-samples read T4's label sets once each, through stage 6's door `hmrec.eval.s6_close_labels` with the purpose `S6_CLOSE_LABELS_PURPOSE` (`label_access_c2-evaluate.csv`, `label_access_c3-samples.csv`), and each chain read T4's purchases once for its update (`label_access_chain_r6.csv`, `label_access_chain_r12.csv`). The K tick's attempt 1 and the T4 tick read no label.
+
+**Table 5: the tick as it ran** (`jobs.csv`; a task's wait is its custom job's creation to its start; its run time is start to end):
+
+| Task | Machine | Attempt 3, run 1: wait / run, s | Attempt 3, run 2: wait / run, s | K, attempt 2: wait / run, s |
+|---|---|---|---|---|
+| guard | C4 | 104 / 8 | 123 / 0 | 95 / 7 |
+| c1-ingest | C4 | 12 / 70 | 87 / 10 (skipped) | 12 / 49 |
+| c2-evaluate | C4 | 99 / 14 (nothing to close) | 80 / 7 (skipped) | 101 / 56 |
+| c3-samples | C4 | 92 / 0 (nothing to close) | 85 / 7 (skipped) | 82 / 108 |
+| c4-chain-r6 | T4 | 243 / 62 | 166 / 19 (skipped) | 262 / 69 |
+| c4-chain-r12 | T4 | 269 / 33 | 175 / 8 (skipped) | 239 / 66 |
+| o1-base | C4 | 13 / 9 | 11 / 3 (skipped) | – |
+| o2-prerank | C4 | 94 / 84 | 98 / 8 (skipped) | – |
+| o3-lgb | C4 | 11 / 526 | 102 / 1 (skipped) | – |
+| o4-dcn | T4 | 18 / 314 | 21 / 2 (skipped) | – |
+| o5-shard | C4 | 12 / 393 (failed as injected) | 12 / 403 | – |
+| o6-dcn | T4 | – | 172 / 187 | – |
+| o7-decide | C4 | 12 / 41 (stop) | 112 / 38 (blend) | – |
+| o8-publish | C4 | – | 99 / 66 | – |
+| **the run** | | **26.3 min** | **27.9 min** | **8.8 min** |
+
+- **Waits for a machine**, over the 45 tasks of the ticks: a C4 task waited 11–123 s (median 83.5), a task on the T4 machine 18–269 s (median 239). The trial had measured 12–665 s (median 94).
+- **The open half starts after the whole close half**: kfp starts the open half's condition group only when every close task that a task inside it depends on has ended, so o1-base started when the chains ended (09:12:34), not after c1-ingest (09:07:25), although it depends on c1-ingest alone.
+- **Against the design's plan** for a buyers-mode tick (`docs/mlops_v2.md` §4.4: about 14 tasks, 45 minutes, 0.7 USD): the T4 tick took two runs because of the injected failure, 54.2 minutes in all, and 0.5126 USD for its 26 tasks plus two fees of 0.03.
+- **Vertex AI reported a start equal to the end** for six short jobs (attempt 2's guard, c2-evaluate and c3-samples; the supersede of attempt 2; c3-samples of attempt 3's run 1; guard of its run 2): their computed cost is 0, and the conservative count below covers them.
+
+**Table 6: m1, plan against actual** (the plan: `results/v2_s6_m1/job_plan.csv`, written before the first job; the actual: `jobs.csv`; computed from start to end, plus 0.03 USD a run; the conservative cost counts each job from its creation):
+
+| Part | Planned jobs | Planned, USD (realistic / worst) | Actual jobs | Actual run time, s (CPU / GPU) | Computed, USD | Conservative, USD |
+|---|---|---|---|---|---|---|
+| The probe | 4 | 0.1082 / 0.1474 | 4 | 366 / 0 | 0.1096 | 0.2554 |
+| The bootstrap | 1 | 0.1043 / 0.1565 | 1 | 241 / 0 | 0.0524 | 0.0750 |
+| T4 tick, run 1 (attempt 3) | 12 | 0.4810 / 0.7065 | 12 | 1,145 / 409 | 0.3742 | 0.5954 |
+| T4 tick, run 2 (attempt 3, the resume) | 13 | 0.2485 / 0.3578 | 14 | 543 / 216 | 0.1984 | 0.4988 |
+| T4 attempts 1 and 2, and their supersedes (not planned) | 0 | – | 9 | 128 / 82 | 0.1069 | 0.3618 |
+| The close-only K tick (attempt 2) | 6 | 0.2174 / 0.3110 | 6 | 220 / 135 | 0.1093 | 0.2892 |
+| K's attempt 1 and its supersede (not planned) | 0 | – | 7 | 145 / 85 | 0.0813 | 0.2696 |
+| The comparisons | 2 | 0.1695 / 0.2543 | 4 (one stopped) | 393 / 0 | 0.0854 | 0.1732 |
+| **m1** | **38** | **1.3290 / 1.9334** | **57** (7 runs) | **3,181 / 927** | **1.1176** | **2.5183** |
+
+- The computed cost is 0.84 of the realistic plan (derived: 1.1176 / 1.3290), with 0.1882 USD of it in the three failed attempts and their supersedes, which the plan did not hold. The conservative count, 2.5183 USD, is within m1's cap of 3.
+- **Stage 6 so far**: 87 custom jobs, 1.4512 USD computed of its cap of 20 (derived: m0's 0.3336 and m1's 1.1176). **v2 so far**: 468 jobs, 22.394 GPU hours, 60.628 CPU hours, 66.5984 USD of the budget of 100 (§9).
+- m1's states hold 13,989,176,637 bytes (`v2-state-size`, 2026-12-18 11:30 UTC), about 0.26 USD a month: the bootstrap 7,985,535,489, attempt 3's work state 5,153,627,289, K's attempt 2 438,447,920, the superseded attempts 411,437,576, the pipeline's state 126,207, and the probe's 2,156.
+
+**The fixes made during phase 2** (each committed on the branch; stage 6's code, tests, records or documents, under the user's standing word unless said):
+- the comparisons of §14.1 (`2d56b62`; the user's rule 1: committed before the T4 tick was submitted);
+- the probe's answer and `loop.parallelism: 4` (`5acb0e3`; the user's rule 3);
+- **the plan travels as base64url** (`1733cff`): a task's arguments go unescaped into the custom job's JSON request, so guard's plan, a JSON string, broke c1-ingest's request;
+- **the supersede command** (`0815042`; the user's decision of 2026-12-18, an addition to `docs/mlops_v2.md` §6.3);
+- **each try of a unit writes its row to a file of its own** (`c68bf58`): four close tasks appended to one `tasks.csv` through the bucket's mount, and one failed with "Stale file handle". The rule behind it, **no two tasks that can run at the same time ever write the same object**, is `docs/mlops_v2.md` rule 8 and §6.6 (the user's), and the tick was checked against it on paper for both modes (`6252923`);
+- `v2-logs` passes both its streams through the mask (`6252923`; the user's word);
+- **the comparisons read stage 2–5's step tables by the two columns they need** (`9a93913`): the first T4 comparison stopped because those tables have 28 and 29 columns; no rule, tolerance or compared object changed;
+- **the previous release's work state is read from its attempt's record** (`34aca11`): the K tick's close tasks stopped reading it from the release's manifest, which names none.
+- **The supersedes**: attempt 1 and attempt 2 of the T4 tick (the user's word each time), and attempt 1 of the K tick (the user's standing word, the first of the three it allowed; the other two were not used).
+
+**What m2 needs, shown by m1:**
+- **The supersede command, priced for a full-customer attempt.** A superseded attempt's outputs are never reused, so the next attempt computes again whatever had finished. From the means of `docs/mlops_v2.md` §4.4 (derived): the three trainings about 0.20 USD (S2-f1 8.6 and the pre-ranker 1.5 CPU minutes, C 5.0 GPU minutes), and each finished shard about 0.20 USD (11.5 CPU minutes and its DCNv2's 3.4 GPU minutes); superseding a whole tick that failed in its publish costs about 4.15 USD and about 1 h 50 min again. The job itself is one C4 job of about 30 s (0.0065 USD). On m2's pipeline state every supersede is the user's decision.
+- **"One run per state" by construction**: `v2-submit` refuses a job on a state while a pipeline run of that state has not ended (today it sees a task's custom job, not a run between two tasks), and nothing is run by hand on a state while a schedule of it can fire (`docs/mlops_v2.md` §6.6).
+- **Tests against the writers' real records**: both bugs that stopped a job in phase 2 came from test fixtures that held what the real writer does not write (a manifest with a work state; step tables with two columns). m2's full-customer code (o1-base, the shards' query lists, R5's fit for every customer) is tested with records built by their writers.
+- **The time plan**: a C4 task waits up to about 2 minutes for its machine and a T4 task up to about 4.5; the open half starts only after the whole close half (c4's chains, about 5 minutes with the wait); a task's start can be reported equal to its end.
+- **guard's decision column** reads the tick's kind and the attempt (`open attempt 3`) also for a run that continues an attempt; a wording that tells opening from continuing would read better.
+
+**Not done in m1**: the bill of m1's days is not read (each run's custom jobs carry its billing label). The rehearsal's states are kept (above); the probe's state `scratch/s6m1-probe` too, until the user's word. The rehearsal release is not served: v2's service is m2's.

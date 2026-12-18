@@ -1,0 +1,13 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 2,
+  "git_commit": "34aca110c1944ec38f7186b61d2e082e1eaa96cd",
+  "gpu_digest": "sha256:0a3359e41a002dbf16a0d9fdbe5bdc13bdd89feed85812fa228a9bfcd7ec61db",
+  "kind": "close-only",
+  "mode": "buyers",
+  "opened_at_utc": "2026-12-18T11:07:53+00:00",
+  "opened_by_run": "7525446326578839552",
+  "pipeline_digest": "sha256:bea109631c24ea6780bb239832f12f1792e3a738c80f6cd4dfab56e47ba4429d",
+  "week": "K",
+  "work_state": "states/s6m1-rehearsal-20200923-a2"
+}

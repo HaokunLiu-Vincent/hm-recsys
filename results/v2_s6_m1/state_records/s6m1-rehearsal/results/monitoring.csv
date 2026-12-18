@@ -1,0 +1,19 @@
+recorded_at_utc,anchor,week,mode,layer,signal,value,history_weeks,mean,raised,source
+2026-12-18T05:56:04+00:00,2020-09-16,T4,buyers,attempt,attempt_superseded,1,0,,nothing,"scripts/v2_tick.py --supersede, a person's decision: its guard passed the plan as JSON, which broke the next task's job request; fixed in 1733cff"
+2026-12-18T09:02:36+00:00,2020-09-16,T4,buyers,attempt,attempt_superseded,2,0,,nothing,"scripts/v2_tick.py --supersede, a person's decision: its tasks appended their rows to one results/tasks.csv through the bucket's mount, and c4-chain-r6's append failed with a stale file handle; fixed in c68bf58"
+2026-12-18T10:03:02+00:00,2020-09-16,T4,buyers,same week,queries,68984.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T10:03:02+00:00,2020-09-16,T4,buyers,same week,candidates_per_query_800,769.3116954656152,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T10:03:02+00:00,2020-09-16,T4,buyers,same week,served_distinct_articles,12311.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T10:03:02+00:00,2020-09-16,T4,buyers,same week,lightgbm_score_mean,-0.7084100899265547,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T10:03:02+00:00,2020-09-16,T4,buyers,same week,dcnv2_score_mean,-4.294383585101963,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T10:03:02+00:00,2020-09-16,T4,buyers,same week,arms_agreement,10.387669604545982,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:04:26+00:00,2020-09-23,K,buyers,attempt,attempt_superseded,1,0,,nothing,"scripts/v2_tick.py --supersede, a person's decision: its close tasks read the previous release's work state from its manifest, which names none; fixed in 34aca11"
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,stage:union_recall_800,0.5100704207958965,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,stage:panel_recall_300,0.39248855004606203,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,order:blend,0.04440912303707641,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,order:lightgbm,0.04395559332848339,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,order:dcnv2,0.0434443486478195,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,order:prerank,0.04002765264565992,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,order:rrf,0.028224718829500475,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,served_beats_rrf,0.01618440420757594,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-18T11:12:02+00:00,2020-09-23,K,buyers,one week late,blend_beats_lightgbm,0.00045352970859302566,0,nan,nothing,configs/v2/tick_monitoring.yaml

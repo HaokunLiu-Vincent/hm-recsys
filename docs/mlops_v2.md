@@ -1,6 +1,6 @@
 # MLOps for v2 (stage 6): the design
 
-**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing. **The advisor's review of 2026-12-18 agreed all five as built** (`docs/decisions.md`, "v2-s6-m1: phase 1 approved"), and this document states each of them as built: the work state of an attempt (§6.1), the bootstrap's wide tables (§6.2), training and scoring as separate tasks (§4.2), the LightGBM-alone order's folder (§10), no publish in a close-only tick (§4.2), and o7-decide's plan default (§10). The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
+**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing. **The advisor's review of 2026-12-18 agreed all five as built** (`docs/decisions.md`, "v2-s6-m1: phase 1 approved"), and this document states each of them as built: the work state of an attempt (§6.1), the bootstrap's wide tables (§6.2), training and scoring as separate tasks (§4.2), the LightGBM-alone order's folder (§10), no publish in a close-only tick (§4.2), and o7-decide's plan default (§10). **v2-s6-m1's phase 2 ran on 2026-12-18** (`docs/final_report.md` §10.2): every rule of §14.1 held. It added, by the user's decisions of 2026-12-18, the supersede command (§6.3) and rule 8, one writer per object (§2, §6.6). The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
 
 Every number here comes from a result table or a decisions entry. A derived number says how it was derived. A threshold without a formal source says so.
 
@@ -194,7 +194,7 @@ flowchart TD
     c3 --> o2[o2-prerank]
     c3 --> o3[o3-lgb]
     c3 --> o4[o4-dcn]
-    subgraph loop["loop over the shards still to run, parallelism 3"]
+    subgraph loop["loop over the shards still to run, parallelism 4"]
         sh[o5-shard] --> dc[o6-dcn]
     end
     o1 --> sh
@@ -211,6 +211,7 @@ flowchart TD
 - `c2-evaluate` does not hold up the open half. The publish waits for it, so that a release's record holds the closed week's numbers.
 - **The loop's parallelism is 3.** One iteration is a shard and its DCNv2 task. The region's quota for custom training is 48 C4 CPUs, so 3 jobs of `c4-highcpu-16` (`configs/v2/runtime.yaml`). Whether a fourth CPU job waits for the quota or fails is one of the trial's questions (§17.3). If it waits, a parallelism of 4 keeps three CPU jobs and one GPU job busy and shortens the loop. **The probe of v2-s6-m1 answered it: the fourth waits** (`JOB_STATE_QUEUED` while three ran, then it ran; `docs/decisions.md`, 2026-12-18, "the probe's answer"), **so the loop's parallelism is 4.**
 - On the first tick, the close tasks start, find nothing to close in the bootstrap state, record that, and end.
+- **As run in m1**: kfp starts the open half's condition group only when every close task that a task inside it depends on has ended (the chains for o5-shard, `c3-samples` for the trainings, `c2-evaluate` for the publish), so `o1-base` starts after the whole close half although it depends on `c1-ingest` alone. In the T4 tick it started 5 minutes after `c1-ingest` ended (`docs/final_report.md` §10.2).
 
 ### 4.4 How many tasks, how long, how much
 
@@ -408,6 +409,8 @@ To close week `w` (the week before the anchor), the close half needs the trainin
 | `serving` | the serving form's folder and the sha256 of its record `serving.json` |
 | `closed_week` | the week this tick closed, and the sha256 of `c2-evaluate`'s and `c3-samples`' records (or `none` on the first tick) |
 | `monitoring` | the counts of flags and alerts raised by this tick (§12) |
+
+**As built in v2-s6-m1, buyers mode** (`hmrec.tick_v2.publish.manifest_of`; the rehearsal's release `2020-09-16-a3`): the manifest holds `release`, `state`, `ranker_served`, `code`, `locks_and_configs` (the three locks, the two column files and the other frozen configs, 14 files by sha256), `training_window` (the four weeks), `r5`, `chains` (each checkpoint, its sha256, its start, its parent's sha256 and its update weeks), `models` (the pre-ranker's, S2-f1's and C's files), `shards`, `files` (every Top-12 and record file by sha256), `serving` (none in buyers mode) and `closed_week`. m2 adds what the table holds and a buyers-mode release does not: the shards' customer ranges, the training windows' sample files, the chains' parent release and rows, the serving form and the monitoring counts. **The manifest names no work state**: the work state of a release is named by its attempt's record `weeks/<anchor>/a<n>/attempt.json`, from which the next tick reads it (`hmrec.tick_v2.guard.release_work_state`; the K tick of m1 stopped reading it from the manifest).
 
 ### 8.2 The states of a release
 
@@ -680,6 +683,8 @@ m1 runs on its own state (`states/s6m1-rehearsal`) from the bootstrap (§6.2):
 | The chains' updates on T4 | the K models of `states/s5m2-kaggle` (`chains/r6`, `chains/r12`) | the label-free chain rule of §9.4 (both updates are trainings on the T4: not bit for bit) |
 | The tick's structure | the design | every task ran once; a rerun after an injected failure resumed without computing a finished task again |
 
+**The result of m1** (2026-12-18; `docs/final_report.md` §10.2, Table 4; the tables `acceptance_t4.csv`, `acceptance_close.csv` and `acceptance_chains.csv` of `states/s6m1-rehearsal`): **every row held.** The T4 week's 17 compared items are equal by sha256; the AP@12 sums of every order, DCNv2 and the blend included, and the stage sums equal `final_eval_t.csv` with relative difference 0.0; T4's samples are equal by sha256; both chains' updates have the records' parent and rows and meet the label-free rule on K01's panel; the failure injected inside `o5-shard` was resumed without computing a finished task or step again.
+
 ### 14.2 m2: the two full-customer ticks
 
 m2 runs on the pipeline's state (`states/s6m2-pipeline`) from the same bootstrap. The scheduler starts both ticks (the user's decision 2). R5 is fitted at each anchor for every customer (m0 kept only T4's buyers' factors).
@@ -734,6 +739,7 @@ Drills 2–4 and 6 read no label. Drill 7 reads T4's purchases for the chains' u
 ### 16.1 Built in later milestones of stage 6 (designed here)
 
 - **m1**: the tick's tasks (`hmrec.tick_v2`), stage 6's label door (§4.2), the inputs view (§4.5), the pipeline definition (`orchestration/tick.py`), the operate commands for pipeline runs (§17.4). **Built in phase 1 (2026-12-18)**: also the probe for m2's loop (`orchestration/probe.py`, `configs/v2/quota_probe.yaml`); o3-lgb and o4-dcn train and commit the models, o5-shard and o6-dcn score the shards (point 3 of the decisions entry); o5 writes the LightGBM order a degraded release serves into a folder of its own (point 4); a close-only tick has no o8-publish (point 5). Not built in phase 1: the comparisons of §14.1, built first in phase 2 and committed before the T4 tick was submitted (`hmrec.tick_v2.compare`, `compare_chains`; `scripts/v2_tick.py --compare t4|close|chains`, three jobs; `docs/decisions.md`, 2026-12-18, "the comparisons of §14.1"), and full-customer mode (m2).
+- **m1's phase 2 ran on 2026-12-18** (`docs/final_report.md` §10.2): the probe, the bootstrap, the T4 tick with a failure injected inside `o5-shard` and its resume, the close-only tick at K, and the comparisons of §14.1 (`hmrec.tick_v2.compare`, `compare_chains`); also the supersede command (§6.3) and the check of rule 8 (§6.6). What m2 needs that m1 showed is listed there.
 - **m2**: releases, the pointer, rollback and withdrawal (`scripts/v2_release.py`), the chains' recovery (§9.4), the service (§11), the retention command (§13.1; it deletes nothing by default, and its first real deletion waits for the user's word), and v2's ticks and releases in the MLflow view. The view gets an experiment of its own for v2's cloud ticks and a registered model whose versions point to release manifests by key and sha256, as `hmrec.tracking.cloud` does for v1's cloud replay.
 - **m3**: the alert policies for the new kinds (`release_degraded`, `publish_refused`, `tick_cost`) and for a failed pipeline run. They are a second proposal of `infra/setup.sh`, read by the advisor and run by the user, once the trial has shown what a failed run writes to the log (§21, answer 5). Then the seven drills, and the decisions on old states and images.
 

@@ -1,0 +1,18 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "finished_units": [],
+  "kind": "open",
+  "opened_by_commit": "5acb0e3661ce60f113c63d857159f2c3ce7fcd86",
+  "opened_with_digests": [
+    "sha256:1210a154c96d78704b7c42f83d2a1cefea9fb9669465ab4d972e50d9808dc76c",
+    "sha256:a83bb48d127a534c1f73b5e36e760483598e6fd624a0e94241e6faa8c53bb239"
+  ],
+  "reason": "its guard passed the plan as JSON, which broke the next task's job request; fixed in 1733cff",
+  "superseded_at_utc": "2026-12-18T05:56:04+00:00",
+  "superseded_by_commit": "0815042756119d7a80db7aba432bdd9e463edaa0",
+  "superseded_by_job": "s6m1-supersede-t4-a1-20261218t055339z-03f6f424",
+  "superseded_with_digest": "sha256:bbfdc9f101c6480db472ab5c8810adee56ccdeb75a6b7cf7d40352fe291c6ae3",
+  "week": "T4",
+  "work_state": "states/s6m1-rehearsal-20200916-a1"
+}

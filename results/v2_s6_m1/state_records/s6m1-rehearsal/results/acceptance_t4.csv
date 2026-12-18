@@ -1,0 +1,20 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+t4,1,recall/T4/queries.parquet,states/s5m0-test,exact (the four float-sum columns within 1e-06 relative),sha256 equal (c49269a96184eb1ec2db705b1602f1b7548f8c859779ef298a80e9ce4f951eca),yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r6v2_vectors,states/s5m0-test/search/T4/r6v2_vectors,exact (the four float-sum columns within 1e-06 relative),"5 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,prerank/T4/r12_vectors,states/s5m0-test/prerank/T4/r12_vectors,exact (the four float-sum columns within 1e-06 relative),"5 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r1_popularity,states/s5m0-test/search/T4/r1_popularity,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r2_repurchase,states/s5m0-test/search/T4/r2_repurchase,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r3_sibling,states/s5m0-test/search/T4/r3_sibling,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r5_wals,states/s5m0-test/search/T4/r5_wals,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r6_twotower,states/s5m0-test/search/T4/r6_twotower,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,search/T4/r7_coldstart,states/s5m0-test/search/T4/r7_coldstart,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,prerank/T4/table,states/s5m0-test/prerank/T4/table,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,prerank_search/m0-models/T4,states/s5m0-test/prerank_search/m0-models/T4,exact (the four float-sum columns within 1e-06 relative),"1 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,prerank_search/m0-panels/T4,states/s5m0-test/prerank_search/m0-panels/T4,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,ranking/T4/wide,states/s5m0-test/ranking/T4/wide,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,final_test/lgb_model/T4,states/s5m0-test/final_test/lgb_model/T4,exact (the four float-sum columns within 1e-06 relative),"1 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,final_test/lgb_scores/T4,states/s5m0-test/final_test/lgb_scores/T4,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,final_test/top12-lightgbm/T4,states/s5m0-test/final_test/top12-lightgbm/T4,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,1,final_test/top12-lightgbm-alone/T4,states/s5m0-test/final_test/top12-lightgbm/T4,exact (the four float-sum columns within 1e-06 relative),"14 files, every sha256 equal",yes,2026-12-18T11:01:59+00:00
+t4,6,"s6m1-rehearsal weeks/2020-09-16/a3: results/tasks/, .failed/",the design,every task ran once; a rerun after an injected failure resumed without computing a finished task again,units 12; not as the rule: {}; failed and then done ['o5-shard-t4']; injected ['o5-shard-t4']; rows 'skipped' 9,yes,2026-12-18T11:01:59+00:00
+t4,6,s6m1-rehearsal-20200916-a3: o5-shard's step tables,the design,every task ran once; a rerun after an injected failure resumed without computing a finished task again,"steps 11, each recorded once: True []; their runs ['o5-shard-t4-20261218T092223Z']",yes,2026-12-18T11:01:59+00:00

@@ -1,0 +1,11 @@
+release,check,passed,detail
+2020-09-16-a3,one_tick,True,11 task records; differing: []
+2020-09-16-a3,one_configuration,True,changed: []
+2020-09-16-a3,chains,True,problems: []
+2020-09-16-a3,r5,True,the fit of T4 is the bootstrap's (frozen): True
+2020-09-16-a3,models,True,"window ['V4', 'T1', 'T2', 'T3']; problems: []"
+2020-09-16-a3,shards,True,68984 queries of 68984 in the list
+2020-09-16-a3,rows,True,12 distinct article ids a row: True; valid: True
+2020-09-16-a3,ranker,True,"served blend; the lock: blend, alternative lightgbm"
+2020-09-16-a3,files,True,36 files; differing: []
+2020-09-16-a3,next_week,True,releases at or after 2020-09-16-a3: []

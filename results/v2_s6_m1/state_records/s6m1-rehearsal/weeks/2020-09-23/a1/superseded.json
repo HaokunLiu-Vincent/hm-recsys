@@ -1,0 +1,20 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "finished_units": [
+    "c1-ingest"
+  ],
+  "kind": "close-only",
+  "opened_by_commit": "c68bf58aa08363169b32e747586a8002b49762fb",
+  "opened_with_digests": [
+    "sha256:1451620b752a13532c81fbbcef99de1a9d86a48e221452067b48d56aeb40255a",
+    "sha256:b98738053b75730fb4a9a3c53c38c5c178aa00595631d78cd08e809dda646926"
+  ],
+  "reason": "its close tasks read the previous release's work state from its manifest, which names none; fixed in 34aca11",
+  "superseded_at_utc": "2026-12-18T11:04:26+00:00",
+  "superseded_by_commit": "34aca110c1944ec38f7186b61d2e082e1eaa96cd",
+  "superseded_by_job": "s6m1-supersede-k-a1-20261218t110350z-5c6d335b",
+  "superseded_with_digest": "sha256:bea109631c24ea6780bb239832f12f1792e3a738c80f6cd4dfab56e47ba4429d",
+  "week": "K",
+  "work_state": "states/s6m1-rehearsal-20200923-a1"
+}
