@@ -18,10 +18,12 @@ from typing import Any
 
 import yaml
 
-from hmrec.tick_v2.layout import StateNames, plain_state_name
+from hmrec.tick_v2.layout import SHARD_PHASE, StateNames, plain_state_name
 
 FULL_CUSTOMER, BUYERS = "full-customer", "buyers"
 MODES = (FULL_CUSTOMER, BUYERS)
+SERVED, REHEARSAL_RELEASES = "served", "rehearsal"
+RELEASE_KINDS = (SERVED, REHEARSAL_RELEASES)
 TASKS = (
     "guard",
     "c1-ingest",
@@ -52,12 +54,18 @@ class StateSettings:
         name: Its state name ("s6m1-rehearsal").
         mode: "buyers" or "full-customer".
         milestone: The milestone whose jobs may tick it.
+        customers: A full-customer state's customer list (a key of
+            modes.full-customer.customer_lists); "" in buyers mode.
+        releases: "served" (its releases are published or degraded, and the service may answer
+            from them) or "rehearsal" (never served: a buyers-mode state, and the smoke).
     """
 
     key: str
     name: str
     mode: str
     milestone: str
+    customers: str = ""
+    releases: str = REHEARSAL_RELEASES
 
 
 @dataclass(frozen=True)
@@ -100,6 +108,66 @@ class TaskSettings:
 
 
 @dataclass(frozen=True)
+class CustomerList:
+    """A full-customer state's customers and their shards (docs/mlops_v2.md §5).
+
+    Attributes:
+        name: Its key ("all", "smoke").
+        map_file: The customer map, relative to the inputs (every customer), or "".
+        frozen: (state, file) of a frozen query list whose customers are the list, or None.
+        customers: How many customers the list holds.
+        shard_count: How many shards the cut gives.
+        shard_size: Customers per shard (the last shard holds the rest).
+    """
+
+    name: str
+    map_file: str
+    frozen: tuple[str, str] | None
+    customers: int
+    shard_count: int
+    shard_size: int
+
+    def shard_bounds(self) -> list[tuple[int, int]]:
+        """[start, end) positions of each shard in the sorted list.
+
+        Raises:
+            ValueError: If the cut does not give shard_count non-empty shards.
+        """
+        bounds = [
+            (start, min(start + self.shard_size, self.customers))
+            for start in range(0, self.customers, self.shard_size)
+        ]
+        if len(bounds) != self.shard_count:
+            raise ValueError(
+                f"{self.customers} customers in shards of {self.shard_size} give {len(bounds)} "
+                f"shards, not the config's {self.shard_count}"
+            )
+        return bounds
+
+
+@dataclass(frozen=True)
+class FullCustomerSettings:
+    """modes.full-customer of the config.
+
+    Attributes:
+        lists: The customer lists by name.
+        shard_name: The shards' name pattern ("S{shard:02d}", the shard numbered from 1).
+        shard_phase: The phase a shard has in its view of the fold manifest.
+        query_id_base: The query_id of customer_idx 0 in each week's shards.
+    """
+
+    lists: Mapping[str, CustomerList]
+    shard_name: str
+    shard_phase: str
+    query_id_base: Mapping[str, int]
+
+    def shard_names(self, list_name: str) -> tuple[str, ...]:
+        """The shards of a customer list, in order: S01, S02, ..."""
+        count = len(self.lists[list_name].shard_bounds())
+        return tuple(self.shard_name.format(shard=number) for number in range(1, count + 1))
+
+
+@dataclass(frozen=True)
 class WeekSettings:
     """A week the tick knows by its anchor.
 
@@ -133,6 +201,7 @@ class TickSettings:
         parallelism: The shard loop's parallelism.
         frozen: (path, sha256) of every lock and frozen config.
         injection_states: The states where a failure may be injected on purpose.
+        full: modes.full-customer (the customer lists, the shards, the query ids).
     """
 
     raw: Mapping[str, Any]
@@ -149,6 +218,7 @@ class TickSettings:
     parallelism: int
     frozen: tuple[tuple[str, str], ...]
     injection_states: tuple[str, ...]
+    full: FullCustomerSettings
 
     def state(self, name: str) -> StateSettings:
         """The pipeline state of that name.
@@ -187,6 +257,28 @@ class TickSettings:
         """True for a close-only tick of a buyers-mode state."""
         return self.state(name).mode == BUYERS and anchor in self.close_only
 
+    def shards_of(self, name: str, week: str) -> tuple[str, ...]:
+        """Every shard of a tick of this state: the week itself in buyers mode, else S01 ..."""
+        state = self.state(name)
+        if state.mode == BUYERS:
+            return (week,)
+        return self.full.shard_names(state.customers)
+
+    def customer_list(self, name: str) -> CustomerList:
+        """A full-customer state's customer list.
+
+        Raises:
+            ValueError: For a buyers-mode state.
+        """
+        state = self.state(name)
+        if state.mode == BUYERS:
+            raise ValueError(f"{name} is a buyers-mode state: its buyers are a frozen query list")
+        return self.full.lists[state.customers]
+
+    def serves(self, name: str) -> bool:
+        """True if the state's releases may be served (published or degraded)."""
+        return self.state(name).releases == SERVED
+
 
 def as_date(value: object) -> date:
     """A YAML date (or ISO text) as a date."""
@@ -210,14 +302,56 @@ def read_states(document: Mapping[str, Any]) -> dict[str, StateSettings]:
     Raises:
         ValueError: For an unknown mode or a name that is not a v2 state name.
     """
+    lists = document["modes"][FULL_CUSTOMER]["customer_lists"]
     states = {}
     for key, entry in document["states"].items():
         mode = str(entry["mode"])
         if mode not in MODES:
             raise ValueError(f"state {key}: mode {mode!r} is not one of {MODES}")
         name = plain_state_name(str(entry["name"]))
-        states[str(key)] = StateSettings(str(key), name, mode, str(entry["milestone"]))
+        customers = str(entry.get("customers", ""))
+        releases = str(entry.get("releases", REHEARSAL_RELEASES))
+        if releases not in RELEASE_KINDS:
+            raise ValueError(f"state {key}: releases {releases!r} is not one of {RELEASE_KINDS}")
+        if (mode == FULL_CUSTOMER) != bool(customers) or (customers and customers not in lists):
+            raise ValueError(f"state {key}: a full-customer state names one customer list")
+        if mode == BUYERS and releases != REHEARSAL_RELEASES:
+            raise ValueError(f"state {key}: a buyers-mode release is never served")
+        states[str(key)] = StateSettings(
+            str(key), name, mode, str(entry["milestone"]), customers, releases
+        )
     return states
+
+
+def read_full_customer(document: Mapping[str, Any]) -> FullCustomerSettings:
+    """modes.full-customer: the customer lists, the shards' names and phase, the query ids.
+
+    Raises:
+        ValueError: If a list names both a map and a frozen file or neither, or its cut does not
+            give its shard count.
+    """
+    raw = document["modes"][FULL_CUSTOMER]
+    lists = {}
+    for name, entry in raw["customer_lists"].items():
+        frozen = entry.get("frozen")
+        if ("map" in entry) == (frozen is not None):
+            raise ValueError(f"customer list {name}: names a map or a frozen file, not both")
+        shards = entry["shards"]
+        listed = CustomerList(
+            str(name),
+            str(entry.get("map", "")),
+            None if frozen is None else (str(frozen["state"]), str(frozen["file"])),
+            int(entry["customers"]),
+            int(shards["count"]),
+            int(shards["size"]),
+        )
+        listed.shard_bounds()
+        lists[str(name)] = listed
+    bases = {str(week): int(base) for week, base in raw["query_id_base"].items()}
+    phase = str(raw["shard_phase"])
+    if phase != SHARD_PHASE:
+        raise ValueError(f"shard_phase is {phase!r}; hmrec.tick_v2.view knows {SHARD_PHASE!r}")
+    return FullCustomerSettings(lists, str(raw["shard_name"]), phase, bases)
 
 
 def frozen_entry(entry: Mapping[str, Any]) -> FrozenEntry:
@@ -312,6 +446,7 @@ def parse_tick_settings(document: Mapping[str, Any]) -> TickSettings:
         injection_states=tuple(
             str(name) for name in document["failure_injection"]["allowed_states"]
         ),
+        full=read_full_customer(document),
     )
 
 

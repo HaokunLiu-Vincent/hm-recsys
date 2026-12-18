@@ -40,6 +40,9 @@ POINTER_DIR, POINTER_FILE = "pointer", "current.json"
 RELEASES_DIR, MANIFEST_FILE = "releases", "manifest.json"
 WEEKS_DIR, ATTEMPT_FILE, TASK_FILE = "weeks", "attempt.json", "task.json"
 FAILED_DIR = ".failed"
+# The phase of a full-customer shard in its view of the fold manifest (configs/v2/tick.yaml,
+# modes.full-customer.shard_phase; hmrec.tick_v2.settings checks that the two are the same).
+SHARD_PHASE = "S"
 RESULTS_DIR = "results"
 BOOTSTRAP_SUFFIX = "boot"
 # The folders of stage 5's models and scores below final_test/ (hmrec.final_test.lgb and .dcn,
@@ -109,6 +112,10 @@ class StateNames:
     def bootstrap_key(self) -> str:
         """The bootstrap state's key, e.g. states/s6m1-rehearsal-boot."""
         return f"{self.folder}/{plain_state_name(f'{self.pipeline}-{BOOTSTRAP_SUFFIX}')}"
+
+    def check_key(self) -> str:
+        """The state of the exact check of docs/mlops_v2.md §7, e.g. states/s6m2-pipeline-check."""
+        return f"{self.folder}/{plain_state_name(f'{self.pipeline}-check')}"
 
     def work_key(self, anchor: date, attempt: int) -> str:
         """The work state of an attempt, e.g. states/s6m1-rehearsal-20200916-a1."""
@@ -187,7 +194,9 @@ class PipelineState:
         folder = self.root / RELEASES_DIR
         if not folder.exists():
             return []
-        return sorted(path.name for path in folder.iterdir() if (path / MANIFEST_FILE).exists())
+        names = [path.name for path in folder.iterdir() if (path / MANIFEST_FILE).exists()]
+        # By (anchor, attempt), not as text: "…-a10" comes after "…-a9".
+        return sorted(names, key=release_attempt)
 
 
 def state_root_of(any_state_root: Path, key: str) -> Path:

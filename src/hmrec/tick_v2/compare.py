@@ -52,7 +52,10 @@ from hmrec.tick_v2.records import (
 from hmrec.tick_v2.settings import TickSettings, file_sha256
 from hmrec.union_search.parts import part_files
 
-PARTS = ("t4", "close", "chains")
+# m1's parts, then m2's (hmrec.tick_v2.compare_full; full-chains is m1's chains part on the
+# full-customer K tick).
+PARTS = ("t4", "close", "chains", "full-t4", "full-close", "full-chains", "full-k", "releases",
+         "check7")  # fmt: skip
 ACCEPTANCE_COLUMNS: tuple[str, ...] = (
     "part", "row", "compared", "against", "rule", "measured", "passed", "written_at_utc",
 )  # fmt: skip

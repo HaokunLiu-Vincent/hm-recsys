@@ -30,7 +30,7 @@ from typing import Any
 
 from hmrec.tick_v2.layout import PipelineState, release_attempt, release_id
 from hmrec.tick_v2.records import read_json, utc_now, write_new_json
-from hmrec.tick_v2.settings import BUYERS, CLOSE_TASKS, TickSettings
+from hmrec.tick_v2.settings import CLOSE_TASKS, TickSettings
 
 OPEN, CLOSE_ONLY = "open", "close-only"
 REFUSED_FILE, WITHDRAWN_FILE = "refused.json", "withdrawn.json"
@@ -67,6 +67,7 @@ class TickPlan:
         work_state: The attempt's work state ("states/<pipeline>-<yyyymmdd>-a<n>").
         first: True for the state's first anchor (its close half has nothing to close).
         shards: The shards still to run (empty for a close-only tick).
+        opened: True if this run opened the attempt; False if it continues an open one.
     """
 
     anchor: date | None
@@ -76,6 +77,14 @@ class TickPlan:
     work_state: str
     first: bool
     shards: tuple[str, ...]
+    opened: bool = False
+
+    def decision(self) -> str:
+        """Guard's decision in words: nothing to do, or the attempt it opened or continues."""
+        if self.anchor is None:
+            return "nothing to do"
+        verb = "opened" if self.opened else "continues"
+        return f"{self.kind}: {verb} attempt {self.attempt}"
 
     def plain(self) -> dict[str, Any]:
         """The plan as JSON fields (the pipeline passes it to every task)."""
@@ -87,6 +96,7 @@ class TickPlan:
             "work_state": self.work_state,
             "first": self.first,
             "shards": list(self.shards),
+            "opened": self.opened,
         }
 
 
@@ -129,6 +139,7 @@ def plan_of(fields: dict[str, Any]) -> TickPlan:
         work_state=str(fields["work_state"]),
         first=bool(fields["first"]),
         shards=tuple(str(shard) for shard in fields["shards"]),
+        opened=bool(fields.get("opened", False)),
     )
 
 
@@ -174,17 +185,6 @@ def next_anchor(settings: TickSettings, name: str, state: PipelineState) -> date
         if not tick_done(state, anchor, kind):
             return anchor
     return None
-
-
-def shards_of(settings: TickSettings, name: str, week: str) -> tuple[str, ...]:
-    """Every shard of a tick of this state.
-
-    Raises:
-        NotImplementedError: For full-customer mode, whose shards m2 builds.
-    """
-    if settings.state(name).mode == BUYERS:
-        return (week,)
-    raise NotImplementedError("the shards of a full-customer tick are built in v2-s6-m2")
 
 
 def require_same_code(record: dict[str, Any], identity: RunIdentity) -> None:
@@ -252,10 +252,10 @@ def decide(
     if kind == OPEN:
         shards = tuple(
             shard
-            for shard in shards_of(settings, name, week)
+            for shard in settings.shards_of(name, week)
             if not state.task_file(anchor, attempt, f"o6-dcn-{shard.lower()}").exists()
         )
-    return TickPlan(anchor, week, attempt, kind, work_state, first, shards)
+    return TickPlan(anchor, week, attempt, kind, work_state, first, shards, attempt != latest)
 
 
 def previous_release(state: PipelineState, anchor: date) -> str | None:

@@ -11,7 +11,10 @@ FinalTestRun), here on the attempt's work state, with
     - the chains continued from the checkpoint of the previous release's work state (or the
       bootstrap's on the state's first tick): one locked update on the closed week;
     - for the tick of the Kaggle week, a view of the fold manifest with K after T4 (K has no
-      labels; configs/fold_manifest.yaml is not changed), as v2-s5-m2 made it.
+      labels; configs/fold_manifest.yaml is not changed), as v2-s5-m2 made it;
+    - in full-customer mode, for one shard, a view in which the shard is the week after the
+      window's last week, with the tick's anchor and label end (shard_view), as v2-s5-m2 made a
+      shard of K a week of its own. In buyers mode the shard is the tick's week itself.
 
 The read states it adds have names of their own: "boot" (the bootstrap state), "prev" (the previous
 release's work state). This module imports neither torch nor lightgbm.
@@ -35,6 +38,7 @@ from hmrec.ranking.job import ranking_run
 from hmrec.ranking.search_settings import load_search_settings
 from hmrec.recall_diagnosis.context import V2Process
 from hmrec.run_records import RunStamp
+from hmrec.tick_v2.layout import SHARD_PHASE
 from hmrec.tick_v2.settings import TickSettings
 
 BOOT, PREV, RANKING = "boot", "prev", "ranking"
@@ -129,6 +133,47 @@ def tick_manifest(settings: TickSettings, manifest: FoldManifest, week: str) -> 
         raise ValueError("the fold manifest holds no T week")
     fold = Fold(week, KAGGLE_PHASE, entry.anchor, entry.label_end)
     return with_week_after(manifest, t_weeks[-1], fold)
+
+
+def shard_view(view: TickView, shard: str, phase: str) -> TickView:
+    """The view of one shard (see the module docstring).
+
+    The view itself when the "shard" is a week of the view's manifest: the tick's week in buyers
+    mode, or a week the exact check of §7 builds in buyers mode.
+
+    Args:
+        view: The tick's view.
+        shard: The shard ("S01"), or a week of the manifest.
+        phase: The phase a shard has in its view (configs/v2/tick.yaml, shard_phase).
+    """
+    if shard in view.manifest.names:
+        return view
+    week = view.manifest.get(view.tick.week)
+    window = view.settings.windows[view.tick.week]
+    fold = Fold(shard, phase, week.anchor, week.label_end)
+    stage3 = replace(view.m0.stage3, manifest=with_week_after(view.manifest, window[-1], fold))
+    return replace(view, m0=replace(view.m0, stage3=stage3))
+
+
+def is_full_shard(view: TickView, shard: str) -> bool:
+    """True if `shard` is a full-customer shard in the view (its phase is SHARD_PHASE)."""
+    return shard in view.manifest.names and view.manifest.get(shard).phase == SHARD_PHASE
+
+
+def chain_week(view: TickView, chain: str) -> str:
+    """The week whose name the work state's checkpoint that predicts the tick's week has.
+
+    The update's week (the closed week) after an update; the window's last week on the state's
+    first tick, whose checkpoint is the bootstrap's copy.
+    """
+    plan = view.settings.chains[chain]
+    return plan.update_weeks[-1] if plan.update_weeks else view.settings.windows[view.tick.week][-1]
+
+
+def chain_location(view: TickView, chain: str) -> str:
+    """The checkpoint that predicts the tick's week, as "own/chains/<chain>/<w>/<w>.pt"."""
+    week = chain_week(view, chain)
+    return f"own/chains/{chain}/{week}/{week}.pt"
 
 
 def chain_plans(tick: TickWeek, window: tuple[str, ...]) -> dict[str, ChainPlan]:

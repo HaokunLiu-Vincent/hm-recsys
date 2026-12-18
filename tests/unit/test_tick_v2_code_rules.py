@@ -25,10 +25,15 @@ PACKAGE = SRC / "tick_v2"
 PLAIN = ("__init__.py", "layout.py", "settings.py", "records.py", "guard.py", "bootstrap.py",
          "inputs.py", "view.py", "task.py", "job.py", "job_tasks.py", "alerts.py", "release.py",
          "publish.py", "monitoring.py", "steps_plain.py", "close.py", "answers.py", "probe.py",
-         "pipelines.py", "compare.py", "supersede.py")  # fmt: skip
-TORCH_SIDE = ("steps_torch.py", "close_samples.py", "compare_chains.py")
+         "pipelines.py", "compare.py", "supersede.py", "shards.py", "buyers_view.py",
+         "serving_form.py", "publish_full.py", "pointer.py", "retention.py", "compare_full.py",
+         "service_check.py")  # fmt: skip
+TORCH_SIDE = ("steps_torch.py", "close_samples.py", "compare_chains.py", "shards_torch.py",
+              "check7.py")  # fmt: skip
 LIGHTGBM_SIDE = ("steps_lgb.py",)
 SCRIPT = REPO / "scripts" / "v2_tick.py"
+# v2-s6-m2: the release commands (rollback, withdraw) and the service's check on the laptop.
+SCRIPTS = (SCRIPT, REPO / "scripts" / "v2_release.py", REPO / "scripts" / "v2_service_check.py")
 OWN_TORCH = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in TORCH_SIDE)
 OWN_LIGHTGBM = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in LIGHTGBM_SIDE)
 DOOR = "hmrec.eval.s6_close_labels"
@@ -82,9 +87,10 @@ def test_only_answers_opens_labels_and_nothing_imports_stage_5s_doors() -> None:
 
 def test_only_the_script_imports_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
-        if PACKAGE in path.parents or path == SCRIPT:
+        if PACKAGE in path.parents or path in SCRIPTS:
             continue
         assert not uses(imported_modules(path), "hmrec.tick_v2"), path
-    top = imported_modules(SCRIPT, top_level_only=True)
-    for module in (*TORCH_SIDE_ELSEWHERE, *LIGHTGBM_ELSEWHERE, *OWN_TORCH, *OWN_LIGHTGBM):
-        assert not uses(top, module), module
+    for script in SCRIPTS:
+        top = imported_modules(script, top_level_only=True)
+        for module in (*TORCH_SIDE_ELSEWHERE, *LIGHTGBM_ELSEWHERE, *OWN_TORCH, *OWN_LIGHTGBM):
+            assert not uses(top, module), (script.name, module)

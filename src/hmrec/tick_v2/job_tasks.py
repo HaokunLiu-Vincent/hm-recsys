@@ -14,14 +14,16 @@ import os
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import yaml
 
 from hmrec.config import load_preprocess_config
-from hmrec.csv_records import append_row
+from hmrec.csv_records import append_row, read_rows
 from hmrec.data.metadata import scan_processed_parquet
 from hmrec.final_test.context import frozen_view
 from hmrec.frozen_candidates.steps import trained_week, week_steps
 from hmrec.gpu_compute.settings import load_gpu_compute_settings
+from hmrec.paths import RecallDiagnosisPaths
 from hmrec.ranking.steps import V_STEPS
 from hmrec.recall_diagnosis.context import new_run_id, run_steps_in_processes
 from hmrec.structured_logs import INPUT_CHECK_FAILED, emit_alert
@@ -37,6 +39,7 @@ from hmrec.tick_v2.job import (
 from hmrec.tick_v2.layout import StateNames
 from hmrec.tick_v2.records import FileEntry, utc_now
 from hmrec.tick_v2.settings import BUYERS
+from hmrec.tick_v2.shards import TABLE_STEPS, shard_candidate_steps
 from hmrec.tick_v2.task import UnitContext, inject_after
 from hmrec.tick_v2.view import TickView
 
@@ -59,7 +62,7 @@ def run(
     if task in ("c2-evaluate", "c3-samples") and plan.first:
         return [], {"closed": NOTHING_TO_CLOSE}
     if task == "o1-base":
-        return base(context, plan, unit)
+        return base(context, plan, unit, script)
     view = local_view(context, plan, new_run_id(unit.unit), script.name)
     if task == "c2-evaluate":
         return evaluate(context, view, unit)
@@ -150,7 +153,8 @@ def evaluate(context: TaskContext, view: TickView, unit: UnitContext) -> Work:
     from hmrec.tick_v2.close import VALUE_COLUMNS, evaluate_closed_week  # noqa: PLC0415
     from hmrec.tick_v2.monitoring import labelled_signals, write_signals  # noqa: PLC0415
 
-    rows = evaluate_closed_week(view)
+    full = context.settings.state(context.state_name).mode != BUYERS
+    rows = evaluate_closed_week(view, full)
     table = view.paths.state_root / "results" / VALUES_TABLE
     if table.exists():
         raise FileExistsError(f"{VALUES_TABLE} is written once; it exists")
@@ -179,13 +183,40 @@ def evaluate(context: TaskContext, view: TickView, unit: UnitContext) -> Work:
 
 
 def samples(context: TaskContext, view: TickView) -> Work:
-    """c3-samples: the closed week's pre-ranker and ranker samples in the work state."""
-    from hmrec.tick_v2.close_samples import closed_week_samples  # noqa: PLC0415
+    """c3-samples: the closed week's pre-ranker and ranker samples in the work state.
 
-    folders = list(closed_week_samples(view))
-    return folder_files(folders, context.bucket_root), {
-        "week": view.settings.windows[view.tick.week][-1]
-    }
+    In full-customer mode the buyers' rows are first moved from the closed week's shards
+    (hmrec.tick_v2.buyers_view): its query list and folders are recorded with the samples.
+    """
+    from hmrec.tick_v2.close_samples import (  # noqa: PLC0415  (torch side)
+        closed_week_samples,
+        full_closed_week_samples,
+    )
+
+    week = view.settings.windows[view.tick.week][-1]
+    if context.settings.state(context.state_name).mode == BUYERS:
+        folders = list(closed_week_samples(view))
+        return folder_files(folders, context.bucket_root), {"week": week}
+    shards = closed_shards(view)
+    written = full_closed_week_samples(view, shards, context.settings.full.query_id_base[week])
+    queries, folders = written[0], written[1:]
+    entries = file_entries([queries], context) + folder_files(folders, context.bucket_root)
+    return entries, {"week": week, "shards": len(shards), "moved_folders": len(folders) - 2}
+
+
+def closed_shards(view: TickView) -> list[tuple[str, int]]:
+    """(shard, last query id) of the closed week, from its shards' table (o1-base's).
+
+    Raises:
+        ValueError: If the closed week's work state has no shards' table.
+    """
+    from hmrec.tick_v2.close import closed_state  # noqa: PLC0415
+    from hmrec.tick_v2.shards import SHARD_COLUMNS, shards_table_file  # noqa: PLC0415
+
+    table = shards_table_file(closed_state(view).state_root)
+    if not table.exists():
+        raise ValueError(f"the closed week's work state has no {table.name}")
+    return [(row["shard"], int(row["query_id_last"])) for row in read_rows(table, SHARD_COLUMNS)]
 
 
 def chain(context: TaskContext, view: TickView, name: str, plan: TickPlan) -> Work:
@@ -202,16 +233,16 @@ def chain(context: TaskContext, view: TickView, name: str, plan: TickPlan) -> Wo
 # ---------------------------------------------------------------- the open half
 
 
-def base(context: TaskContext, plan: TickPlan, unit: UnitContext) -> Work:
-    """o1-base: buyers mode places the frozen query list and R5 fit (hmrec.tick_v2.steps_plain).
+def base(context: TaskContext, plan: TickPlan, unit: UnitContext, script: Path) -> Work:
+    """o1-base.
 
-    Raises:
-        NotImplementedError: For full-customer mode (v2-s6-m2).
+    Buyers mode places the frozen query list and R5 fit (hmrec.tick_v2.steps_plain); full-customer
+    mode writes every shard's query list and R5's one fit (hmrec.tick_v2.shards_torch).
     """
     from hmrec.tick_v2.steps_plain import place_rehearsal_inputs  # noqa: PLC0415
 
     if context.settings.state(context.state_name).mode != BUYERS:
-        raise NotImplementedError("o1-base of a full-customer tick is built in v2-s6-m2")
+        return full_base_work(context, plan, unit, script)
     names = StateNames(context.settings.state_folder, context.state_name)
     placed = place_rehearsal_inputs(
         context.settings.rehearsal_inputs,
@@ -221,6 +252,69 @@ def base(context: TaskContext, plan: TickPlan, unit: UnitContext) -> Work:
     )
     inject_after(unit, "o1-base", "placed")
     return placed, {"r5_source": "frozen", "queries": "frozen"}
+
+
+def state_customers(context: TaskContext, view: TickView) -> np.ndarray:
+    """The state's customer list, int32 [n] sorted (hmrec.tick_v2.shards).
+
+    The customer map is read through the processed tables' check (scan_processed_parquet); a
+    frozen query list through its record's sha256.
+    """
+    from hmrec.tick_v2.shards import frozen_customers, map_customers  # noqa: PLC0415
+
+    listed = context.settings.customer_list(context.state_name)
+    if listed.frozen is not None:
+        state, file = listed.frozen
+        return frozen_customers(context.bucket_root / state / file, listed.customers)
+    paths = view.paths
+    preprocess = load_preprocess_config(context.project.preprocess_config_file)
+    table = scan_processed_parquet(
+        paths.customer_id_map_file, paths.processed_metadata_file, preprocess
+    )
+    indexes = table.select("customer_idx").collect()["customer_idx"].to_numpy()
+    return map_customers(indexes, listed.customers)
+
+
+def full_base_work(context: TaskContext, plan: TickPlan, unit: UnitContext, script: Path) -> Work:
+    """o1-base in full-customer mode: the query lists, R5's one fit, the shards' table."""
+    from hmrec.tick_v2.shards import shard_customers  # noqa: PLC0415
+    from hmrec.tick_v2.shards_torch import full_base  # noqa: PLC0415  (torch side)
+
+    view = local_view(context, plan, new_run_id(unit.unit), script.name)
+    customers = state_customers(context, view)
+    listed = context.settings.customer_list(context.state_name)
+    names = context.settings.shards_of(context.state_name, plan.week)
+    shards = shard_customers(customers, listed, names)
+    full = context.settings.full
+    table = full_base(view, customers, shards, (full.query_id_base[plan.week], full.shard_phase))
+    inject_after(unit, "o1-base", "base")
+    paths = view.paths
+    weeks = [plan.week, *names]
+    folders = [paths.search_week_dir(week) / "r5_factors" for week in weeks]
+    files = [verified_step(paths, week) for week in weeks]
+    entries = folder_files(folders, context.bucket_root) + file_entries([*files, table], context)
+    facts = {"customers": int(customers.size), "shards": len(names), "list": listed.name}
+    return entries, facts
+
+
+def verified_step(paths: RecallDiagnosisPaths, week: str) -> Path:
+    """A week's committed query list (checked against its record)."""
+    from hmrec.frozen_candidates.steps import QUERIES_STEP  # noqa: PLC0415
+    from hmrec.recall_diagnosis.records import verified_step_file  # noqa: PLC0415
+
+    return verified_step_file(paths, week, QUERIES_STEP)
+
+
+def file_entries(files: list[Path], context: TaskContext) -> list[FileEntry]:
+    """Single files a task wrote, by key below the bucket, with sha256 and size."""
+    from hmrec.tick_v2.settings import file_sha256  # noqa: PLC0415
+
+    return [
+        FileEntry(
+            path.relative_to(context.bucket_root).as_posix(), file_sha256(path), path.stat().st_size
+        )
+        for path in files
+    ]
 
 
 def trained_lgb(context: TaskContext, view: TickView, task: str) -> Work:
@@ -244,7 +338,20 @@ def trained_dcn(context: TaskContext, view: TickView) -> Work:
 
 
 def shard_steps(view: TickView, shard: str) -> list[tuple[str, list[str]]]:
-    """o5-shard's steps kind by kind, each kind's steps in order (each runs in its own process)."""
+    """o5-shard's steps kind by kind, each kind's steps in order (each runs in its own process).
+
+    `view` is the shard's view. In full-customer mode the query list and R5's rows are o1-base's,
+    and the table's steps take no samples (a shard has no label); a shard's steps are v2-s5-m2's.
+    """
+    if shard not in view.manifest.names:
+        return [
+            ("candidates", shard_candidate_steps(view.m0.stage3.lock)),
+            ("week", list(TABLE_STEPS)),
+            ("panel", ["panel"]),
+            ("wide", ["wide"]),
+            ("lgb", ["lgb"]),
+            ("lgb_order", ["lgb_order"]),
+        ]
     frozen = frozen_view(view, (shard,), trained_week(view.manifest, shard))
     with_samples = shard in view.settings.weeks_with_samples()
     week = [step for step in V_STEPS if step != "samples" or with_samples]
@@ -305,7 +412,11 @@ def shard_dcn(context: TaskContext, view: TickView, shard_name: str) -> Work:
 
 def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan) -> Work:
     """o8-publish: the checks, the manifest, the pointer, the same-week monitoring rows."""
-    from hmrec.tick_v2.monitoring import same_week_signals, write_signals  # noqa: PLC0415
+    from hmrec.tick_v2.monitoring import (  # noqa: PLC0415
+        NOTHING,
+        same_week_signals,
+        write_signals,
+    )
     from hmrec.tick_v2.publish import PublishInputs  # noqa: PLC0415
     from hmrec.tick_v2.publish import publish as publish_release  # noqa: PLC0415
     from hmrec.tick_v2.release import served_rows  # noqa: PLC0415
@@ -321,9 +432,16 @@ def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan
         context.bucket_root,
         context.project.project_root,
     )
-    outcome = publish_release(inputs, view)
-    shards = list(plan.shards) or [plan.week]
+    # The same-week signals come first: the manifest names their counts (docs/mlops_v2.md §8.1).
+    shards = list(inputs.shards())
     signals = same_week_signals(view, shards, served_rows(view, served, shards))
+    raised = [signal for signal in signals if signal.raised != NOTHING]
+    counts = {
+        "signals": len(signals),
+        "flags": sum(signal.raised.startswith("flag") for signal in raised),
+        "alerts": sum(signal.raised.startswith("alert") for signal in raised),
+    }
+    outcome = publish_release(inputs, view, counts)
     mode = context.settings.state(context.state_name).mode
     write_signals(
         context.state.results,

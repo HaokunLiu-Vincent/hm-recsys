@@ -95,7 +95,31 @@ def exact_rows(view: TickView, reference: Path, chain: str, against: str) -> lis
                        Outcome(not differing, measured)),
         acceptance_row("chains", "5", (f"{compared}: the checkpoint", against), "reported",
                        f"bit-equal {mine_sha == their_sha} ({mine_sha} against {their_sha})"),
+        acceptance_row("chains", "5", (f"{compared}: the tensors", against), "reported",
+                       tensors_report(checkpoint(view.paths.state_root, chain)[0],
+                                      checkpoint(reference, chain)[0])),
     ]  # fmt: skip
+
+
+def tensors_report(mine: Path, theirs: Path) -> str:
+    """Whether two checkpoints hold equal tensors (v2-s6-m2; reported, never a rule).
+
+    A checkpoint file holds more than its tensors (the optimizer's state, the record's fields),
+    so two files may differ while every tensor of the model is equal; m1's R6 checkpoints did
+    differ by sha256 while their dot products were equal. This tells the two apart.
+    """
+    first = torch.load(mine, map_location="cpu", weights_only=True)
+    second = torch.load(theirs, map_location="cpu", weights_only=True)
+    states = (first.get("state_dict", first), second.get("state_dict", second))
+    tensors = [{key: value for key, value in state.items() if isinstance(value, torch.Tensor)}
+               for state in states]  # fmt: skip
+    if set(tensors[0]) != set(tensors[1]):
+        return "the models' tensors have other names"
+    equal = [key for key in tensors[0] if torch.equal(tensors[0][key], tensors[1][key])]
+    floating = [key for key in tensors[0] if tensors[0][key].is_floating_point()]
+    gaps = [(tensors[0][key].double() - tensors[1][key].double()).abs().max() for key in floating]
+    largest = max((float(gap) for gap in gaps), default=0.0)
+    return f"{len(equal)} of {len(tensors[0])} tensors equal; largest difference {largest!r}"
 
 
 def cpu_view(view: TickView) -> FrozenRun:

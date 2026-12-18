@@ -16,8 +16,9 @@ close: the tasks record that and end.
                  40 negatives), from the closed week's table and wide table, into the closing
                  tick's work state: v2-s5-m2's samples-T4 (hmrec.kaggle.samples), unchanged, on
                  the door of stage 6. In buyers mode the closed week's tables hold its buyers, so
-                 no row is moved; full-customer mode takes the buyers' rows from the shards (§7,
-                 v2-s6-m2).
+                 no row is moved; full-customer mode first moves the buyers' rows from the shards
+                 into the closing tick's work state (hmrec.tick_v2.buyers_view, §7, v2-s6-m2), and
+                 c2-evaluate then reads that buyers' view, so it runs after c3-samples.
 
 This module imports neither torch nor lightgbm.
 """
@@ -73,6 +74,15 @@ def closed_view(view: TickView) -> tuple[RankingRun, PrerankRun]:
 
 
 # ---------------------------------------------------------------- c2-evaluate
+
+
+def evaluated_state(view: TickView, full: bool) -> RecallDiagnosisPaths:
+    """Where c2-evaluate reads the closed week.
+
+    The previous release's work state (buyers mode), or the buyers' view c3-samples moved into
+    this tick's work state (full-customer mode).
+    """
+    return view.paths if full else closed_state(view)
 
 
 def read_parts(folder: Path, columns: list[str]) -> pl.DataFrame:
@@ -149,7 +159,10 @@ def order_rows(
     """MAP@12 of each order of the closed week's release on the three slices."""
     rows = []
     for order in ORDERS:
-        top = read_parts(closed.final_test_dir(f"top12-{order}", week), [*KEYS, "rank"])
+        folder = order_folder(closed, order, week)
+        if folder is None:
+            continue  # a degraded release made only the LightGBM order (docs/mlops_v2.md §10)
+        top = read_parts(folder, [*KEYS, "rank"])
         for name in SLICES:
             total, queries = ap_sum(top, slice_labels(answers, week, name), K)
             rows.append(
@@ -180,10 +193,24 @@ def stage_rows(week: str, closed: RecallDiagnosisPaths, labels: WeekLabels) -> l
     return rows
 
 
-def evaluate_closed_week(view: TickView) -> list[dict[str, str]]:
-    """c2-evaluate's rows (see the module docstring)."""
+def order_folder(closed: RecallDiagnosisPaths, order: str, week: str) -> Path | None:
+    """The Top-12 folder of an order of the closed week's release, or None if it made none.
+
+    The LightGBM order of a degraded release is the folder o5-shard writes on its own.
+    """
+    folder = closed.final_test_dir(f"top12-{order}", week)
+    if RecallDiagnosisPaths.r6_record_file(folder).exists():
+        return folder
+    alone = closed.final_test_dir("top12-lightgbm-alone", week)
+    if order == "lightgbm" and RecallDiagnosisPaths.r6_record_file(alone).exists():
+        return alone
+    return None
+
+
+def evaluate_closed_week(view: TickView, full: bool) -> list[dict[str, str]]:
+    """c2-evaluate's rows (see the module docstring); `full` for a full-customer state."""
     week = closed_week(view)
     ranking, _ = closed_view(view)
-    closed = closed_state(view)
-    answers = closed_week_answers(view, ranking, "c2-evaluate", closed)
+    closed = evaluated_state(view, full)
+    answers = closed_week_answers(view, ranking, "c2-evaluate", (closed, False))
     return [*order_rows(week, closed, answers), *stage_rows(week, closed, answers.labels)]

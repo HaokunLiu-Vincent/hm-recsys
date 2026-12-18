@@ -2,19 +2,30 @@
 
 docs/mlops_v2.md §8.3 (the checks that refuse a release), §12 (a rule with fewer than 4 weeks of
 history records its value and raises nothing; the two flags that need no history), §12.1 (the new
-alert kinds), and the probe of configs/v2/quota_probe.yaml.
+alert kinds), and the probe of configs/v2/quota_probe.yaml. The task records are task.run_unit's,
+the releases o8-publish's writers' (tick_v2_example.py), the history table the values' writer's.
 """
 
 import json
-from datetime import date
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from tick_v2_example import (
+    IDENTITY,
+    PIPELINE,
+    SETTINGS,
+    finish_unit,
+    pipeline_state,
+    publish_release,
+    tick_and_publish,
+)
 
 from hmrec.paths import get_paths
+from hmrec.ranking.records import write_once
 from hmrec.tick_v2.alerts import PUBLISH_REFUSED, tick_alert_line
-from hmrec.tick_v2.guard import TickPlan
-from hmrec.tick_v2.layout import PipelineState
+from hmrec.tick_v2.close import VALUE_COLUMNS, value_row
+from hmrec.tick_v2.guard import RunIdentity, decide
 from hmrec.tick_v2.monitoring import (
     MONITORING_COLUMNS,
     MONITORING_TABLE,
@@ -25,26 +36,30 @@ from hmrec.tick_v2.monitoring import (
 )
 from hmrec.tick_v2.pipelines import allowed_states
 from hmrec.tick_v2.probe import hold
-from hmrec.tick_v2.release import check_next_week, check_one_tick, check_ranker
+from hmrec.tick_v2.release import (
+    attempt_records,
+    check_next_week,
+    check_one_tick,
+    check_ranker,
+)
 
-T4 = date(2020, 9, 16)
-PLAN = TickPlan(T4, "T4", 1, "open", "states/s6m1-rehearsal-20200916-a1", True, ("T4",))
-CODE = ("a" * 40, "sha256:" + "1" * 64, "sha256:" + "2" * 64)
+CODE = (IDENTITY.git_commit, IDENTITY.pipeline_digest, IDENTITY.gpu_digest)
 LOCK = {"serve": "blend", "alternative": {"serve": "lightgbm"}}
 
 
-def record(**changes: object) -> dict[str, object]:
-    """A task record of the attempt, with its code."""
-    base = {"unit": "c1-ingest", "anchor": "2020-09-16", "attempt": 1, "git_commit": CODE[0],
-            "pipeline_digest": CODE[1], "gpu_digest": CODE[2]}  # fmt: skip
-    return {**base, **changes}
-
-
-def test_one_tick_refuses_a_record_of_other_code_or_another_attempt() -> None:
-    assert check_one_tick([record(), record(unit="o5-shard-t4")], PLAN, CODE).passed
-    other = check_one_tick([record(), record(unit="o3-lgb", git_commit="b" * 40)], PLAN, CODE)
+def test_one_tick_refuses_a_record_of_other_code_or_another_attempt(tmp_path: Path) -> None:
+    state = pipeline_state(tmp_path, "s6m1-rehearsal")
+    plan = decide(SETTINGS, "s6m1-rehearsal", state, IDENTITY)
+    for unit in ("c1-ingest", "o5-shard-t4"):
+        finish_unit(state, plan, unit)
+    records = attempt_records(state, plan)
+    assert [record["unit"] for record in records] == ["c1-ingest", "o5-shard-t4"]
+    assert check_one_tick(records, plan, CODE).passed
+    other_code = RunIdentity("run-9", "b" * 40, IDENTITY.pipeline_digest, IDENTITY.gpu_digest)
+    finish_unit(state, plan, "o3-lgb", other_code)
+    other = check_one_tick(attempt_records(state, plan), plan, CODE)
     assert not other.passed and "o3-lgb" in other.detail
-    assert not check_one_tick([record(attempt=2)], PLAN, CODE).passed
+    assert not check_one_tick(records, replace(plan, attempt=2), CODE).passed
 
 
 def test_the_served_order_is_the_locks_serve_or_its_alternative() -> None:
@@ -54,12 +69,14 @@ def test_the_served_order_is_the_locks_serve_or_its_alternative() -> None:
 
 
 def test_a_release_must_be_the_next_one(tmp_path: Path) -> None:
-    state = PipelineState(tmp_path / "states" / "s6m1-rehearsal")
-    assert check_next_week(state, PLAN).passed
-    later = state.manifest_file("2020-09-23-a1")
-    later.parent.mkdir(parents=True)
-    later.write_text("{}", encoding="utf-8")
-    assert not check_next_week(state, PLAN).passed
+    state = pipeline_state(tmp_path, PIPELINE)
+    plan = decide(SETTINGS, PIPELINE, state, IDENTITY)
+    assert check_next_week(state, plan).passed
+    publish_release(tmp_path, SETTINGS, PIPELINE, plan)
+    assert not check_next_week(state, plan).passed  # its own release exists
+    tick_and_publish(tmp_path, SETTINGS, PIPELINE)  # K
+    later = check_next_week(state, replace(plan, attempt=2))
+    assert not later.passed and "2020-09-23-a1" in later.detail
 
 
 def test_a_rule_without_four_weeks_of_history_records_and_raises_nothing(tmp_path: Path) -> None:
@@ -71,11 +88,10 @@ def test_a_rule_without_four_weeks_of_history_records_and_raises_nothing(tmp_pat
         {"week": "T4", "kind": "order", "name": "rrf", "slice": "all", "value": "0.010"},
     ]
     history = tmp_path / "final_eval_t.csv"
-    history.write_text(
-        "week,kind,name,slice,count,total,value\n"
-        "T1,order,blend,all,1,1,0.038\nT2,order,blend,all,1,1,0.039\nT3,order,blend,all,1,1,0.04\n",
-        encoding="utf-8",
-    )
+    weeks = (("T1", 0.038), ("T2", 0.039), ("T3", 0.04))
+    history_rows = [value_row(week, ("order", "blend", "all"), (1.0, 1.0, value))
+                    for week, value in weeks]  # fmt: skip
+    write_once(history, VALUE_COLUMNS, history_rows)
     signals = {signal.name: signal for signal in labelled_signals(rows, history, ("T1", "T2", "T3"),
                                                                     published=False)}  # fmt: skip
     assert signals["order:blend"].history == (0.038, 0.039, 0.04)
@@ -119,7 +135,11 @@ def test_the_probe_holds_once(tmp_path: Path) -> None:
 
 def test_each_pipeline_runs_only_on_its_states() -> None:
     project = get_paths()
-    assert allowed_states(project, "tick") == ("states/s6m1-rehearsal", "states/s6m2-pipeline")
+    assert allowed_states(project, "tick") == (
+        "states/s6m1-rehearsal",
+        "states/s6m2-smoke",
+        "states/s6m2-pipeline",
+    )
     assert allowed_states(project, "probe") == ("scratch/s6m1-probe",)
     with pytest.raises(ValueError, match="unknown pipeline"):
         allowed_states(project, "other")

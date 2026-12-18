@@ -22,6 +22,10 @@ job; t4 after the T4 tick, close and chains after the close-only tick):
     bash infra/operate.sh v2-submit ... --state states/s6m1-rehearsal -- \
         python scripts/v2_tick.py --compare t4|close|chains
 
+Retention of a closed full-customer week (docs/mlops_v2.md §13.1): it LISTS by default; with
+--delete it deletes exactly what it lists, only after the user's word (AGENTS.md §13):
+    bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
+        python scripts/v2_tick.py --retention <closed week's anchor> [--delete]
 Supersede an open attempt that new code replaces (a person's decision; docs/mlops_v2.md §6.3):
 
     bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
@@ -54,6 +58,7 @@ from hmrec.tick_v2.job import (  # noqa: E402
     run_bootstrap,
     run_compare,
     run_probe,
+    run_retention,
     run_shard_step,
     run_supersede,
     run_task,
@@ -92,6 +97,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--supersede", metavar="ANCHOR", help="supersede an open attempt")
     parser.add_argument("--attempt", type=int, default=0, help="the attempt to supersede")
     parser.add_argument("--reason", default="", help="why the attempt is superseded")
+    parser.add_argument("--retention", metavar="ANCHOR", help="list a closed week's intermediates")
+    parser.add_argument("--delete", action="store_true", help="retention: delete what it lists")
     return parser.parse_args()
 
 
@@ -123,7 +130,7 @@ def main() -> int:
             project,
             os.environ,
             decode_plan(args.plan),
-            args.state,
+            (args.state, shard),
             (args.run_id, script.name),
         )
         run_shard_step(view, args.kind, shard, step)
@@ -144,12 +151,19 @@ def main() -> int:
             script.name,
             lambda: run_supersede(project, os.environ, args.supersede, args.attempt, args.reason),
         )
+    if args.retention:
+        return run_once(
+            state_root / "jobs",
+            os.environ,
+            script.name,
+            lambda: run_retention(project, os.environ, args.retention, args.delete),
+        )
     if args.compare:
         return run_once(
             state_root / "jobs",
             os.environ,
             script.name,
-            lambda: run_compare(project, os.environ, args.compare, script.name),
+            lambda: run_compare(project, os.environ, args.compare, str(script)),
         )
     if args.bootstrap:
         return run_once(

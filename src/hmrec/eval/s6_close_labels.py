@@ -11,7 +11,9 @@ other. Before anything is read or recorded, it refuses:
     - every job that is not a job of a milestone of stage 6 that closes T4 (HMREC_V2_MILESTONE,
       set by infra/operate.sh and by the pipeline's tasks): v2-s6-m1 and v2-s6-m2;
     - every caller but the close tasks c2-evaluate and c3-samples of a tick whose anchor is the
-      Kaggle week's, 2020-09-23.
+      Kaggle week's, 2020-09-23, and the exact check of docs/mlops_v2.md §7 (c3-check, a job of
+      v2-s6-m2 only, after that tick: it builds T4's samples in buyers mode from the full-customer
+      T4 tick's own R5 factors and models, to compare them with c3-samples'; v2-s6-m2's phase 1).
 
 Then it records the read FIRST in the given table (label_access_{task}.csv of the tick's state),
 with the purpose S6_CLOSE_LABELS_PURPOSE, and builds the answers with the function of stage 1,
@@ -32,7 +34,9 @@ from hmrec.data.queries import build_fold_queries, check_fold_queries
 from hmrec.eval.label_access import S6_CLOSE_LABELS_PURPOSE, record_label_access
 
 MILESTONES = ("v2-s6-m1", "v2-s6-m2")
-CLOSE_TASKS = ("c2-evaluate", "c3-samples")
+CLOSE_TASKS = ("c2-evaluate", "c3-samples", "c3-check")
+# The exact check of docs/mlops_v2.md §7 is v2-s6-m2's (full-customer mode); m1 had none.
+CHECK_TASK, CHECK_MILESTONE = "c3-check", "v2-s6-m2"
 # The Kaggle week's anchor (docs/mlops_v2.md §4.2): the only tick that closes T4.
 CLOSING_ANCHOR = date(2020, 9, 23)
 T_PHASE, KAGGLE_PHASE = "T", "K"
@@ -111,6 +115,8 @@ def require_close_read(fold: Fold, manifest: FoldManifest, read: CloseRead) -> N
             f"T4's labels are read only by the close tasks {list(CLOSE_TASKS)}, "
             f"not by {read.task!r}: refused"
         )
+    if read.task == CHECK_TASK and read.milestone != CHECK_MILESTONE:
+        raise ValueError(f"{CHECK_TASK} is a check of {CHECK_MILESTONE} only: refused")
     if read.anchor != CLOSING_ANCHOR:
         raise ValueError(
             f"T4 is closed only by the tick at {CLOSING_ANCHOR.isoformat()}, not "

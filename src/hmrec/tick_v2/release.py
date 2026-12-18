@@ -43,6 +43,7 @@ from hmrec.tick_v2.layout import (
     DCN_MODEL_DIR,
     LGB_MODEL_DIR,
     PipelineState,
+    release_attempt,
     release_id,
 )
 from hmrec.tick_v2.layout import DCN_SCORES_DIR as DCN_SCORES
@@ -202,7 +203,11 @@ def check_next_week(state: PipelineState, plan: TickPlan) -> Check:
     No later release exists, and the attempt's own release does not exist yet.
     """
     release = release_id(plan.anchor, plan.attempt) if plan.anchor else ""
-    later = [name for name in state.releases() if name >= release]
+    later = [
+        name
+        for name in state.releases()
+        if plan.anchor and release_attempt(name) >= (plan.anchor, plan.attempt)
+    ]
     return Check("next_week", not later, f"releases at or after {release}: {later}")
 
 

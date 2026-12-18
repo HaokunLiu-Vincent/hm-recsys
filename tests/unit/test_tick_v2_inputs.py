@@ -13,6 +13,9 @@ from pathlib import Path
 import polars as pl
 import pytest
 
+from hmrec.config import load_preprocess_config
+from hmrec.data.metadata import build_processed_metadata, write_processed_metadata
+from hmrec.paths import get_paths
 from hmrec.tick_v2.inputs import (
     INPUTS_RECORD,
     TRANSACTIONS_KEY,
@@ -71,8 +74,9 @@ def test_a_week_outside_the_band_fails_the_check() -> None:
 
 
 def test_the_file_is_written_once_with_its_record_last(tmp_path: Path) -> None:
-    metadata = tmp_path / "metadata.json"
-    metadata.write_text("{}", encoding="utf-8")
+    metadata = tmp_path / "metadata.json"  # written by M0's writer, as data/processed/ holds it
+    preprocess = load_preprocess_config(get_paths().preprocess_config_file)
+    write_processed_metadata(metadata, build_processed_metadata(preprocess, {"transactions": 1}))
     work = tmp_path / "states" / "s6m1-rehearsal-20200301-a1"
     rows = all_before(table(True), ANCHOR, DAY_ZERO)
     record = write_tick_transactions(rows, metadata, work, {"anchor": ANCHOR.isoformat()})

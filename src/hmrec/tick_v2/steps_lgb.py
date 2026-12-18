@@ -13,6 +13,12 @@ code. Every output is committed once by stage 5's code, which skips an output th
                  labels (hmrec.final_test.prerank.commit_panel)
     lgb scores   a shard's panel scored at the lock's 600 trees (hmrec.final_test.lgb.
                  commit_target, which finds the model committed and only scores)
+    full lgb     full-customer mode (v2-s6-m2): a shard is not the tick's week, so its panel is
+                 scored by the tick's S2-f1 named here (stage 5's score, without labels), as
+                 v2-s5-m2 scored a shard of K (hmrec.kaggle.shard_lgb, written again: the tick may
+                 not import hmrec.kaggle)
+
+In full-customer mode every function is given the shard's view (hmrec.tick_v2.view.shard_view).
 
 This module loads lightgbm and never torch (AGENTS.md §5).
 """
@@ -22,10 +28,10 @@ from pathlib import Path
 import lightgbm as lgb
 
 from hmrec.final_test.context import week_view
-from hmrec.final_test.lgb import MODEL, MODEL_FILE, blind_target, train
+from hmrec.final_test.lgb import MODEL, MODEL_FILE, SCORES, blind_target, score, train
 from hmrec.final_test.lgb import commit_target as commit_lgb_target
 from hmrec.final_test.prerank import commit_model, commit_panel
-from hmrec.final_test.records import blind_fields
+from hmrec.final_test.records import blind_fields, file_sha256
 from hmrec.logging_utils import get_logger
 from hmrec.r6_search.records import commit_folder, output_is_done, verified_folder
 from hmrec.ranking.steps import MODELS_RUN
@@ -70,3 +76,32 @@ def shard_lgb_scores(view: TickView, shard: str) -> Path:
     ranking, _ = week_view(view, shard)
     out = commit_lgb_target(view, ranking, shard)
     return Path(out["scores"])
+
+
+def full_lgb_scores(view: TickView, shard: str) -> Path:
+    """Full-customer mode: the shard's panel scored by the tick's S2-f1 at the lock's trees.
+
+    Committed once (skipped if committed); the scores' folder. `view` is the shard's view.
+    """
+    target = view.paths.final_test_dir(SCORES, shard)
+    if output_is_done(target):
+        return verified_folder(target)
+    model = verified_folder(view.paths.final_test_dir(MODEL, view.tick.week)) / MODEL_FILE
+    ranking, _ = week_view(view, shard)
+    booster = lgb.Booster(model_file=str(model))
+    staging = view.paths.final_test_staging_dir(view.run_id) / shard / SCORES
+    staging.mkdir(parents=True, exist_ok=False)
+    seconds = score(view, ranking, booster, staging)
+    commit_folder(
+        staging,
+        target,
+        {
+            "target": shard,
+            "trees": view.settings.lightgbm_read_trees,
+            "seconds": seconds,
+            "model_sha256": file_sha256(model),
+            "run_id": view.run_id,
+        },
+    )
+    LOGGER.info("%s: scored by S2-f1 of %s in %.1f s", shard, view.tick.week, seconds)
+    return verified_folder(target)

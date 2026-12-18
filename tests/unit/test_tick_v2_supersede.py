@@ -4,7 +4,9 @@ Each rule of the user's decision has a test: superseded.json is written once wit
 the two commits; a published attempt is refused (a release is withdrawn, never superseded); a
 closed attempt and an empty reason are refused; nothing else of the state changes but one
 monitoring row; guard treats the attempt as closed and opens the next one from nothing, with the
-new code.
+new code. Every record is written by its real writer (tick_v2_example.py): attempt.json by guard,
+task.json by task.run_unit, refused.json by o8-publish's refuse, a release by manifest_of and
+move_pointer, the work state's query list by o1-base's writer.
 """
 
 import csv
@@ -13,18 +15,25 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tick_v2_example import (
+    finish_unit,
+    publish_release,
+    refuse_release,
+    state_paths,
+    write_queries,
+)
 
 from hmrec.paths import get_paths
 from hmrec.tick_v2.compare import closed_attempt
 from hmrec.tick_v2.guard import (
     FIRST_TASKS,
-    REFUSED_FILE,
     SUPERSEDED_FILE,
     RunIdentity,
+    TickPlan,
     decide,
     tick_done,
 )
-from hmrec.tick_v2.layout import PipelineState, release_id
+from hmrec.tick_v2.layout import PipelineState
 from hmrec.tick_v2.monitoring import MONITORING_TABLE
 from hmrec.tick_v2.settings import load_tick_settings
 from hmrec.tick_v2.supersede import SIGNAL, SupersedeRequest, supersede_attempt
@@ -39,10 +48,17 @@ REASON = "its guard passed the plan as JSON; fixed in 1733cff"
 
 def opened(tmp_path: Path) -> PipelineState:
     """A pipeline state whose first run opened attempt 1 at T4 with the old code."""
-    state = PipelineState(tmp_path / "states" / STATE)
+    state = PipelineState(state_paths(tmp_path, STATE).state_root)
     plan = decide(SETTINGS, STATE, state, OLD)
     assert (plan.anchor, plan.attempt) == (T4, 1)
     return state
+
+
+def open_plan(state: PipelineState, identity: RunIdentity = OLD) -> TickPlan:
+    """The plan guard gives a rerun of the same code: it continues the open attempt."""
+    plan = decide(SETTINGS, STATE, state, identity)
+    assert not plan.opened
+    return plan
 
 
 def files_of(root: Path) -> dict[str, bytes]:
@@ -55,9 +71,7 @@ def test_an_open_attempt_is_superseded_once_with_its_reason_and_both_commits(
     tmp_path: Path,
 ) -> None:
     state = opened(tmp_path)
-    finished = state.task_file(T4, 1, "c1-ingest")
-    finished.parent.mkdir(parents=True)
-    finished.write_text("{}", encoding="utf-8")
+    finish_unit(state, open_plan(state), "c1-ingest", OLD)
     record = supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 1, REASON), NEW)
     written = json.loads((state.attempt_dir(T4, 1) / SUPERSEDED_FILE).read_text(encoding="utf-8"))
     assert written == record
@@ -70,9 +84,7 @@ def test_an_open_attempt_is_superseded_once_with_its_reason_and_both_commits(
 
 def test_a_published_attempt_is_withdrawn_never_superseded(tmp_path: Path) -> None:
     state = opened(tmp_path)
-    manifest = state.manifest_file(release_id(T4, 1))
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text("{}", encoding="utf-8")
+    publish_release(tmp_path, SETTINGS, STATE, open_plan(state))
     with pytest.raises(ValueError, match="withdrawn, never superseded"):
         supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 1, REASON), NEW)
     assert not (state.attempt_dir(T4, 1) / SUPERSEDED_FILE).exists()
@@ -84,35 +96,30 @@ def test_a_closed_or_missing_attempt_and_an_empty_reason_are_refused(tmp_path: P
         supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 1, "  "), NEW)
     with pytest.raises(ValueError, match="no attempt 2"):
         supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 2, REASON), NEW)
-    (state.attempt_dir(T4, 1) / REFUSED_FILE).write_text("{}", encoding="utf-8")
+    refuse_release(tmp_path, SETTINGS, STATE, open_plan(state))
     with pytest.raises(ValueError, match="closed already"):
         supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 1, REASON), NEW)
 
 
 def test_a_finished_close_only_attempt_is_closed_already(tmp_path: Path) -> None:
     state = opened(tmp_path)
-    manifest = state.manifest_file(release_id(T4, 1))
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text(json.dumps({"work_state": "states/s6m1-rehearsal-20200916-a1"}))
+    publish_release(tmp_path, SETTINGS, STATE, open_plan(state))
     plan = decide(SETTINGS, STATE, state, OLD)
     assert (plan.anchor, plan.kind) == (K, "close-only")
     for task in FIRST_TASKS:
-        state.task_file(K, 1, task).parent.mkdir(parents=True)
-        state.task_file(K, 1, task).write_text("{}", encoding="utf-8")
+        finish_unit(state, plan, task, OLD)
     with pytest.raises(ValueError, match="closed already"):
         supersede_attempt(SETTINGS, state, SupersedeRequest(K, 1, REASON), NEW)
 
 
 def test_nothing_else_changes_but_one_monitoring_row(tmp_path: Path) -> None:
     state = opened(tmp_path)
-    work = tmp_path / "states" / "s6m1-rehearsal-20200916-a1" / "recall"
-    work.mkdir(parents=True)
-    (work / "queries.parquet").write_bytes(b"made up")
+    write_queries(state_paths(tmp_path, "s6m1-rehearsal-20200916-a1"), "T4", [3, 7], 170_000_000)
     before = files_of(tmp_path)
     supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 1, REASON), NEW)
     after = files_of(tmp_path)
-    superseded = f"states/{STATE}/weeks/2020-09-16/a1/{SUPERSEDED_FILE}"
-    monitoring = f"states/{STATE}/results/{MONITORING_TABLE}"
+    superseded = f"bucket/states/{STATE}/weeks/2020-09-16/a1/{SUPERSEDED_FILE}"
+    monitoring = f"bucket/states/{STATE}/results/{MONITORING_TABLE}"
     assert sorted(set(after) - set(before)) == sorted([superseded, monitoring])
     assert all(after[name] == content for name, content in before.items())
     with (state.results / MONITORING_TABLE).open(encoding="utf-8", newline="") as file:
@@ -141,8 +148,5 @@ def test_the_comparisons_never_take_a_superseded_attempt(tmp_path: Path) -> None
     supersede_attempt(SETTINGS, state, SupersedeRequest(T4, 1, REASON), NEW)
     with pytest.raises(ValueError, match="no attempt at 2020-09-16 is closed"):
         closed_attempt(SETTINGS, state, T4)
-    decide(SETTINGS, STATE, state, NEW)
-    manifest = state.manifest_file(release_id(T4, 2))
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text("{}", encoding="utf-8")
+    publish_release(tmp_path, SETTINGS, STATE, decide(SETTINGS, STATE, state, NEW))
     assert closed_attempt(SETTINGS, state, T4).attempt == 2

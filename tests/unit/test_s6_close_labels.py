@@ -1,9 +1,10 @@
 """Stage 6's door to T4's labels (v2-s6-m1; docs/mlops_v2.md §4.2).
 
 It refuses, before anything is read or recorded, every week but T4, a view without K after T4,
-a job that is not m1's or m2's, a task that is not c2-evaluate or c3-samples, and a tick that is
-not the Kaggle week's. A read it grants is recorded FIRST: the label-access row exists before
-stage 1's query builder is called.
+a job that is not m1's or m2's, a task that is not c2-evaluate, c3-samples or the exact check of
+§7 (c3-check, a job of v2-s6-m2 only; v2-s6-m2's phase 1), and a tick that is not the Kaggle
+week's. A read it grants is recorded FIRST: the label-access row exists before stage 1's query
+builder is called.
 """
 
 from datetime import date
@@ -35,6 +36,11 @@ FIELDS = {"run_id": "r", "script": "s", "git_commit": "c"}
         (T4, VIEW, CloseRead("", "c2-evaluate", date(2020, 9, 23)), "only by a job"),
         (T4, VIEW, CloseRead("v2-s6-m1", "o5-shard", date(2020, 9, 23)), "only by the close"),
         (T4, VIEW, CloseRead("v2-s6-m2", "c3-samples", date(2020, 9, 16)), "only by the tick"),
+        (T4, VIEW, CloseRead("v2-s6-m1", "c3-check", date(2020, 9, 23)), "of v2-s6-m2 only"),
+        (T4, VIEW, CloseRead("v2-s6-m2", "c3-check", date(2020, 9, 16)), "only by the tick"),
+        (T3, VIEW, CloseRead("v2-s6-m2", "c3-check", date(2020, 9, 23)), "only T4's labels"),
+        (T4, PLAIN, CloseRead("v2-s6-m2", "c3-check", date(2020, 9, 23)), "must follow it"),
+        (T4, VIEW, CloseRead("v2-s6-m2", "c3-checks", date(2020, 9, 23)), "only by the close"),
     ],
 )
 def test_every_other_read_is_refused_before_anything(
@@ -73,3 +79,28 @@ def test_a_granted_read_is_recorded_before_the_answers_are_built(
 
 def test_the_close_of_m2s_k_tick_is_granted() -> None:
     require_close_read(T4, VIEW, CloseRead("v2-s6-m2", "c3-samples", date(2020, 9, 23)))
+
+
+def test_the_exact_check_of_m2_is_granted_and_recorded_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # c3-check: the exact check of docs/mlops_v2.md §7, a job of v2-s6-m2 after the K tick.
+    check = CloseRead("v2-s6-m2", "c3-check", date(2020, 9, 23))
+    require_close_read(T4, VIEW, check)
+    table = tmp_path / "label_access_c3-check.csv"
+    seen = []
+
+    class Built:
+        queries = pl.DataFrame({"query_id": [1]})
+        labels = pl.DataFrame({"query_id": [1], "article_idx": [2]})
+
+    def build(*_: object) -> Built:
+        seen.append(table.exists())
+        return Built()
+
+    monkeypatch.setattr(s6_close_labels, "build_fold_queries", build)
+    monkeypatch.setattr(s6_close_labels, "check_fold_queries", lambda built: None)
+    load_close_answers(pl.LazyFrame(), pl.DataFrame(), T4, VIEW, (date(2018, 9, 20), 1),
+                       (table, FIELDS), check)  # fmt: skip
+    assert seen == [True]
+    assert S6_CLOSE_LABELS_PURPOSE in table.read_text(encoding="utf-8").splitlines()[1]

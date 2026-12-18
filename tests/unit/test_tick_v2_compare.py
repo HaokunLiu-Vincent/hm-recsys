@@ -1,18 +1,21 @@
 """The comparisons of m1's acceptance (v2-s6-m1; docs/mlops_v2.md §14.1; hmrec.tick_v2.compare).
 
-Hand-made folders and tables: a folder equal by sha256 passes; a parquet part that differs only in
-a float-sum column within the tolerance passes, outside it or in another column fails; a model
-file that differs fails. The structure rule: every unit done once and only skipped after that, a
-failure injected. The sums: within the tolerance against the record, the same count.
+Folders committed by stage 2-5's commit_folder: a folder equal by sha256 passes; a parquet part
+that differs only in a float-sum column within the tolerance passes, outside it or in another
+column fails; a model file that differs fails. The structure rule, on the rows and failed records
+task.run_unit writes: every unit done once and only skipped after that, a failure injected. The
+step tables are written with their writers' headers by append_row. The sums: within the tolerance
+against the record, the same count.
 """
 
-import csv
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
+from tick_v2_example import IDENTITY, RUNTIME, SETTINGS, finish_unit, pipeline_state
 
+from hmrec.csv_records import append_row
 from hmrec.paths import get_paths
 from hmrec.r6_search.records import commit_folder
 from hmrec.tick_v2.compare import (
@@ -30,7 +33,10 @@ from hmrec.tick_v2.compare import (
     sum_outcome,
     write_acceptance,
 )
+from hmrec.tick_v2.guard import decide
 from hmrec.tick_v2.layout import PipelineState
+from hmrec.tick_v2.records import DONE, FileEntry, read_json, task_rows, write_task_row
+from hmrec.tick_v2.task import InjectedFailure, UnitContext, inject_after, run_unit
 
 FLOAT = ("item_price_mean_4w",)
 
@@ -81,18 +87,37 @@ def test_folders_by_sha256_then_by_rows_and_a_model_must_be_equal(tmp_path: Path
         compare_folders(mine, tmp_path / "missing", FLOAT, 1e-6)
 
 
-def test_the_structure_rule() -> None:
-    def row(unit: str, run: str, status: str) -> dict[str, str]:
-        return {"unit": unit, "run": run, "status": status}
+def test_the_structure_rule(tmp_path: Path) -> None:
+    state = pipeline_state(tmp_path, "s6m1-rehearsal")
+    plan = decide(SETTINGS, "s6m1-rehearsal", state, IDENTITY)
+    # Run 1: c1-ingest is done; o5-shard-t4 fails on purpose after its step "week".
+    finish_unit(state, plan, "c1-ingest")
+    failing = UnitContext(state, plan, IDENTITY, "o5-shard-t4", "o5-shard-t4-n000000", RUNTIME,
+                          "o5-shard:week")  # fmt: skip
 
-    resumed = [row("c1-ingest", "1", "done"), row("o5-shard-t4", "1", "failed"),
-               row("c1-ingest", "2", "skipped"), row("o5-shard-t4", "2", "done")]  # fmt: skip
-    injected = [{"unit": "o5-shard-t4", "injected": True}]
+    def work() -> tuple[list[FileEntry], dict[str, object]]:
+        inject_after(failing, "o5-shard", "week")
+        return [], {}
+
+    with pytest.raises(InjectedFailure):
+        run_unit(failing, work, lambda: 0.0)
+    # Run 2 resumes: c1-ingest is skipped, o5-shard-t4 is done.
+    assert finish_unit(state, plan, "c1-ingest") == "skipped"
+    assert finish_unit(state, plan, "o5-shard-t4") == DONE
+    resumed = task_rows(state.results)
+    assert [(row["unit"], row["status"]) for row in resumed] == [
+        ("c1-ingest", "done"), ("c1-ingest", "skipped"), ("o5-shard-t4", "failed"),
+        ("o5-shard-t4", "done")]  # fmt: skip
+    assert plan.anchor is not None
+    failed = sorted((state.attempt_dir(plan.anchor, 1) / ".failed").glob("*.json"))
+    injected = [read_json(path) for path in failed]
+    assert [record["unit"] for record in injected] == ["o5-shard-t4"] and injected[0]["injected"]
     assert structure_outcome(resumed, injected).passed
     assert not structure_outcome(resumed, []).passed  # no failure injected
-    redone = [*resumed, row("c1-ingest", "3", "done")]
-    assert not structure_outcome(redone, injected).passed
-    assert not structure_outcome([row("c1-ingest", "1", "done")], injected).passed
+    # A unit computed again: a second "done" row of c1-ingest (its record existed: never so).
+    write_task_row(state.results, {**resumed[0], "run": "3"}, "c1-ingest-n999999")
+    assert not structure_outcome(task_rows(state.results), injected).passed
+    assert not structure_outcome(resumed[:1], injected).passed  # nothing failed
 
 
 def test_each_step_of_o5_recorded_once(tmp_path: Path) -> None:
@@ -102,18 +127,15 @@ def test_each_step_of_o5_recorded_once(tmp_path: Path) -> None:
     from hmrec.preranking.week import GENERATION_COLUMNS as PRERANK_COLUMNS  # noqa: PLC0415
 
     results = tmp_path / "results"
-    results.mkdir()
     tables = (("frozen_generation", FROZEN_COLUMNS, ["r1", "r2"]),
               ("prerank_generation", PRERANK_COLUMNS, ["table"]))  # fmt: skip
     for table, columns, steps in tables:
-        with (results / f"{table}_T4.csv").open("w", encoding="utf-8", newline="") as file:
-            writer = csv.DictWriter(file, fieldnames=list(columns), restval="x")
-            writer.writeheader()
-            writer.writerows({"run_id": "run-1", "step": step} for step in steps)
+        for step in steps:
+            row = {column: "x" for column in columns} | {"run_id": "run-1", "step": step}
+            append_row(results / f"{table}_T4.csv", columns, row)
     assert step_outcome(tmp_path, "T4").passed
     extra = {column: "x" for column in PRERANK_COLUMNS} | {"run_id": "run-2", "step": "table"}
-    with (results / "prerank_generation_T4.csv").open("a", encoding="utf-8", newline="") as file:
-        csv.DictWriter(file, fieldnames=list(PRERANK_COLUMNS)).writerow(extra)
+    append_row(results / "prerank_generation_T4.csv", PRERANK_COLUMNS, extra)
     assert not step_outcome(tmp_path, "T4").passed
 
 
