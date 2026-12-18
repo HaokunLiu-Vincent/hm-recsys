@@ -21,11 +21,16 @@
 #
 # Third-party actions are pinned by commit hash; the comment gives the release.
 #
-# Two images from the same commit and the same uv.lock (v2-s1-m2, docs/proposal.md §7.8):
-#   image      the pipeline image (TORCH_EXTRA=cpu), pushed as <image>:<commit>;
-#   gpu-image  the GPU image of v2 jobs (TORCH_EXTRA=gpu: the CUDA 13.2 build of torch,
-#              the NVIDIA libraries it brings, and rmm-cu13 for implicit's GPU model),
-#              pushed as <image>-gpu:<commit>.
+# Three images from the same commit and the same uv.lock (v2-s1-m2, docs/proposal.md §7.8;
+# v2-s6-m2, docs/mlops_v2.md §11):
+#   image              the pipeline image (TORCH_EXTRA=cpu), pushed as <image>:<commit>;
+#   gpu-image          the GPU image of v2 jobs (TORCH_EXTRA=gpu: the CUDA 13.2 build of torch,
+#                      the NVIDIA libraries it brings, and rmm-cu13 for implicit's GPU model),
+#                      pushed as <image>-gpu:<commit>;
+#   serving-v2-image   the image of v2's recommendation service (Dockerfile.serving-v2: numpy,
+#                      FastAPI, uvicorn and the service's source files only), pushed as
+#                      <image>-serving-v2:<commit>. The operator deploys the service from its
+#                      digest; v1's deploy workflow neither builds nor deploys it.
 # infra/operate.sh v2-submit takes the GPU image for a machine type with an accelerator
 # and the pipeline image otherwise; each digest is published as a notice of its own.
 
@@ -216,3 +221,78 @@ jobs:
           echo "::notice title=gpu image compressed bytes::$bytes"
           df -h /
           { echo '### GPU image pushed (linux/amd64)'; echo "- commit: \`$COMMIT\`"; echo "- digest: \`$DIGEST\`"; echo "- compressed bytes: $bytes"; } >> "$GITHUB_STEP_SUMMARY"
+
+  # The image of v2's recommendation service (v2-s6-m2, docs/mlops_v2.md §11). Its own
+  # Dockerfile and its own ignore file (an allow-list of the service's source files), its own
+  # cache scope, so that it does not replace the pipeline image's cache (nor v1's service image's,
+  # scope "serving" of the deploy workflow).
+  serving-v2-image:
+    name: build and push the service image of v2 (linux/amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the commit of the checkout
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Mask the names of the cloud project in the log
+        env:
+          IMAGE_REPOSITORY: ${{ secrets.GCP_IMAGE_REPOSITORY }}
+          PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          test -n "$IMAGE_REPOSITORY" || { echo "::error::the secret GCP_IMAGE_REPOSITORY is not set"; exit 1; }
+          test -n "$PROVIDER" || { echo "::error::the secret GCP_WORKLOAD_IDENTITY_PROVIDER is not set"; exit 1; }
+          echo "::add-mask::$(echo "$IMAGE_REPOSITORY" | cut -d/ -f2)"
+          echo "::add-mask::$(echo "$PROVIDER" | cut -d/ -f2)"
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation, no key)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 1800s
+          create_credentials_file: false
+
+      - name: Log Docker in to Artifact Registry
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          IMAGE_REPOSITORY: ${{ secrets.GCP_IMAGE_REPOSITORY }}
+        run: |
+          echo "$ACCESS_TOKEN" | docker login --username oauth2accesstoken --password-stdin "https://$(echo "$IMAGE_REPOSITORY" | cut -d/ -f1)"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # provenance: false -> the pushed object is ONE image manifest, so the digest below is the
+      # digest Cloud Run runs.
+      - name: Build the service image of v2 (linux/amd64) and push it
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile.serving-v2
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ secrets.GCP_IMAGE_REPOSITORY }}-serving-v2:${{ steps.commit.outputs.sha }}
+          build-args: |
+            GIT_COMMIT=${{ steps.commit.outputs.sha }}
+          cache-from: type=gha,scope=serving-v2
+          cache-to: type=gha,mode=max,scope=serving-v2
+
+      - name: Publish the digest of the service image of v2
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: |
+          test -n "$DIGEST"
+          echo "::notice title=serving-v2 image digest::$DIGEST"
+          echo "::notice title=serving-v2 image commit::$COMMIT"
+          { echo '### Service image of v2 pushed (linux/amd64)'; echo "- commit: \`$COMMIT\`"; echo "- digest: \`$DIGEST\`"; } >> "$GITHUB_STEP_SUMMARY"
