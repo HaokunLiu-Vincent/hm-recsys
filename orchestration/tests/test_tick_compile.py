@@ -115,6 +115,17 @@ class TickCompileTest(unittest.TestCase):
         self.assertTrue(any("opens" in condition for condition in conditions))
         self.assertTrue(any("ticks" in condition for condition in conditions))
 
+    def test_evaluate_waits_for_the_samples_and_the_close_waits_for_ingest(self) -> None:
+        """v2-s6-m2: c2-evaluate reads the buyers' view c3-samples moves (docs/mlops_v2.md §7)."""
+        names = {key: task["taskInfo"]["name"] for key, task in all_dag_tasks(self.spec)}
+        evaluate = self.tasks["c2-evaluate"]
+        after = {names.get(key, key) for key in evaluate.get("dependentTasks", [])}
+        self.assertIn("c3-samples", after)
+        for name in ("c3-samples", "c4-chain-r6", "c4-chain-r12"):
+            after = {names.get(key, key) for key in self.tasks[name].get("dependentTasks", [])}
+            self.assertIn("c1-ingest", after)
+        self.assertEqual(self.tick["tasks"]["c2-evaluate"]["after"], ["c3-samples"])
+
     def test_caching_is_off_for_every_task(self) -> None:
         for name, task in self.tasks.items():
             self.assertFalse(task.get("cachingOptions", {}).get("enableCache", False), name)

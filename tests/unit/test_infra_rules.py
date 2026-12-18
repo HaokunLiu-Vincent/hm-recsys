@@ -709,10 +709,19 @@ def test_the_uploads_of_v2_add_their_inputs_below_their_own_folders() -> None:
     )
     # The one other copy is v2-s5-m2's download of a Kaggle file to a folder outside the
     # repository (the user's decision of 2026-12-15): it writes nothing to the bucket.
+    # The downloads: a release's serving form of a stage-6 state (v2-s6-m2, for the service's
+    # check) and the two Kaggle files, each to a folder OUTSIDE the repository.
     assert [line for line in copies if line not in uploads] == [
+        'g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${1}/releases/${2}/serving/*" '
+        '"${folder}/" 2>&1 |',
         'g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/s5m2-kaggle/'
-        'submission/${file}" "${folder}/${file}"'
+        'submission/${file}" "${folder}/${file}"',
     ]
+    serving = v2[v2.index("  v2-download-serving)") : v2.index("  v2-download-submission)")]
+    assert (
+        "'^states/s6[a-z0-9-]*$'" in serving
+        and '"refused: ${folder} is inside the repository"' in serving
+    )
     chain = v2[v2.index("  v2-upload-r6-chain)") : v2.index("  v2-list-r6-chain)")]
     assert '"${V2_R6_CHAIN_FOLDER}"/*.pt) ;;' in chain
     assert "scripts/v2_r6_chain.py sources" in chain and 'bash "$0" v2-check-r6-chain' in chain
@@ -1176,3 +1185,58 @@ def test_operate_sh_reads_the_project_number_for_the_mask_and_never_prints_it() 
     assert any("g services list" in line for line in lines)
     for line in lines:
         assert "echo" not in line and "printf" not in line, line
+
+
+def test_a_job_never_runs_beside_a_pipeline_run_or_an_active_schedule_of_its_state() -> None:
+    """v2-s6-m2 (docs/mlops_v2.md §6.6): one run per state, also against v2-submit's jobs."""
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    check = text[text.index("require_no_v2_run_of_state() {") : text.index("require_v2() {")]
+    # A run that has not ended, by the state's labels.
+    assert 'labels.state=\\"${state_name}\\" AND labels.folder=\\"${folder}\\"' in check
+    assert (
+        '"PIPELINE_STATE_SUCCEEDED", "PIPELINE_STATE_FAILED", "PIPELINE_STATE_CANCELLED"' in check
+    )
+    # A schedule that can still fire: ACTIVE, with the state's labels on the run it creates.
+    assert 'schedule.get("state") == "ACTIVE"' in check and "createPipelineJobRequest" in check
+    assert check.count("exit 1") == 2
+    submit = text[text.index("  v2-submit)") : text.index("  v2-describe)")]
+    assert 'require_no_v2_run_of_state "$state_name" "$folder"' in submit
+    work = text[text.index("require_no_v2_work() {") : text.index("v2_pipeline_body() {")]
+    assert 'require_no_v2_run_of_state "$state_name" "$folder"' in work
+
+
+def test_the_service_of_v2_is_private_and_reads_the_pipeline_state_only() -> None:
+    """v2-s6-m2 (docs/mlops_v2.md §11): authenticated calls, zero minimum, one read-only mount."""
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    flags = text[text.index("v2_service_flags() {") : text.index("v2_service_address() {")]
+    assert "--no-allow-unauthenticated" in flags
+    assert "--min-instances 0" in flags and '--max-instances "$SERVICE_MAX_INSTANCES"' in flags
+    assert flags.count("--add-volume ") == 1 and "readonly=true" in flags
+    assert '"$EXPERIMENT_BUCKET" "$V2_SERVICE_PIPELINE_STATE"' in flags
+    assert "V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME" in flags
+    # The pipeline state it mounts is the config's pipeline state of m2.
+    state = re.search(r"^V2_SERVICE_PIPELINE_STATE=(\S+)$", text, flags=re.MULTILINE)
+    tick = yaml.safe_load((REPO / "configs" / "v2" / "tick.yaml").read_text(encoding="utf-8"))
+    assert state is not None
+    assert state.group(1) == f"{tick['state_folder']}/{tick['states']['pipeline']['name']}"
+    # It is deployed from the image workflow's image by its digest; v1's service is untouched.
+    create = text[text.index("  v2-create-service)") : text.index("  v2-service-url)")]
+    assert 'require_digest "${1:-}"' in create and '"${IMAGE_REPOSITORY}-serving-v2@${1}"' in create
+    assert '"$V2_SERVICE_NAME"' in create and '"$SERVICE_NAME"' not in create
+
+
+def test_the_image_listing_of_v2_deletes_nothing() -> None:
+    """v2-s6-m2 (docs/mlops_v2.md §13.4): a read-only listing, masked."""
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    listing = text[text.index("  v2-images-list)") : text.index("  v2-download-serving)")]
+    assert "docker images list" in listing and "delete" not in listing
+    assert listing.count("| v2_mask") == 1

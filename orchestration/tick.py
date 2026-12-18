@@ -10,7 +10,9 @@ disk v2-submit's jobs get, the v2 environment, the labels. The pipeline itself d
     guard          decides the tick from the state; its outputs are the plan (passed to every
                    task), the shards still to run (the loop), whether the tick opens a week, and
                    whether there is a tick at all
-    the close      c1-ingest, then c2-evaluate, c3-samples, c4-chain-r6, c4-chain-r12
+    the close      c1-ingest, then c3-samples, c4-chain-r6, c4-chain-r12; c2-evaluate after
+                   c3-samples (in full-customer mode c3-samples moves the closed week's buyers'
+                   rows from the shards, and c2-evaluate reads them; docs/mlops_v2.md §7)
     the open       only when guard says the tick opens a week: o1-base after c1-ingest; o2, o3 and
                    o4 after c3-samples; the loop over the shards (o5-shard, then o6-dcn) at the
                    config's parallelism; o7-decide after the loop, even after a failure
@@ -202,8 +204,10 @@ def build_tick_pipeline(tick: Mapping[str, Any], deployment: Deployment) -> Call
             ingest = jobs["c1-ingest"](plan=plan, **common).set_display_name("c1-ingest")
             close = {
                 name: jobs[name](plan=plan, **common).set_display_name(name).after(ingest)
-                for name in ("c2-evaluate", "c3-samples", "c4-chain-r6", "c4-chain-r12")
+                for name in ("c3-samples", "c4-chain-r6", "c4-chain-r12")
             }
+            evaluate = jobs["c2-evaluate"](plan=plan, **common).set_display_name("c2-evaluate")
+            close["c2-evaluate"] = evaluate.after(close["c3-samples"])
             tasks += [ingest, *close.values()]
             with dsl.If(guard.outputs["opens"] == "yes"):
                 base = jobs["o1-base"](plan=plan, **common).set_display_name("o1-base")

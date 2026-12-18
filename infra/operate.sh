@@ -231,6 +231,12 @@ SERVICE_MAX_INSTANCES=2
 SERVICE_POLL_SECONDS=60
 # The port of Dockerfile.serving.
 SERVICE_PORT=8080
+# The service of v2 (v2-s6-m2, docs/mlops_v2.md §11): its own name, image and runtime account; it
+# mounts the pipeline state of m2 READ-ONLY and serves only what its pointer names. v1's demo
+# service is not touched.
+V2_SERVICE_NAME="${SERVICE_NAME}-v2"
+V2_SERVICE_PIPELINE_STATE=states/s6m2-pipeline
+V2_SERVICE_STATE_MOUNT=/mnt/v2-pipeline-state
 # What a service is created from before the first deployment: Google's sample container.
 # It listens on the port and ignores the mounts; the deploy workflow replaces it.
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
@@ -343,6 +349,35 @@ service_flags() {
     --add-volume-mount "volume=state,mount-path=${STATE_MOUNT}"
     --set-env-vars "HMREC_SERVING_STATE_ROOT=${STATE_MOUNT},HMREC_SERVING_POLL_SECONDS=${SERVICE_POLL_SECONDS}"
   )
+}
+
+# One run per state (docs/mlops_v2.md §6.6, v2-s6-m2): no job on a state while a pipeline run of
+# it has not ended, or while a schedule of it can still start one (a scheduled run is created by
+# Vertex AI at its time, without this script's checks).
+require_no_v2_run_of_state() {
+  local state_name="$1" folder="$2" running
+  running="$(v2_rest GET pipelineJobs --get \
+    --data-urlencode "filter=labels.state=\"${state_name}\" AND labels.folder=\"${folder}\"" |
+    python3 -c 'import json, sys
+ended = {"PIPELINE_STATE_SUCCEEDED", "PIPELINE_STATE_FAILED", "PIPELINE_STATE_CANCELLED"}
+for job in json.load(sys.stdin).get("pipelineJobs", []):
+    if job.get("state") not in ended:
+        print(job["name"].rsplit("/", 1)[-1], job.get("state"))')"
+  if [ -n "$running" ]; then
+    echo "a pipeline run of the state has not ended: ${running}. One run per state: no job beside it."
+    exit 1
+  fi
+  running="$(v2_rest GET schedules | python3 -c 'import json, sys
+state, folder = sys.argv[1:3]
+for schedule in json.load(sys.stdin).get("schedules", []):
+    job = schedule.get("createPipelineJobRequest", {}).get("pipelineJob", {})
+    labels = job.get("labels", {})
+    if schedule.get("state") == "ACTIVE" and (labels.get("state"), labels.get("folder")) == (state, folder):
+        print(schedule["name"].rsplit("/", 1)[-1])' "$state_name" "$folder")"
+  if [ -n "$running" ]; then
+    echo "a schedule of the state can still start a run: ${running}. No job while it can fire."
+    exit 1
+  fi
 }
 
 # The v2 names of infra/.env; a v2 command stops here if one is missing.
@@ -489,17 +524,7 @@ v2_pipeline_config() {
 # ended: a run needs the machine quotas for its own tasks (the trial: 3 C4 jobs at once).
 require_no_v2_work() {
   local state_name="$1" folder="$2" running
-  running="$(v2_rest GET pipelineJobs --get \
-    --data-urlencode "filter=labels.state=\"${state_name}\" AND labels.folder=\"${folder}\"" |
-    python3 -c 'import json, sys
-ended = {"PIPELINE_STATE_SUCCEEDED", "PIPELINE_STATE_FAILED", "PIPELINE_STATE_CANCELLED"}
-for job in json.load(sys.stdin).get("pipelineJobs", []):
-    if job.get("state") not in ended:
-        print(job["name"].rsplit("/", 1)[-1], job.get("state"))')"
-  if [ -n "$running" ]; then
-    echo "a pipeline run of the state has not ended: ${running}. One run at a time per state."
-    exit 1
-  fi
+  require_no_v2_run_of_state "$state_name" "$folder"
   running="$(g ai custom-jobs list --region "$REGION" \
     --filter "labels.milestone:* AND (state=JOB_STATE_QUEUED OR state=JOB_STATE_PENDING OR state=JOB_STATE_RUNNING)" \
     --format 'value(name.basename())' 2>/dev/null || true)"
@@ -624,6 +649,33 @@ for task in job.get("jobDetail", {}).get("taskDetails", []):
 
 service_url() {
   g run services describe "$SERVICE_NAME" --region "$REGION" --format 'value(status.url)'
+}
+
+# The flags that define the service of v2; create and update use the same ones (§11).
+v2_service_flags() {
+  local image="$1"
+  : "${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}"
+  V2_SERVICE_FLAGS=(
+    --region "$REGION"
+    --image "$image"
+    --service-account "${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+    # Authenticated calls only: nothing is public (docs/v1/mlops.md §9, docs/mlops_v2.md §11).
+    --no-allow-unauthenticated
+    --cpu "$SERVICE_CPU" --memory "$SERVICE_MEMORY"
+    --min-instances 0 --max-instances "$SERVICE_MAX_INSTANCES"
+    --port "$SERVICE_PORT"
+    --execution-environment gen2
+    --cpu-boost
+    # The pipeline state of m2, READ-ONLY: the service can change nothing of it.
+    --add-volume "$(printf 'name=state,type=cloud-storage,bucket=%s,readonly=true,mount-options=only-dir=%s;uid=%s;gid=%s' \
+      "$EXPERIMENT_BUCKET" "$V2_SERVICE_PIPELINE_STATE" "$IMAGE_UID" "$IMAGE_UID")"
+    --add-volume-mount "volume=state,mount-path=${V2_SERVICE_STATE_MOUNT}"
+    --set-env-vars "HMREC_V2_SERVICE_STATE_ROOT=${V2_SERVICE_STATE_MOUNT},HMREC_V2_SERVICE_POLL_SECONDS=${SERVICE_POLL_SECONDS}"
+  )
+}
+
+v2_service_address() {
+  g run services describe "$V2_SERVICE_NAME" --region "$REGION" --format 'value(status.url)'
 }
 
 command="${1:-}"
@@ -1319,6 +1371,10 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
         fi
       done <<< "$running"
     fi
+    # One run per state (v2-s6-m2): no job on a state while a pipeline run of it has not ended
+    # or a schedule of it can still fire (docs/mlops_v2.md §6.6).
+    require_v2_pipeline
+    require_no_v2_run_of_state "$state_name" "$folder"
     # Jobs of different states may run side by side up to the region's quota of the machine
     # type (max_parallel_jobs of configs/v2/runtime.yaml; the user's decision 2, v2-s1-m2).
     running_of_type="$(g ai custom-jobs list --region "$REGION" \
@@ -1482,6 +1538,75 @@ print(json.dumps(spec, indent=2))' \
       --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|.*/\.failed/.*|^\.volume-check/.*|^submission/.*' \
       "gs://${EXPERIMENT_BUCKET}/${1}" "$target"
     echo "records of ${1} are in ${target}"
+    ;;
+  v2-create-service)
+    # The service of v2 from its image's digest (docs/mlops_v2.md §11); `run deploy` creates
+    # it, or changes it if it exists. The image is the image workflow's <image>-serving-v2.
+    require_v2
+    require_digest "${1:-}"
+    v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}"
+    g run deploy "$V2_SERVICE_NAME" "${V2_SERVICE_FLAGS[@]}" 2>&1 | sed -E \
+      -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    ;;
+  v2-service-url)
+    v2_service_address | sed -E -e "s/${PROJECT_ID}/<project>/g"
+    ;;
+  v2-call)
+    path="${1:?give a path of the service of v2, e.g. /v2/health}"
+    url="$(v2_service_address)"
+    # An identity token of the operator for this one service, on curl's standard input.
+    printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-identity-token --audiences "$url" 2>/dev/null)" |
+      curl --silent --show-error --config - "${url}${path}"
+    echo
+    ;;
+  v2-service-logs)
+    filter="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${V2_SERVICE_NAME}\""
+    if [ -n "${1:-}" ]; then
+      filter="${filter} AND \"${1}\""
+    fi
+    require_v2_pipeline
+    g logging read "$filter" --freshness 7d --order asc --limit 2000 \
+      --format 'value(timestamp,jsonPayload,textPayload)' 2>&1 | v2_mask
+    ;;
+  v2-images-list)
+    # Read-only (docs/mlops_v2.md §13.4): every image of the four repositories, one line each:
+    # repository, digest, tags, upload time, size in bytes. Nothing is deleted here.
+    require_v2_pipeline
+    for image in "$IMAGE_REPOSITORY" "${IMAGE_REPOSITORY}-gpu" "$SERVICE_IMAGE_REPOSITORY" \
+      "${IMAGE_REPOSITORY}-serving-v2"; do
+      g artifacts docker images list "$image" --include-tags \
+        --format 'csv[no-heading](package.basename(),version,tags,createTime,metadata.imageSizeBytes)' \
+        2>&1 | v2_mask
+    done
+    ;;
+  v2-download-serving)
+    require_v2
+    # v2-s6-m2: the serving form of one release of a stage-6 state, to a folder OUTSIDE the
+    # repository, for the check of the service's answers (scripts/v2_service_check.py,
+    # docs/mlops_v2.md §14.2). The form holds the dataset's customer ids: it never enters the
+    # repository. A file that exists is never replaced.
+    if ! printf '%s' "${1:-}" | grep -Eq '^states/s6[a-z0-9-]*$'; then
+      echo "give a stage-6 state as states/s6<...>, then a release id and an absolute folder"
+      exit 1
+    fi
+    if ! printf '%s' "${2:-}" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}-a[1-9][0-9]*$'; then
+      echo "give the release as <yyyy-mm-dd>-a<n>"
+      exit 1
+    fi
+    if [ -z "${3:-}" ] || [ "${3#/}" = "$3" ] || [ ! -d "$3" ]; then
+      echo "give the absolute path of an existing folder outside the repository"
+      exit 1
+    fi
+    folder="$(cd "$3" && pwd -P)"
+    repository="$(pwd -P)"
+    case "${folder}/" in
+      "${repository}/"*)
+        echo "refused: ${folder} is inside the repository"
+        exit 1
+        ;;
+    esac
+    g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${1}/releases/${2}/serving/*" "${folder}/" 2>&1 |
+      sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
     ;;
   v2-download-submission)
     require_v2
