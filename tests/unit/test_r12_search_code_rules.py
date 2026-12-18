@@ -130,11 +130,11 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
             assert used <= {"settings"}, (path, used)
             continue
         assert not uses(imports, "hmrec.r12_search"), path
-        stages = (STAGE3, STAGE4, STAGE5, SRC / "kaggle")
+        stages = (STAGE3, STAGE4, STAGE5, SRC / "kaggle", SRC / "tick_v2")
         if any(stage in path.parents for stage in stages):
-            # v2-s3-m0, v2-s4-m0, v2-s5-m0 (and v2-s5-m2's hmrec.kaggle): R12's continued chain
-            # is scored into vectors (infer only), through part C's code; nothing of R12 is
-            # trained here (the chain is part C's code).
+            # v2-s3-m0, v2-s4-m0, v2-s5-m0 (and v2-s5-m2's hmrec.kaggle, v2-s6-m1's tick and its
+            # chain comparison): R12's continued chain is scored into vectors (infer only),
+            # through part C's code; nothing of R12 is trained here (the chain is part C's code).
             used = {module for module in imports if module.startswith("hmrec.recall_v2.sequential")}
             assert all(module.startswith("hmrec.recall_v2.sequential.infer") for module in used)
             continue

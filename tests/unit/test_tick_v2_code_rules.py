@@ -25,8 +25,8 @@ PACKAGE = SRC / "tick_v2"
 PLAIN = ("__init__.py", "layout.py", "settings.py", "records.py", "guard.py", "bootstrap.py",
          "inputs.py", "view.py", "task.py", "job.py", "job_tasks.py", "alerts.py", "release.py",
          "publish.py", "monitoring.py", "steps_plain.py", "close.py", "answers.py", "probe.py",
-         "pipelines.py")  # fmt: skip
-TORCH_SIDE = ("steps_torch.py", "close_samples.py")
+         "pipelines.py", "compare.py")  # fmt: skip
+TORCH_SIDE = ("steps_torch.py", "close_samples.py", "compare_chains.py")
 LIGHTGBM_SIDE = ("steps_lgb.py",)
 SCRIPT = REPO / "scripts" / "v2_tick.py"
 OWN_TORCH = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in TORCH_SIDE)

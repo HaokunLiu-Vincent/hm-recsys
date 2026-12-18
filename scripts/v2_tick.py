@@ -16,6 +16,12 @@ The bootstrap of a pipeline state, once, before its first tick (a v2 job):
     bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
         python scripts/v2_tick.py --bootstrap
 
+One part of m1's acceptance (docs/mlops_v2.md §14.1), once, after the ticks it compares (a v2
+job; t4 after the T4 tick, close and chains after the close-only tick):
+
+    bash infra/operate.sh v2-submit ... --state states/s6m1-rehearsal -- \
+        python scripts/v2_tick.py --compare t4|close|chains
+
 A task runs once per job (hmrec.job_once, keyed by the task's id), from committed code. Exit
 code 0: the task finished (or was finished before).
 """
@@ -36,11 +42,13 @@ from pathlib import Path  # noqa: E402
 from hmrec.job_once import JOB_KEY_VARIABLE, run_once  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
 from hmrec.paths import PIPELINE_STATE_ROOT_VARIABLE, get_paths  # noqa: E402
+from hmrec.tick_v2.compare import PARTS as COMPARE_PARTS  # noqa: E402
 from hmrec.tick_v2.guard import plan_of  # noqa: E402
 from hmrec.tick_v2.job import (  # noqa: E402
     SHARD_KINDS,
     TaskArgs,
     run_bootstrap,
+    run_compare,
     run_probe,
     run_shard_step,
     run_task,
@@ -75,6 +83,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--state", default="", help="the --one step's pipeline state")
     parser.add_argument("--run-id", default="", help="the --one step's run")
     parser.add_argument("--bootstrap", action="store_true", help="build the bootstrap state")
+    parser.add_argument("--compare", choices=COMPARE_PARTS, help="one part of m1's acceptance")
     return parser.parse_args()
 
 
@@ -119,6 +128,13 @@ def main() -> int:
             environment,
             script.name,
             lambda: run_probe(project, os.environ, args.item, args.run),
+        )
+    if args.compare:
+        return run_once(
+            state_root / "jobs",
+            os.environ,
+            script.name,
+            lambda: run_compare(project, os.environ, args.compare, script.name),
         )
     if args.bootstrap:
         return run_once(

@@ -29,7 +29,14 @@ from hmrec.frozen_candidates.job import committed_stamp
 from hmrec.gpu_compute.settings import load_gpu_compute_settings
 from hmrec.paths import ProjectPaths, RecallDiagnosisPaths
 from hmrec.recall_diagnosis.context import V2Process, load_v2_process, new_run_id
-from hmrec.tick_v2.guard import RunIdentity, TickPlan, decide, plan_of, previous_release
+from hmrec.tick_v2.guard import (
+    CLOSE_ONLY,
+    RunIdentity,
+    TickPlan,
+    decide,
+    plan_of,
+    previous_release,
+)
 from hmrec.tick_v2.layout import PipelineState, StateNames
 from hmrec.tick_v2.records import FileEntry, append_tick_row, folder_entries, read_json
 from hmrec.tick_v2.settings import BUYERS, TickSettings, check_frozen_files, load_tick_settings
@@ -432,4 +439,44 @@ def run_probe(project: ProjectPaths, environment: Mapping[str, str], item: str, 
         "git_commit": committed_stamp(project).git_commit,
     }
     hold(process.paths.state_root, item, float(probe["hold_seconds"]), fields, time.sleep)
+    return 0
+
+
+def run_compare(
+    project: ProjectPaths, environment: Mapping[str, str], part: str, script: str
+) -> int:
+    """One part of m1's acceptance (hmrec.tick_v2.compare), a job of its own; 0 if every rule held.
+
+    The table acceptance_<part>.csv of the pipeline state is written first, every row with its
+    outcome; then a row that failed stops the job with an error (and the milestone).
+
+    Raises:
+        RuntimeError: If a row of the part failed its rule.
+    """
+    from hmrec.tick_v2.compare import (  # noqa: PLC0415  (polars)
+        closed_attempt,
+        load_acceptance,
+        plain_part_rows,
+        rehearsal_anchors,
+        write_acceptance,
+    )
+
+    args = TaskArgs("compare", "", f"compare-{part}", "", "", "", ("", ""), "", "")
+    context = task_context(project, environment, args)
+    acceptance = load_acceptance(project.tick_config_file)
+    if part == "chains":
+        from hmrec.tick_v2.compare_chains import chain_rows  # noqa: PLC0415  (torch)
+
+        closing = rehearsal_anchors(context.settings, context.state)[1]
+        close = closed_attempt(context.settings, context.state, closing)
+        work_state = close.work_root.relative_to(context.bucket_root).as_posix()
+        week = context.settings.week_at(closing).name
+        plan = TickPlan(closing, week, close.attempt, CLOSE_ONLY, work_state, False, ())
+        view = local_view(context, plan, new_run_id("compare-chains"), script)
+        rows = chain_rows(view, acceptance, context.state)
+    else:
+        rows = plain_part_rows(part, context.settings, context.state, acceptance)
+    failed = write_acceptance(context.state, part, rows)
+    if failed:
+        raise RuntimeError(f"{failed} rows of acceptance_{part}.csv failed their rule: stop")
     return 0

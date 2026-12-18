@@ -225,3 +225,41 @@ acceptance:
     reported: [bit_equal_checkpoint, share_of_customers_with_identical_r6_list]
   # The two reads of T4's labels inside the pipeline (m1's close-only tick, m2's K tick) verify the
   # pipeline: their numbers must equal the records by the rules above (the advisor's answer 2).
+  # What each row of §14.1 compares (hmrec.tick_v2.compare, compare_chains; three jobs of
+  # scripts/v2_tick.py --compare: t4 after the T4 tick, close and chains after the close-only tick).
+  # A folder is compared by its record's sha256 of every file; where one differs, a parquet part
+  # by its rows (exact but for the float-sum columns, within float_sums_relative), an .npy array
+  # exactly, any other file (a model) not at all: it fails. Paths are inside the work state and
+  # inside the record's state, the same in both (stage 5's layout).
+  t4_exact:                        # row 1: the T4 tick against states/s5m0-test
+    files: [recall/T4/queries.parquet]
+    folders:
+      - search/T4/r6v2_vectors
+      - prerank/T4/r12_vectors
+      - search/T4/r1_popularity
+      - search/T4/r2_repurchase
+      - search/T4/r3_sibling
+      - search/T4/r5_wals
+      - search/T4/r6_twotower
+      - search/T4/r7_coldstart
+      - prerank/T4/table
+      - prerank_search/m0-models/T4
+      - prerank_search/m0-panels/T4
+      - ranking/T4/wide
+      - final_test/lgb_model/T4
+      - final_test/lgb_scores/T4
+      - final_test/top12-lightgbm/T4
+    # The LightGBM-alone order (o5-shard, a degraded release's) against m0's LightGBM Top-12.
+    same_as: [{mine: final_test/top12-lightgbm-alone/T4, theirs: final_test/top12-lightgbm/T4}]
+  t4_reported:                     # row 2's reported values: C retrained, the blend's Top-12
+    dcn_scores: final_test/dcn_scores/T4
+    blend_top12: final_test/top12-blend/T4
+  closed_week: T4
+  values_table: tick_values.csv    # c2-evaluate's rows, in the close-only tick's work state
+  evaluation_table: results/final_eval_t.csv   # in records.t4_evaluation
+  gpu_orders: [blend, dcnv2]                   # row 2: within gpu_sums_relative
+  other_orders: [lightgbm, prerank, rrf]       # row 3: within sums_if_inputs_differ
+  # The union's and the panel's sums of c2-evaluate (stage_sum rows): their inputs are row 1's
+  # table and panel, so they are held to sums_if_inputs_differ as the orders of row 3.
+  stage_kinds: [stage_sum]
+  samples: [prerank/T4/samples, ranking/T4/samples]   # row 4: exact, against records.t4_samples
