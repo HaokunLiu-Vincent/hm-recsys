@@ -113,7 +113,10 @@ def test_only_the_milestones_scripts_and_stage_4_import_the_package() -> None:
         if PACKAGE in path.parents or path in SCRIPTS or stage4 in path.parents:
             continue
         # v2-s5-m2 and v2-s5-m3: they reuse stage 5's path, and stage 3's code with it, by import.
-        if any(stage in path.parents for stage in (stage5, SRC / "kaggle", SRC / "depth_followup")):
+        if any(
+            stage in path.parents
+            for stage in (stage5, SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2")
+        ):
             continue
         if path.name.startswith(("v2_rank_", "v2_final_", "v2_kaggle", "v2_depth")):
             continue

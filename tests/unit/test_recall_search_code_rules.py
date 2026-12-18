@@ -129,8 +129,8 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
                        "hmrec.recall_v2.settings", "hmrec.recall_v2.sequential.infer")  # fmt: skip
             assert all(module.startswith(allowed) for module in used), (path, used)
             continue
-        if any(stage in path.parents for stage in (SRC / "final_test", SRC / "kaggle",
-                                                   SRC / "depth_followup")):  # fmt: skip
+        reusers = (SRC / "final_test", SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2")
+        if any(stage in path.parents for stage in reusers):
             # v2-s5-m0, v2-s5-m2, v2-s5-m3: the week's labels as arrays (measure) and R12's vectors
             # (infer) only.
             used = {m for m in imports if m.startswith(("hmrec.recall_search", "hmrec.recall_v2"))}

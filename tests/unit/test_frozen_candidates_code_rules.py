@@ -45,6 +45,7 @@ STAGE4 = SRC / "ranking"
 STAGE5 = SRC / "final_test"
 KAGGLE = SRC / "kaggle"  # v2-s5-m2 reuses stage 5's path, and these modules, by import
 DEPTH = SRC / "depth_followup"  # v2-s5-m3 reuses stage 5's path the same way
+TICK = SRC / "tick_v2"  # v2-s6-m1: the tick reuses stage 5's path the same way
 STAGE3_ALLOWED = tuple(
     f"hmrec.frozen_candidates.{name}"
     for name in ("lock", "settings", "context", "job", "chains", "models", "steps", "week")
@@ -110,6 +111,7 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             or STAGE5 in path.parents
             or KAGGLE in path.parents
             or DEPTH in path.parents
+            or TICK in path.parents
             or path.name.startswith(
                 ("v2_prerank_", "v2_rank_", "v2_final_", "v2_kaggle", "v2_depth")
             )

@@ -1,0 +1,151 @@
+"""CLI for stage 6 (v2-s6-m1): one task of the weekly tick, one of its steps, or the bootstrap.
+
+A pipeline task (run by the pipeline, docs/mlops_v2.md §4.2):
+
+    python scripts/v2_tick.py --task <task> --plan <guard's plan> --run <run> \
+        --task-id <task id> --pipeline-digest <digest> --gpu-digest <digest> \
+        [--shard <shard>] [--fail-task <task:step>] [--output <file>] [--served <order>]
+
+One step of o5-shard, in its own process (started by the task):
+
+    python scripts/v2_tick.py --one <shard> <step> --kind <kind> --plan <plan> --state <name> \
+        --run-id <run id>
+
+The bootstrap of a pipeline state, once, before its first tick (a v2 job):
+
+    bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
+        python scripts/v2_tick.py --bootstrap
+
+A task runs once per job (hmrec.job_once, keyed by the task's id), from committed code. Exit
+code 0: the task finished (or was finished before).
+"""
+
+# Thread setup. This MUST run before polars (or any hmrec module that imports
+# polars) is imported: polars reads POLARS_MAX_THREADS only once, at import time.
+from hmrec.threads import configure_polars_threads
+
+configure_polars_threads()
+
+import argparse  # noqa: E402  (after the thread setup above, see comment)
+import json  # noqa: E402
+import logging  # noqa: E402
+import os  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from hmrec.job_once import JOB_KEY_VARIABLE, run_once  # noqa: E402
+from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
+from hmrec.paths import PIPELINE_STATE_ROOT_VARIABLE, get_paths  # noqa: E402
+from hmrec.tick_v2.guard import plan_of  # noqa: E402
+from hmrec.tick_v2.job import (  # noqa: E402
+    SHARD_KINDS,
+    TaskArgs,
+    run_bootstrap,
+    run_probe,
+    run_shard_step,
+    run_task,
+    step_view,
+    unit_name,
+)
+from hmrec.tick_v2.task import try_key  # noqa: E402
+
+LOGGER = get_logger("scripts.v2_tick")
+
+
+def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments."""
+    parser = argparse.ArgumentParser(description="One task of the tick (v2-s6-m1).")
+    parser.add_argument("--task", help="the task's name (configs/v2/tick.yaml)")
+    parser.add_argument("--plan", default="", help="guard's plan (JSON)")
+    parser.add_argument("--run", default="", help="the pipeline run's number")
+    parser.add_argument("--task-id", default="", help="the pipeline task's id")
+    parser.add_argument("--shard", default="", help="the shard of a loop task")
+    parser.add_argument("--fail-task", default="", help="a failure injected on purpose")
+    parser.add_argument("--pipeline-digest", default="", help="the pipeline image's digest")
+    parser.add_argument("--gpu-digest", default="", help="the GPU image's digest")
+    parser.add_argument("--output", default="", help="where guard and o7-decide write")
+    parser.add_argument("--served", default="", help="o8-publish: o7-decide's answer")
+    parser.add_argument("--shards-output", default="", help="guard: the shards' list")
+    parser.add_argument("--opens-output", default="", help="guard: does the tick open a week")
+    parser.add_argument("--ticks-output", default="", help="guard: is there a tick at all")
+    parser.add_argument("--probe", action="store_true", help="one item of the quota probe")
+    parser.add_argument("--item", default="", help="the probe's item")
+    parser.add_argument("--one", nargs=2, metavar=("SHARD", "STEP"), help="run ONE step")
+    parser.add_argument("--kind", choices=SHARD_KINDS, help="the --one step's kind")
+    parser.add_argument("--state", default="", help="the --one step's pipeline state")
+    parser.add_argument("--run-id", default="", help="the --one step's run")
+    parser.add_argument("--bootstrap", action="store_true", help="build the bootstrap state")
+    return parser.parse_args()
+
+
+def task_args(args: argparse.Namespace) -> TaskArgs:
+    """The task's arguments."""
+    return TaskArgs(
+        args.task,
+        args.plan,
+        args.run,
+        args.task_id,
+        args.shard,
+        args.fail_task,
+        (args.pipeline_digest, args.gpu_digest),
+        args.output,
+        args.served,
+        (args.shards_output, args.opens_output, args.ticks_output),
+    )
+
+
+def main() -> int:
+    """Run one step (--one), the bootstrap, or one pipeline task once per job."""
+    args = parse_args()
+    setup_logging(logging.INFO)
+    project = get_paths()
+    script = Path(__file__)
+    if args.one:
+        shard, step = args.one
+        view = step_view(
+            project,
+            os.environ,
+            plan_of(json.loads(args.plan)),
+            args.state,
+            (args.run_id, script.name),
+        )
+        run_shard_step(view, args.kind, shard, step)
+        return 0
+    state_root = Path(os.environ[PIPELINE_STATE_ROOT_VARIABLE])
+    if args.probe:
+        environment = {**os.environ, JOB_KEY_VARIABLE: try_key(f"probe-{args.item}", args.task_id)}
+        return run_once(
+            state_root / "jobs",
+            environment,
+            script.name,
+            lambda: run_probe(project, os.environ, args.item, args.run),
+        )
+    if args.bootstrap:
+        return run_once(
+            state_root / "jobs",
+            os.environ,
+            script.name,
+            lambda: report(run_bootstrap(project, os.environ, script.name)),
+        )
+    environment = {
+        **os.environ,
+        JOB_KEY_VARIABLE: try_key(unit_name(args.task, args.shard), args.task_id),
+    }
+    return run_once(
+        state_root / "jobs",
+        environment,
+        script.name,
+        lambda: run_task(project, os.environ, task_args(args), script),
+    )
+
+
+def report(record: dict[str, object]) -> int:
+    """Log what the bootstrap copied; 0."""
+    files = record["files"]
+    count = len(files) if isinstance(files, list) else 0
+    LOGGER.info("bootstrap: %d files, %s bytes", count, record["bytes"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

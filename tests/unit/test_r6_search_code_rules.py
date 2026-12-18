@@ -115,7 +115,7 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             modules = {module.split(".")[2] for module in used}
             assert modules <= set(FROZEN_MAY_IMPORT), (path, modules)
             continue
-        stages = (SRC / "final_test", SRC / "kaggle", SRC / "depth_followup")
+        stages = (SRC / "final_test", SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2")
         if any(stage in path.parents for stage in stages):
             # v2-s5-m0 (and v2-s5-m2's hmrec.kaggle, v2-s5-m3's hmrec.depth_followup): the
             # folder records, and R6's vectors of a

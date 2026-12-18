@@ -186,6 +186,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "final_test",
         SRC / "kaggle",
         SRC / "depth_followup",
+        SRC / "tick_v2",  # v2-s6-m1: the tick reuses stage 5's path
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):

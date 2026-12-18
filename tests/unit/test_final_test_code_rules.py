@@ -122,7 +122,7 @@ def test_only_stage_5s_view_lets_a_t_week_through_part_c() -> None:
 
 def test_only_the_scripts_import_the_package() -> None:
     # v2-s5-m2 (hmrec.kaggle) and v2-s5-m3 (hmrec.depth_followup) reuse m0's path by import.
-    reusers = (SRC / "kaggle", SRC / "depth_followup")
+    reusers = (SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2")
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue

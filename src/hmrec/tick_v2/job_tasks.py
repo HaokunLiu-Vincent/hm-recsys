@@ -1,0 +1,346 @@
+"""The work of each task of the tick (docs/mlops_v2.md §4.2), as run_unit runs it.
+
+Each function returns the files the unit committed (by key below the bucket, with sha256) and its
+facts. A side's module is imported inside the function that needs it: torch (hmrec.tick_v2.
+steps_torch) and lightgbm (hmrec.tick_v2.steps_lgb) never share a process, and o5-shard runs each
+of its steps in a process of its own (scripts/v2_tick.py --one). On the state's first tick the
+close tasks find nothing to close: they record that and commit nothing.
+
+This module imports neither torch nor lightgbm at the top.
+"""
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from hmrec.config import load_preprocess_config
+from hmrec.csv_records import append_row
+from hmrec.data.metadata import scan_processed_parquet
+from hmrec.final_test.context import frozen_view
+from hmrec.frozen_candidates.steps import trained_week, week_steps
+from hmrec.gpu_compute.settings import load_gpu_compute_settings
+from hmrec.ranking.steps import V_STEPS
+from hmrec.recall_diagnosis.context import new_run_id, run_steps_in_processes
+from hmrec.structured_logs import INPUT_CHECK_FAILED, emit_alert
+from hmrec.tick_v2.guard import TickPlan
+from hmrec.tick_v2.job import (
+    TaskArgs,
+    TaskContext,
+    environment_for_steps,
+    folder_files,
+    local_view,
+    plan_argument,
+)
+from hmrec.tick_v2.layout import StateNames
+from hmrec.tick_v2.records import FileEntry, utc_now
+from hmrec.tick_v2.settings import BUYERS
+from hmrec.tick_v2.task import UnitContext, inject_after
+from hmrec.tick_v2.view import TickView
+
+Work = tuple[list[FileEntry], dict[str, Any]]
+NOTHING_TO_CLOSE = "nothing to close: the state's first tick starts from the bootstrap"
+VALUES_TABLE = "tick_values.csv"
+
+
+def run(
+    context: TaskContext, args: TaskArgs, plan: TickPlan, unit: UnitContext, script: Path
+) -> Work:
+    """The task's work (see the module docstring).
+
+    Raises:
+        ValueError: For an unknown task.
+    """
+    task = args.task
+    if task == "c1-ingest":
+        return ingest(context, plan, unit)
+    if task in ("c2-evaluate", "c3-samples") and plan.first:
+        return [], {"closed": NOTHING_TO_CLOSE}
+    if task == "o1-base":
+        return base(context, plan, unit)
+    view = local_view(context, plan, new_run_id(unit.unit), script.name)
+    if task == "c2-evaluate":
+        return evaluate(context, view, unit)
+    if task == "c3-samples":
+        return samples(context, view)
+    if task in ("c4-chain-r6", "c4-chain-r12"):
+        return chain(context, view, task.removeprefix("c4-chain-"), plan)
+    if task in ("o2-prerank", "o3-lgb"):
+        return trained_lgb(context, view, task)
+    if task == "o4-dcn":
+        return trained_dcn(context, view)
+    if task == "o5-shard":
+        return shard(context, view, args, plan, unit, script)
+    if task == "o6-dcn":
+        return shard_dcn(context, view, args.shard)
+    if task == "o8-publish":
+        return publish(context, view, args, plan)
+    raise ValueError(f"configs/v2/tick.yaml names no task {task!r} for run_unit")
+
+
+# ---------------------------------------------------------------- the close half
+
+
+def ingest(context: TaskContext, plan: TickPlan, unit: UnitContext) -> Work:
+    """c1-ingest: v1's input check, then the tick's own transactions file (hmrec.tick_v2.inputs)."""
+    from hmrec.tick_v2.inputs import (  # noqa: PLC0415  (polars only)
+        INPUTS_RECORD,
+        all_before,
+        input_check,
+        tick_inputs_dir,
+        write_tick_transactions,
+    )
+
+    if plan.anchor is None:
+        raise ValueError("c1-ingest runs only inside a tick")
+    paths = context.process.paths
+    preprocess = load_preprocess_config(context.project.preprocess_config_file)
+    transactions = scan_processed_parquet(
+        paths.transactions_file, paths.processed_metadata_file, preprocess
+    )
+    rule = yaml.safe_load(context.project.tick_monitoring_config_file.read_text(encoding="utf-8"))
+    band = rule["same_week"]["transactions"]
+    check = input_check(
+        transactions,
+        plan.anchor,
+        preprocess.day_zero,
+        (float(band["min_ratio"]), float(band["max_ratio"])),
+    )
+    facts = {
+        "new_week_rows": check.rows,
+        "previous_mean": check.previous_mean,
+        "ratio": check.ratio,
+        "first_day_rows": check.first_day_rows,
+        "last_day_rows": check.last_day_rows,
+    }
+    if not check.passed:
+        emit_alert(
+            INPUT_CHECK_FAILED,
+            f"c1-ingest's input check failed: {check.detail}",
+            {"anchor": plan.anchor.isoformat(), "attempt": plan.attempt},
+        )
+        raise ValueError(f"c1-ingest's input check failed: {check.detail}")
+    inject_after(unit, "c1-ingest", "check")
+    work_root = context.bucket_root / plan.work_state
+    if not (tick_inputs_dir(work_root) / INPUTS_RECORD).exists():
+        rows = all_before(transactions, plan.anchor, preprocess.day_zero)
+        record = write_tick_transactions(
+            rows,
+            paths.processed_metadata_file,
+            work_root,
+            {"anchor": plan.anchor.isoformat(), "run": context.identity.run},
+        )
+        facts["rows_before_anchor"] = record["transactions"]["rows"]
+    files = [path for path in sorted(tick_inputs_dir(work_root).rglob("*")) if path.is_file()]
+    from hmrec.tick_v2.settings import file_sha256  # noqa: PLC0415
+
+    entries = [
+        FileEntry(
+            path.relative_to(context.bucket_root).as_posix(), file_sha256(path), path.stat().st_size
+        )
+        for path in files
+    ]
+    return entries, facts
+
+
+def evaluate(context: TaskContext, view: TickView, unit: UnitContext) -> Work:
+    """c2-evaluate: the closed week's values, then its labelled monitoring rows."""
+    from hmrec.tick_v2.close import VALUE_COLUMNS, evaluate_closed_week  # noqa: PLC0415
+    from hmrec.tick_v2.monitoring import labelled_signals, write_signals  # noqa: PLC0415
+
+    rows = evaluate_closed_week(view)
+    table = view.paths.state_root / "results" / VALUES_TABLE
+    if table.exists():
+        raise FileExistsError(f"{VALUES_TABLE} is written once; it exists")
+    for row in rows:
+        append_row(table, VALUE_COLUMNS, row)
+    inject_after(unit, "c2-evaluate", "values")
+    history = context.project.project_root / str(
+        yaml.safe_load(context.project.tick_monitoring_config_file.read_text(encoding="utf-8"))[
+            "history_sources"
+        ]["orders_and_stages"]["table"]
+    )
+    signals = labelled_signals(rows, history, ("T1", "T2", "T3"), published=False)
+    plan = unit.plan
+    write_signals(
+        context.state.results,
+        {"anchor": plan.plain()["anchor"], "week": plan.week, "mode": BUYERS},
+        signals,
+        utc_now(),
+    )
+    from hmrec.tick_v2.settings import file_sha256  # noqa: PLC0415
+
+    entry = FileEntry(
+        table.relative_to(context.bucket_root).as_posix(), file_sha256(table), table.stat().st_size
+    )
+    return [entry], {"rows": len(rows), "signals": [signal.name for signal in signals]}
+
+
+def samples(context: TaskContext, view: TickView) -> Work:
+    """c3-samples: the closed week's pre-ranker and ranker samples in the work state."""
+    from hmrec.tick_v2.close_samples import closed_week_samples  # noqa: PLC0415
+
+    folders = list(closed_week_samples(view))
+    return folder_files(folders, context.bucket_root), {
+        "week": view.settings.windows[view.tick.week][-1]
+    }
+
+
+def chain(context: TaskContext, view: TickView, name: str, plan: TickPlan) -> Work:
+    """c4-chain-<name>: the checkpoint that predicts the tick's week (torch side)."""
+    from hmrec.tick_v2.steps_torch import chain_step  # noqa: PLC0415
+
+    file = chain_step(view, name, plan.first)
+    return folder_files([file.parent], context.bucket_root), {
+        "first": plan.first,
+        "checkpoint": file.name,
+    }
+
+
+# ---------------------------------------------------------------- the open half
+
+
+def base(context: TaskContext, plan: TickPlan, unit: UnitContext) -> Work:
+    """o1-base: buyers mode places the frozen query list and R5 fit (hmrec.tick_v2.steps_plain).
+
+    Raises:
+        NotImplementedError: For full-customer mode (v2-s6-m2).
+    """
+    from hmrec.tick_v2.steps_plain import place_rehearsal_inputs  # noqa: PLC0415
+
+    if context.settings.state(context.state_name).mode != BUYERS:
+        raise NotImplementedError("o1-base of a full-customer tick is built in v2-s6-m2")
+    names = StateNames(context.settings.state_folder, context.state_name)
+    placed = place_rehearsal_inputs(
+        context.settings.rehearsal_inputs,
+        context.bucket_root / names.bootstrap_key(),
+        context.bucket_root / plan.work_state,
+        context.bucket_root,
+    )
+    inject_after(unit, "o1-base", "placed")
+    return placed, {"r5_source": "frozen", "queries": "frozen"}
+
+
+def trained_lgb(context: TaskContext, view: TickView, task: str) -> Work:
+    """o2-prerank or o3-lgb (LightGBM side)."""
+    from hmrec.tick_v2.steps_lgb import lgb_model, prerank_model  # noqa: PLC0415
+
+    folder = prerank_model(view) if task == "o2-prerank" else lgb_model(view)
+    return folder_files([folder], context.bucket_root), {
+        "window": list(view.settings.windows[view.tick.week])
+    }
+
+
+def trained_dcn(context: TaskContext, view: TickView) -> Work:
+    """o4-dcn (torch side)."""
+    from hmrec.tick_v2.steps_torch import dcn_model  # noqa: PLC0415
+
+    folder = dcn_model(view)
+    return folder_files([folder], context.bucket_root), {
+        "window": list(view.settings.windows[view.tick.week])
+    }
+
+
+def shard_steps(view: TickView, shard: str) -> list[tuple[str, list[str]]]:
+    """o5-shard's steps kind by kind, each kind's steps in order (each runs in its own process)."""
+    frozen = frozen_view(view, (shard,), trained_week(view.manifest, shard))
+    with_samples = shard in view.settings.weeks_with_samples()
+    week = [step for step in V_STEPS if step != "samples" or with_samples]
+    return [
+        ("candidates", week_steps(frozen.lock)),
+        ("week", week),
+        ("panel", ["panel"]),
+        ("wide", ["wide"]),
+        ("lgb", ["lgb"]),
+        ("lgb_order", ["lgb_order"]),
+    ]
+
+
+def shard(
+    context: TaskContext,
+    view: TickView,
+    args: TaskArgs,
+    plan: TickPlan,
+    unit: UnitContext,
+    script: Path,
+) -> Work:
+    """o5-shard: every step of the shard in its own process, kind by kind."""
+    from hmrec.tick_v2.steps_plain import LGB_ALONE  # noqa: PLC0415
+
+    folder = load_gpu_compute_settings(context.project.gpu_compute_config_file).local_inputs_folder
+    environment = environment_for_steps(context, plan, folder, dict(os.environ))
+    extra = ["--plan", plan_argument(plan), "--state", context.state_name]
+    for kind, steps in shard_steps(view, args.shard):
+        if not run_steps_in_processes(
+            script.resolve(),
+            view.run_id,
+            [args.shard],
+            steps,
+            environment,
+            ["--kind", kind, *extra],
+        ):
+            raise RuntimeError(f"o5-shard {args.shard}: a {kind} step stopped")
+        inject_after(unit, "o5-shard", kind)
+    paths = view.paths
+    folders = [
+        paths.prerank_output_dir(args.shard, "table"),
+        paths.prerank_search_dir("m0-panels", args.shard),
+        paths.ranking_output_dir(args.shard, "wide"),
+        paths.final_test_dir("lgb_scores", args.shard),
+        paths.final_test_dir(LGB_ALONE, args.shard),
+    ]
+    return folder_files(folders, context.bucket_root), {"shard": args.shard}
+
+
+def shard_dcn(context: TaskContext, view: TickView, shard_name: str) -> Work:
+    """o6-dcn: the shard's DCNv2 scores, then its five Top-12 (torch side)."""
+    from hmrec.tick_v2.steps_torch import dcn_scores, shard_predictions  # noqa: PLC0415
+
+    scores = dcn_scores(view, shard_name)
+    orders = shard_predictions(view, shard_name)
+    return folder_files([scores, *orders.values()], context.bucket_root), {"shard": shard_name}
+
+
+def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan) -> Work:
+    """o8-publish: the checks, the manifest, the pointer, the same-week monitoring rows."""
+    from hmrec.tick_v2.monitoring import same_week_signals, write_signals  # noqa: PLC0415
+    from hmrec.tick_v2.publish import PublishInputs  # noqa: PLC0415
+    from hmrec.tick_v2.publish import publish as publish_release  # noqa: PLC0415
+    from hmrec.tick_v2.release import served_rows  # noqa: PLC0415
+
+    served = args.served
+    inputs = PublishInputs(
+        context.settings,
+        context.state_name,
+        context.state,
+        plan,
+        context.identity,
+        served,
+        context.bucket_root,
+        context.project.project_root,
+    )
+    outcome = publish_release(inputs, view)
+    shards = list(plan.shards) or [plan.week]
+    signals = same_week_signals(view, shards, served_rows(view, served, shards))
+    mode = context.settings.state(context.state_name).mode
+    write_signals(
+        context.state.results,
+        {"anchor": plan.plain()["anchor"], "week": plan.week, "mode": mode},
+        signals,
+        utc_now(),
+    )
+    if not outcome["published"]:
+        raise RuntimeError(f"the release {outcome['release']} was refused: {outcome['failed']}")
+    manifest = context.state.manifest_file(str(outcome["release"]))
+    entry = FileEntry(
+        manifest.relative_to(context.bucket_root).as_posix(),
+        str(outcome["manifest_sha256"]),
+        manifest.stat().st_size,
+    )
+    return [entry], {
+        "release": outcome["release"],
+        "state": outcome["state"],
+        "outcome": json.dumps(outcome),
+    }

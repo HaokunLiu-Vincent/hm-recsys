@@ -104,6 +104,10 @@ DEPTH_T_TRAINING_LABELS_PURPOSE = (
 DEPTH_T_EVALUATION_LABELS_PURPOSE = (
     "label sets of a T week: the one added evaluation of the depth-1,500 follow-up (v2-s5-m3)"
 )
+S6_CLOSE_LABELS_PURPOSE = (
+    "label sets of T4: the close of T4 inside stage 6's pipeline (its evaluation and its samples), "
+    "a verification of the pipeline, not a new evaluation (v2-s6)"
+)
 
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:

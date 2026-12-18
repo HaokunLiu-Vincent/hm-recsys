@@ -1156,6 +1156,21 @@ class ProjectPaths:
         return self.v2_configs_dir / "orchestrator_trial.yaml"
 
     @property
+    def tick_config_file(self) -> Path:
+        """configs/v2/tick.yaml: the weekly tick as a pipeline (v2-s6-m1)."""
+        return self.v2_configs_dir / "tick.yaml"
+
+    @property
+    def quota_probe_config_file(self) -> Path:
+        """configs/v2/quota_probe.yaml: the probe for m2's loop (v2-s6-m1)."""
+        return self.v2_configs_dir / "quota_probe.yaml"
+
+    @property
+    def tick_monitoring_config_file(self) -> Path:
+        """configs/v2/tick_monitoring.yaml: the tick's monitoring rules and publish checks."""
+        return self.v2_configs_dir / "tick_monitoring.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"

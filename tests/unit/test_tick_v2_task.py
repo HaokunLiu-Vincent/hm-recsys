@@ -1,0 +1,87 @@
+"""One unit of a tick: skipped when finished, recorded last, a failure kept (v2-s6-m1; §6.3)."""
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from hmrec.job_once import JOB_KEY_PATTERN
+from hmrec.tick_v2.guard import RunIdentity, TickPlan
+from hmrec.tick_v2.layout import PipelineState
+from hmrec.tick_v2.records import FileEntry, read_json
+from hmrec.tick_v2.task import (
+    InjectedFailure,
+    UnitContext,
+    check_injection,
+    inject_after,
+    run_unit,
+    try_key,
+)
+
+T4 = date(2020, 9, 16)
+PLAN = TickPlan(T4, "T4", 1, "open", "states/s6m1-rehearsal-20200916-a1", True, ("T4",))
+IDENTITY = RunIdentity("101", "a" * 40, "sha256:" + "1" * 64, "sha256:" + "2" * 64)
+
+
+def context(tmp_path: Path, fail_task: str = "") -> UnitContext:
+    """A unit (c1-ingest) of a made-up pipeline state."""
+    state = PipelineState(tmp_path / "states" / "s6m1-rehearsal")
+    return UnitContext(state, PLAN, IDENTITY, "c1-ingest", "c1-ingest-n42",
+                       {"machine_type": "c4-highcpu-16", "threads": "all"}, fail_task)  # fmt: skip
+
+
+def clock() -> float:
+    """A clock that never moves."""
+    return 0.0
+
+
+def test_a_finished_unit_is_recorded_last_and_skipped_by_a_rerun(tmp_path: Path) -> None:
+    unit = context(tmp_path)
+    entry = FileEntry("states/s6m1-rehearsal-20200916-a1/inputs/inputs.json", "0" * 64, 3)
+    assert run_unit(unit, lambda: ([entry], {"rows": 3}), clock) == "done"
+    record = read_json(unit.state.task_file(T4, 1, "c1-ingest"))
+    assert (record["status"], record["rows"], record["attempt"]) == ("done", 3, 1)
+    assert record["files"] == [entry.plain()]
+    assert record["git_commit"] == IDENTITY.git_commit
+    calls = []
+    assert run_unit(unit, lambda: calls.append(1) or ([], {}), clock) == "skipped"
+    assert calls == []
+
+
+def test_a_failed_try_keeps_its_record_and_writes_one_alert_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    unit = context(tmp_path)
+
+    def work() -> tuple[list[FileEntry], dict[str, object]]:
+        raise RuntimeError("a step stopped")
+
+    with pytest.raises(RuntimeError, match="a step stopped"):
+        run_unit(unit, work, clock)
+    assert not unit.state.task_file(T4, 1, "c1-ingest").exists()
+    failed = read_json(unit.state.failed_file(T4, 1, "c1-ingest", "c1-ingest-n42"))
+    assert (failed["status"], failed["error_type"]) == ("failed", "RuntimeError")
+    line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert line["hmrec_alert"] == "step_failed"
+
+
+def test_a_task_id_gives_a_key_job_once_takes() -> None:
+    assert try_key("o5-shard-t4", "-2279463577779699712") == "o5-shard-t4-n2279463577779699712"
+    assert try_key("guard", "4638065449861382144") == "guard-4638065449861382144"
+    assert try_key("guard", "{{$.pipeline_task_uuid}}").startswith("guard-unresolved-")
+    for key in (try_key("c1-ingest", "-1"), try_key("c1-ingest", "1")):
+        assert JOB_KEY_PATTERN.fullmatch(key)
+
+
+def test_a_failure_is_injected_only_where_the_config_allows_it(tmp_path: Path) -> None:
+    check_injection("", "s6m2-pipeline", ("s6m1-rehearsal",))
+    check_injection("o5-shard:week", "s6m1-rehearsal", ("s6m1-rehearsal",))
+    with pytest.raises(ValueError, match="only in"):
+        check_injection("o5-shard:week", "s6m2-pipeline", ("s6m1-rehearsal",))
+    with pytest.raises(ValueError, match="<task>:<step>"):
+        check_injection("o5-shard", "s6m1-rehearsal", ("s6m1-rehearsal",))
+    unit = context(tmp_path, "o5-shard:week")
+    inject_after(unit, "o5-shard", "candidates")
+    with pytest.raises(InjectedFailure, match="on purpose"):
+        inject_after(unit, "o5-shard", "week")
