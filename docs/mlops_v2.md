@@ -1,6 +1,6 @@
 # MLOps for v2 (stage 6): the design
 
-**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing; they wait for the advisor's review (§6.1, §6.2, §16.1). The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
+**Status**: v2-s6-m0, 2026-12-17. **Phase 1 was approved by the advisor's review on 2026-12-17**; the answers to the eight questions are in §21 and in `docs/decisions.md` ("v2-s6-m0: phase 1 approved"). **Phase 2, the trial of the orchestrator, ran on 2026-12-17** (§17.6; `docs/final_report.md` §10.1): every point of §17.3 held, and the design needs no change. **v2-s6-m1's phase 1 built the tick** (2026-12-18, `docs/decisions.md`, "v2-s6-m1: phase 1 built"), with five points where building it showed the design wrong or missing. **The advisor's review of 2026-12-18 agreed all five as built** (`docs/decisions.md`, "v2-s6-m1: phase 1 approved"), and this document states each of them as built: the work state of an attempt (§6.1), the bootstrap's wide tables (§6.2), training and scoring as separate tasks (§4.2), the LightGBM-alone order's folder (§10), no publish in a close-only tick (§4.2), and o7-decide's plan default (§10). The user's decisions and the rules of stage 6 are recorded in `docs/decisions.md` (2026-12-17, "v2-s6-m0 starts"). Where this document and `docs/proposal.md` differ, `docs/proposal.md` governs the system and this document governs how the system runs.
 
 Every number here comes from a result table or a decisions entry. A derived number says how it was derived. A threshold without a formal source says so.
 
@@ -172,6 +172,12 @@ Every task is one custom job. Inside it, its steps run each in their own process
 | `o7-decide` | open | CPU | the state | `blend`, `lightgbm` (degraded) or `stop` (§10) | — (it runs even when a DCNv2 task failed, §10) |
 | `o8-publish` | open | CPU | everything of the attempt | the release manifest, the serving form, the same-week monitoring rows, the pointer | every publish check that stops (§12.2) |
 
+**As built in v2-s6-m1, agreed on 2026-12-18** (`docs/decisions.md`, "v2-s6-m1: phase 1 built", points 3 and 5):
+
+- **A model is trained by its own task, and a shard is scored by another.** `o3-lgb` trains S2-f1 with stage 5's training function and commits the model; `o5-shard`'s score step calls stage 5's `commit_target`, which finds the model committed and only scores. `o4-dcn` trains C and keeps its `model.pt`; `o6-dcn` scores its shard with that saved model, as v2-s5-m2 scored K's shards (stage 5's `commit_target` of DCNv2 would train C again when the shard's scores are missing).
+- **`o5-shard` runs its steps kind by kind**, each step in its own process: the candidates (part C's steps), the pre-ranking week (stage 4's steps), the panel, the wide table, the LightGBM scores, the LightGBM-alone order. A step whose record exists is skipped by the step itself, so a rerun of a failed `o5-shard` skips its finished steps.
+- **A close-only tick has no `o8-publish`.** `guard` runs its close tasks only (`opens: no`); the tick is done when every close task has its record. `c3-samples` is on the torch side (stage 3's week module, as v2-s5-m2's samples module was).
+
 **Stage 6's door to T4's labels** (designed; built in m1): `hmrec.eval.s6_close_labels`. It refuses every week but T4, and every caller but the close tasks `c2-evaluate` and `c3-samples` of a stage-6 tick whose anchor is 2020-09-23. It records each read first, in `label_access_{task}.csv` of the tick's state, with a purpose of its own. It imports no metric. The open half of a buyers-mode tick reads no label: its buyers are a frozen list read as a file (§5).
 
 ### 4.3 The dependency graph
@@ -274,7 +280,7 @@ states/<state>/
 
 A **release id** is `<anchor>-a<n>`, for example `2020-09-23-a1`.
 
-**As built in v2-s6-m1** (`docs/decisions.md`, 2026-12-18, point 1; for the advisor's review): stage 5's code runs only on a state root that lies directly in `states/`, so an attempt's outputs are not in `weeks/<anchor>/a<n>/` of the pipeline's state but in a WORK STATE next to it, `states/<pipeline>-<yyyymmdd>-a<n>`, in stage 5's layout; the pipeline's state keeps the pointer, the releases, the attempts (`weeks/<anchor>/a<n>/attempt.json`), the task records (`weeks/<anchor>/a<n>/<unit>/task.json`), the failed tries (`.failed/`) and the tables. The bootstrap is `states/<pipeline>-boot` (`hmrec.tick_v2.layout`).
+**As built in v2-s6-m1, agreed on 2026-12-18** (`docs/decisions.md`, "v2-s6-m1: phase 1 built", point 1): stage 5's code runs only on a state root that lies directly in `states/`, so an attempt's outputs are not in `weeks/<anchor>/a<n>/` of the pipeline's state but in a WORK STATE next to it, `states/<pipeline>-<yyyymmdd>-a<n>`, in stage 5's layout; the pipeline's state keeps the pointer, the releases, the attempts (`weeks/<anchor>/a<n>/attempt.json`), the task records (`weeks/<anchor>/a<n>/<unit>/task.json`), the failed tries (`.failed/`) and the tables. The bootstrap is `states/<pipeline>-boot` (`hmrec.tick_v2.layout`).
 
 ### 6.2 The bootstrap state
 
@@ -286,7 +292,7 @@ The first tick starts from the state at the end of T3, as stage 5 m0 left it, co
 
 Each file is copied, never moved, and compared with its record before the copy, as `data/bootstrap/` was built in v1's M11. The frozen states are read, never written (rule 2).
 
-**As built in v2-s6-m1** (`docs/decisions.md`, 2026-12-18, point 2): the rankers' training reads the window's WIDE TABLES as well as its samples (a ranker sample is a key into the wide table), so the bootstrap also copies the wide tables of V4, T1, T2 and T3: 6.54 GiB of about 7.4 GiB. A buyers-mode state's bootstrap also holds the rehearsal inputs (stage 5 m0's T4 query list and R5 fit). The copy is one job of its own before the first tick (`scripts/v2_tick.py --bootstrap`); guard refuses a tick until the bootstrap's record exists. The monitoring history is read from the repository's result tables (`configs/v2/tick_monitoring.yaml`, `history_sources`), not copied.
+**As built in v2-s6-m1, agreed on 2026-12-18** (`docs/decisions.md`, "v2-s6-m1: phase 1 built", point 2): the rankers' training reads the window's WIDE TABLES as well as its samples (a ranker sample is a key into the wide table), so the bootstrap also copies the wide tables of V4, T1, T2 and T3: 6.54 GiB of about 7.4 GiB. A buyers-mode state's bootstrap also holds the rehearsal inputs (stage 5 m0's T4 query list and R5 fit). The copy is one job of its own before the first tick (`scripts/v2_tick.py --bootstrap`); guard refuses a tick until the bootstrap's record exists. The monitoring history is read from the repository's result tables (`configs/v2/tick_monitoring.yaml`, `history_sources`), not copied.
 
 ### 6.3 What the orchestrator does, and what the project's state does
 
@@ -465,6 +471,11 @@ Neither is built.
    - otherwise the answer is `stop`.
 3. `o8-publish` runs under the condition "the answer is not `stop`". It publishes the order the answer names, writes the alert line `release_degraded` when it is `lightgbm` (§12), and records the failure in the manifest.
 4. The pipeline run still ends `FAILED`, because a task failed. A degraded release is a release that needs a person's look.
+
+**As built in v2-s6-m1, agreed on 2026-12-18** (`docs/decisions.md`, "v2-s6-m1: phase 1 built", point 4, and "Also found"):
+
+- **The LightGBM-alone order has a folder of its own.** `o5-shard` writes it into `final_test/top12-lightgbm-alone/<shard>` with stage 4's `order_by_score` (float64 scores, as stage 5's writer). Stage 5's `write_week` writes the five orders together and refuses a folder that exists, so the LightGBM order cannot be written into its folder before `o6-dcn` writes the other four. `o7-decide` answers `lightgbm` when every shard has that folder, `blend` when every shard also has its DCNv2 scores and its blend Top-12.
+- **`o7-decide`'s plan input has the default `""`.** `kfp` 2.18.3 gives `ignore_upstream_failure()` only to a task whose inputs from upstream tasks have a default. `o7-decide` runs inside `guard`'s conditions, so the plan is always set when it runs.
 
 **If Vertex AI does not honour `ignore_upstream_failure()`** (the trial tests it, §17.3), the fallback is a second run of the same tick with the parameter `ranker=lightgbm`. A person decides it and the decision is recorded. That run's `o7-decide` returns `lightgbm` from the same state, and its `o8-publish` publishes the release as degraded.
 
