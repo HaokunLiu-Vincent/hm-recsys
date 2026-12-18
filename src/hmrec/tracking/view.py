@@ -10,6 +10,9 @@ The functions here put the pieces together for the scripts (scripts/m11_mlflow.p
                  them are behind the current prediction set
     sync_models  create the missing model versions; point the alias "current"
     check_models compare the registry with the manifests, the files and the state
+    view_v2_releases, sync_v2_releases, check_v2_releases
+                 the same for the release manifests of v2's stage-6 pipeline states
+                 (hmrec.tracking.v2_releases)
     ui_command   the command that serves the local UI
 """
 
@@ -44,6 +47,15 @@ from hmrec.tracking.store import (
     store_uri,
     sync_runs,
 )
+from hmrec.tracking.v2_releases import (
+    ReleasePointer,
+    ReleaseRegistrySummary,
+    ReleaseVersion,
+    check_release_registry,
+    release_view,
+    sync_release_registry,
+)
+from hmrec.tracking.v2_ticks import V2_TICKS_EXPERIMENT, check_tick_tags, v2_tick_runs
 
 # The phases whose weeks have a stage-1 weekly record, in time order (the eight weeks of
 # the replay, docs/v1/mlops.md §6.3).
@@ -65,8 +77,10 @@ def view_runs(
     Returns:
         The stage-1 weekly records of V1-V4 and T1-T4, the M10 calibration
         records, one run per run manifest under artifacts/pipeline/runs/
-        (none before M12), and one per run manifest of the replay on Cloud Run
-        whose records were copied to this machine (hmrec.tracking.cloud, M13).
+        (none before M12), one per run manifest of the replay on Cloud Run
+        whose records were copied to this machine (hmrec.tracking.cloud, M13), and
+        one per attempt of a tick of v2's stage-6 pipeline states whose records were
+        copied into results/ (hmrec.tracking.v2_ticks).
     """
     root = paths.project_root
     weekly_tables = {
@@ -91,6 +105,7 @@ def view_runs(
         tick = read_run_manifest(manifest_file)
         runs.append(pipeline_run(tick, manifest_file, config.experiment_pipeline, root))
     runs.extend(cloud_runs(paths))
+    runs.extend(v2_tick_runs(paths))
     return runs
 
 
@@ -103,11 +118,17 @@ def sync_view(paths: ProjectPaths, runs: list[TrackedRun]) -> SyncSummary:
 def check_view(
     paths: ProjectPaths, config: MlflowViewConfig, runs: list[TrackedRun]
 ) -> CheckResult:
-    """Compare every metric of the local store with its source (hmrec.tracking.check)."""
+    """Compare every metric of the local store with its source (hmrec.tracking.check).
+
+    The runs of v2's ticks are also compared tag by tag with their records
+    (hmrec.tracking.v2_ticks.check_tick_tags): their tags say how an attempt ended.
+    """
     client = open_client(paths.mlflow_store_file)
-    experiments = (*config.experiments, *CLOUD_EXPERIMENTS)
+    experiments = (*config.experiments, *CLOUD_EXPERIMENTS, V2_TICKS_EXPERIMENT)
     logged = [run for name in experiments for run in read_experiment_runs(client, name)]
-    return check_logged_runs(logged, runs, paths.project_root)
+    result = check_logged_runs(logged, runs, paths.project_root)
+    tag_problems = check_tick_tags(logged, runs)
+    return CheckResult(result.n_runs, result.n_metrics, (*result.problems, *tag_problems))
 
 
 def view_models(paths: ProjectPaths) -> tuple[list[MirroredModel], dict[str, str]]:
@@ -150,6 +171,31 @@ def check_models(
     """
     client = open_client(paths.mlflow_store_file)
     return check_registry(client, models, current, paths.project_root, files_on_disk)
+
+
+def view_v2_releases(paths: ProjectPaths) -> tuple[list[ReleaseVersion], list[ReleasePointer]]:
+    """The release manifests of v2's stage-6 pipeline states, and each state's pointer.
+
+    Read from the copies of the states' records in results/ (hmrec.tracking.v2_releases); the
+    manifests' files are in the bucket.
+    """
+    return release_view(paths)
+
+
+def sync_v2_releases(
+    paths: ProjectPaths, versions: list[ReleaseVersion], pointers: list[ReleasePointer]
+) -> ReleaseRegistrySummary:
+    """Create the missing release versions, mark the withdrawn ones, point the alias "current"."""
+    client = open_client(paths.mlflow_store_file)
+    return sync_release_registry(client, versions, pointers)
+
+
+def check_v2_releases(
+    paths: ProjectPaths, versions: list[ReleaseVersion], pointers: list[ReleasePointer]
+) -> list[str]:
+    """Compare the releases' registry with the downloaded manifests and the states' pointers."""
+    client = open_client(paths.mlflow_store_file)
+    return check_release_registry(client, versions, pointers)
 
 
 def ui_command(paths: ProjectPaths, config: MlflowViewConfig) -> list[str]:

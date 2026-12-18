@@ -6,6 +6,10 @@ Usage (the Makefile targets run these under the dependency group "tracking"):
                                           # against the manifests, the files and the state
     python scripts/m11_mlflow.py ui       # serve the UI on this machine
 
+The view also holds v2's ticks of stage 6 (docs/mlops_v2.md §16.1): one run per attempt of a
+tick and one model version per release manifest of every pipeline state whose small records were
+copied into results/<milestone>/state_records/<state>/ (hmrec.tracking.v2_ticks, .v2_releases).
+
 The store is artifacts/mlflow/mlflow.db (SQLite, not in git). It is only a view:
 the result tables and the run manifests stay the record. `sync` never changes a
 run that is already in the store; delete the folder artifacts/mlflow/ to rebuild it.
@@ -27,13 +31,16 @@ from hmrec.paths import get_paths
 from hmrec.tracking.store import TELEMETRY_OFF, store_uri
 from hmrec.tracking.view import (
     check_models,
+    check_v2_releases,
     check_view,
     sync_models,
+    sync_v2_releases,
     sync_view,
     ui_command,
     view_cloud_models,
     view_models,
     view_runs,
+    view_v2_releases,
 )
 
 LOGGER = get_logger("scripts.m11_mlflow")
@@ -63,6 +70,7 @@ def main() -> None:
     runs = view_runs(paths, config, manifest, lock)
     models, current = view_models(paths)
     cloud, cloud_current = view_cloud_models(paths)
+    releases, pointers = view_v2_releases(paths)
     if args.action == "sync":
         summary = sync_view(paths, runs)
         LOGGER.info(
@@ -87,24 +95,38 @@ def main() -> None:
             len(cloud_registry.present),
             cloud_registry.aliases or "no registered model",
         )
+        release_registry = sync_v2_releases(paths, releases, pointers)
+        LOGGER.info(
+            "model registry, v2's releases of stage 6 (manifests in the bucket, mirrored by key "
+            "and sha256): %d version(s) created, %d already there, %d marked withdrawn; alias "
+            "'current' -> %s",
+            len(release_registry.registered),
+            len(release_registry.present),
+            len(release_registry.withdrawn),
+            release_registry.aliases or "no registered model",
+        )
         return
     result = check_view(paths, config, runs)
     registry_problems = [
         *check_models(paths, models, current),
         *check_models(paths, cloud, cloud_current, files_on_disk=False),
+        *check_v2_releases(paths, releases, pointers),
     ]
     for problem in (*result.problems, *registry_problems):
         LOGGER.error("%s", problem)
     LOGGER.info(
-        "checked %d run(s), %d metric value(s): %d difference(s); %d registered model "
-        "version(s) against the manifests, the files and state/current.json, and %d of the "
-        "replay on Cloud Run against the manifests and its state pointer (their files are in "
-        "the bucket and are not hashed here): %d difference(s)",
+        "checked %d run(s), %d metric value(s) (and the tags of v2's ticks): %d difference(s); "
+        "%d registered model version(s) against the manifests, the files and "
+        "state/current.json, %d of the replay on Cloud Run against the manifests and its state "
+        "pointer, and %d release manifest(s) of v2's stage 6 against the downloaded records and "
+        "the states' pointers (the files of the last two are in the bucket and are not hashed "
+        "here): %d difference(s)",
         result.n_runs,
         result.n_metrics,
         len(result.problems),
         len(models),
         len(cloud),
+        len(releases),
         len(registry_problems),
     )
     if not result.passed or registry_problems:
