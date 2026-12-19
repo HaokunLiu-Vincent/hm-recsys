@@ -32,6 +32,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import polars as pl
 import yaml
 
@@ -50,13 +51,15 @@ from hmrec.tick_v2.compare import (
     relative_difference,
     values_of,
 )
+from hmrec.tick_v2.compare_k import PART as PART_K2
+from hmrec.tick_v2.compare_k import KRule, Runs, judged_rows, reported_rows, tally_runs
 from hmrec.tick_v2.layout import PipelineState, state_root_of
 from hmrec.tick_v2.release import CHECK_COLUMNS
 from hmrec.tick_v2.settings import TickSettings
 from hmrec.tick_v2.shards import SHARD_COLUMNS, shards_table_file
 from hmrec.union_search.parts import part_files
 
-FULL_PARTS = ("full-t4", "full-close", "full-k", "releases", "check7")
+FULL_PARTS = ("full-t4", "full-close", "full-k", "releases", "check7", "full-k2")
 CUSTOMER, ARTICLE, RANK, QUERY = "customer_idx", "article_idx", "rank", "query_id"
 
 
@@ -450,7 +453,9 @@ def full_part_rows(
         return full_k_rows(settings, state, acceptance, base)
     if part == "releases":
         return release_rows(state, not settings.serves(state.root.name))
-    raise ValueError(f"the plain parts of m2 are {FULL_PARTS[:4]}, not {part!r}")
+    if part == PART_K2:
+        return full_k2_rows(settings, state, acceptance, base)
+    raise ValueError(f"the plain parts of m2 are {FULL_PARTS}, not {part!r}")
 
 
 # ---------------------------------------------------------------- check7's comparison
@@ -500,3 +505,68 @@ def check7_rows(
 def week_of(anchor: date, settings: TickSettings) -> str:
     """The week of an anchor (configs/v2/tick.yaml, weeks)."""
     return settings.week_at(anchor).name
+
+
+# ---------------------------------------------------------------- full-k2: the rule of 2026-12-19
+
+
+def k_rule(acceptance: M2Acceptance) -> KRule:
+    """acceptance_m2.full_k with the float-sum tolerance and R5's minimum."""
+    float_columns = ("item_price_mean_4w", "item_discount_ratio", "ui_decay_ptype",
+                     "ui_decay_section")  # fmt: skip
+    return KRule(acceptance.raw["full_k"], float_columns, acceptance.number("float_sums_relative"),
+                 acceptance.number("r5_pairs_kept_min"))  # fmt: skip
+
+
+def k_runs(base: RecallDiagnosisPaths, work_root: Path, reference: tuple[Path, str]) -> Runs:
+    """The compared customers: the reference shard's that the tick's shards hold.
+
+    Raises:
+        ValueError: If the two runs' query ids of a customer differ (another base).
+    """
+    their_root, their_shard = reference
+    theirs = read_week_queries(replace(base, state_root=their_root), their_shard)
+    paths = replace(base, state_root=work_root)
+    shards = [row["shard"] for row in read_rows(shards_table_file(work_root), SHARD_COLUMNS)]
+    holding, frames = [], []
+    for shard in shards:
+        mine = read_week_queries(paths, shard).join(
+            theirs.select(CUSTOMER), on=CUSTOMER, how="semi"
+        )
+        if mine.height:
+            holding.append(shard)
+            frames.append(mine)
+    if not frames:
+        raise ValueError(f"no shard of the tick holds a customer of {their_shard}")
+    mine = pl.concat(frames).select(QUERY, CUSTOMER)
+    joined = mine.join(theirs.select(QUERY, CUSTOMER), on=CUSTOMER, suffix="_theirs")
+    if not joined[QUERY].equals(joined[f"{QUERY}_theirs"]):
+        raise ValueError("the two runs give a customer other query ids")
+    ids = np.sort(mine[QUERY].to_numpy().astype(np.int64))
+    return Runs((work_root, tuple(holding)), reference, ids)
+
+
+def full_k2_rows(
+    settings: TickSettings,
+    state: PipelineState,
+    acceptance: M2Acceptance,
+    base: RecallDiagnosisPaths,
+) -> list[dict[str, str]]:
+    """The part full-k2: the rule of full-k of 2026-12-19 (hmrec.tick_v2.compare_k)."""
+    rule = k_rule(acceptance)
+    tick = replay_attempt(settings, state, 1)
+    reference = rule.raw["reference"]
+    kaggle = state_root_of(state.root, str(reference["state"]))
+    runs = k_runs(base, tick.work_root, (kaggle, str(reference["shard"])))
+    tally = tally_runs(runs, rule)
+    lists = {}
+    for order in acceptance.names("served_orders"):
+        folder = f"final_test/top12-{order}/{{week}}"
+        mine = shard_rows(base, tick.work_root, folder, [QUERY, ARTICLE, RANK])
+        customers = mine.select(CUSTOMER).unique()
+        theirs = kaggle_rows(base, kaggle, folder, [QUERY, ARTICLE, RANK]).join(
+            customers, on=CUSTOMER, how="semi"
+        )
+        lists[order] = (mine, theirs)
+    return judged_rows(tally, rule, int(runs.ids.size)) + reported_rows(tally, lists, rule,
+                                                                         runs.ids)  # fmt: skip
