@@ -1697,16 +1697,31 @@ print(json.dumps(spec, indent=2))' \
   v2-pipeline-wait)
     require_v2_pipeline
     run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    failed_reads=0
     while true; do
       # A run's description can hold a raw control character in a passing status text
       # (seen once during m2's T4 tick); strict=False reads it instead of ending the wait.
-      run_state="$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read(), strict=False).get("state"))')"
+      # A read that fails (a transfer cut off after part of the answer was written, which
+      # curl cannot try again: m2's K tick) does not end the wait: it is read again a minute
+      # later, and only ten failed reads in a row stop it.
+      if run_state="$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read(), strict=False).get("state"))')"; then
+        failed_reads=0
+      else
+        failed_reads=$((failed_reads + 1))
+        echo "the run's state could not be read (${failed_reads} in a row); reading it again" >&2
+        if [ "$failed_reads" -ge 10 ]; then
+          exit 1
+        fi
+        run_state=""
+      fi
       case "$run_state" in
         PIPELINE_STATE_SUCCEEDED | PIPELINE_STATE_FAILED | PIPELINE_STATE_CANCELLED) break ;;
       esac
       sleep 60
     done
-    v2_rest GET "pipelineJobs/${run}" | v2_pipeline_summary | v2_mask
+    until v2_rest GET "pipelineJobs/${run}" | v2_pipeline_summary | v2_mask; do
+      sleep 10
+    done
     ;;
   v2-pipeline-list)
     require_v2_pipeline
