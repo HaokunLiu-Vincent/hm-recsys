@@ -633,7 +633,7 @@ json.dump(request, open(sys.argv[19], "x"))' \
 # state, times and custom job (by its id only).
 v2_pipeline_summary() {
   python3 -c 'import json, sys
-job = json.load(sys.stdin)
+job = json.loads(sys.stdin.read(), strict=False)
 print("run", job["name"].rsplit("/", 1)[-1], job.get("displayName"), job.get("state"))
 print("  created", job.get("createTime"), "started", job.get("startTime"), "ended", job.get("endTime"))
 print("  labels", json.dumps(job.get("labels", {}), sort_keys=True))
@@ -1698,7 +1698,9 @@ print(json.dumps(spec, indent=2))' \
     require_v2_pipeline
     run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
     while true; do
-      run_state="$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("state"))')"
+      # A run's description can hold a raw control character in a passing status text
+      # (seen once during m2's T4 tick); strict=False reads it instead of ending the wait.
+      run_state="$(v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read(), strict=False).get("state"))')"
       case "$run_state" in
         PIPELINE_STATE_SUCCEEDED | PIPELINE_STATE_FAILED | PIPELINE_STATE_CANCELLED) break ;;
       esac
