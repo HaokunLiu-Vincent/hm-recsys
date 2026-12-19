@@ -1,8 +1,8 @@
 {
-  "by": "o8-publish",
+  "by": "rollback",
   "manifest_sha256": "e936ab412dc902d26deb28295d1b686fdac9340eeca4ee85d813fd46acc21b17",
-  "moved_at_utc": "2026-12-18T18:31:27+00:00",
+  "moved_at_utc": "2026-12-19T03:04:10+00:00",
   "release": "2020-09-23-a1",
-  "run": "6775421066761207808",
+  "run": "s6m2-smoke-rollback-next-20261219t030144z-7d1e1b61",
   "state": "rehearsal"
 }

@@ -1,0 +1,13 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+check7,queries,recall/T4/queries.parquet,recall/T4/queries.parquet,exact,sha256 equal (c49269a96184eb1ec2db705b1602f1b7548f8c859779ef298a80e9ce4f951eca),yes,2026-12-19T03:16:55+00:00
+check7,§7,search/T4/r1_popularity,search/T4/r1_popularity,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,search/T4/r2_repurchase,search/T4/r2_repurchase,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,search/T4/r3_sibling,search/T4/r3_sibling,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,search/T4/r5_wals,search/T4/r5_wals,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,search/T4/r6_twotower,search/T4/r6_twotower,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,search/T4/r7_coldstart,search/T4/r7_coldstart,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,prerank/T4/table,prerank/T4/table,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,prerank_search/m0-panels/T4,prerank_search/m0-panels/T4,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,ranking/T4/wide,ranking/T4/wide,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,prerank/T4/samples,prerank/T4/samples,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
+check7,§7,ranking/T4/samples,ranking/T4/samples,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-19T03:16:55+00:00
