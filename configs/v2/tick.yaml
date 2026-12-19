@@ -366,3 +366,49 @@ acceptance_m2:
       - ranking/T4/wide
       - prerank/T4/samples
       - ranking/T4/samples
+  # The rule of full-k, REPLACED after the smoke's result and before any real tick (the advisor's
+  # correction of 2026-12-19; docs/decisions.md, "v2-s6-m2: the rule of full-k replaced"). The
+  # smoke's row under the old rule (the 99% share of identical Top-12) stays recorded as failed in
+  # acceptance_full-k.csv; the new rule is the part full-k2. At K, R12 is updated again on a GPU
+  # and R5 is fitted again, so two runs of one week cannot give the same lists. The rule separates
+  # what must be exact from what those two trainings may move:
+  #   1. exact, for every compared customer: the lists of R1, R2, R3, R6 and R7; and, on the rows
+  #      both runs hold, every column of the table at depth 800 and of the wide table that is not
+  #      derived from R12 or R5 (the four float-sum columns within float_sums_relative, as every
+  #      stage-5 comparison: their sums run over another chunk of customers);
+  #   2. R5's fit at K: the pairs kept of v2-s5-m2's K list, at least r5_pairs_kept_min;
+  #   3. the derived columns, on the rows both hold: a correlation of at least 0.999 and a mean
+  #      absolute difference of at most 1.0e-3 of the mean absolute value (the chain rule's
+  #      thresholds; for R5's columns they have no source of their own);
+  #   4. reported, not judged, for both arms: the share of identical ordered Top-12, the share
+  #      identical as sets, the mean number of shared articles, the rows only one run holds, and,
+  #      for the customers whose lists differ, the first step that differs.
+  # A difference under point 1 is not explained by the two trainings: it stops m2 as a bug.
+  # Points 1-3 run on the compared customers: those of the reference shard (K01 of
+  # states/s5m2-kaggle) that the state holds (the pipeline: all of S01; the smoke: its customers in
+  # K01's range). Point 4's Top-12 statistics run on every customer of the state; its first step
+  # that differs, on the compared customers, where every step's rows are read (the cheaper form,
+  # proposed in the decision entry).
+  full_k:
+    reference: {state: states/s5m2-kaggle, shard: K01}
+    exact_lists: [r1_popularity, r2_repurchase, r3_sibling, r6_twotower, r7_coldstart]
+    r5_list: r5_wals
+    table: prerank/{week}/table
+    wide: ranking/{week}/wide
+    panel: prerank_search/m0-panels/{week}
+    scores: {lightgbm: "final_test/lgb_scores/{week}", dcnv2: "final_test/dcn_scores/{week}"}
+    # The columns derived from R12 or R5, found by reading every column's definition in
+    # configs/v2/preranking_columns.yaml and configs/v2/ranking_columns.yaml: R5's list or factors
+    # (wals_rank, wals_score, wals_dot), R12's vectors (seq_dot), an aggregate over the six locked
+    # channels, which include R5 (n_channels, best_rank, rrf_score; the table's depth: the
+    # shallowest depth whose quotas hold the pair), and the pre-ranker's output (prerank_score,
+    # prerank_rank), whose locked columns hold wals_dot and seq_dot (configs/v2/prerank.lock.yaml).
+    derived:
+      table: [depth, wals_rank, wals_score, wals_dot, n_channels, best_rank, rrf_score, seq_dot]
+      wide: [wals_rank, wals_dot, n_channels, best_rank, rrf_score, seq_dot, prerank_score,
+             prerank_rank]
+    derived_min_correlation: 0.999
+    derived_max_mean_abs_difference: 1.0e-3
+    # The steps whose differences point 4 names, in the tick's order (the first that differs).
+    steps: [r5_list, table_rows, table_derived, panel_rows, wide_derived, lightgbm_scores,
+            dcnv2_scores]
