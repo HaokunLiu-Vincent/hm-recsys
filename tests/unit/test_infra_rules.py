@@ -246,8 +246,9 @@ def test_setup_grants_little_and_explains_every_grant() -> None:
     # attach the runtime account of v2 jobs, the pipeline root), the operator (3: its pipeline
     # role, attach the pipeline account, attach the service's account) and the runtime account
     # of v2's service (2: the stage-6 states, log entries). The trial's first run (2026-12-17)
-    # adds 1: Vertex AI's service agent may create tokens for the pipeline account.
-    assert len(grants) == 36
+    # adds 1: Vertex AI's service agent may create tokens for the pipeline account. v2-s6-m2
+    # proposes 1 (2026-12-22): the folder names of the stage-6 states, to the service's account.
+    assert len(grants) == 37
     for first_line in grants:
         block: list[str] = []
         above = first_line - 1
@@ -538,8 +539,9 @@ def test_the_runtime_account_of_v2_jobs_reaches_the_v2_bucket_only() -> None:
     # Its one bucket binding is on the v2 bucket, never on the bucket of stage 3.
     commands = re.findall(r"buckets add-iam-policy-binding \"gs://\$\{(\w+)\}\"", setup)
     # The runtime account and the operator (v2-s1-m0); the pipeline account and the service's
-    # account, each with an IAM condition (v2-s6-m0, see the test of stage 6 below).
-    assert commands.count("EXPERIMENT_BUCKET") == 4
+    # account, each with an IAM condition (v2-s6-m0, see the test of stage 6 below); the
+    # service's account a second time, for the folder names (v2-s6-m2).
+    assert commands.count("EXPERIMENT_BUCKET") == 5
     stage3 = setup.split('"gs://${BUCKET}"')
     assert all("V2_RUNTIME_SA" not in part[:300] for part in stage3[1:])
     # The operator's custom role holds the four permissions on custom jobs, nothing else.
@@ -640,8 +642,11 @@ def test_stage_6_grants_stay_within_the_pipeline_root_and_the_stage_6_states() -
         "schedules",
         "metadataStores",
     }
-    # The two new accounts reach the v2 bucket only through a condition on a prefix.
-    assert section.count("--condition-from-file") == 2
+    # The two new accounts reach the v2 bucket only through conditions on a prefix: the pipeline
+    # account's one, and the service account's two (the objects of the stage-6 states, and, from
+    # v2-s6-m2, their folder names, which the mount of one folder asks for).
+    assert section.count("--condition-from-file") == 3
+    assert 'folders/${V2_STAGE6_STATES_PREFIX}")' in section
     assert 'objects/${V2_PIPELINES_FOLDER}/")' in section
     assert 'objects/${V2_STAGE6_STATES_PREFIX}")' in section
     assert "V2_PIPELINES_FOLDER=pipelines" in setup

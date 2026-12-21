@@ -721,6 +721,25 @@ run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
   --project "$PROJECT_ID" --member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" \
   --role roles/storage.objectViewer --condition-from-file "$STAGE6_STATES_CONDITION" --format=none
 rm "$STAGE6_STATES_CONDITION"
+# v2-s6-m2 (2026-12-22, a proposal until the user runs it): the service's first start was
+# refused. Cloud Run mounts one folder of the bucket (only-dir), and Cloud Storage FUSE then
+# asks for the storage layout of that folder: storage.objects.list on the resource
+# projects/_/buckets/<bucket>/folders/states/s6..., which the condition above does not name (it
+# names the bucket and the objects). A second binding, so the first one stays as it is.
+STAGE6_FOLDERS_CONDITION="$(mktemp)"
+cat > "$STAGE6_FOLDERS_CONDITION" <<EOF
+expression: resource.name.startsWith("projects/_/buckets/${EXPERIMENT_BUCKET}/folders/${V2_STAGE6_STATES_PREFIX}")
+title: v2 stage-6 state folders only
+description: the folder names of the stage-6 state roots, which a folder mount asks for
+EOF
+# GRANT: read and list the FOLDERS of the stage-6 state roots of the v2 bucket only, to the
+# service's account (the condition above). WHY: without it the read-only mount of the
+# pipeline's state fails and the service cannot start. It adds no object to what the account
+# reads: the objects it may read are those of the grant above.
+run gcloud storage buckets add-iam-policy-binding "gs://${EXPERIMENT_BUCKET}" \
+  --project "$PROJECT_ID" --member "serviceAccount:${V2_SERVICE_RUNTIME_SA}" \
+  --role roles/storage.objectViewer --condition-from-file "$STAGE6_FOLDERS_CONDITION" --format=none
+rm "$STAGE6_FOLDERS_CONDITION"
 # GRANT: write log entries, to the service's account. WHY: the service's request lines and
 # alert lines go to Cloud Logging. Nothing can be read with this role.
 project_role "serviceAccount:${V2_SERVICE_RUNTIME_SA}" roles/logging.logWriter
