@@ -27,7 +27,7 @@ PLAIN = ("__init__.py", "layout.py", "settings.py", "records.py", "guard.py", "b
          "publish.py", "monitoring.py", "steps_plain.py", "close.py", "answers.py", "probe.py",
          "pipelines.py", "compare.py", "supersede.py", "shards.py", "buyers_view.py",
          "serving_form.py", "publish_full.py", "pointer.py", "retention.py", "compare_full.py",
-         "service_check.py", "signals.py", "compare_k.py")  # fmt: skip
+         "service_check.py", "signals.py", "compare_k.py", "compare_check7.py")  # fmt: skip
 TORCH_SIDE = ("steps_torch.py", "close_samples.py", "compare_chains.py", "shards_torch.py",
               "check7.py")  # fmt: skip
 LIGHTGBM_SIDE = ("steps_lgb.py",)

@@ -324,6 +324,7 @@ acceptance:
 #   full-t4      after the T4 tick, BEFORE the K tick's schedule is created (so "compare, then
 #                read labels" holds): R5's list, the two models, T4's buyers' Top-12
 #   check7       after the K tick: the exact check of §7 (it reads T4's labels as "c3-check")
+#   full-check7  after check7: the check's committed outputs by its corrected rule (no label read)
 #   full-close   after the K tick: MAP@12 of T4, T4's samples against v2-s5-m2's, K's models
 #   full-chains  after the K tick: the chains' updates on T4 (m1's label-free rule)
 #   full-k       after the K tick: every customer's Top-12 of K against the two submitted files
@@ -366,6 +367,20 @@ acceptance_m2:
       - ranking/T4/wide
       - prerank/T4/samples
       - ranking/T4/samples
+    # The rule for R12's values, CORRECTED after the result (the advisor's correction of
+    # 2026-12-22, the third of m2; docs/decisions.md, "v2-s6-m2: the rule of §7's check
+    # corrected"). The rows of the first rule stay recorded as failed in acceptance_check7.csv; the
+    # corrected rule is the part full-check7 (hmrec.tick_v2.compare_check7), which compares the
+    # check's COMMITTED outputs and reads no label. v2-s5-m2's rehearsal compared the same two
+    # paths and held R12's vectors and seq_dot to this tolerance (configs/v2/kaggle.yaml,
+    # rehearsal.tolerance); the first rule did not reuse it. R12's encoder encodes customers in
+    # batches, so a customer's vector may differ in its last float32 step with the batch's other
+    # rows. Every other value stays exact (the float sums within float_sums_relative).
+    corrected:
+      r12_relative: 1.0e-6     # tol = this x max(1, |the check's value|)
+      r12_column: seq_dot
+      r12_folders: [prerank/T4/table, ranking/T4/wide, prerank/T4/samples]
+      r12_vectors: prerank/{week}/r12_vectors   # the check's week, and every shard of the T4 tick
   # The rule of full-k, REPLACED after the smoke's result and before any real tick (the advisor's
   # correction of 2026-12-19; docs/decisions.md, "v2-s6-m2: the rule of full-k replaced"). The
   # smoke's row under the old rule (the 99% share of identical Top-12) stays recorded as failed in

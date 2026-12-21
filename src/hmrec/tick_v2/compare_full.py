@@ -19,6 +19,8 @@ writing results/acceptance_<part>.csv once (hmrec.tick_v2.compare.write_acceptan
     releases    after the K tick: each release's checks all passed, each loads with the service's
                 loader, and the pointer names the latest
     check7      (hmrec.tick_v2.job.run_check7) the exact check of §7
+    full-check7 after check7: its committed outputs by its corrected rule, and R12's vectors on the
+                two paths (hmrec.tick_v2.compare_check7; no label read)
 
 A customer's Top-12 is compared as the ordered list of its 12 articles; queries are matched by
 customer_idx (query_id minus the week's base), so a shard's file and a buyers-mode file compare.
@@ -51,6 +53,8 @@ from hmrec.tick_v2.compare import (
     relative_difference,
     values_of,
 )
+from hmrec.tick_v2.compare_check7 import PART as PART_CHECK7
+from hmrec.tick_v2.compare_check7 import CheckRule, Roots, corrected_check_rows
 from hmrec.tick_v2.compare_k import PART as PART_K2
 from hmrec.tick_v2.compare_k import KRule, Runs, judged_rows, reported_rows, tally_runs
 from hmrec.tick_v2.layout import PipelineState, state_root_of
@@ -59,8 +63,10 @@ from hmrec.tick_v2.settings import TickSettings
 from hmrec.tick_v2.shards import SHARD_COLUMNS, shards_table_file
 from hmrec.union_search.parts import part_files
 
-FULL_PARTS = ("full-t4", "full-close", "full-k", "releases", "check7", "full-k2")
+FULL_PARTS = ("full-t4", "full-close", "full-k", "releases", "check7", "full-k2", "full-check7")
 CUSTOMER, ARTICLE, RANK, QUERY = "customer_idx", "article_idx", "rank", "query_id"
+# The four float-sum columns (configs/v2/tick.yaml, acceptance.float_sum_columns).
+FLOAT_SUMS = ("item_price_mean_4w", "item_discount_ratio", "ui_decay_ptype", "ui_decay_section")
 
 
 @dataclass(frozen=True)
@@ -455,6 +461,8 @@ def full_part_rows(
         return release_rows(state, not settings.serves(state.root.name))
     if part == PART_K2:
         return full_k2_rows(settings, state, acceptance, base)
+    if part == PART_CHECK7:
+        return full_check7_rows(settings, state, acceptance)
     raise ValueError(f"the plain parts of m2 are {FULL_PARTS}, not {part!r}")
 
 
@@ -467,12 +475,6 @@ def check7_rows(
     """The exact check of §7: the buyers-mode build against c3-samples' view, value for value."""
     check7 = acceptance.raw["check7"]
     tolerance = acceptance.number("float_sums_relative")
-    float_columns = (
-        "item_price_mean_4w",
-        "item_discount_ratio",
-        "ui_decay_ptype",
-        "ui_decay_section",
-    )
     file = str(check7["file"])
     rows = [
         acceptance_row(
@@ -487,7 +489,7 @@ def check7_rows(
         outcome = compare_frames(
             read_parts(close_root / folder, []),
             read_parts(check_root / folder, []),
-            float_columns,
+            FLOAT_SUMS,
             tolerance,
         )
         rows.append(
@@ -502,6 +504,19 @@ def check7_rows(
     return rows
 
 
+def full_check7_rows(
+    settings: TickSettings, state: PipelineState, acceptance: M2Acceptance
+) -> list[dict[str, str]]:
+    """The part full-check7: check7's committed outputs by its corrected rule (no label read)."""
+    rule = CheckRule(acceptance.raw["check7"], FLOAT_SUMS, acceptance.number("float_sums_relative"))
+    roots = Roots(
+        t4=replay_attempt(settings, state, 0).work_root,
+        close=replay_attempt(settings, state, 1).work_root,
+        check=state_root_of(state.root, settings.names(state.root.name).check_key()),
+    )
+    return corrected_check_rows(roots, rule, week_of(settings.replay_anchors[0], settings))
+
+
 def week_of(anchor: date, settings: TickSettings) -> str:
     """The week of an anchor (configs/v2/tick.yaml, weeks)."""
     return settings.week_at(anchor).name
@@ -512,9 +527,7 @@ def week_of(anchor: date, settings: TickSettings) -> str:
 
 def k_rule(acceptance: M2Acceptance) -> KRule:
     """acceptance_m2.full_k with the float-sum tolerance and R5's minimum."""
-    float_columns = ("item_price_mean_4w", "item_discount_ratio", "ui_decay_ptype",
-                     "ui_decay_section")  # fmt: skip
-    return KRule(acceptance.raw["full_k"], float_columns, acceptance.number("float_sums_relative"),
+    return KRule(acceptance.raw["full_k"], FLOAT_SUMS, acceptance.number("float_sums_relative"),
                  acceptance.number("r5_pairs_kept_min"))  # fmt: skip
 
 

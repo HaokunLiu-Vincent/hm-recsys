@@ -54,9 +54,10 @@ from hmrec.union_search.parts import part_files
 
 # m1's parts, then m2's (hmrec.tick_v2.compare_full; full-chains is m1's chains part on the
 # full-customer K tick).
-# full-k2 is the rule of full-k that replaced the first one after the smoke's result (2026-12-19).
+# full-k2 is the rule of full-k that replaced the first one after the smoke's result (2026-12-19);
+# full-check7 is the corrected rule of check7, on its committed outputs (2026-12-22).
 PARTS = ("t4", "close", "chains", "full-t4", "full-close", "full-chains", "full-k", "releases",
-         "check7", "full-k2")  # fmt: skip
+         "check7", "full-k2", "full-check7")  # fmt: skip
 ACCEPTANCE_COLUMNS: tuple[str, ...] = (
     "part", "row", "compared", "against", "rule", "measured", "passed", "written_at_utc",
 )  # fmt: skip
