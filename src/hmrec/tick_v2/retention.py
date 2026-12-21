@@ -37,10 +37,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from hmrec.csv_records import append_row, read_rows
+from hmrec.csv_records import read_rows
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.preranking.context import other_paths
 from hmrec.ranking.steps import PANELS_RUN
+from hmrec.recall_diagnosis.records import write_new_table
 from hmrec.tick_v2.guard import superseded, withdrawn
 from hmrec.tick_v2.layout import PipelineState, release_attempt
 from hmrec.tick_v2.records import bucket_key, read_json
@@ -212,9 +213,14 @@ def retention(
 def record(
     table: Path, anchor: date, release: str, files: list[RetentionFile], action: str
 ) -> None:
-    """One row per file of this run's table."""
-    for file in files:
-        row = {
+    """This run's table, one row per file, written in ONE write.
+
+    Never row by row: the table lies in the mounted bucket, where every append uploads the whole
+    object again. A full week has 3,852 files; appending took about a second a row, and the first
+    listing at full size could not have ended within its hour (v2-s6-m2, 2026-12-21).
+    """
+    rows = [
+        {
             "anchor": anchor.isoformat(),
             "release": release,
             "key": file.key,
@@ -222,7 +228,9 @@ def record(
             "kind": file.kind,
             "action": action,
         }
-        append_row(table, RETENTION_COLUMNS, row)
+        for file in files
+    ]
+    write_new_table(table, RETENTION_COLUMNS, rows)
 
 
 def delete(files: list[RetentionFile]) -> int:

@@ -1,0 +1,27 @@
+release,check,passed,detail
+2020-09-16-a1,one_tick,True,45 task records; differing: []
+2020-09-16-a1,one_configuration,True,changed: []
+2020-09-16-a1,chains,True,problems: []
+2020-09-16-a1,r5,True,the fit of T4 (57c65ed89dbd); problems: []
+2020-09-16-a1,partition,True,18 shards hold 1371980 customers; the week's list 1371980
+2020-09-16-a1,models,True,"window ['V4', 'T1', 'T2', 'T3']; problems: []"
+2020-09-16-a1,shards,True,1371980 queries of 1371980 in the list
+2020-09-16-a1,rows,True,12 distinct article ids a row: True; valid: True
+2020-09-16-a1,ranker,True,"served blend; the lock: blend, alternative lightgbm"
+2020-09-16-a1,files,True,618 files; differing: []
+2020-09-16-a1,next_week,True,releases at or after 2020-09-16-a1: []
+2020-09-16-a1,week_after,True,no earlier release; first tick: True
+2020-09-16-a1,serving,True,"1371980 customers; fallback Fallback(age_bucket='AGE_UNKNOWN', article_ids=('0547780001', '0372860002', '0863477001', '0685816002', '0608776020', '0614854005', '0894780001', '0824995001', '0824995006', '0863595006', '0448509014', '0640021024'), source='states/s6m2-pipeline-20200916-a1/search/S01/r1_popularity/part-00000.parquet', source_sha256='5710170cac1676da77874fb99400ba477b5f679a44b8f46673009"
+2020-09-23-a1,one_tick,True,45 task records; differing: []
+2020-09-23-a1,one_configuration,True,changed: []
+2020-09-23-a1,chains,True,problems: []
+2020-09-23-a1,r5,True,the fit of K (bda2e5720d8d); problems: []
+2020-09-23-a1,partition,True,18 shards hold 1371980 customers; the week's list 1371980
+2020-09-23-a1,models,True,"window ['T1', 'T2', 'T3', 'T4']; problems: []"
+2020-09-23-a1,shards,True,1371980 queries of 1371980 in the list
+2020-09-23-a1,rows,True,12 distinct article ids a row: True; valid: True
+2020-09-23-a1,ranker,True,"served blend; the lock: blend, alternative lightgbm"
+2020-09-23-a1,files,True,618 files; differing: []
+2020-09-23-a1,next_week,True,releases at or after 2020-09-23-a1: []
+2020-09-23-a1,week_after,True,the latest earlier release 2020-09-16-a1: 7 days
+2020-09-23-a1,serving,True,"1371980 customers; fallback Fallback(age_bucket='AGE_UNKNOWN', article_ids=('0719530003', '0854818005', '0889550002', '0762143011', '0890022002', '0448509014', '0806131012', '0862751001', '0866731001', '0871311002', '0911870009', '0919499001'), source='states/s6m2-pipeline-20200923-a1/search/S01/r1_popularity/part-00000.parquet', source_sha256='af73bdfc21d492f1a4f18dc5496b469fb8af857731b7e5dd09d96"

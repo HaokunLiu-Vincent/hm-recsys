@@ -1,0 +1,6 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+full-t4,R5,search/{week}/r5_wals,states/s5m0-test,at least 0.9999,5693200 of 5693200 pairs kept (1.0),yes,2026-12-19T05:40:48+00:00
+full-t4,models,prerank_search/m0-models/T4,prerank_search/m0-models/T4,exact,files {'model.txt': 'b02087befe08b1d74787317cacd651257ea38e92533abbf2c2e4ee788b8747ef'} against {'model.txt': 'b02087befe08b1d74787317cacd651257ea38e92533abbf2c2e4ee788b8747ef'},yes,2026-12-19T05:40:48+00:00
+full-t4,models,final_test/lgb_model/T4,final_test/lgb_model/T4,exact,files {'model.txt': 'fd47d220b43c312f5aa085ada94d1c332f90183210ccfb087597a13b6ea00b79'} against {'model.txt': 'fd47d220b43c312f5aa085ada94d1c332f90183210ccfb087597a13b6ea00b79'},yes,2026-12-19T05:40:48+00:00
+full-t4,top12,lightgbm,lightgbm,at least 0.99 identical,68984 of 68984 identical (1.0); 0 differ,yes,2026-12-19T05:40:48+00:00
+full-t4,top12,blend,blend,at least 0.99 identical,68983 of 68984 identical (0.9999855038849589); 1 differ,yes,2026-12-19T05:40:48+00:00

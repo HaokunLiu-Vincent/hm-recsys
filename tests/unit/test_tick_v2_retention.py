@@ -203,3 +203,19 @@ def test_the_smokes_rehearsal_week_is_listed(tmp_path: Path) -> None:
     plan = retention(SETTINGS, state_paths(tmp_path, SMOKE), T4, "job-7")
     assert {file.key: file.kind for file in plan.files} == expected
     assert plan.table.parent == state.results
+
+
+def test_the_table_is_one_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The bucket's mount uploads the whole object at every append: the table is written once."""
+    from hmrec.tick_v2 import retention as module  # noqa: PLC0415
+
+    closed_t4(tmp_path)
+    plan = retention(SETTINGS, state_paths(tmp_path, PIPELINE), T4, "job-7")
+    writes: list[int] = []
+
+    def counted(path: Path, columns: tuple[str, ...], rows: list[dict[str, str]]) -> None:
+        writes.append(len(rows))
+
+    monkeypatch.setattr(module, "write_new_table", counted)
+    record(plan.table, T4, plan.release, plan.files, LISTED)
+    assert writes == [len(plan.files)] and len(plan.files) > 1

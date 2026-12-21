@@ -1,16 +1,15 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-19, at the end of v2-s6-m2's phase 1.
+> Last written: 2026-12-22, in v2-s6-m2's phase 2.
 
 ## Milestone in progress
 
-**v2-s6-m2**: the two full-customer ticks started by the scheduler, the releases, the service (the user's task of 2026-12-19; `docs/decisions.md`, "v2-s6-m2 starts"), on branch `v2-s6-m2-ticks`. Cap 14 USD computed.
+**v2-s6-m2**: the two full-customer ticks started by the scheduler, the releases, the service (the user's task of 2026-12-19 and decisions to 2026-12-22; `docs/decisions.md`, the entries of v2-s6-m2; `docs/final_report.md` §10.3), on branch `v2-s6-m2-ticks`. Cap 16 USD computed.
 
-- **Phase 1 is built and waits for the advisor's review** (`docs/decisions.md`, "v2-s6-m2: phase 1 built"): full-customer mode of the tick, the closed week's buyers' view, the serving form and the service of v2, rollback and withdrawal, retention, one run per state, the comparisons of `docs/mlops_v2.md` §14.2 and the exact check of §7, the MLflow view of v2's ticks and releases, and the smoke's design. No cloud job has run.
-- **The plan** (`results/v2_s6_m2/job_plan.csv`): 157 jobs, 11.77 USD realistic, 17.60 USD worst, against the cap of 14 USD; the smoke alone 2.38 and 3.54.
-- **Open for the review**: the door's third caller `c3-check` (the exact check of §7); the signals not built (point 12); the smoke's worst case above 2 USD.
-- **Phase 2**, after the approval: the smoke, then the T4 tick on `states/s6m2-pipeline` started by its schedule and its comparisons, then the K tick and its comparisons, the service, the retention listing, the MLflow view.
+- **Done**: the smoke; the T4 tick and the K tick for all 1,371,980 customers, both releases published (`2020-09-16-a1`, `2020-09-23-a1`, the current one); every comparison of `docs/mlops_v2.md` §14.2, two of them by rules corrected after a result; the MLflow view.
+- **Cost so far**: 178 custom jobs, 11.7027 USD computed (17.1147 counted from each job's creation). Stage 6: 13.1539 USD of its cap of 20.
+- **Open**: the service's start and its answers; the retention listing by the command at full size.
 
 ## Done
 
@@ -205,16 +204,19 @@
   - **Added by the user's decisions**: the supersede command (`docs/mlops_v2.md` §6.3) and rule 8, one writer per object (§2, §6.6; the tick checked on paper for both modes). Three attempts failed on bugs of the tick's code; each was fixed and superseded (the T4 tick's attempts 1 and 2 on the user's word, K's attempt 1 on the user's standing word).
   - **Cost**: 57 custom jobs (7 pipeline runs), 1.1176 USD computed, 2.5183 USD counting each job from its creation, of the cap of 3; the plan was 1.3290 realistic and 1.9334 worst. Stage 6 so far: 1.4512 USD of its cap of 20.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and since v2-s5-m4 the bill against them. To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and since v2-s5-m4 the bill against them. To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6 so far, 646 jobs and 78.3011 USD.
 
 ## Waits for the user
 
-- **v2-s6-m2**, the two full-customer ticks, starts on the user's task. **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
+- **The grant for the service of v2** (`infra/setup.sh`, a proposal; `docs/mlops_v2.md` §18, item 11): the advisor reads it and the user runs it. Without it the service cannot mount the pipeline's state.
+- **The retention listing at full size**: the fix (one write for its table) is committed and tested; running it on the pipeline's state waits for the user's word.
+- **The first real deletion of retention**: T4's shard intermediates (3,852 files, 83.63 GiB, about 1.67 USD a month) are kept until the fix of `c3-samples` has been timed at full size (m3).
+- **v2-s6-m3** (the alerts, the seven drills, the old states and the images, the close) starts on the user's task; what is recorded for it is in `docs/decisions.md` (2026-12-20, 2026-12-22) and `docs/final_report.md` §10.3. **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of the trial's and m1's days**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
 - **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. The rest of the rehearsal's retention is m2's command (`docs/mlops_v2.md` §13).
 - **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides whether any is deleted. The only v2 command that deletes names a `scratch/` state.
 - **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
-- **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. The registry holds the images of v1 and of every v2 tag below, and its size was not measured.
+- **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. It held 105 images on 2026-12-19, 194,212,025,640 bytes listed; committed records name 76 of them (`results/v2_s6_m2/registry_images.csv`, `docs/mlops_v2.md` §13.4).
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
 
@@ -251,11 +253,13 @@
   - `scratch/smoke/`: two empty objects left by the smoke test of v2-s1-m0.
   - the trial's states of v2-s6-m0 were deleted on 2026-12-18 (the user's word), each listed first in `results/v2_s6_m0/deleted_state_*.csv`;
   - **m1's states** (`v2-state-size`, 2026-12-18 11:30 UTC): `states/s6m1-rehearsal/`, the pipeline's state (224 objects, 126,207 bytes: the pointer, the rehearsal release `2020-09-16-a3`, the attempts and their records, the tables); `states/s6m1-rehearsal-boot/`, the bootstrap (247 objects, 7,985,535,489 bytes); the work states `states/s6m1-rehearsal-20200916-a3/` (411 objects, 5,153,627,289 bytes: the T4 week) and `states/s6m1-rehearsal-20200923-a2/` (74 objects, 438,447,920 bytes: T4's close); the superseded attempts' work states `-20200916-a1` (empty), `-20200916-a2` (16 objects, 240,289,991 bytes) and `-20200923-a1` (7 objects, 171,147,585 bytes); and `scratch/s6m1-probe/` (15 objects, 2,156 bytes);
-  - `pipelines/`: the pipeline root of the trial's and m1's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`, `configs/v2/tick.yaml`, `configs/v2/quota_probe.yaml`); what Vertex AI wrote there is not measured.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, and the pipeline image of `image-v2-s1-m2-2`, in the image repository. Their size is not measured.
-- **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`).
-- **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent (`infra/setup.sh` section 11). **No pipeline schedule exists**: the two of the trial were deleted.
-- **No job is running.** The computed cost of v2 so far: 468 jobs, 66.5984 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+  - **m2's states** (`v2-state-size`, 2026-12-21 UTC; 228,353,706,717 bytes in all, about 4.25 USD a month): `states/s6m2-pipeline/`, the pipeline's state, which the service of v2 mounts (536 objects, 311,482,164 bytes); its bootstrap `-boot` (7,929,533,613 bytes); the work states `-20200916-a1` (T4, 7,096 objects, 90,650,032,020 bytes) and `-20200923-a1` (K, 7,422 objects, 95,152,383,395 bytes); the check's `-check` (4,886,424,935 bytes); and the same five of `states/s6m2-smoke` (29,423,850,590 bytes);
+  - `pipelines/`: the pipeline root of the trial's, m1's and m2's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`, `configs/v2/tick.yaml`, `configs/v2/quota_probe.yaml`); what Vertex AI wrote there is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, `image-v2-s6-m2-1` to `-3` (from m2 on also the service image of v2), and the pipeline image of `image-v2-s1-m2-2`, in the image repository.
+- **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`), and six of the diagnosis of the check of §7 (`s6m2_check7_t4_*`).
+- **The service of v2** (Cloud Run, private, no minimum instance): created on 2026-12-21, its first revision failed at the mount; it serves nothing yet. v1's demo is unchanged.
+- **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent (`infra/setup.sh` section 11). **No pipeline schedule exists**: the trial's and m2's four were deleted after their runs.
+- **No job is running.** The computed cost of v2 so far: 646 jobs, 78.3011 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
 - **At rest**:
   - **the bucket's storage**, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, measured on 2026-12-17) × 0.020 USD per GiB-month (the price in `infra/README.md`). Of it, 95.17 GiB are still read (a lock or K's path), 93.62 GiB are `states/s5m2-kaggle`, which stage 6 starts from, and 141.50 GiB nothing reads any more;
   - **the images** in Artifact Registry, billed 0.0986 USD per GiB-month (derived from the billing export, `docs/final_report.md` §9): 34.48 GiB-months from 2026-12-01 to 2026-12-17;
@@ -271,4 +275,4 @@
 - Decided on 2026-12-09 by m3's registered rule (`docs/proposal.md` §5.13): the blend of S2-f1 at 600 trees and C serves; LightGBM alone is the alternative the final test also reports.
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
 - Decided on 2026-12-15 (the user's decision 2): the weekly pipeline and the service of v1 move to v2, in stage 6. Its design is `docs/mlops_v2.md` (approved on 2026-12-17); the orchestrator is Vertex AI Pipelines, whose trial held (`docs/final_report.md` §10.1).
-- Open for m1: whether a fourth C4 job waits for the region's quota or fails (`docs/mlops_v2.md` §4.3's parallelism of 4); the trial never had four at once.
+- Answered by m1's probe: a fourth C4 job waits for the region's quota.
