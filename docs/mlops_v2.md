@@ -238,6 +238,8 @@ How the wall clock is derived:
 - The total is about 140 minutes.
 - With parallelism 4, if the fourth CPU job waits for the quota, three CPU jobs stay busy while the GPU tasks overlap them: six waves of 12.2 minutes (start and shard), and the last DCNv2 task's 6.2 minutes. The loop takes about 79 minutes, and the total about 110.
 
+**Measured in m2** (`docs/final_report.md` §10.3): the full-customer T4 tick took 2 h 9 min and 4.14 USD, and the K tick's resumed run, which skipped the finished tasks of its close half, 2 h 21 min and 4.08 USD. The cost is the plan's. The time is not: machines came up to 10 minutes late, and the fourth job of a wave waited up to 22 minutes behind the quota. **`c3-samples` does not fit its limit of 60 minutes at full size**: it moves T4's buyers out of 79.96 GB of shard tables, read twice through the mount. m3 changes it, and its limit comes from a measured rate.
+
 A buyers-mode tick (§5) has one shard. From stage 5 m0's T4 week (`results/v2_s5_m0/jobs.csv`):
 
 - the week's steps: candidates 4.0, week 4.0, wide table 4.0, S2-f1 10.1 and C 7.1 minutes;
@@ -262,7 +264,7 @@ Building this view is the one new piece of plumbing m1 needs before the first ta
 
 - **A buyers-mode tick knows who will buy**, which no real system can know (v1's `eval` mode, `docs/v1/mlops.md` §6.2). Its buyers are **read as a file**: stage 5 m0's frozen query list of the week. That is how v2-s5-m2's rehearsal read T4's buyers, and it reads no label.
 - **A buyers-mode release is never published to the service** and is never a rollback target of a full-customer state. Its state holds `rehearsal` in place of `published`.
-- **A customer's predictions depend on the other customers of the run only in the last float step of R12's vectors** (corrected on 2026-12-22; this line said "do not depend" before). R12 encodes customers in batches, so a customer's vector can differ in its last float32 step with the batch's other rows. v2-s5-m2's rehearsal saw no difference for T4's 7,698 buyers in two shards (`docs/final_report.md` §7.3). m2's check of §7 compared all 68,984 buyers of T4 on the two paths, from the same checkpoint: `seq_dot` differs in 775 of the table's 53,070,198 rows, 262 of the wide table's 20,695,200 and 8 of the pre-ranker's samples' 2,916,257, all of 2 buyers, by at most 1.19e-7, one float32 step at these values. Every other value of the two paths was equal, the panel of 300 included (§7).
+- **A customer's predictions depend on the other customers of the run only in the last float step of R12's vectors** (corrected on 2026-12-22; this line said "do not depend" before). R12 encodes customers in batches, so a customer's vector can differ in its last float32 step with the batch's other rows. v2-s5-m2's rehearsal saw no difference for T4's 7,698 buyers in two shards (`docs/final_report.md` §7.3). m2's check of §7 compared all 68,984 buyers of T4 on the two paths, from the same checkpoint: `seq_dot` differs in 775 of the table's 53,070,198 rows, 262 of the wide table's 20,695,200 and 8 of the pre-ranker's samples' 2,916,257, all of 2 buyers, by at most 1.19e-7, one float32 step at these values. The cause is R12's user vectors: of T4's 63,412 warm buyers, the vectors of exactly those 2 differ, in 140 of 8,116,736 elements, by at most 5.96e-8, while the checkpoint and every item vector are equal (`acceptance_full-check7.csv`). Every other value of the two paths was equal, the panel of 300 included (§7).
 - **A week keeps the mode of its first attempt**, as in v1. A state is created for one mode (`configs/v2/tick.yaml`, `states`).
 
 ## 6. State and resuming
@@ -388,7 +390,7 @@ To close week `w` (the week before the anchor), the close half needs the trainin
 
 **As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 1): the buyers mode numbers a week's queries by their position among the week's buyers (the week's base plus the position, `configs/queries.yaml`), not by `customer_idx`. `c3-samples` takes the door's query list of buyers, checks that every buyer is in the shards, and MOVES the buyers' rows of every shard into its own work state as the closed week's buyers-mode folders (its query list, the six channels, the table, the panel, the wide table, every Top-12 of the release), in the buyers mode's parts (`hmrec.tick_v2.buyers_view`); m1's buyers-mode close then runs on that view unchanged. The draws are seeded by `(seed, query_id)`, so the samples are the buyers mode's. **The exact check is a job of its own** (`--compare check7`, point 7): on `states/<pipeline>-check` it builds T4 in buyers mode from the T4 tick's own R5 factors and models with m1's buyers-mode steps, then T4's samples, which read T4's label sets through stage 6's door as `c3-check` (m2 only, for the advisor's decision), and compares everything with the buyers' view value for value.
 
-**The rule for `seq_dot` was corrected after the check's result** (the advisor's correction of 2026-12-22, the third of m2; `docs/decisions.md`, "v2-s6-m2: the rule of §7's check corrected"). "They must be equal value for value" above did not reuse the rule v2-s5-m2's rehearsal held for the same two paths. The rule is now: `seq_dot`, in the table, the wide table and the pre-ranker's samples, within `1.0e-6 × max(1, |the value|)`, NaN equal to NaN; every other value as before (exact, the four float sums within 1.0e-6). The three rows that failed under the first rule stay recorded as failed (`acceptance_check7.csv`). The corrected rule is judged by the part `full-check7` (`hmrec.tick_v2.compare_check7`) on the check's committed outputs, without a label read; it also compares R12's vectors of the two paths, to name the cause.
+**The rule for `seq_dot` was corrected after the check's result** (the advisor's correction of 2026-12-22, the third of m2; `docs/decisions.md`, "v2-s6-m2: the rule of §7's check corrected"). "They must be equal value for value" above did not reuse the rule v2-s5-m2's rehearsal held for the same two paths. The rule is now: `seq_dot`, in the table, the wide table and the pre-ranker's samples, within `1.0e-6 × max(1, |the value|)`, NaN equal to NaN; every other value as before (exact, the four float sums within 1.0e-6). The three rows that failed under the first rule stay recorded as failed (`acceptance_check7.csv`). The corrected rule is judged by the part `full-check7` (`hmrec.tick_v2.compare_check7`) on the check's committed outputs, without a label read; it also compares R12's vectors of the two paths, to name the cause. **It passed** (job `777045972818591744`, 302 s): every row within its rule, the cause as §5 says.
 
 **After the close.** Once `c3-samples` of the next tick has finished and its record exists, week `w`'s full tables are no longer read by the pipeline. Deleting them is retention's question (§13.1).
 
@@ -555,7 +557,7 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 | What it reads | The pipeline's state prefix, read-only, through a mount. Its runtime account may read objects of the stage-6 states only (§18) |
 | Access | Authenticated calls only, minimum instances 0, a small maximum; no customer id in a log line of the service (v1's rules) |
 
-**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 6): `hmrec.serving_v2` loads a release with `hmrec.serving_release`, the loader o8-publish and the rollback use too, which refuses a withdrawn, a rehearsal and a mismatched release. Its image is `Dockerfile.serving-v2`, built by the image workflow on an `image-*` tag and deployed by `infra/operate.sh v2-create-service <digest>`; it mounts `states/s6m2-pipeline` read-only. `GET /v2/health` answers the release, its ranker, its customers and the image's commit. `infra/setup.sh` needs no change: section 11 created the service's account and its grants (§18, items 7 to 10).
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 6): `hmrec.serving_v2` loads a release with `hmrec.serving_release`, the loader o8-publish and the rollback use too, which refuses a withdrawn, a rehearsal and a mismatched release. Its image is `Dockerfile.serving-v2`, built by the image workflow on an `image-*` tag and deployed by `infra/operate.sh v2-create-service <digest>`; it mounts `states/s6m2-pipeline` read-only. `GET /v2/health` answers the release, its ranker, its customers and the image's commit. Phase 1 said that `infra/setup.sh` needs no change, because section 11 had created the service's account and its grants (§18, items 7 to 10). **That was wrong**: the first start (2026-12-21 UTC) was refused at the mount, for a permission the condition of item 8 does not cover (§18, item 11).
 
 **Memory.** v1's full-customer set took 155 MB of files and 0.19 GiB of instance memory (`docs/v1/mlops.md` §9.1). A v2 serving form holds the same shape (1,371,980 × 12) and a few fields more. 1 GiB is planned, and the switch between two full-customer releases is measured in drill 5.
 
@@ -628,6 +630,7 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 - **The same-week signals cannot raise a flag in the replay.** It has two full-customer weeks, and a rule needs 4 previous weeks of the same population. **Agreed by the advisor (§21, answer 4): the same-week rules record their quantities and raise nothing in the replay**, as in v1, which stated the same limit for its one `serve` tick.
 - **The labelled signals of T4** (closed by the K tick) can be judged against the earlier buyers-mode weeks where the quantity was recorded with the same definition: V1–V4 (stage 4's records) and T1–T3 (v2-s5-m1's evaluation, `final_eval_t.csv`; the orders' MAP@12). A quantity without 4 such weeks records and raises nothing. Which quantities have their history is listed by `configs/v2/tick_monitoring.yaml` (`history_sources`), from the tables, before the first tick.
 - **The two flags that need no history** (served order against RRF; blend against LightGBM) work from the first close.
+- **As run in m2** (`docs/final_report.md` §10.3): 430 rows on the pipeline, none raised. The orders and the stages had 3 weeks of history (T1–T3), every other signal 0. **A gap**: the same-week signals do not read an earlier tick's rows, so the K tick recorded 0 weeks of history where the T4 tick is one. No rule could have fired yet; m3 fixes it before the drills.
 
 ## 13. Retention
 
@@ -683,7 +686,7 @@ All 12 together hold 141.50 GiB, about 2.83 USD a month (`docs/final_report.md` 
 
 ### 13.4 The registry's images
 
-**Not measured yet.** The registry billed 5.12 AUD in the period of the export, more than the buckets' storage (`docs/final_report.md` §9, Table 5). It holds v1's images and the images of every v2 tag. m2 measures it with a read-only listing (image, tags, digest, size, upload time), as `infra/operate.sh images-not-deployed` already reads it.
+**Measured in m2** (read-only, 2026-12-19; `results/v2_s6_m2/registry_images.csv`): 105 images, every one tagged, 194,212,025,640 bytes listed. That sums the images' sizes, and layers shared between images are counted once per image, so the stored bytes are fewer. By role: GPU 45 (158,542,444,157 bytes), pipeline 55 (35,320,055,144), v1's service 3 (209,699,963), v2's service 2 (139,826,376). Committed records name 76 of the 105 digests; 29 are named by none (GPU 16, pipeline 9, v1's service 3, v2's service 1). v1's demo digests are checked against its running job and service in m3, not against records. The registry billed 5.12 AUD in the period of the export, more than the buckets' storage (`docs/final_report.md` §9, Table 5).
 
 **Proposal for the rule:**
 
@@ -911,7 +914,15 @@ The report is `docs/final_report.md` §10.1, with the answer to each point of §
 | 9 | `roles/logging.logWriter` on the project, to the service's account | write log entries | Its request lines and alert lines | m2 |
 | 10 | `roles/iam.serviceAccountUser` on the service's account, to the operator | attach that account to the service | The operator creates the service (`create-service`'s pattern) | m2 |
 
-**What is not proposed now:**
+**Added by m2, a proposal until the user runs it** (2026-12-22; `docs/decisions.md`):
+
+| # | New | What it may do | Why | Used from |
+|---|---|---|---|---|
+| 11 | `roles/storage.objectViewer` on the v2 bucket, to the service's account, **with a second IAM condition**: the folder names below `states/s6` only (`projects/_/buckets/<v2 bucket>/folders/states/s6…`) | list the stage-6 state folders | The service mounts one folder of the bucket. Cloud Storage FUSE then asks for that folder's storage layout, and Cloud Storage checks `storage.objects.list` on the FOLDER, a resource the condition of item 8 does not name. The refusal in the service's log names the permission and the resource | m2 |
+
+Item 8 stays as it is, and `infra/teardown.sh` already removes every binding of the role to the account, whatever its condition. The grant opens no object that item 8 does not.
+
+**What was not proposed in m0:**
 
 - the alert policies of stage 6 (m3, after the trial shows what a failed run logs);
 - any grant to a Google-managed service agent. If the schedule or the run needs one, the trial shows the refusal and the user decides.
