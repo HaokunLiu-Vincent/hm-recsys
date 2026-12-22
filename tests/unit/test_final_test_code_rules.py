@@ -8,7 +8,8 @@
     - only the context sets FrozenSettings.stage5_t_weeks;
     - no other code imports the package, except its three scripts, m2's package hmrec.kaggle and
       m3's hmrec.depth_followup with their scripts (v2-s5-m2 and v2-s5-m3 reuse m0's path by
-      import, docs/proposal.md §5.15, §5.16);
+      import, docs/proposal.md §5.15, §5.16), and stage 6's hmrec.tick_v2 and hmrec.kept_weeks
+      (docs/mlops_v2.md §4, §12);
     - the scripts import no side at the top; the T table's copy of the wide statistics' header is
       stage 4's.
 
@@ -122,7 +123,8 @@ def test_only_stage_5s_view_lets_a_t_week_through_part_c() -> None:
 
 def test_only_the_scripts_import_the_package() -> None:
     # v2-s5-m2 (hmrec.kaggle) and v2-s5-m3 (hmrec.depth_followup) reuse m0's path by import.
-    reusers = (SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2")
+    # v2-s6-m1 (hmrec.tick_v2) and v2-s6-m3 (hmrec.kept_weeks) too.
+    reusers = (SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2", SRC / "kept_weeks")
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue

@@ -130,7 +130,7 @@ def test_only_the_milestones_code_imports_the_packages() -> None:
             assert used <= {"settings"}, (path, used)
             continue
         assert not uses(imports, "hmrec.r12_search"), path
-        stages = (STAGE3, STAGE4, STAGE5, SRC / "kaggle", SRC / "tick_v2")
+        stages = (STAGE3, STAGE4, STAGE5, SRC / "kaggle", SRC / "tick_v2", SRC / "kept_weeks")
         if any(stage in path.parents for stage in stages):
             # v2-s3-m0, v2-s4-m0, v2-s5-m0 (and v2-s5-m2's hmrec.kaggle, v2-s6-m1's tick and its
             # chain comparison): R12's continued chain is scored into vectors (infer only),

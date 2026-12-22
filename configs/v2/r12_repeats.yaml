@@ -1,0 +1,95 @@
+# v2-s6-m3, part C3: R12's weekly update made again, measured on V4 (docs/mlops_v2.md §12.5; the
+# user's task and decision 4 of 2026-12-22, docs/decisions.md). Read by
+# hmrec.kept_weeks.repeats_settings.
+#
+# THE QUESTION. R12's update on the T4 does not give the same model twice (v2-s6-m2: 0 of 18
+# tensors equal), and seq_dot, its dot product, feeds the pre-ranker and both rankers. How much
+# does that move a week's lists and their MAP@12? And do torch's deterministic algorithms, as R6's
+# update runs with them, give the same model twice, at what cost in time and in MAP@12?
+#
+# THE MEASUREMENT. V4, a validation week. Everything but R12's checkpoint is held at V4's record of
+# stage 5 (states/s5m0-test): its candidates, R5's factors, R6's vectors, R4's source, the lookups
+# and the three models. The update that predicts V4 (on V3's purchases, from the checkpoint after
+# V2) is made again five times on one machine, each in a fresh process: three times as a tick makes
+# it today, and twice under the deterministic setting. Four of the five checkpoints go through the
+# path of a week (R12's vectors, the table, the panel, the wide table, both arms' scores, the five
+# Top-12); the fifth is compared with the fourth by its tensors.
+#
+# Committed before the first job, and never extended after a result: nothing outside this file is
+# run. V4's labels are read for the control check and for the evaluation, each read recorded first.
+# NOTHING IS SELECTED FROM V4 BUT THE SETTING OF DECISION 4. This is a measurement of noise on a
+# week whose labels chose stage 4's models; it is no new estimate of the system's quality.
+
+version: 1
+status: final
+milestone: v2-s6-m3
+
+# ------------------------------------------------------------------------- THE STATES
+# The jobs run on `state` (its results/ holds every table); each variant's week lies in a state of
+# its own next to it, <state>-<variant>, so that a variant is a whole week of stage 5's layout and
+# no two jobs write one file. Everything else is read, never written.
+state: states/s6m3-r12
+week: V4                 # the measured week
+update_week: V3          # the update that predicts it trains on this week's purchases
+# "<read state of configs/v2/final_test.yaml>/<path in that state>"
+start: ranking/chains/r12/V2/V2.pt            # the checkpoint the update starts from (predicts V3)
+kept_checkpoint: ranking/chains/r12/V3/V3.pt  # the kept result of that update: the control's
+
+variants:
+  kept:   {update: none, week: true}           # the control: the kept checkpoint
+  today1: {update: as_today, week: true}
+  today2: {update: as_today, week: true}
+  today3: {update: as_today, week: true}
+  det1:   {update: deterministic, week: true}
+  det2:   {update: deterministic, week: false} # compared with det1 by its tensors only
+
+record:
+  state: states/s5m0-test
+  copied: [prerank/V4/r4_source, prerank/V4/lookups]  # into each variant's state, checked by sha256
+  prerank_model: prerank_search/m0-models/V4
+  lightgbm_model: final_test/lgb_model/V4
+  dcnv2_model: final_test/dcn_model/V4                # stage 5's own C (seed 42) of V4
+  # V4's recorded AP@12 sums (kind order, slice all) and its recall at 800 and 300.
+  values: results/v2_s5_m0/final_eval_rehearsal_values.csv
+
+# ------------------------------------------------------------------------- THE PARTS
+# One job each, in this order; a job runs only a part whose `after` parts have finished
+# (hmrec.kept_weeks.repeats_job). weeks-a and weeks-b may run side by side: they write other
+# variants. A deterministic update that torch refuses (an operation without a deterministic
+# implementation) is recorded as that result: the variant has no checkpoint and its week is left out.
+machines: {cpu: c4-highcpu-16, cuda: n1-standard-8}
+parts:
+  control-week:  {device: cpu,  variants: [kept], after: []}
+  control-dcn:   {device: cuda, variants: [kept], after: [control-week]}
+  control-check: {device: cpu,  variants: [kept], after: [control-dcn]}
+  updates:       {device: cuda, variants: [today1, today2, today3, det1, det2], after: [control-check]}
+  weeks-a:       {device: cpu,  variants: [today1, today2], after: [updates]}
+  weeks-b:       {device: cpu,  variants: [today3, det1], after: [updates]}
+  dcn:           {device: cuda, variants: [today1, today2, today3, det1], after: [weeks-a, weeks-b]}
+  evaluate:      {device: cpu,  variants: [today1, today2, today3, det1, det2], after: [dcn]}
+
+# ------------------------------------------------------------------------- THE CONTROL
+# With the kept checkpoint the path must give V4's record; otherwise v2-s6-m3 stops (the part
+# writes its table and no part row, so nothing after it can run). Judged:
+#   lists    the Top-12 of the five orders equal; where a position holds another article, the
+#            record's scores of the two articles must lie within float_relative x
+#            max(1, |the record's score|) of each other (a tie by the project's float tolerance,
+#            docs/mlops_v2.md §2)
+#   sums     each order's AP@12 sum within sum_relative of the recorded one
+# Reported, not judged: every folder of the path against the record's, in the order of the path (a
+# float within the same tolerance, every other value equal), so that a control that fails names
+# the first step that differs.
+control: {float_relative: 1.0e-6, sum_relative: 1.0e-9}
+
+# ------------------------------------------------------------------------- DECISION 4
+# The deterministic update is used in later ticks if all three hold; otherwise stop and ask.
+#   tensors  det1's and det2's tensors are all equal
+#   time     the slower deterministic update takes at most max_time_ratio x the mean of the three
+#            made as today, in the same job: both the whole update's seconds (what chain_r12.csv
+#            has recorded since stage 2) and its training's own
+#   map      det1's MAP@12 of the served order is not more than max_relative_loss below the record's
+# 0.005 has no formal source: it is the LightGBM arm's seed noise (configs/v2/rank.lock.yaml,
+# lightgbm.spread.relative 0.004811935) used as a yardstick; the spread of MAP@12 over the three
+# updates made as today is reported beside that number.
+decision: {order: blend, max_time_ratio: 3.0, max_relative_loss: 0.005}
+seed_noise: 0.004811935

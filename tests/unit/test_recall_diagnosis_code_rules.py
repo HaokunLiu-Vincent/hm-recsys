@@ -169,6 +169,10 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         "v2_kaggle.py",
         # v2-s5-m3: the depth-1,500 follow-up's parts.
         "v2_depth.py",
+        # v2-s6-m3: the score sources' history and limits, and R12's repeats on V4.
+        "v2_score_history.py",
+        "v2_score_limits.py",
+        "v2_r12_repeats.py",
     )
     allowed = {REPO / "scripts" / name for name in (*SCRIPTS, *others)}
     # v2-s2-m1: the search of R6 runs on the same batch path (its state, records, context);
@@ -187,6 +191,7 @@ def test_only_the_scripts_of_the_diagnosis_import_it() -> None:
         SRC / "kaggle",
         SRC / "depth_followup",
         SRC / "tick_v2",  # v2-s6-m1: the tick reuses stage 5's path
+        SRC / "kept_weeks",  # v2-s6-m3: the kept weeks, read or run again on stage 5's path
     )
     for path in python_files():
         if path in allowed or any(package in path.parents for package in packages):
