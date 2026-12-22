@@ -1,0 +1,14 @@
+{
+  "fold": "S05",
+  "model": "T4.pt",
+  "model_sha256": "d6be3a80cbc4c7ee275ffa48a550615c0ea4c784ea929b0c51e26bd10c431399",
+  "model_folder": "T4",
+  "run_id": "o5-shard-s05-20261222T125006Z",
+  "files": {
+    "item_article_idx.npy": "9fccf236a2b344a9b87972e5a8375fa0022c3af087f770cd40e33dd7ef871759",
+    "item_vectors.npy": "4fd6c94f66ed8c7a1047c2fea6bfc5b8e06480b0bb7ac670fc494c7c25d1299f",
+    "user_customer_idx.npy": "7c5a7ee89c71a21d85c11a4326c7da4b1759c897f449c627673fbbe827320467",
+    "user_vectors.npy": "6c2a586e319356b1cc5ea7e2c954b2d684afd8a23f42d9fd7c5cf110522db325",
+    "vectors.json": "f7395886b8a19570aeb0cfd6c4f4569cc3059a37f2edcc9e17ce45ed37ce5565"
+  }
+}

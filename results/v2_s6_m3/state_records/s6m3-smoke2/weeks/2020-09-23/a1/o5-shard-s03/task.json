@@ -1,0 +1,120 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 155674210,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank/S03/table/part-00000.parquet",
+      "sha256": "0595be58efd5dce21a1ddeae74d5caf1854298c9eb05f175b1efcc25f000afc0"
+    },
+    {
+      "bytes": 155043739,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank/S03/table/part-00001.parquet",
+      "sha256": "13b3a66ade8e76c5e68b85cdfb3e41648c199dcfa0f6232bff92fa87374cb754"
+    },
+    {
+      "bytes": 118322069,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank/S03/table/part-00002.parquet",
+      "sha256": "a26fed9258998e8f1bb7bbbfdc8192c670faf363c2458f14204b97b76291723a"
+    },
+    {
+      "bytes": 1269,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank/S03/table.json",
+      "sha256": "f46397063919decfec8e27c0ed8a1d954f289c255e83190155d92a4290266a1d"
+    },
+    {
+      "bytes": 8185828,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank_search/m0-panels/S03/part-00000.parquet",
+      "sha256": "73f1259d8e79575b2dc2bce0cf4615488a163f399237396cb33f516dac60d986"
+    },
+    {
+      "bytes": 8183352,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank_search/m0-panels/S03/part-00001.parquet",
+      "sha256": "40a4d4d10e24319da7a2e7bfca964dd53f51ea7ac669a688747a6b9bef14d1d0"
+    },
+    {
+      "bytes": 6216707,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank_search/m0-panels/S03/part-00002.parquet",
+      "sha256": "63752f32c181f261b9f723add71f6865e6e378338a3889728e9a02ea7959286c"
+    },
+    {
+      "bytes": 495,
+      "key": "states/s6m3-smoke2-20200923-a1/prerank_search/m0-panels/S03.json",
+      "sha256": "ea658f616a12850d7260f24121bed51b05dc56169bf18182086e6273db355ea2"
+    },
+    {
+      "bytes": 125716006,
+      "key": "states/s6m3-smoke2-20200923-a1/ranking/S03/wide/part-00000.parquet",
+      "sha256": "547dd603edfa21ba86b0f8c8c3c6413c432de81be93a31ee1e319d662d2d9018"
+    },
+    {
+      "bytes": 125485848,
+      "key": "states/s6m3-smoke2-20200923-a1/ranking/S03/wide/part-00001.parquet",
+      "sha256": "0dbfefa172e96fd464ebfb5ab75c69694fb0d2d756e5dc680c1308e26a39b09b"
+    },
+    {
+      "bytes": 95597273,
+      "key": "states/s6m3-smoke2-20200923-a1/ranking/S03/wide/part-00002.parquet",
+      "sha256": "5cfd53753ae473c17de4f2766c0811c56b6294b5f575fba580f03abad2eb4429"
+    },
+    {
+      "bytes": 22218,
+      "key": "states/s6m3-smoke2-20200923-a1/ranking/S03/wide.json",
+      "sha256": "eb736e9a27619019e9975a0ed9cae3d8c83e15fcd01d914354a802635c80273b"
+    },
+    {
+      "bytes": 13621337,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/lgb_scores/S03/part-00000.parquet",
+      "sha256": "b0c078041181291699de3ff140a3c9ec236426e52fd7ce1f9c38f741cd1feb2f"
+    },
+    {
+      "bytes": 13616787,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/lgb_scores/S03/part-00001.parquet",
+      "sha256": "b3099daa8e788154777b5ad3d006df5ec70b67c3f0bad43fcee45d470bb735f6"
+    },
+    {
+      "bytes": 10350103,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/lgb_scores/S03/part-00002.parquet",
+      "sha256": "c46525659de8eab11d580e90755ceb315b9672da88c6de16de5f0d187c49c3bf"
+    },
+    {
+      "bytes": 561,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/lgb_scores/S03.json",
+      "sha256": "c4b4adaf94b3988b5e3ebb20958d7e3d20ee15f163cbae4c2fc403e88543f2db"
+    },
+    {
+      "bytes": 139273,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/top12-lightgbm-alone/S03/part-00000.parquet",
+      "sha256": "1a91704b7bb2ce5a95961886542e8a371914c4b0793f4702a5a3ddcf62b56b62"
+    },
+    {
+      "bytes": 138903,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/top12-lightgbm-alone/S03/part-00001.parquet",
+      "sha256": "ef139b5d5e3489b42888b3795c8e01b2c9e86e12a9a137fc6e38bc200e50f834"
+    },
+    {
+      "bytes": 108697,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/top12-lightgbm-alone/S03/part-00002.parquet",
+      "sha256": "694908374e9f0825aeaed41a3469513248dc02b370f75f96699f84164cce90f2"
+    },
+    {
+      "bytes": 437,
+      "key": "states/s6m3-smoke2-20200923-a1/final_test/top12-lightgbm-alone/S03.json",
+      "sha256": "1c436f11a5565164f54d6626426000cd69e718582764769e57175b899ac44393"
+    }
+  ],
+  "finished_at_utc": "2026-12-22T12:55:22+00:00",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "run": "7886772235745099776",
+  "seconds": 234.92996184199998,
+  "shard": "S03",
+  "status": "done",
+  "threads": "all",
+  "try": "o5-shard-s03-2163245198723776512",
+  "unit": "o5-shard-s03",
+  "week": "K",
+  "work_state": "states/s6m3-smoke2-20200923-a1"
+}

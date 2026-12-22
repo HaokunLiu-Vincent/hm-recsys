@@ -1,0 +1,36 @@
+{
+  "week": "T4",
+  "model_sha256": "b02087befe08b1d74787317cacd651257ea38e92533abbf2c2e4ee788b8747ef",
+  "trees": 50,
+  "depth": 800,
+  "cut": 300,
+  "moved_from": [
+    "states/s6m3-smoke-20200916-a1/prerank_search/m0-panels/S01",
+    "states/s6m3-smoke-20200916-a1/prerank_search/m0-panels/S02",
+    "states/s6m3-smoke-20200916-a1/prerank_search/m0-panels/S03",
+    "states/s6m3-smoke-20200916-a1/prerank_search/m0-panels/S04",
+    "states/s6m3-smoke-20200916-a1/prerank_search/m0-panels/S05"
+  ],
+  "buyers": 68984,
+  "rows": 20695200,
+  "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value computed (docs/mlops_v2.md \u00a77)",
+  "bytes_read": 108750462,
+  "read_seconds": 6.275010878999979,
+  "readers": 8,
+  "files": {
+    "part-00000.parquet": "f04529b28663db9dc27fae7e34fdf52599cd70d6f9d0988331cd6f10515a8215",
+    "part-00001.parquet": "63516855d5a4bc9e32b4f97d05c1d3ea4aa6d950af30e57f34fb35ffb2d12d00",
+    "part-00002.parquet": "99be491a2d1a8ca531ced1518deff257213d5da213a66f28e81a14fce751c10e",
+    "part-00003.parquet": "5ecee5161cf7795e925e2645b77cdc2451cacf37819d42d9315e2c68d0ed3c2f",
+    "part-00004.parquet": "ac016f5317b9dfaf2813e451a0e8156409c6bf4ae3751e3946f3b7eac438619d",
+    "part-00005.parquet": "f636a2c941079c18d748bed11bb3fa97c6056b5e6e0d708b6831bf2417ecddae",
+    "part-00006.parquet": "f4a6ec4294e3f86beba083e38027b1d866f15e87b09bd6ef63695f8a0a7ba234",
+    "part-00007.parquet": "631e425dcfbbfa48cfa0271706d2222444eec00d8a44990c88c43edf96dd430e",
+    "part-00008.parquet": "9960109eac3d73f4087f06dbcc91dc7f9291ff5c1c6e81e544e6c75a407e0380",
+    "part-00009.parquet": "fdb5f064ffbd9c9398e7a6bdcf5ae53e2dea392fe464b9b602f5c188a2587ffe",
+    "part-00010.parquet": "7cb545bcf8592fc7358b41a9034375820f7e814bf81d63bacb21c367fe43c70f",
+    "part-00011.parquet": "1494beb7be247e4dc1b96af57384bc4e061b33c2902ee925aa6392f5fc3534c0",
+    "part-00012.parquet": "8f9f29f349306e2ac85014216247f7c4bd7faa08a1164d5f0cd87f3fd39e5c30",
+    "part-00013.parquet": "63f20aa560891287674957d22c195b0ae173154e1ded0dd19d2ae6ec89069240"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "fold": "T4",
+  "channel": "r5_wals",
+  "quota": 100,
+  "parts": 3,
+  "rows": 5693200,
+  "queries_with_rows": 11423,
+  "max_rows": 100,
+  "detail": "",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "moved_from": [
+    "states/s6m3-smoke-20200916-a1/search/S01/r5_wals",
+    "states/s6m3-smoke-20200916-a1/search/S02/r5_wals",
+    "states/s6m3-smoke-20200916-a1/search/S03/r5_wals",
+    "states/s6m3-smoke-20200916-a1/search/S04/r5_wals",
+    "states/s6m3-smoke-20200916-a1/search/S05/r5_wals"
+  ],
+  "buyers": 68984,
+  "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value computed (docs/mlops_v2.md \u00a77)",
+  "bytes_read": 31167586,
+  "read_seconds": 5.132727370999987,
+  "readers": 8,
+  "files": {
+    "part-00000.parquet": "1c3fa1793634946cd62800f3e15160401630238d3f791caf7cc6855b7157bd0a",
+    "part-00001.parquet": "299806fc2bf38bd37dea4651a7fae95d1da6690748bb78af6493b08ce31f1114",
+    "part-00002.parquet": "03eb5f7e1ae11136d7237ae4eff6381b3b05321991e9a10a72404d41e3349ea8",
+    "part-00003.parquet": "9477971c3c5aa9593d6a435ab2e06cd19b9edc59dceb8cee5cb27275202c91e7",
+    "part-00004.parquet": "c55ef7a0b17c8a58a33b8c1fa2ec094a4696070dec2a6f081d90006cd119a7bf",
+    "part-00005.parquet": "622c5bd5da8279d93826a2a5a1c72dde74b6ccece0986aa4284d1b4d0a034ebe",
+    "part-00006.parquet": "1bf5b173e82c7adadc9309d45f1bab729d309c8e134b6cf8dd6a10e9e07573a5",
+    "part-00007.parquet": "1f75b8a02ca691c5735754d6e59ae210c8a473f8ee28fb3259deefb6e456cdbd",
+    "part-00008.parquet": "a513cba51b3e4975cfb9f2e78acbd33633189a690c3e611243704d86a518d5b3",
+    "part-00009.parquet": "fef113e75b08d1876d871d7eddc5eb71bec56533725d8478f755f5a964a35315",
+    "part-00010.parquet": "32f4368aec270722a5fcfd1631d9f1a3784dd6f130bc1f06767ed13c5cfc9da6",
+    "part-00011.parquet": "5546b3b3a4b7f012c84b80701987f7f999cb564c78c188325b6181c456cc51fe",
+    "part-00012.parquet": "cc99ac3e79b9a27b1b6c64c8d247f45642de9f2d9ca770c59a1fada8fba7a83d",
+    "part-00013.parquet": "5fb7b55898fc65dac11b9ca0f19f88b8e4303b30cb734dc30f2ea283b8e4ab0e"
+  }
+}

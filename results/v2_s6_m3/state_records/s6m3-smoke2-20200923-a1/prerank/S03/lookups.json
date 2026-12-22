@@ -1,0 +1,13 @@
+{
+  "fold": "S03",
+  "articles": 105542,
+  "customers": 13797,
+  "run_id": "o5-shard-s03-20261222T125127Z",
+  "files": {
+    "affinity_ptype.parquet": "dac0081d4743ae19d3724bd0415a392ce64a952ad592c6d59d78835f36ec5501",
+    "affinity_section.parquet": "4ebee65f1c3dcc525b47c0d8425a8fb689855c4a1d3ac1c4c60f978ae024086e",
+    "articles.parquet": "db0ab5065ef6c27d2d153d079a063faec7b06bafb81beb5afa9ded7d2f3431ec",
+    "customers.parquet": "452163ae14ab1cf2b7a2e3ff81880cea0c97a5267b332d533727e1c944004e29",
+    "year_lines.parquet": "8c9bc2d849e4272129b9034c98e370de844a012c5ef612218afe1933431908ea"
+  }
+}

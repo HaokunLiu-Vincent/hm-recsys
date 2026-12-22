@@ -1,0 +1,11 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+repeat-k,r12,chains/r12/T4: the update,states/s6m3-smoke-20200923-a1,exact,"parent_sha256 47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895 against 47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895, n_new 201022 against 201022, n_replay 201022 against 201022",yes,2026-12-22T13:19:43+00:00
+repeat-k,r12,chains/r12/T4: the tensors,states/s6m3-smoke-20200923-a1,every tensor equal,18 of 18 tensors equal; largest difference 0.0,yes,2026-12-22T13:19:43+00:00
+repeat-k,models,chains/r6/T4: the tensors,states/s6m3-smoke-20200923-a1,reported,19 of 19 tensors equal; largest difference 0.0,reported,2026-12-22T13:19:43+00:00
+repeat-k,models,prerank_search/m0-models/K,states/s6m3-smoke-20200923-a1,reported,every file's sha256 equal: True,reported,2026-12-22T13:19:43+00:00
+repeat-k,models,final_test/lgb_model/K,states/s6m3-smoke-20200923-a1,reported,every file's sha256 equal: True,reported,2026-12-22T13:19:43+00:00
+repeat-k,models,final_test/dcn_model/K/model.pt: the tensors,states/s6m3-smoke-20200923-a1,reported,0 of 31 tensors equal; largest difference 1.7285346984863281e-06,reported,2026-12-22T13:19:43+00:00
+repeat-k,seq_dot,"prerank/{week}/table: seq_dot, every shard",states/s6m3-smoke-20200923-a1,reported,"rows both hold with a value 53221342; values that differ 0; missing in one tick only 0; correlation 1.0; mean absolute difference 0.0 of the mean; largest 0.0; rows only the copy's tick holds 0, only the first 0",reported,2026-12-22T13:19:43+00:00
+repeat-k,r5_wals,"search/{week}/r5_wals: score, every shard",states/s6m3-smoke-20200923-a1,reported,"rows both hold with a value 6898400; values that differ 0; missing in one tick only 0; correlation 1.0; mean absolute difference 0.0 of the mean; largest 0.0; rows only the copy's tick holds 0, only the first 0",reported,2026-12-22T13:19:43+00:00
+repeat-k,top12,"top12-lightgbm, every customer",states/s6m3-smoke-20200923-a1,reported,68984 of 68984 identical in order (1.0); 68984 identical as sets (1.0); mean shared articles 12.0,reported,2026-12-22T13:19:43+00:00
+repeat-k,top12,"top12-blend, every customer",states/s6m3-smoke-20200923-a1,reported,68984 of 68984 identical in order (1.0); 68984 identical as sets (1.0); mean shared articles 12.0,reported,2026-12-22T13:19:43+00:00
