@@ -1,0 +1,42 @@
+{
+  "fold": "V4",
+  "rows": 56277680,
+  "parts": 15,
+  "keep_depth": 800,
+  "dot_checks": "r6_twotower dot: 52159577 rows, 0 not bit-equal, max 0; r5_wals dot: 4689157 rows, 0 not bit-equal, max 0",
+  "sources": {
+    "r6": {
+      "record_sha256": "9bfdadd896a06f4e2790ecbc1793669617500fd8205f6b6a8df31ebd48cfd4de",
+      "model_sha256": "cc16b46cc3ed299b3083adfcd1dd763833f5cb4134c48df09b18ce9a097e8ed6"
+    },
+    "r12": {
+      "record_sha256": "45affd2be116f49bdda8bb46c4e245621049622ffda5f1fb07f6c0779b21327b",
+      "model_sha256": "810d34f41655a49cb0aa218a44b3e93422eda189ed40ca10a9c7ba6612ab9444"
+    },
+    "r5": {
+      "record_sha256": "4cf58cf2acd0747d2106745efddda053c4f049c2e451e03e922ab2cd82582e23",
+      "model_sha256": "4cf58cf2acd0747d2106745efddda053c4f049c2e451e03e922ab2cd82582e23"
+    },
+    "r4": {
+      "record_sha256": "97b435b2b48033ab43a621ec8dc0862f189a093ad91d302abd09a3f718951fc4"
+    }
+  },
+  "run_id": "weeks-a-20261222T085316Z",
+  "files": {
+    "part-00000.parquet": "c70ba919ebce44820a8ea7b6fcc579a70f9201c73234a3e56e16b958a0d704a5",
+    "part-00001.parquet": "a95d97e2a10e0c1912c4877ce0ea9b3a236de8c39f0c05e0ab487aaad47c8ce4",
+    "part-00002.parquet": "df0196e1e8fc62da3d1a7dea82ee0b4a4fab2157298e104e14dd700eaf5ec518",
+    "part-00003.parquet": "757454a0418e6c5940110b3a8d993c006a17fc814a8d8da156e420e6d591c65c",
+    "part-00004.parquet": "327b8e3678e4d959145731ed641a07119a6eca9f60ee7fac644c99709bab3f41",
+    "part-00005.parquet": "3164c43e4b22341946b9e5a63ca87d6ce08a9edb2aa2e237af364572961ada41",
+    "part-00006.parquet": "cadb3d553a7cd5a4e5d50882c9f0c2d13312c98b715c24ded752e311e80589b0",
+    "part-00007.parquet": "f96719136865bd6cc7b2fb73f747040cb0e29eba25711a14f0d2f72acd7d7e66",
+    "part-00008.parquet": "32900e324bd99ad8d617276f794f26df49c356d0290bdcbb811737b2b12812d7",
+    "part-00009.parquet": "631b5f74bd4e9d074f3102cb65b1bb018061191947146d8e408f0233324e42b9",
+    "part-00010.parquet": "29ef2983fad622e6c8f2591b42bbc83740f1a60c5c4fd58c8cc65179ed03377e",
+    "part-00011.parquet": "18b60979f73c3f3ea9053d0e1a7c9be9adbf2d54fd9826602699631157e48031",
+    "part-00012.parquet": "42902eb244c195f778955b3de3d0a0b050a8bc1ec83e782767be7c7e6ccd8c79",
+    "part-00013.parquet": "95f772301c02898f069ce9649f34ace7401cd16334a1a8ee8282584068c1c3d1",
+    "part-00014.parquet": "062e2e51d12f742629c6be709a82d6d4e5dbe53db29a11e1d5172eafcd425f04"
+  }
+}

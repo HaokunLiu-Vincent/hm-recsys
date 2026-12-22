@@ -1,0 +1,18 @@
+{
+  "base": "gru4rec_mm_h50@5",
+  "chain": "r12",
+  "week": "V3",
+  "predicts": "V4",
+  "parent_sha256": "363cba591e49afdb0c03f39d4cd5a06cce2bbe4f6a3752295dd77a61855eae02",
+  "fine_tune": {
+    "epochs": 1,
+    "steps": 442,
+    "seconds": 18.726223970000035,
+    "mean_train_loss": 6.226804347246662,
+    "runtime": "deterministic"
+  },
+  "run_id": "updates-20261222T084508Z",
+  "files": {
+    "V3.pt": "65629119e74d833dec8c12cdce4696759af0e713f7b6075029f2f775a15e07c8"
+  }
+}

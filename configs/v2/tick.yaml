@@ -261,10 +261,11 @@ release_reading:
   pipeline: states/s6m2-pipeline
   releases: [2020-09-16-a1, 2020-09-23-a1]
 # R12's weekly update under torch's deterministic algorithms, as R6's fine-tune runs since stage 3
-# (v2-s6-m3, part C2; hmrec.recall.twotower.fine_tune_runtime). OFF until the user's decision 4 of
-# 2026-12-22 turns it on: two runs with equal tensors, at most 3 times today's time, and on V4 a
-# MAP@12 of the served order at most 0.5% below the record.
-r12_update: {deterministic: false}
+# (v2-s6-m3, part C2; hmrec.recall.twotower.fine_tune_runtime). ON since 2026-12-22 by the user's
+# decision 4, whose three conditions held on V4 (results/v2_s6_m3/state_records/s6m3-r12/results/
+# repeats_decision.csv; a test compares the two): two runs with equal tensors, at most 3 times
+# today's time, and a MAP@12 of the served order at most 0.5% below the record.
+r12_update: {deterministic: true}
 # Part C4 of v2-s6-m3 (hmrec.tick_v2.compare_repeat, the part repeat-k): one week trained twice inside
 # the tick, only if r12_update is turned on. After the smoke's T4 tick and its comparison, `first` and
 # its bootstrap are copied to `copy` (infra/operate.sh v2-copy-state), and the K tick runs on both.

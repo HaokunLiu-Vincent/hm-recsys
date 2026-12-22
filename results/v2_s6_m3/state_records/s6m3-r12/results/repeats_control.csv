@@ -1,0 +1,17 @@
+compared,rule,measured,passed
+prerank/V4/r12_vectors,reported,"items: 0 values differ, largest 0.0; users: 0 values differ, largest 0.0",reported
+prerank/V4/table,reported,"within the tolerance: 15 files, every sha256 equal",reported
+prerank_search/m0-panels/V4,reported,"within the tolerance: 15 files, every sha256 equal",reported
+ranking/V4/wide,reported,"within the tolerance: 15 files, every sha256 equal",reported
+final_test/lgb_scores/V4,reported,"within the tolerance: 15 files, every sha256 equal",reported
+final_test/dcn_scores/V4,reported,"within the tolerance: 15 files, every sha256 equal",reported
+top12-blend,"every article equal, or a tie within 1e-06 x max(1, |score|)","864420 positions, every article equal",yes
+top12-lightgbm,"every article equal, or a tie within 1e-06 x max(1, |score|)","864420 positions, every article equal",yes
+top12-dcnv2,"every article equal, or a tie within 1e-06 x max(1, |score|)","864420 positions, every article equal",yes
+top12-prerank,"every article equal, or a tie within 1e-06 x max(1, |score|)","864420 positions, every article equal",yes
+top12-rrf,"every article equal, or a tie within 1e-06 x max(1, |score|)","864420 positions, every article equal",yes
+ap_sum:blend,relative difference at most 1e-09,2743.5467476194635 over 72035 against 2743.5467476194635 over 72035; relative difference 0.0,yes
+ap_sum:lightgbm,relative difference at most 1e-09,2681.126988519237 over 72035 against 2681.126988519237 over 72035; relative difference 0.0,yes
+ap_sum:dcnv2,relative difference at most 1e-09,2674.381832631354 over 72035 against 2674.381832631354 over 72035; relative difference 0.0,yes
+ap_sum:prerank,relative difference at most 1e-09,2392.262451664397 over 72035 against 2392.262451664397 over 72035; relative difference 0.0,yes
+ap_sum:rrf,relative difference at most 1e-09,1665.6484613489565 over 72035 against 1665.6484613489565 over 72035; relative difference 0.0,yes

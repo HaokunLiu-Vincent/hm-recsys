@@ -1,0 +1,2 @@
+variant,update,outcome,message,runtime,seconds,fit_seconds,steps,mean_train_loss,parent_sha256,model_sha256
+det2,deterministic,trained,,deterministic,25.603245926,18.726223970000035,442,6.226804347246662,363cba591e49afdb0c03f39d4cd5a06cce2bbe4f6a3752295dd77a61855eae02,65629119e74d833dec8c12cdce4696759af0e713f7b6075029f2f775a15e07c8

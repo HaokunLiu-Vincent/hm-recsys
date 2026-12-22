@@ -29,9 +29,12 @@ from hmrec.kept_weeks.repeats_evaluate import (
     time_condition,
 )
 from hmrec.kept_weeks.repeats_job import REFUSED, TENSOR_COLUMNS, TRAINED, UPDATE_COLUMNS
+from hmrec.paths import get_paths
 from hmrec.recall_search.measure import WeekLabels, pair_keys
+from hmrec.tick_v2.settings import load_tick_settings
 
 RULE = SETTINGS.decision
+RECORDED = "results/v2_s6_m3/state_records/s6m3-r12/results"
 TODAY, DETERMINISTIC = ("today1", "today2", "today3"), ("det1", "det2")
 PAIR = {"query_id": pl.Int32, "article_idx": pl.Int32, "x": pl.Float32}
 QUERY = np.array([1, 2], dtype=np.int32)
@@ -199,6 +202,17 @@ def test_the_evaluation_of_four_checkpoints(measured_run: RepeatRun) -> None:
     assert float(spread["dcnv2"]["spread_relative"]) == 0.0
     # V4's labels were opened once.
     assert run.views["kept"].label_reads == ["V4:evaluate"]  # type: ignore[attr-defined]  # set by the fixture
+
+
+def test_the_ticks_setting_follows_the_recorded_decision() -> None:
+    """configs/v2/tick.yaml, r12_update, against the table V4's measurement wrote (2026-12-22)."""
+    paths = get_paths()
+    table = paths.project_root / RECORDED / "repeats_decision.csv"
+    holds = {row["condition"]: row["holds"] for row in read_rows(table, DECISION_COLUMNS)}
+    assert list(holds) == ["tensors", "time", "map", "adopted"]
+    adopted = holds["adopted"] == "yes"
+    assert adopted == (set(holds.values()) == {"yes"})
+    assert load_tick_settings(paths.tick_config_file).r12_deterministic == adopted
 
 
 def test_a_refused_deterministic_update_means_stop_and_ask(measured_run: RepeatRun) -> None:

@@ -759,11 +759,23 @@ The strength has no fixed limit: its rule compares a week with the 4 before it. 
 
 m2 found that a second training of the same week changes 4.3% of the lists of each arm, and that every difference it traced came from R12's weekly update: 0 of its 18 tensors were equal, while R6's 19 were, because R6's fine-tune runs under torch's deterministic algorithms.
 
-- **The setting** (`configs/v2/tick.yaml`, `r12_update.deterministic`): R12's update can run inside the same runtime as R6's, on Linux. It changes how torch computes and no hyperparameter, seed or row. It is off until decision 4 turns it on.
+- **The setting** (`configs/v2/tick.yaml`, `r12_update.deterministic`): R12's update can run inside the same runtime as R6's, on Linux. It changes how torch computes and no hyperparameter, seed or row. **It is on since 2026-12-22**, by decision 4 (below).
 - **The measurement** (`configs/v2/r12_repeats.yaml`; `scripts/v2_r12_repeats.py`): V4, with everything but R12's checkpoint held at V4's record (stage 5's rehearsal week). First the control: with the kept checkpoint the path must give the record (the five orders' lists by the float tolerance, their AP@12 sums within 1.0e-9), otherwise m3 stops. Then the update that predicts V4 is made five times, three as today and two under the setting; four of the checkpoints go through R12's vectors, the table, the panel, the wide table, both arms and the five orders, and the fifth is compared with the fourth by its tensors.
 - **Decision 4** (the user's, 2026-12-22): the setting is used in later ticks if the two deterministic updates have equal tensors, if the update takes at most 3 times its time today, and if V4's MAP@12 of the served order is not more than 0.5% below the record. The 0.5% has no formal source: it is the LightGBM seed noise (0.48%) used as a yardstick. If one does not hold, m3 stops and asks.
 - **If it is adopted, one week is trained twice inside the tick** (`hmrec.tick_v2.compare_repeat`, the part `repeat-k`): after the smoke's T4 tick its state is copied, the K tick runs on both, and the two releases are compared: R12's tensors (equal, a rule), and, reported, every other model, `seq_dot` and both arms' Top-12 for every customer.
 - V4's labels chose stage 4's models, so its MAP@12 here measures noise; it is no new estimate of the system.
+
+**Measured on 2026-12-22** (`results/v2_s6_m3/state_records/s6m3-r12/results/`; `docs/decisions.md`, "part C3"). The control gave V4's record exactly. The two deterministic updates have 18 of 18 equal tensors, and no other two of the six checkpoints share one. The deterministic update takes 0.90 times today's time (its training alone 1.07 times). V4's MAP@12:
+
+| V4's MAP@12 | record | as today, 1 | as today, 2 | as today, 3 | deterministic | spread of the three |
+|---|---|---|---|---|---|---|
+| the served order (the blend) | 0.038086 | 0.038092 (+0.016%) | 0.038088 (+0.004%) | 0.038091 (+0.011%) | 0.038091 (+0.011%) | 0.012% |
+| S2-f1 alone | 0.037220 | 0.037224 (+0.010%) | 0.037224 (+0.012%) | 0.037229 (+0.025%) | 0.037224 (+0.011%) | 0.015% |
+| DCNv2 alone | 0.037126 | 0.037124 (-0.006%) | 0.037126 (-0.002%) | 0.037132 (+0.015%) | 0.037131 (+0.013%) | 0.021% |
+| the pre-ranker's score | 0.033210 | 0.033202 (-0.024%) | 0.033202 (-0.023%) | 0.033203 (-0.019%) | 0.033204 (-0.017%) | 0.004% |
+| RRF | 0.023123 | 0.023123 (+0.000%) | 0.023123 (+0.000%) | 0.023123 (+0.000%) | 0.023123 (+0.000%) | 0.000% |
+
+The three updates made as today spread by 0.012% in the served order's MAP@12, against 0.48% of LightGBM's seed noise (0.83% on V4 alone); they change the ordered Top-12 of 1.8–2.0% of the buyers and the set of articles of 0.3%. **All three conditions of decision 4 hold, so later ticks use the setting.** Two equal trainings still give two files with different sha256, because a checkpoint's metadata holds the training's measured seconds: a comparison of two trainings reads the tensors.
 
 ### 12.6 Every alert kind, and what writes it (m3)
 

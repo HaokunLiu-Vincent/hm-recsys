@@ -1,0 +1,5 @@
+condition,rule,measured,holds
+tensors,the two deterministic runs give equal tensors,18 of 18 tensors equal; largest difference 0.0,yes
+time,"at most 3.0 times the update made as today, on both clocks","seconds: 25.60 s against 28.52 s, ratio 0.8977713087794571; fit_seconds: 18.73 s against 17.50 s, ratio 1.07015318446576",yes
+map,the blend's MAP@12 at most 0.005 below the record,0.03809062375247145 against 0.03808630176469027: 0.00011347879896250745,yes
+adopted,all three hold; otherwise stop and ask,,yes
