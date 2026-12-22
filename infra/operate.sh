@@ -134,6 +134,7 @@
 #     bash infra/operate.sh v2-bucket-size              bytes under each folder of the v2 bucket
 #     bash infra/operate.sh v2-state-size <states|scratch>/<name>   objects and bytes of a state
 #     bash infra/operate.sh v2-state-list <states|scratch>/<name>   every object of a state (CSV)
+#     bash infra/operate.sh v2-state-times <states|scratch>/<name>  the same with the time each was written
 #     bash infra/operate.sh v2-download-records <states|scratch>/<name>   its SMALL records to
 #                                                       artifacts/v2_cloud/<states|scratch>/<name>/
 #     bash infra/operate.sh v2-download-submission <blend|lightgbm> <folder>   one of v2-s5-m2's
@@ -149,12 +150,18 @@
 # (no gcloud command creates one). The operator's token goes to curl on its standard input and
 # is never printed, logged or written; the compiled pipeline is built in a temporary folder
 # outside the repository, from committed code, in orchestration/'s own environment.
-#     bash infra/operate.sh v2-pipeline-submit --pipeline trial|tick|probe --state <folder>/<name>
+#     bash infra/operate.sh v2-pipeline-submit --pipeline trial|tick|tick-chains|probe
+#             --state <folder>/<name>
 #             --digest sha256:<pipeline image> --gpu-digest sha256:<GPU image>
 #             --milestone v2-s6-m<n> --name <run name> [--param key=value ...]
+#             [--limit <task>=<minutes>] [--inputs <folder>/<name>]
 #                                                       one pipeline run, as the pipeline account;
 #                                                       refused while a run of the state or any v2
-#                                                       custom job has not ended
+#                                                       custom job has not ended. Only on a drill
+#                                                       state (configs/v2/tick.yaml, drills): the
+#                                                       pipeline tick-chains, a task's time limit
+#                                                       set short, and doctored inputs of the
+#                                                       drill (<the state>-inputs) for inputs/
 #     bash infra/operate.sh v2-pipeline-describe <run> [json]   its state, times and tasks
 #     bash infra/operate.sh v2-pipeline-wait <run>      wait until a run ended
 #     bash infra/operate.sh v2-pipeline-list [milestone]   the pipeline runs (of one milestone)
@@ -162,6 +169,8 @@
 #     bash infra/operate.sh v2-pipeline-jobs <run>      EVERY custom job created while the run
 #                                                       lasted, ours or not, with machine and times
 #     bash infra/operate.sh v2-pipeline-logs <run> [text]   the run's own log lines
+#     bash infra/operate.sh v2-pipeline-lines <run>     how many log lines each task of a run
+#                                                       wrote, with its first and last (one query)
 #     bash infra/operate.sh v2-pipeline-entries run|task <run or custom job>
 #                                                       whole log entries (resource, labels,
 #                                                       jsonPayload) of a run or a task, masked
@@ -171,6 +180,19 @@
 #                                                       a schedule of ONE run at that minute
 #     bash infra/operate.sh v2-schedule-list            the schedules
 #     bash infra/operate.sh v2-schedule-delete <schedule>   delete a schedule
+#
+# The recommendation service of v2 (v2-s6-m2, docs/mlops_v2.md §11), private, scaled to zero:
+#     bash infra/operate.sh v2-create-service sha256:<digest>   create or change it, from the
+#                                                       digest of the image <image>-serving-v2
+#     bash infra/operate.sh v2-service-url              its address
+#     bash infra/operate.sh v2-call <path>              one GET with an identity token of the operator
+#     bash infra/operate.sh v2-ask pipeline             a series of questions: a path a line in, a
+#                                                       line an answer out (status, seconds, body);
+#                                                       the address and the token are read once
+#     bash infra/operate.sh v2-service-logs [text]      its log lines (optionally those with a text)
+#     bash infra/operate.sh v2-images-list              the images of the four repositories (sizes)
+#     bash infra/operate.sh v2-download-serving <state> <release> <folder>   a release's serving
+#                                                       form, to a folder OUTSIDE the repository
 #
 # `execute` takes the arguments of the container, a script first, for example
 #     bash infra/operate.sh execute scripts/m13_volume_check.py --megabytes 1024 --hash-inputs
@@ -237,6 +259,12 @@ SERVICE_PORT=8080
 V2_SERVICE_NAME="${SERVICE_NAME}-v2"
 V2_SERVICE_PIPELINE_STATE=states/s6m2-pipeline
 V2_SERVICE_STATE_MOUNT=/mnt/v2-pipeline-state
+# The check of the service's answers from this machine (v2-s6-m3, docs/mlops_v2.md §11, §14.2). One
+# question may take this long (the service itself answered in 3.2 ms at most in v2-s6-m2, and a
+# new instance starts within a minute); one try of the download of a serving form may take this
+# long (154.7 MB on 2026-12-22: 0.5 MB a second is enough).
+V2_ASK_LIMIT_SECONDS=90
+V2_DOWNLOAD_LIMIT_SECONDS=300
 # What a service is created from before the first deployment: Google's sample container.
 # It listens on the port and ignores the mounts; the deploy workflow replaces it.
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
@@ -514,9 +542,9 @@ v2_mask() {
 v2_pipeline_config() {
   case "$1" in
     trial) echo "configs/v2/orchestrator_trial.yaml" ;;
-    tick) echo "configs/v2/tick.yaml" ;;
+    tick | tick-chains) echo "configs/v2/tick.yaml" ;;
     probe) echo "configs/v2/quota_probe.yaml" ;;
-    *) echo "unknown pipeline '$1'; known: trial, tick, probe" >&2; return 1 ;;
+    *) echo "unknown pipeline '$1'; known: trial, tick, tick-chains, probe" >&2; return 1 ;;
   esac
 }
 
@@ -541,6 +569,7 @@ v2_pipeline_body() {
   local body="$1" schedule_at="$2"
   shift 2
   local pipeline="" state="" digest="" gpu_digest="" milestone="" name="" parameters="{}"
+  local limits="{}" inputs=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --pipeline) pipeline="${2:-}" ;;
@@ -557,6 +586,19 @@ v2_pipeline_body() {
         parameters="$(python3 -c 'import json, sys
 values = json.loads(sys.argv[1]); key, value = sys.argv[2].split("=", 1); values[key] = value
 print(json.dumps(values))' "$parameters" "$2")"
+        ;;
+      --limit)
+        if ! printf '%s' "${2:-}" | grep -Eq '^[a-z0-9-]+=[0-9]{1,3}$'; then
+          echo "give --limit as <task>=<minutes>"
+          exit 1
+        fi
+        limits="$(python3 -c 'import json, sys
+values = json.loads(sys.argv[1]); task, minutes = sys.argv[2].split("=", 1); values[task] = int(minutes)
+print(json.dumps(values))' "$limits" "$2")"
+        ;;
+      --inputs)
+        inputs="${2:-}"
+        require_v2_state "$inputs"
         ;;
       *) echo "unknown option: $1"; exit 1 ;;
     esac
@@ -582,6 +624,15 @@ sys.exit(0 if sys.argv[2] in allowed_states(get_paths(), sys.argv[1]) else 1)' "
     echo "the pipeline $pipeline runs only on the states of its config ($config)"
     exit 1
   fi
+  # A task's time limit set short and other inputs are a drill's alone (docs/mlops_v2.md §15).
+  if ! uv run python -c 'import json, sys
+from hmrec.paths import get_paths
+from hmrec.tick_v2.pipelines import check_run_options
+check_run_options(get_paths(), (sys.argv[1], sys.argv[2]), json.loads(sys.argv[3]), sys.argv[4])' \
+    "$pipeline" "$state" "$limits" "$inputs"; then
+    echo "--limit and --inputs are refused here (the reason is above)"
+    exit 1
+  fi
   # The compiled spec must belong to one commit, as every image does.
   if [ -n "$(git status --porcelain -- orchestration configs src scripts)" ]; then
     echo "commit first: orchestration/, configs/, src/ or scripts/ differ from HEAD"
@@ -595,7 +646,8 @@ driver = load_gpu_compute_settings(get_paths().gpu_compute_config_file).driver
 print(":".join(str(folder) for folder in driver.library_folders))')"
   python3 -c 'import json, sys
 (region, state, mount, inputs, image, gpu_image, digest, gpu_digest, runtime_sa, driver,
- milestone, name, root, pipeline_sa, parameters, project, schedule_at, commit) = sys.argv[1:19]
+ milestone, name, root, pipeline_sa, parameters, project, schedule_at, commit,
+ limits) = sys.argv[1:20]
 request = {
     "deployment": {
         "region": region,
@@ -616,14 +668,15 @@ request = {
         "project": project,
         "schedule_at": schedule_at,
         "commit": commit,
+        "limits": json.loads(limits),
     },
 }
-json.dump(request, open(sys.argv[19], "x"))' \
-    "$REGION" "$state" "$V2_MOUNT" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" \
+json.dump(request, open(sys.argv[20], "x"))' \
+    "$REGION" "$state" "$V2_MOUNT" "${V2_MOUNT}/${inputs:-$V2_INPUTS_FOLDER}" \
     "${IMAGE_REPOSITORY}@${digest}" "${IMAGE_REPOSITORY}-gpu@${gpu_digest}" "$digest" "$gpu_digest" \
     "$V2_RUNTIME_SA" "$driver_library_path" "$milestone" "$name" \
     "gs://${EXPERIMENT_BUCKET}/${V2_PIPELINES_FOLDER}/${state_name}" "$V2_PIPELINE_SA" \
-    "$parameters" "$PROJECT_ID" "$schedule_at" "$(git rev-parse --short=12 HEAD)" \
+    "$parameters" "$PROJECT_ID" "$schedule_at" "$(git rev-parse --short=12 HEAD)" "$limits" \
     "$(dirname "$body")/request.json"
   uv run --project orchestration --locked python orchestration/compile_request.py "$pipeline" \
     --config "$config" --request "$(dirname "$body")/request.json" --out "$body"
@@ -674,8 +727,130 @@ v2_service_flags() {
   )
 }
 
+# The address of a service of v2: the pipeline's, or the one whose name is given.
 v2_service_address() {
-  g run services describe "$V2_SERVICE_NAME" --region "$REGION" --format 'value(status.url)'
+  g run services describe "${1:-$V2_SERVICE_NAME}" --region "$REGION" --format 'value(status.url)'
+}
+
+# The name of the service a check asks. The drill service of v2-s6-m4 is added here with it.
+v2_named_service() {
+  case "${1:-}" in
+    pipeline) printf '%s\n' "$V2_SERVICE_NAME" ;;
+    *)
+      echo "name the service to ask: pipeline (the service of ${V2_SERVICE_PIPELINE_STATE})" >&2
+      return 1
+      ;;
+  esac
+}
+
+# Ask a service of v2 a series of questions (v2-s6-m3; the user's decision of 2026-12-22): one
+# path a line on standard input, one line an answer on standard output: the HTTP status (000: no
+# answer), curl's seconds and the body, separated by tabs.
+# The address and the identity token are read ONCE and kept in this shell's memory only. The token
+# goes to curl on its STANDARD INPUT, with the question's URL, as config lines: neither the token
+# nor a customer id is on a command line, and the token is never printed, logged or written.
+# A 401 means that the token is no longer good: ONE new token is read and the question is asked
+# again; a second 401 stops the series. A 403 (the account may not call the service) stops it too.
+# Nothing else is asked again: a caller that counts failed answers sees every one of them.
+v2_ask_service() {
+  local service="$1" url="" token="" path="" answer="" line="" body="" new_tokens=0
+  url="$(v2_service_address "$service")" || return 1
+  token="$(v2_identity_token "$url")" || return 1
+  while IFS= read -r path; do
+    if ! [[ "$path" =~ ^/v2/[A-Za-z0-9/_-]+$ ]]; then
+      echo "a question is a path below /v2/ (letters, digits, /, _ and -)" >&2
+      return 1
+    fi
+    while true; do
+      answer="$(printf 'header = "Authorization: Bearer %s"\nurl = "%s%s"\n' "$token" "$url" "$path" |
+        curl --silent --max-time "$V2_ASK_LIMIT_SECONDS" --config - \
+          --write-out '\n%{http_code}\t%{time_total}')" || true
+      line="${answer##*$'\n'}"
+      case "${line%%$'\t'*}" in
+        401)
+          if [ "$new_tokens" -ge 1 ]; then
+            echo "the service answered 401 to a new token too: the check stops" >&2
+            return 1
+          fi
+          new_tokens=$((new_tokens + 1))
+          token="$(v2_identity_token "$url")" || return 1
+          echo "the service answered 401: one new token was read" >&2
+          ;;
+        403)
+          echo "the service answered 403: this account may not call it; the check stops" >&2
+          return 1
+          ;;
+        *) break ;;
+      esac
+    done
+    body="${answer%$'\n'*}"
+    body="${body//$'\n'/ }"
+    printf '%s\t%s\n' "${line:-$'000\t0'}" "${body//$'\t'/ }"
+  done
+}
+
+# An identity token of the operator for one service (its address is the token's audience).
+v2_identity_token() {
+  g auth print-identity-token --audiences "$1" 2>/dev/null </dev/null || {
+    echo "could not read an identity token of the operator" >&2
+    return 1
+  }
+}
+
+# Run a command with a time limit of $1 seconds, in a process group of its own; at the limit the
+# WHOLE group is ended: gcloud, what it started and the pipe around it. (On 2026-12-22 a download
+# had all its bytes and did not end, seen once and not explained; ending gcloud alone left the
+# pipe around it idle for 49 minutes.) The status is the command's, or 124 at the limit.
+v2_limited() {
+  # One second more, because the shell counts whole seconds: the limit is never cut short.
+  local ends=$((SECONDS + $1 + 1)) group="" status=0 waited=0
+  shift
+  set -m # job control on: a background job gets a process group of its own
+  "$@" </dev/null &
+  group=$!
+  set +m
+  # A stop of this script ends the group too: it no longer belongs to the script's own group.
+  trap 'kill -TERM -- "-'"$group"'" 2>/dev/null || true; exit 130' INT TERM HUP
+  while kill -0 "$group" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$ends" ]; then
+      kill -TERM -- "-${group}" 2>/dev/null || true
+      while kill -0 -- "-${group}" 2>/dev/null && [ "$waited" -lt 25 ]; do
+        sleep 0.2
+        waited=$((waited + 1))
+      done
+      kill -KILL -- "-${group}" 2>/dev/null || true
+      wait "$group" 2>/dev/null || true
+      trap - INT TERM HUP
+      return 124
+    fi
+    sleep 0.2
+  done
+  wait "$group" || status=$?
+  trap - INT TERM HUP
+  return "$status"
+}
+
+# The rule for a read that is not v2_rest's (which hands it to curl): after an error, or at its
+# time limit, it is tried again up to 3 times, 5 seconds later.
+v2_read_again() {
+  local again=0 status=0
+  while true; do
+    status=0
+    "$@" || status=$?
+    if [ "$status" -eq 0 ] || [ "$again" -ge 3 ]; then
+      return "$status"
+    fi
+    again=$((again + 1))
+    echo "the read did not end well (status ${status}; 124: its time limit); again ${again} of 3" >&2
+    sleep 5
+  done
+}
+
+# Copy the files of a release's serving form ($1, a gs:// folder) into a folder of this machine.
+# A file that is already there whole is not copied again; gcloud's own lines are shown masked.
+v2_copy_serving_form() {
+  g storage cp --no-clobber "${1}/*" "${2}/" 2>&1 |
+    sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
 }
 
 command="${1:-}"
@@ -1304,6 +1479,7 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     #   the one evaluation of T1-T4 (v2-s5-m1)     scripts/v2_final_eval.py --run <part>
     #   a part of the Kaggle week (v2-s5-m2)       scripts/v2_kaggle.py --run <part>
     #   a part of the depth follow-up (v2-s5-m3)   scripts/v2_depth.py --run <part>
+    #   a part of R12's repeats on V4 (v2-s6-m3)   scripts/v2_r12_repeats.py --run <part>
     part_label=""
     if [ -n "$part" ]; then
       if ! printf '%s' "$part" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'; then
@@ -1344,7 +1520,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
         *" scripts/v2_final_eval.py --run ${part} ") ;;
         *" scripts/v2_kaggle.py --run ${part} ") ;;
         *" scripts/v2_depth.py --run ${part} ") ;;
-        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py, v2_rank_dcn.py, v2_rank_dcn_search.py, v2_rank_final.py, v2_final_test.py, v2_final_eval.py, v2_kaggle.py or v2_depth.py --run ${part}"; exit 1 ;;
+        *" scripts/v2_r12_repeats.py --run ${part} ") ;;
+        *) echo "--part is for a part job whose command names the part once: v2_search_generate.py --folds ${part} --scratch-state ..., v2_r6_measure.py or v2_r12_measure.py --folds ${part}, v2_r6_train.py, v2_r6_update.py, v2_r12_train.py or v2_r12_update.py --option ${part}, v2_r6_part_d.py --stage generate --folds ${part} --search-state ..., v2_r12_part_d.py --folds ${part} --search-state ..., v2_r12_timing.py --key ${part}, v2_frozen_chain.py --chain ${part}, v2_frozen_week.py --folds ${part}, v2_ceiling_week.py --folds ${part}, v2_prerank_chain.py --chain ${part}, v2_prerank_week.py --weeks ${part}, v2_prerank_lgb_timing.py or v2_prerank_cold_timing.py --arm ${part}, v2_prerank_search.py or v2_prerank_panels.py --run ${part}, v2_rank_{chain,week,prerank,wide,labels,timing}.py --part ${part}, v2_rank_search.py, v2_rank_dcn.py, v2_rank_dcn_search.py, v2_rank_final.py, v2_final_test.py, v2_final_eval.py, v2_kaggle.py, v2_depth.py or v2_r12_repeats.py --run ${part}"; exit 1 ;;
       esac
       part_label="$(printf '%s' "$part" | tr 'A-Z' 'a-z')"
     fi
@@ -1519,6 +1696,16 @@ print(json.dumps(spec, indent=2))' \
       awk -v prefix="gs://${EXPERIMENT_BUCKET}/${1}/" '$1 ~ /^[0-9]+$/ {
         name = $NF; sub(prefix, "", name); printf "%s,%d\n", name, $1 }' | sort
     ;;
+  v2-state-times)
+    require_v2
+    require_v2_state "${1:-}"
+    # Like v2-state-list, with the time each object was written (UTC): a step's rate at full size
+    # is derived from it after a run (v2-s6-m3: the folders c3-samples moved in m2). Read-only.
+    echo "object,bytes,written_at_utc"
+    g storage ls --recursive --long "gs://${EXPERIMENT_BUCKET}/${1}/**" 2>/dev/null |
+      awk -v prefix="gs://${EXPERIMENT_BUCKET}/${1}/" '$1 ~ /^[0-9]+$/ {
+        name = $NF; sub(prefix, "", name); printf "%s,%d,%s\n", name, $1, $2 }' | sort
+    ;;
   v2-state-size)
     require_v2
     require_v2_state "${1:-}"
@@ -1558,6 +1745,12 @@ print(json.dumps(spec, indent=2))' \
     printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-identity-token --audiences "$url" 2>/dev/null)" |
       curl --silent --show-error --config - "${url}${path}"
     echo
+    ;;
+  v2-ask)
+    # A series of questions to one service (v2_ask_service): the check of its answers
+    # (scripts/v2_service_check.py) starts this command once and writes a path a line.
+    service="$(v2_named_service "${1:-}")"
+    v2_ask_service "$service"
     ;;
   v2-service-logs)
     filter="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${V2_SERVICE_NAME}\""
@@ -1605,8 +1798,11 @@ print(json.dumps(spec, indent=2))' \
         exit 1
         ;;
     esac
-    g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${1}/releases/${2}/serving/*" "${folder}/" 2>&1 |
-      sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    # Each try has a time limit that ends its whole process group, and the read is tried again up
+    # to 3 times (v2-s6-m3). Every file's sha256 is checked by the script that loads the form.
+    v2_read_again v2_limited "$V2_DOWNLOAD_LIMIT_SECONDS" v2_copy_serving_form \
+      "gs://${EXPERIMENT_BUCKET}/${1}/releases/${2}/serving" "$folder"
+    echo "the serving form of ${2} is in the folder, ${SECONDS} s after the command started"
     ;;
   v2-download-submission)
     require_v2
@@ -1769,6 +1965,39 @@ print(job["createTime"], job.get("endTime") or "none")')"
     fi
     g logging read "$filter" --freshness 30d --order asc --limit 5000 \
       --format 'value(timestamp,severity,textPayload,jsonPayload.message)' | v2_mask
+    ;;
+  v2-pipeline-lines)
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    # What each task's container wrote into Cloud Logging while the run lasted (v2-s6-m3): one
+    # CSV row a task with its number of lines, the errors among them, the first and the last. The
+    # lines of all tasks are read by ONE query over the run's time span: a read a task passes the
+    # quota of 60 reads a minute (seen on 2026-12-22). A task without a custom job has no lines.
+    run_json="$(v2_rest GET "pipelineJobs/${run}")"
+    read -r run_created run_ended <<< "$(printf '%s\n' "$run_json" | python3 -c 'import datetime, json, sys
+job = json.loads(sys.stdin.read(), strict=False)
+now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+print(job["createTime"], job.get("endTime") or now)')"
+    lines_file="$(mktemp)"
+    trap 'rm -f "$lines_file"' EXIT
+    g logging read "resource.type=\"ml_job\" AND logName:\"workerpool0-0\" AND timestamp>=\"${run_created}\" AND timestamp<=\"${run_ended}\"" \
+      --order asc --limit 200000 \
+      --format 'csv[no-heading](resource.labels.job_id,severity,timestamp)' > "$lines_file"
+    printf '%s\n' "$run_json" | python3 -c 'import csv, json, sys
+job = json.loads(sys.stdin.read(), strict=False)
+found = {}
+for custom, severity, time in csv.reader(open(sys.argv[1])):
+    entry = found.setdefault(custom, [0, 0, time, time])
+    entry[0] += 1
+    entry[1] += severity in ("ERROR", "CRITICAL", "ALERT", "EMERGENCY")
+    entry[3] = time
+print("task,state,custom_job,lines,errors,first_line_utc,last_line_utc")
+for task in job.get("jobDetail", {}).get("taskDetails", []):
+    custom = task.get("executorDetail", {}).get("customJobDetail", {}).get("job", "").rsplit("/", 1)[-1]
+    if custom:
+        lines = found.get(custom, [0, 0, "", ""])
+        print(",".join([task.get("taskName", ""), task.get("state", ""), custom, *map(str, lines)]))' \
+      "$lines_file" | v2_mask
     ;;
   v2-pipeline-entries)
     require_v2_pipeline

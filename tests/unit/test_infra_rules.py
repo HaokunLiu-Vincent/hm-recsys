@@ -18,7 +18,9 @@
        Spot machine; no v2 command writes to the bucket of stage 3, and the only v2
        deletion is one state under scratch/.
 
-The files are read as text; nothing is run and no cloud API is called.
+The files are read as text and no cloud API is called. A few functions of infra/operate.sh are
+run on their own, with stand-ins for gcloud and curl (the mask, the questions to the service of
+v2, the time limit of a download).
 
 infra/ and .github/ are not copied into a container image (.dockerignore is an
 allow-list), so inside an image there is nothing to check: every test has an
@@ -30,7 +32,10 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
+from subprocess import CompletedProcess
+from typing import Any
 
 import yaml
 
@@ -714,19 +719,24 @@ def test_the_uploads_of_v2_add_their_inputs_below_their_own_folders() -> None:
     )
     # The one other copy is v2-s5-m2's download of a Kaggle file to a folder outside the
     # repository (the user's decision of 2026-12-15): it writes nothing to the bucket.
-    # The downloads: a release's serving form of a stage-6 state (v2-s6-m2, for the service's
-    # check) and the two Kaggle files, each to a folder OUTSIDE the repository.
     assert [line for line in copies if line not in uploads] == [
-        'g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${1}/releases/${2}/serving/*" '
-        '"${folder}/" 2>&1 |',
         'g storage cp --no-clobber "gs://${EXPERIMENT_BUCKET}/${V2_STATES_FOLDER}/s5m2-kaggle/'
         'submission/${file}" "${folder}/${file}"',
     ]
+    # The other download, a release's serving form of a stage-6 state (v2-s6-m2, for the service's
+    # check), is a helper that runs with a time limit (v2-s6-m3); also OUTSIDE the repository.
+    assert "\n".join(
+        [
+            "v2_copy_serving_form() {",
+            '  g storage cp --no-clobber "${1}/*" "${2}/" 2>&1 |',
+        ]
+    ) in code  # fmt: skip
     serving = v2[v2.index("  v2-download-serving)") : v2.index("  v2-download-submission)")]
     assert (
         "'^states/s6[a-z0-9-]*$'" in serving
         and '"refused: ${folder} is inside the repository"' in serving
     )
+    assert 'v2_read_again v2_limited "$V2_DOWNLOAD_LIMIT_SECONDS" v2_copy_serving_form' in serving
     chain = v2[v2.index("  v2-upload-r6-chain)") : v2.index("  v2-list-r6-chain)")]
     assert '"${V2_R6_CHAIN_FOLDER}"/*.pt) ;;' in chain
     assert "scripts/v2_r6_chain.py sources" in chain and 'bash "$0" v2-check-r6-chain' in chain
@@ -908,6 +918,8 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
         '*" scripts/v2_r6_part_d.py --stage generate --folds ${part} --search-state "*) ;;'
         in submit
     )
+    # v2-s6-m3: a part of the measurement of R12's repeats on V4.
+    assert '*" scripts/v2_r12_repeats.py --run ${part} ") ;;' in submit
     assert 'if [ -z "$part_label" ]; then' in submit
     assert 'if [ -z "$running_part" ] || [ "$running_part" = "$part_label" ]; then' in submit
     assert "${part_label:+,part=${part_label}}" in submit
@@ -945,6 +957,25 @@ def test_pipeline_runs_keep_the_token_off_every_command_line_file_and_log() -> N
     assert "git status --porcelain -- orchestration configs src scripts" in body
     assert '"$V2_PIPELINE_SA"' in body and '"$V2_RUNTIME_SA"' in body
     assert "require_no_v2_work" in body
+
+
+def test_a_short_limit_and_other_inputs_are_checked_before_anything_is_compiled() -> None:
+    # v2-s6-m3, for m4's drills: --limit and --inputs are a drill's alone. The rules are
+    # hmrec.tick_v2.pipelines.check_run_options (tests/unit/test_tick_v2_drills.py); here: every
+    # run asks it, before the commit check and the compiler, and the folder replaces inputs/ only.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    body = text[text.index("v2_pipeline_body() {") : text.index("v2_pipeline_summary() {")]
+    check = body.index("check_run_options(get_paths(), (sys.argv[1], sys.argv[2])")
+    assert body.index("allowed_states(get_paths(), sys.argv[1])") < check
+    assert check < body.index("git status --porcelain") < body.index("compile_request.py")
+    assert '"$pipeline" "$state" "$limits" "$inputs"; then' in body[check:]
+    assert '"${V2_MOUNT}/${inputs:-$V2_INPUTS_FOLDER}"' in body
+    assert 'require_v2_state "$inputs"' in body
+    config = text[text.index("v2_pipeline_config() {") : text.index("require_no_v2_work() {")]
+    assert 'tick | tick-chains) echo "configs/v2/tick.yaml"' in config
 
 
 def test_pipeline_commands_delete_only_a_schedule_and_use_the_pipeline_root_of_setup() -> None:
@@ -1054,20 +1085,241 @@ def test_the_quota_listing_reads_through_v2_rest_and_is_masked() -> None:
         assert write not in block, write
 
 
-def test_the_listing_of_a_state_is_read_only_and_cuts_the_bucket() -> None:
+def test_the_listings_of_a_state_are_read_only_and_cut_the_bucket() -> None:
     # v2-s6-m1: a scratch state is listed object by object before v2-delete-scratch removes
-    # it; the listing reads only, and every line is a path relative to the state.
+    # it; v2-s6-m3 lists the times too (a step's rate at full size). Both only read, and every
+    # line is a path relative to the state.
     if _in_image():
         assert not INFRA.exists()
         return
     text = "\n".join(_code_lines(INFRA / "operate.sh"))
-    block = text[text.index("  v2-state-list)") :]
+    for command in ("  v2-state-list)", "  v2-state-times)"):
+        block = text[text.index(command) :]
+        block = block[: block.index("\n    ;;\n  ")]
+        assert 'require_v2_state "${1:-}"' in block
+        assert "g storage ls --recursive --long" in block
+        assert 'sub(prefix, "", name)' in block
+        for write in (" rm ", " cp ", " mv ", "rsync", "delete"):
+            assert write not in block, write
+
+
+def _function(name: str) -> str:
+    """A function of infra/operate.sh, as bash source."""
+    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
+    function = text[text.index(f"\n{name}() {{") + 1 :]
+    return function[: function.index("\n}\n") + 3]
+
+
+def _bash(functions: tuple[str, ...], program: str, **options: Any) -> CompletedProcess[str]:
+    """Run a program with some functions of infra/operate.sh and the script's own options."""
+    source = "set -euo pipefail\n" + "".join(_function(name) for name in functions) + program
+    return subprocess.run(["bash", "-c", source], capture_output=True, text=True, check=False,
+                          **options)  # fmt: skip
+
+
+# A stand-in for gcloud (function g) and for curl. Each call of them adds a line to `calls`; the
+# n-th question is answered with the n-th status of `statuses`; what curl gets on its standard
+# input goes to `inputs`. The token is token-1, then token-2: the n-th that was read.
+ASK_STAND_INS = """
+REGION=here V2_SERVICE_NAME=made-up-v2 V2_ASK_LIMIT_SECONDS=9
+V2_SERVICE_PIPELINE_STATE=states/made-up
+g() {
+  echo "g $*" >> "$WORK/calls"
+  case "$1" in
+    run) echo "https://made-up.example" ;;
+    auth) echo "token-$(grep -c '^g auth' "$WORK/calls")" ;;
+  esac
+}
+curl() {
+  echo "curl $*" >> "$WORK/calls"
+  cat >> "$WORK/inputs"
+  local status
+  status="$(sed -n "$(grep -c '^curl' "$WORK/calls")p" "$WORK/statuses")"
+  printf '{"line":\\n"two\\tparts"}\\n%s\\t0.125' "$status"
+  [ "$status" != 000 ]
+}
+v2_ask_service "$(v2_named_service pipeline)"
+"""
+ASK_FUNCTIONS = ("v2_service_address", "v2_named_service", "v2_ask_service", "v2_identity_token")
+
+
+def _ask(folder: Path, statuses: str, paths: str) -> tuple[CompletedProcess[str], list[str], str]:
+    """A series of questions with the stand-ins: its result, their calls, curl's inputs."""
+    (folder / "statuses").write_text("\n".join(statuses.split()) + "\n", encoding="utf-8")
+    for name in ("calls", "inputs"):
+        (folder / name).write_text("", encoding="utf-8")
+    result = _bash(ASK_FUNCTIONS, ASK_STAND_INS, input=paths,
+                   env={**os.environ, "WORK": str(folder)})  # fmt: skip
+    calls = (folder / "calls").read_text(encoding="utf-8").splitlines()
+    return result, calls, (folder / "inputs").read_text(encoding="utf-8")
+
+
+def test_a_series_of_questions_reads_the_address_and_the_token_once(tmp_path: Path) -> None:
+    # v2-s6-m3 (the user's decision of 2026-12-22): read once per check, in memory only; the
+    # token to curl on standard input, never printed or on a command line.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    result, calls, inputs = _ask(
+        tmp_path, "200 503 000", "/v2/health\n/v2/recommendations/0a\n/v2/x\n"
+    )
+    assert result.returncode == 0, result.stderr
+    assert [call.split()[:2] for call in calls if call.startswith("g ")] == [
+        ["g", "run"],
+        ["g", "auth"],
+    ]
+    questions = [call for call in calls if call.startswith("curl ")]
+    assert len(questions) == 3 and all("--config -" in call for call in questions)
+    # Neither the token nor the question is on curl's command line; both are on its input.
+    assert not any("token" in call or "/v2/" in call for call in questions)
+    assert inputs.count('header = "Authorization: Bearer token-1"') == 3
+    assert 'url = "https://made-up.example/v2/recommendations/0a"' in inputs
+    # An answer a line: the status, the seconds and the body with its newline and tab replaced. A
+    # failed answer (503, or none: 000) is shown as it is and is not asked again.
+    assert result.stdout.splitlines() == [
+        f'{status}\t0.125\t{{"line": "two parts"}}' for status in ("200", "503", "000")
+    ]
+    assert "token" not in result.stdout + result.stderr
+
+
+def test_a_401_reads_one_new_token_and_a_403_stops(tmp_path: Path) -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    # The second question gets a 401: a new token, the same question again, and the series goes on.
+    result, calls, inputs = _ask(tmp_path, "200 401 200 200", "/v2/a\n/v2/b\n/v2/c\n")
+    assert result.returncode == 0
+    assert sum(call.startswith("g auth") for call in calls) == 2
+    asked = re.findall(r'Bearer (token-\d)"\nurl = "https://made-up.example/v2/(\w)"', inputs)
+    assert asked == [("token-1", "a"), ("token-1", "b"), ("token-2", "b"), ("token-2", "c")]
+    assert [line[:3] for line in result.stdout.splitlines()] == ["200", "200", "200"]
+    assert "one new token was read" in result.stderr and "token-" not in result.stderr
+    # A second 401 stops the check, whichever question it answers: never a token a question.
+    for statuses, read in (("401 401", 0), ("401 200 401", 1)):
+        result, calls, _ = _ask(tmp_path, statuses, "/v2/a\n/v2/b\n")
+        assert result.returncode != 0 and "401 to a new token too" in result.stderr
+        assert sum(call.startswith("g auth") for call in calls) == 2
+        assert len(result.stdout.splitlines()) == read
+    # A 403 is a missing permission (a call without a token got it on 2026-12-22): no new token.
+    result, calls, _ = _ask(tmp_path, "403", "/v2/a\n")
+    assert result.returncode != 0 and "answered 403" in result.stderr and result.stdout == ""
+    assert sum(call.startswith("g auth") for call in calls) == 1
+
+
+def test_a_question_is_a_path_of_the_service_and_the_service_is_named(tmp_path: Path) -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    # Something else than a path could put a line of its own into curl's config.
+    for wrong in ("https://other.example/v2/a", '/v2/a" \noutput = "x', "/v2/", "/healthz", ""):
+        result, calls, _ = _ask(tmp_path, "200", wrong + "\n")
+        assert result.returncode != 0 and "a question is a path" in result.stderr
+        assert not any(call.startswith("curl") for call in calls)
+    named = _bash(
+        ("v2_named_service",), ASK_STAND_INS.split("\ng() {")[0] + "\nv2_named_service drill"
+    )
+    assert named.returncode != 0 and "name the service to ask" in named.stderr
+    # The command itself names the service before anything is read.
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-ask)") : text.index("  v2-service-logs)")]
+    assert block.index("v2_named_service") < block.index("v2_ask_service")
+
+
+def _running(marker: str) -> bool:
+    """True if a process whose command line holds the marker runs."""
+    return subprocess.run(["pgrep", "-f", marker], capture_output=True, check=False).returncode == 0
+
+
+def test_a_limited_command_is_ended_with_everything_it_started() -> None:
+    # On 2026-12-22 a download had its bytes and did not end; ending gcloud alone left the pipe
+    # around it idle for 49 minutes. The limit ends the whole process group. The stand-in hangs as
+    # gcloud did: a process behind a pipe, and one more in the background.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    marker = f"sleep {700000 + os.getpid()}"
+    program = f"hang() {{ echo started; {marker} & {marker} | sed p; }}\nv2_limited 1 hang"
+    start = time.monotonic()
+    result = _bash(("v2_limited",), program)
+    assert (result.returncode, result.stdout) == (124, "started\n")
+    assert 1 <= time.monotonic() - start < 10
+    assert not _running(marker)
+    # A command that ends in time gives its own output and status, and one that fails its own too.
+    for status in (0, 3):
+        result = _bash(
+            ("v2_limited",), f"work() {{ echo done; return {status}; }}\nv2_limited 9 work"
+        )
+        assert (result.returncode, result.stdout) == (status, "done\n")
+
+
+def test_a_stop_of_the_script_ends_the_limited_command_too() -> None:
+    # The command has a process group of its own, so a stop of the script must reach it.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    marker = f"sleep {800000 + os.getpid()}"
+    program = f"work() {{ echo up; {marker}; }}\nv2_limited 60 work"
+    source = f"set -euo pipefail\n{_function('v2_limited')}{program}"
+    with subprocess.Popen(["bash", "-c", source], stdout=subprocess.PIPE, text=True) as script:
+        assert script.stdout is not None and script.stdout.readline() == "up\n"
+        script.terminate()
+        assert script.wait(timeout=10) == 130
+    deadline = time.monotonic() + 5
+    while _running(marker) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not _running(marker)
+
+
+def test_a_read_that_fails_is_tried_again_up_to_three_times() -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    # The stand-in fails with 124 (its time limit) until the try `good`; sleep is a stand-in too.
+    program = (
+        "\nsleep() { :; }; tries=0\n"
+        "read_it() { tries=$((tries + 1)); echo $tries; [ $tries -ge $good ] || return 124; }\n"
+    )
+    for good, status, tries in ((1, 0, 1), (3, 0, 3), (4, 0, 4), (9, 124, 4)):
+        result = _bash(("v2_read_again",), f"good={good}{program}v2_read_again read_it")
+        assert (result.returncode, len(result.stdout.splitlines())) == (status, tries)
+        assert result.stderr.count("the read did not end well") == tries - 1
+
+
+def test_the_lines_of_a_runs_tasks_are_read_by_one_masked_query(tmp_path: Path) -> None:
+    # v2-s6-m3: a read a task passes Cloud Logging's quota of 60 reads a minute, so one query over
+    # the run's time span is counted by the tasks' custom jobs. The command only reads.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = "\n".join(_code_lines(INFRA / "operate.sh"))
+    block = text[text.index("  v2-pipeline-lines)") :]
     block = block[: block.index("\n    ;;\n  ")]
-    assert 'require_v2_state "${1:-}"' in block
-    assert "g storage ls --recursive --long" in block
-    assert 'sub(prefix, "", name)' in block
-    for write in (" rm ", " cp ", " mv ", "rsync", "delete"):
+    assert "require_v2_pipeline" in block and block.count("g logging read") == 1
+    assert block.rstrip().endswith("| v2_mask")
+    for write in ("POST", "PATCH", "DELETE", "storage", "create ", "submit"):
         assert write not in block, write
+    # The program that counts: two tasks with a custom job (one of them wrote nothing) and one
+    # without; two of the three lines belong to the first job, one of them an error.
+    program = block[block.index("python3 -c 'import csv") + len("python3 -c '") :]
+    program = program[: program.index("' \\\n")]
+
+    def task(name: str, job: str) -> dict[str, Any]:
+        detail = {"customJobDetail": {"job": f"projects/p/customJobs/{job}"}} if job else {}
+        return {"taskName": name, "state": "SUCCEEDED", "executorDetail": detail}
+
+    run = {
+        "jobDetail": {"taskDetails": [task("guard", "11"), task("the-loop", ""), task("c2", "22")]}
+    }
+    lines = ("11,INFO,2026-12-19T16:39:39Z", "33,INFO,2026-12-19T16:39:40Z",
+             "11,ERROR,2026-12-19T16:39:44Z")  # fmt: skip
+    (tmp_path / "lines.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    result = subprocess.run([sys.executable, "-c", program, "lines.csv"], input=json.dumps(run),
+                            capture_output=True, text=True, check=True, cwd=tmp_path)  # fmt: skip
+    assert result.stdout.splitlines() == [
+        "task,state,custom_job,lines,errors,first_line_utc,last_line_utc",
+        "guard,SUCCEEDED,11,2,1,2026-12-19T16:39:39Z,2026-12-19T16:39:44Z",
+        "c2,SUCCEEDED,22,0,0,,",
+    ]
 
 
 def test_the_listing_of_a_runs_custom_jobs_has_no_label_filter() -> None:
