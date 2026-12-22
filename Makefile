@@ -58,13 +58,13 @@ lint:
 	uv run ruff check src tests scripts
 	uv run pyright
 
-# Tests run in TWO processes: torch and LightGBM each load their own OpenMP runtime, and
-# both in one process abort or hang (tests/conftest.py). The second run is the Ranker (M7).
+# torch and LightGBM never share a test process: each loads its own OpenMP runtime, and both in
+# one process abort or hang (tests/conftest.py). So each side has pytest processes of its own.
 
-## test-fast: unit tests only (should finish in < 1 minute)
+## test-fast: unit tests only, both sides in parts side by side (should finish in < 1 minute)
+# Eight pytest processes at once, each of one side only (tests/run_parts.py; v2-s6-m3).
 test-fast:
-	uv run pytest tests/unit -q
-	uv run pytest tests/unit -q --lightgbm-side
+	uv run python tests/run_parts.py
 
 ## test: unit tests + integration tests
 test:
