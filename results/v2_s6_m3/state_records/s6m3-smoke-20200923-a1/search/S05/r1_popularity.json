@@ -1,0 +1,17 @@
+{
+  "fold": "S05",
+  "channel": "r1_popularity",
+  "quota": 100,
+  "parts": 3,
+  "rows": 1379600,
+  "queries_with_rows": 13796,
+  "max_rows": 100,
+  "detail": "",
+  "run_id": "o5-shard-s05-20261222T112917Z",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "files": {
+    "part-00000.parquet": "f9a465269ca9e3d2f1f1072eabe7ed1c62e85b9318fb0f18804a336ce25ae81d",
+    "part-00001.parquet": "d1f32fa27fb8f62a7e386a3f5bbe5977737f7002db18c0063482d3a9201f629f",
+    "part-00002.parquet": "f5f2d46b7ec4dc54fe5d52707b0b771e1f0949fabe900e1ac9fb4d8f81623797"
+  }
+}

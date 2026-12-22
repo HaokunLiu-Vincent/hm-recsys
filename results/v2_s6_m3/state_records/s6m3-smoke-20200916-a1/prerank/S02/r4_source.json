@@ -1,0 +1,12 @@
+{
+  "fold": "S02",
+  "seeds": 353615,
+  "neighbors": 3820091,
+  "n_articles": 105542,
+  "alpha": 0.7,
+  "run_id": "o5-shard-s02-20261222T102703Z",
+  "files": {
+    "neighbors.parquet": "85dc37bdac8a35be0a445deb0fe5c424911e1317586d1ff73d4dd4247a772f1b",
+    "seeds.parquet": "d7112cf54b2a157f20565d12bf392c89980d3dc7957045210183e36fdb54c8e1"
+  }
+}

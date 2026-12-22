@@ -1,0 +1,17 @@
+{
+  "fold": "S02",
+  "channel": "r3_sibling",
+  "quota": 100,
+  "parts": 3,
+  "rows": 490136,
+  "queries_with_rows": 11192,
+  "max_rows": 100,
+  "detail": "",
+  "run_id": "o5-shard-s02-20261222T102703Z",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "files": {
+    "part-00000.parquet": "adfcaa0a81fd61b797a27523841d9174c737f85462129c2fe545fc03a8c3aba2",
+    "part-00001.parquet": "df95185b9fb4963d44cd16136cd77af908ad14c3a9ed598bd996bd3c523ce79b",
+    "part-00002.parquet": "2fb09ce762ca528fb8a4fdeef8182b4e48b530e46a0284a6d531820878e17c8d"
+  }
+}

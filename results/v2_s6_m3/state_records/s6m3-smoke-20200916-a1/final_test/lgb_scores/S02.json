@@ -1,0 +1,14 @@
+{
+  "target": "S02",
+  "trees": 600,
+  "seconds": 14.712856063000004,
+  "model_sha256": "fd47d220b43c312f5aa085ada94d1c332f90183210ccfb087597a13b6ea00b79",
+  "score_sum": -2948388.996725495,
+  "score_rows": 4139100,
+  "run_id": "o5-shard-s02-20261222T102703Z",
+  "files": {
+    "part-00000.parquet": "4cbfabb0836dd0c942c8461c91533472ba4dfc443f8c1621f5900f84d57dc5e6",
+    "part-00001.parquet": "799b92dae82bd19bf5d735bae8ee52e2a4023cf08abb02929fa3f85151291838",
+    "part-00002.parquet": "27b645fad8aed3c791931cee7b3d672d361852de67c7e0b5d0670e9d5157e099"
+  }
+}

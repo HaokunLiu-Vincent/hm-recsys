@@ -1,0 +1,15 @@
+{
+  "fold": "T4",
+  "users": 56932,
+  "items": 50810,
+  "rows_of": "states/s6m3-smoke-20200916-a1/search/T4/r5_factors (the T4 tick's one fit)",
+  "fit_record_sha256": "e38000965b88f21a2472c7c5498818f97ea722573f829fb2bfdb17052b8b1fe4",
+  "run_id": "check7-20261222T121012Z",
+  "files": {
+    "item_article_idx.npy": "81f3574c11c7d5ee5ed4e7238d65e1fa0d0e001cc4d6a86f93f05b3804e6d35a",
+    "item_vectors.npy": "38e74a1d201a36a636f39523c7c8986021af530843bd4ed875ae54524ab58656",
+    "user_customer_idx.npy": "0ae74924db23e482efedbf50a661bbefb27efd96887c9d7aaa8e1a329ed7ce3f",
+    "user_vectors.npy": "8b2958ba646078f0be043a3bd050518f9f60ae57f3dcb991f6ed760ae8a64a17",
+    "vectors.json": "74d0ed5870ce87423cc9ebdc3c6023649f2d981260ada2a7ff28cc88cc00b87a"
+  }
+}

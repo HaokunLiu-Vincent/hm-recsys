@@ -1,0 +1,13 @@
+{
+  "target": "S05",
+  "model_sha256": "8cb99d3d5072c569046d5e49f1fd26827ed77795357cacca4e39393ea7489e14",
+  "seconds": 16.73172590300001,
+  "score_sum": -17440086.98580858,
+  "score_rows": 4138800,
+  "run_id": "o6-dcn-s05-20261222T113639Z",
+  "files": {
+    "part-00000.parquet": "e047bea0451c6d0ec498bc622d59f5540f22688e42c56f222a28851d6b3f921c",
+    "part-00001.parquet": "813281eec19e1d9a6b10eb5dc505835a75c8f18a89d25c1fab2e227f7c0a637d",
+    "part-00002.parquet": "11cfd12b089c95d204f25aa5dad0cbc3eb6d56f1d652354126524d8001600bb9"
+  }
+}

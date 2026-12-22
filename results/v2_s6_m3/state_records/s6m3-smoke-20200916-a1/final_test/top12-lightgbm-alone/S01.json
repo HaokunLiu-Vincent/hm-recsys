@@ -1,0 +1,12 @@
+{
+  "week": "S01",
+  "order": "lightgbm",
+  "k": 12,
+  "from": "final_test/lgb_scores/S01",
+  "run_id": "o5-shard-s01-20261222T102554Z",
+  "files": {
+    "part-00000.parquet": "07dfb54a96d2081422a2f7067b4275cd1fde33bfb7abbb79397c6bccc7081626",
+    "part-00001.parquet": "fcdc745814020965e48a4c1fe23686e29530456986881ac8fe3faa7fd57df3bd",
+    "part-00002.parquet": "4d6d3446d5916c72c15924b2c62e26c480f43131b1781cac2336ad3451cf0a92"
+  }
+}

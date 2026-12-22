@@ -1,0 +1,13 @@
+{
+  "week": "S04",
+  "model_sha256": "b02087befe08b1d74787317cacd651257ea38e92533abbf2c2e4ee788b8747ef",
+  "trees": 50,
+  "depth": 800,
+  "cut": 300,
+  "run_id": "o5-shard-s04-20261222T103029Z",
+  "files": {
+    "part-00000.parquet": "b40182c24f171a7e8dad7cea7c19eef23c254b5b3c98d97c42795de4ad7165bf",
+    "part-00001.parquet": "054abdda6c8d03c86070d74028370616900951cdfe56ad5c2b2992715640044c",
+    "part-00002.parquet": "0b0efd5ec13178be2c0650c56b3bb103cf6b1a6a70f72fc80113ddd9413c9693"
+  }
+}

@@ -1,0 +1,22 @@
+part,row,compared,against,rule,measured,passed,written_at_utc
+check7,1,the R12 checkpoint every path loaded,one,reported,distinct sha256 1: ['47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895'],reported,2026-12-22T12:22:52+00:00
+check7,1,"item vectors, 5 shards: prerank/S../r12_vectors",prerank/T4/r12_vectors,exact,"105542 articles, 128 dimensions; shards that differ: []",yes,2026-12-22T12:22:52+00:00
+check7,1,"T4's buyers' vectors, 5 shards: prerank/S../r12_vectors",prerank/T4/r12_vectors,"the same warm buyers, within 1e-06 x max(1, |value|)","63412 warm buyers on both paths; the vectors of 0 differ (0 of 8116736 elements); largest difference 0.0, of max(1, |value|) 0.0",yes,2026-12-22T12:22:52+00:00
+check7,1,the buyers that differ: prerank/T4/table,vectors,reported,buyers whose vector differs 0; buyers whose seq_dot differs 0; in both 0; only the first 0; only the second 0,reported,2026-12-22T12:22:52+00:00
+check7,1,the buyers that differ: ranking/T4/wide,vectors,reported,buyers whose vector differs 0; buyers whose seq_dot differs 0; in both 0; only the first 0; only the second 0,reported,2026-12-22T12:22:52+00:00
+check7,1,the buyers that differ: prerank/T4/samples,vectors,reported,buyers whose vector differs 0; buyers whose seq_dot differs 0; in both 0; only the first 0; only the second 0,reported,2026-12-22T12:22:52+00:00
+check7,2,recall/T4/queries.parquet,recall/T4/queries.parquet,exact,sha256 equal (c49269a96184eb1ec2db705b1602f1b7548f8c859779ef298a80e9ce4f951eca),yes,2026-12-22T12:22:52+00:00
+check7,2,search/T4/r1_popularity,search/T4/r1_popularity,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,search/T4/r2_repurchase,search/T4/r2_repurchase,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,search/T4/r3_sibling,search/T4/r3_sibling,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,search/T4/r5_wals,search/T4/r5_wals,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,search/T4/r6_twotower,search/T4/r6_twotower,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,search/T4/r7_coldstart,search/T4/r7_coldstart,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,prerank/T4/table: every column but seq_dot,prerank/T4/table,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,prerank/T4/table: seq_dot,prerank/T4/table,"within 1e-06 x max(1, |value|), NaN equal to NaN","0 of 53070198 rows differ, in 0 of 68984 buyers; largest difference 0.0, of max(1, |value|) 0.0; missing on one path only 0",yes,2026-12-22T12:22:52+00:00
+check7,2,prerank_search/m0-panels/T4,prerank_search/m0-panels/T4,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,ranking/T4/wide: every column but seq_dot,ranking/T4/wide,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,ranking/T4/wide: seq_dot,ranking/T4/wide,"within 1e-06 x max(1, |value|), NaN equal to NaN","0 of 20695200 rows differ, in 0 of 68984 buyers; largest difference 0.0, of max(1, |value|) 0.0; missing on one path only 0",yes,2026-12-22T12:22:52+00:00
+check7,2,prerank/T4/samples: every column but seq_dot,prerank/T4/samples,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00
+check7,2,prerank/T4/samples: seq_dot,prerank/T4/samples,"within 1e-06 x max(1, |value|), NaN equal to NaN","0 of 2916257 rows differ, in 0 of 55566 buyers; largest difference 0.0, of max(1, |value|) 0.0; missing on one path only 0",yes,2026-12-22T12:22:52+00:00
+check7,2,ranking/T4/samples,ranking/T4/samples,exact; the float sums within 1e-06,"float sums not bit-equal 0, largest 0.0",yes,2026-12-22T12:22:52+00:00

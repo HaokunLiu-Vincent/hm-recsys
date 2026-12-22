@@ -1,0 +1,46 @@
+{
+  "fold": "T4",
+  "rows": 53070198,
+  "parts": 3,
+  "keep_depth": 800,
+  "dot_checks": "r6_twotower dot: 9899518 rows, 0 not bit-equal, max 0; r5_wals dot: 841923 rows, 0 not bit-equal, max 0",
+  "sources": {
+    "r6": {
+      "model_sha256": "d9c10427ebd9104732cbce726cd463db6bcbe386b1ba69ebe8bb2e2a4be67a19"
+    },
+    "r12": {
+      "model_sha256": "47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895"
+    },
+    "r5": {
+      "model_sha256": "e38000965b88f21a2472c7c5498818f97ea722573f829fb2bfdb17052b8b1fe4"
+    }
+  },
+  "moved_from": [
+    "states/s6m3-smoke-20200916-a1/prerank/S01/table",
+    "states/s6m3-smoke-20200916-a1/prerank/S02/table",
+    "states/s6m3-smoke-20200916-a1/prerank/S03/table",
+    "states/s6m3-smoke-20200916-a1/prerank/S04/table",
+    "states/s6m3-smoke-20200916-a1/prerank/S05/table"
+  ],
+  "buyers": 68984,
+  "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value computed (docs/mlops_v2.md \u00a77)",
+  "bytes_read": 2013956564,
+  "read_seconds": 29.025032228000043,
+  "readers": 8,
+  "files": {
+    "part-00000.parquet": "c8bd0089ead55c705eeff6eb480be845e2d9f02fe9640515ce2220ca24f1cdc7",
+    "part-00001.parquet": "2b52c4e354e229f4f559b4e97a3a32a72f4f8d14c0773e101744409f9507a558",
+    "part-00002.parquet": "d2618b747bad25e3d69ff6d934b304ac650d62328774e400d753a64d147396ca",
+    "part-00003.parquet": "473bd1cfd01b75e4a349fee1ca2b2ab4508bf2d401cbda81ef062f61fe169fab",
+    "part-00004.parquet": "c7a41cfb9209fbb0236ba6d2a04b02a48309f211c4f755fa9f9cfdd59c9e887e",
+    "part-00005.parquet": "cae876e1e13276542ae63cea431473ffd3b5b9f0ef321e6aeb3206c68536ab81",
+    "part-00006.parquet": "fdf0c07c14a8b703afcce02e992e7dd4d59c70e70a17d3b423d46698bd7e2c43",
+    "part-00007.parquet": "d7da526428481c51cfc14cc6d534bad2d47e2ce9081d8164f3eb297116a8b438",
+    "part-00008.parquet": "611bd4fd7f326e9ff62663953e6d28ed46bcc614bc07cf670b30627541609f9f",
+    "part-00009.parquet": "d57d9ae368b2e286417d2fde1057576961d482218287a3e5533cd633f0f66195",
+    "part-00010.parquet": "490f1201d828291be2e310de33c48db036ca1fb0a72b810b101a9ac5ff70fbf2",
+    "part-00011.parquet": "7507a24fc9c1c2c7116c4cc86a4bb8e2d408e02706893ae739291b596c3707ea",
+    "part-00012.parquet": "df07d77fa8eae95764590b64a44ca12d82aff4c0fbec5ef833b77f26ad68cbe5",
+    "part-00013.parquet": "c8f488406831a7233f7c3583ca37e46bf43d6577a8cbc9dd2ea577de165c445c"
+  }
+}

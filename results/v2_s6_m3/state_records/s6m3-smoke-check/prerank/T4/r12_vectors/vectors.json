@@ -1,0 +1,7 @@
+{
+  "dim": 128,
+  "fold": "T4",
+  "n_items": 105542,
+  "n_users": 63412,
+  "source": "r12_sequential"
+}
