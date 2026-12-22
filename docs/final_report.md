@@ -4646,7 +4646,7 @@ m2 ran the tick for all 1,371,980 customers in 18 shards, twice, on its own stat
 | One week late: the union's and the panel's recall, the five orders' MAP@12 | 7 | **3 weeks** (T1–T3 of the one evaluation) | union 0.5101, panel 0.3925; the blend 0.04441, LightGBM 0.04396, DCNv2 0.04344, the pre-ranker 0.04003, RRF 0.02822 |
 | One week late: each channel's recall, the hit value, the two flags | 9 | 0 | R1 0.128, R2 0.047, R3 0.032, R5 0.098, R6 0.612, R7 0.097; 729.25; the blend above RRF by 0.0162 and above LightGBM by 0.00045 |
 
-- **A gap found**: the K tick's same-week rows record 0 weeks of history although the T4 tick is one earlier full-customer week: the code does not read the earlier tick's rows (`hmrec.tick_v2.monitoring.same_week_signals`). No rule could have fired yet (four weeks are needed), so nothing was missed; m3 fixes it.
+- **A gap found**: the K tick's same-week rows record 0 weeks of history although the T4 tick is one earlier full-customer week: the code does not read the earlier tick's rows (`hmrec.tick_v2.monitoring.same_week_signals`). No rule could have fired yet (four weeks are needed), so nothing was missed; m3 fixes it. *Corrected on 2026-12-22 (v2-s6-m3, `docs/decisions.md`)*: the gap was larger. The ticks of m1 and m2 applied no history rule at all, so no flag that needs a history and no `quality_alert` could have been raised, whatever the values. Nothing was missed all the same.
 - The K tick's cost so far (3.963 USD) leaves out the killed try, which has no record.
 
 **What the runs showed about phase 1's twelve points:**
@@ -4727,18 +4727,20 @@ Deleting them would save about 1.67 USD a month (derived: × 0.020 USD per GiB-m
 **The MLflow view** (`make mlflow-sync`, `make mlflow-check`; `docs/mlops_v2.md` §16.1): 9 attempts of ticks as runs of the experiment "v2-stage6-ticks (cloud)" (m1's five, the smoke's two, the pipeline's two), and 5 releases as versions of the models `v2-release-s6m1-rehearsal`, `v2-release-s6m2-smoke` and `v2-release-s6m2-pipeline`, by key and sha256. The check found 0 differences over 74 runs and 2,730 metric values.
 
 **Three answers for m3's monitoring of the score sources** (the user's questions of 2026-12-20):
-1. *Does each chain update record its loss?* R6's does, in its checkpoint's metadata (`fine_tune`: the mean training loss and the alarm loss). R12's writes its loss only to a log line, and the ticks' own log lines were not found in Cloud Logging. Neither is in `chain_r6.csv` or `chain_r12.csv`.
+1. *Does each chain update record its loss?* R6's does, in its checkpoint's metadata (`fine_tune`: the mean training loss and the alarm loss). R12's writes its loss only to a log line. Neither is in `chain_r6.csv` or `chain_r12.csv`. *Corrected on 2026-12-22 (v2-s6-m3, `docs/decisions.md`)*: this answer also said that the ticks' own log lines were not found in Cloud Logging. They do arrive there, R12's loss among them; that had been concluded from `c3-samples` alone, whose code wrote no line.
 2. *Can a feature be traced to its checkpoint?* A week's vectors name theirs, by path and sha256. The table, the wide table and the samples name only their run; so tracing goes from the run's id to the vectors' record of the same attempt. The release manifest names both chains' checkpoints and their parents.
 3. *What is still in the bucket?* Both chains without a gap, from their base to T4: R6 in `s2m0-recall` (base, D1–D3), `s2m3-candidates` (D4–V3), `s5m0-test` (V3–T3) and `s5m2-kaggle` (T4); R12 in `s2m0-recall`, `s3m0-prerank` (D4–F3), `s4m0-ranking` (F4–V3), `s5m0-test` and `s5m2-kaggle`. The pre-ranking tables and wide tables from F1 to K (`s3m0-prerank`, `s4m0-ranking`, `s5m0-test`, `s5m2-kaggle`, and every shard of m2's two ticks).
 
 **What m3 needs:**
 - **`c3-samples` at full size**: read once, or move per shard in parallel, with a time limit from a measured rate; the smoke runs again after the change.
-- **The tasks' log lines**: find out, read-only, why they are not in Cloud Logging. The alert policies match log lines, so they cannot work before that; and a task killed at its limit writes none, so an alert on a failed run must read the run's own ERROR entry.
+- **The tasks' log lines**: find out, read-only, why they are not in Cloud Logging. The alert policies match log lines, so they cannot work before that; and a task killed at its limit writes none, so an alert on a failed run must read the run's own ERROR entry. *Answered on 2026-12-22 (v2-s6-m3, `docs/decisions.md`)*: they are in Cloud Logging, but most tasks wrote none (13 of the 22 tasks of the smoke's K run, `results/v2_s6_m3/log_lines_m2_smoke_k.csv`). A `step_failed` line arrives with severity ERROR and its fields, so an alert policy can match it.
 - **The history of the same-week signals** (above).
 - **R12's update**: under torch's deterministic algorithms, twice; its loss in its record; its noise on MAP@12, on V4. **The score sources' monitoring** in four layers, and how a samples folder is traced to its checkpoint.
 - **Tables written row by row through the mount**: every such write in the tick's code is found on paper and fixed with the `c3-samples` change, before the smoke runs again (the user's). A first search found three loops: the monitoring rows (207 in `o8-publish`, 16 in `c2-evaluate`), `c2-evaluate`'s 55 values, and the 13 release checks.
 - **The drill service's grants**: m3's drills deploy a drill service on a drill state. Before m3's phase 2 it is checked on paper that both bindings of the service's account cover the drill states' names.
 - The torch-side test suite takes over two minutes, against a target of one for `make test-fast`.
 - The cap of stage 6 is reviewed with m3's job plan.
+
+(*Since 2026-12-22*: the alert policies and the drills are m4's, the cap of stage 6 is 26 USD, and nothing is deleted before the end of the project; `docs/decisions.md`.)
 
 **Not done, or not certain**: the bill of these days is not read. Nothing was deleted by retention: **T4's shard intermediates are kept until m3 has timed the fix of `c3-samples` at full size**, and then the user decides. The BigQuery queries (7.79 GB processed for the diagnosis of the check of §7, 0.41 GB for the service's check) have no price in `configs/v2/cloud.yaml` and are not in the cost.

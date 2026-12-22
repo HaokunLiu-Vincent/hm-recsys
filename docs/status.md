@@ -1,11 +1,18 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-22, at the end of v2-s6-m2.
+> Last written: 2026-12-22, after the approval of phase 1 of v2-s6-m3.
 
 ## Milestone in progress
 
-None. **v2-s6-m2 is finished** (2026-12-22; `docs/final_report.md` §10.3). **v2-s6-m3 starts on the user's task**: the alerts, the seven drills, the old states and the images, the close of stage 6.
+**v2-s6-m3**: the tick fixed, its monitoring completed, R12's reproducibility (`docs/decisions.md`, the entries of 2026-12-22; `docs/proposal.md` §5.21), on branch `v2-s6-m3-tick-fixes`. Its cap is 9 USD computed.
+
+- **Phase 1 is built and approved (2026-12-22); phase 2 is running.** Built: `c3-samples` reads every file once; every table of a tick in one write; the monitoring's history rules, which m1's and m2's code did not apply; killed tries recorded; the score sources' monitoring; every table traced to its checkpoint; the measurement of R12's update made twice; the service's check with one token.
+- **Built with the approval, so that m4 changes no code of the tick**: an alert line for a broken score source; every alert kind with its writer (`docs/mlops_v2.md` §12.6); a stopped task's own traces; three gaps of the degraded path closed, with a new short task `o4-ready`; what the drills need (§15).
+- **The plan** (`results/v2_s6_m3/job_plan.csv`): 88 jobs, 4.25 USD realistic and 6.66 worst, about 6 hours of wall clock.
+- **Phase 2, in this order**: R12's repeats on V4 and the user's decision 4; the signals' history and their limits, and the move of `c3-samples` timed at full size, beside it; the smoke again, and its K tick trained twice if the setting is adopted; the check of the live service, and m2's two releases read with m3's code.
+
+v2-s6-m2 is finished (2026-12-22; `docs/final_report.md` §10.3). **v2-s6-m4** (the alert policies, the nine drills, the close of stage 6) starts on the user's task.
 
 ## Done
 
@@ -212,11 +219,12 @@ None. **v2-s6-m2 is finished** (2026-12-22; `docs/final_report.md` §10.3). **v2
 
 ## Waits for the user
 
-- **The first real deletion of retention**: T4's shard intermediates (3,852 files, 83.63 GiB, about 1.67 USD a month) are kept until m3 has timed the fix of `c3-samples` at full size; then the user decides.
-- **v2-s6-m3** (the alerts, the seven drills, the old states and the images, the close) starts on the user's task; what is recorded for it is in `docs/decisions.md` (2026-12-20, 2026-12-22) and `docs/final_report.md` §10.3. **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
+- **The review of v2-s6-m3's phase 1** (above).
+- **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22): T4's shard intermediates (3,852 files, 83.63 GiB, about 1.67 USD a month), the old states and the images below. Until then m3 and m4 only list.
+- **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of the days of m0, m1 and m2**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
-- **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. The rest of the rehearsal's retention is m2's command (`docs/mlops_v2.md` §13).
-- **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides whether any is deleted. The only v2 command that deletes names a `scratch/` state.
+- **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. They belong to the same decision.
+- **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides at the end of the project whether any is deleted.
 - **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
 - **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. It held 105 images on 2026-12-19, 194,212,025,640 bytes listed; committed records name 76 of them (`results/v2_s6_m2/registry_images.csv`, `docs/mlops_v2.md` §13.4).
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
@@ -278,3 +286,4 @@ None. **v2-s6-m2 is finished** (2026-12-22; `docs/final_report.md` §10.3). **v2
 - Decided by v2-s4-m1's S2b: the LightGBM ranker reads raw upstream scores (the z-scores were +0.38%, below the margin). The z-score of `prerank_score` was not tested (`docs/final_report.md` §8).
 - Decided on 2026-12-15 (the user's decision 2): the weekly pipeline and the service of v1 move to v2, in stage 6. Its design is `docs/mlops_v2.md` (approved on 2026-12-17); the orchestrator is Vertex AI Pipelines, whose trial held (`docs/final_report.md` §10.1).
 - Answered by m1's probe: a fourth C4 job waits for the region's quota.
+- Decided by a rule fixed on 2026-12-22, applied in m3's phase 2: whether R12's update runs under torch's deterministic algorithms in later ticks (`docs/mlops_v2.md` §12.5).
