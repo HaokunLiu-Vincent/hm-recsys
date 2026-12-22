@@ -194,7 +194,9 @@ tasks:
   guard:        {machine: cpu, timeout_minutes: 15, after: []}
   c1-ingest:    {machine: cpu, timeout_minutes: 20, after: [guard]}
   c2-evaluate:  {machine: cpu, timeout_minutes: 30, after: [c3-samples]}   # m2: reads c3's buyers' view
-  c3-samples:   {machine: cpu, timeout_minutes: 60, after: [c1-ingest]}   # m2: moves the buyers' rows
+  # m2: moves the buyers' rows. v2-s6-m3: the limit is 3 x its measured time at full size
+  # (move_timing below; it was 60, and m2's K tick passed it).
+  c3-samples:   {machine: cpu, timeout_minutes: 29, after: [c1-ingest]}
   c4-chain-r6:  {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
   c4-chain-r12: {machine: gpu, timeout_minutes: 30, after: [c1-ingest]}
   o1-base:      {machine: cpu, timeout_minutes: 30, after: [c1-ingest], opens: true}
@@ -241,6 +243,9 @@ buyers_view: {readers: 8}
 #                     hangs. This task's own ratio had been 3 (60 minutes to 20 planned).
 #   the plan          c3-samples' realistic minutes (plan.lists.all) are the measured ones: (the
 #                     move + samples_seconds) / 60. Its cost flag stays at worst_factor times them.
+# MEASURED on 2026-12-22 (results/v2_s6_m3/state_records/s6m3-move/results/move_timing.csv): the move
+# took 421.2 s for 79.14 GB, every folder equal; so 29 minutes, and 9.5 planned (they were 60 and
+# 20). A test reads both numbers back from that table.
 move_timing:
   state: states/s6m3-move
   closed: states/s6m2-pipeline-20200916-a1
@@ -315,13 +320,14 @@ plan:
   # (configs/v2/tick_monitoring.yaml, cost): a task above its worst minutes raises a flag; a tick
   # above 1.5 times its realistic usd a flag, above its worst usd the alert tick_cost. usd IS the
   # minutes at the machines' prices plus the run's fee (a test computes it): T4 closes nothing, so
-  # its c2, c3 and c4 tasks count 1 minute each. v2-s6-m3 added o4-ready's minute to both.
+  # its c2, c3 and c4 tasks count 1 minute each. v2-s6-m3 added o4-ready's minute to both, and
+  # gave c3-samples of `all` its measured 9.5 minutes (it was 20.0, an estimate; move_timing).
   lists:
     all:
-      minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 20.0, c4-chain-r6: 3.0,
+      minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 9.5, c4-chain-r6: 3.0,
                 c4-chain-r12: 2.0, o1-base: 2.5, o2-prerank: 1.5, o3-lgb: 9.0, o4-dcn: 6.0,
                 o4-ready: 1.0, o5-shard: 11.5, o6-dcn: 3.4, o7-decide: 1.5, o8-publish: 13.0}
-      usd: {T4: {realistic: 4.1347, worst: 6.187}, K: {realistic: 4.4505, worst: 6.6607}}
+      usd: {T4: {realistic: 4.1347, worst: 6.187}, K: {realistic: 4.3136, worst: 6.4553}}
     smoke:
       minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 6.0, c4-chain-r6: 3.0,
                 c4-chain-r12: 2.0, o1-base: 2.5, o2-prerank: 1.5, o3-lgb: 9.0, o4-dcn: 6.0,

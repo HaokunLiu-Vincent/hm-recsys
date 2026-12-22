@@ -1,0 +1,52 @@
+{
+  "week": "T4",
+  "order": "blend",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "moved_from": [
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S01",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S02",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S03",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S04",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S05",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S06",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S07",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S08",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S09",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S10",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S11",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S12",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S13",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S14",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S15",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S16",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S17",
+    "states/s6m2-pipeline-20200916-a1/final_test/top12-blend/S18"
+  ],
+  "buyers": 68984,
+  "rows": 827808,
+  "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value computed (docs/mlops_v2.md \u00a77)",
+  "bytes_read": 30712288,
+  "read_seconds": 7.460815545000003,
+  "readers": 8,
+  "files": {
+    "part-00000.parquet": "c239339054a14322d0a63de8cb410a51aba6987bcd7003ef1bd54a1a2ae4dd55",
+    "part-00001.parquet": "98f5784a68d0e781b9aedd10945c35abb2fe85f4e59a7d72f90834090ef9e53f",
+    "part-00002.parquet": "e8bf179ae42745d18c7cf5b7bb7c8cb442ef08460fbeefda0a850ffc17106065",
+    "part-00003.parquet": "7448a12d402b1c386f09cd96a0d72672dfa7c9c17891e507f54f2ba9069504ca",
+    "part-00004.parquet": "e931c99b8478d67203d697ac0093de2020b6601089a942e5bd1b404f237517cc",
+    "part-00005.parquet": "8a244b2454990cb14f744a8b9f8f9784a2ff22e3e4e3b7cd61c6d8374c560b5b",
+    "part-00006.parquet": "38db9eb0ef9825a72ff777d6b9cab8160b0da8f405a1069e7fdce9072f5a2bb2",
+    "part-00007.parquet": "7f846e928801ad28768e8b91e9ad7d370195abd3ec7df4b59b97f592954beeba",
+    "part-00008.parquet": "3e07ba9e42eacdfce9bc2e872dbd3c881e53df5beadce476a6864903b726b43a",
+    "part-00009.parquet": "13ffab9ba08ece5f0541f3acf2f33193cd84c31b80ba8865176545cf9c23273c",
+    "part-00010.parquet": "eec1f2a6fc3bad7a733dfb0b04afa6299eec3cedbab65b597b61a0914acd610a",
+    "part-00011.parquet": "3878dbd611617f53d1b5e78b75b64b587d07222c5ff0753a64ec6ade3b05ba2f",
+    "part-00012.parquet": "c112b55c443cbef7317461d8ebe4f2a07443432e7d6233a4f91b2ea00b19d375",
+    "part-00013.parquet": "4baf6101f58c619ec39048e491e9b7eddb02bde6140b174e4f00a80ac15088f0"
+  }
+}

@@ -18,7 +18,7 @@ from tick_v2_example import SETTINGS, commit, state_paths, write_queries, write_
 
 from hmrec.csv_records import read_rows
 from hmrec.frozen_candidates.lock import load_recall_lock
-from hmrec.paths import RecallDiagnosisPaths
+from hmrec.paths import RecallDiagnosisPaths, get_paths
 from hmrec.r6_search.records import commit_folder
 from hmrec.recall_diagnosis.records import read_week_queries
 from hmrec.tick_v2.buyers_view import buyer_ids, move_closed_week
@@ -36,6 +36,7 @@ TIMING = read_move_timing(SETTINGS.raw)
 BASE = SETTINGS.full.query_id_base["T4"]
 SHARDS = {"S01": (0, 1, 2), "S02": (3, 4)}
 BUYERS, WEEK_BASE = (1, 2, 3), 9000
+MEASURED = "results/v2_s6_m3/state_records/s6m3-move/results/move_timing.csv"
 
 
 def shard_rows(customers: tuple[int, ...]) -> pl.DataFrame:
@@ -81,6 +82,21 @@ def test_the_limit_is_three_times_the_measured_time_rounded_up_to_a_minute() -> 
     assert limit_minutes(300.0, TIMING) == 23
     # 3 x (252.8 + 147.2) s = 1200 s: exactly 20 minutes stays 20.
     assert limit_minutes(252.8, TIMING) == 20
+
+
+def test_the_configs_limit_and_planned_minutes_are_the_measured_ones() -> None:
+    # The table the timing's job wrote on 2026-12-22: 421.15 s for the whole move. So
+    # 3 x (421.15 + 147.2) s = 28.4 minutes -> 29, and (421.15 + 147.2) s = 9.47 minutes planned.
+    table = get_paths().project_root / MEASURED
+    rows = read_rows(table, COLUMNS)
+    whole = rows[-1]
+    assert whole["folder"] == WHOLE and {row["equal"] for row in rows} == {"yes"}
+    seconds = float(whole["seconds"])
+    limit = SETTINGS.tasks["c3-samples"].timeout_minutes
+    assert limit == limit_minutes(seconds, TIMING) == int(whole["limit_minutes"])
+    planned = SETTINGS.raw["plan"]["lists"]["all"]["minutes"]["c3-samples"]
+    assert planned == round((seconds + TIMING.samples_seconds) / 60, 1)
+    assert float(whole["peak_memory_gb"]) < float(whole["memory_limit_gb"])
 
 
 def test_every_folder_equals_the_k_ticks_and_is_timed(tmp_path: Path) -> None:
