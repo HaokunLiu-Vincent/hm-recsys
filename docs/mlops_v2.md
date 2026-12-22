@@ -727,6 +727,30 @@ A Cloud Run service of v2's own (the user's decision 3). Its design follows v1's
 - **The history** comes from the kept weeks, by one read-only job (`scripts/v2_score_history.py`): the update's signals of D2–T3 (14 weeks), PSI of F2–T3 (10; the D weeks have no table), the strength of F1–V4 (8; no label of T1–T3 is read), the gain of V1–T3 (7). It ends at T3, so no week the pipeline judges is in its own limits.
 - **On a state's first tick** the week before is T3, whose vectors the bootstrap holds. The loss has no value there (no update ran), and a first tick over ALL customers records its PSI without judging it: T3's table holds a week's buyers, another population.
 
+**The limits as computed on 2026-12-22**, once, from the committed history (`results/v2_s6_m3/state_records/s6m3-history/results/`; `configs/v2/score_source_limits.yaml`; a test recomputes them). They judge ticks from the smoke of m3 on.
+
+| Signal | History | Lowest to highest | At T3 | Mean | Deviation | A flag |
+|---|---|---|---|---|---|---|
+| `update_loss:r6` | D2–T3 (14) | 5.1369–5.3738 | 5.1369 | 5.2511 | 0.0760 | above 5.5553 |
+| `update_loss:r12` | D2–T3 (14) | 6.0649–6.2497 | 6.1866 | 6.2049 | 0.0531 | above 6.4172 |
+| `broken_vectors:r6` | D2–T3 (14) | 0 | 0 | 0 | 0 | above 0 |
+| `broken_vectors:r12` | D2–T3 (14) | 0 | 0 | 0 | 0 | above 0 |
+| `item_norm:r5` | D2–T3 (14) | 0.2651–0.2877 | 0.2651 | 0.2805 | 0.0063 | below 0.2554 or above 0.3055 |
+| `item_cosine:r6` | D2–T3 (14) | 0.9806–0.9933 | 0.9860 | 0.9889 | 0.0038 | below 0.9737 |
+| `item_cosine:r12` | D2–T3 (14) | 0.9850–0.9982 | 0.9962 | 0.9956 | 0.0033 | below 0.9824 |
+| `neighbour_overlap:r6` | D2–T3 (14) | 0.7680–0.8467 | 0.7875 | 0.8170 | 0.0258 | below 0.7138 |
+| `neighbour_overlap:r12` | D2–T3 (14) | 0.9081–0.9488 | 0.9378 | 0.9329 | 0.0133 | below 0.8796 |
+| `neighbour_overlap:r5` | D2–T3 (14) | 0.6130–0.6856 | 0.6214 | 0.6468 | 0.0218 | below 0.5596 |
+| `neighbour_overlap:r4` | D2–T3 (14) | 0.8401–0.9276 | 0.8401 | 0.8928 | 0.0277 | below 0.7822 |
+| `psi:tt_dot` | F2–T3 (10) | 0.0025–0.0628 | 0.0628 | 0.0207 | 0.0188 | above 0.1000 |
+| `psi:seq_dot` | F2–T3 (10) | 0.0003–0.0455 | 0.0257 | 0.0110 | 0.0149 | above 0.1000 |
+| `psi:wals_dot` | F2–T3 (10) | 0.0000–0.0015 | 0.0000 | 0.0005 | 0.0004 | above 0.1000 |
+| `psi:icf_pair_score` | F2–T3 (10) | 0.0007–0.0025 | 0.0007 | 0.0016 | 0.0007 | above 0.1000 |
+
+The strength has no fixed limit: its rule compares a week with the 4 before it. The history was measured by the definitions above: the strength of `tt_dot` equals stage 3's R6-order baseline sums in F1–F4 (`results/v2_s3_m0/baseline_sums_<week>.csv`).
+
+**What the history shows about the rule.** It is not flat. From F4 to T3, R4's neighbour overlap falls from 0.92 to 0.84, R6's from 0.85 to 0.79 and R5's norm from 0.288 to 0.265, while the PSI of `tt_dot` rises to its highest value, 0.063, in T3. So part of the 4 deviations is the season's drift, and a drift that goes on can raise a flag without a broken update: R5's norm ends T3 1.6 deviations above its lower limit. And for `wals_dot` and `icf_pair_score` the limit of 0.1 is far above anything seen (at most 0.0015 and 0.0025), so for these two columns the PSI is a coarse rule. The limits stay as they are: they are not changed after a result.
+
 **A limit of this history.** The kept weeks are buyers-mode weeks, each with its own buyers, while the pipeline scores the same customers every week. So the history's PSI also holds the change of customers, and its limits are wider than a full-customer pipeline needs: they catch a broken source, not a small drift. **And T4's strength is judged against V1–V4**, four weeks that are not next to it (T1–T3 lie between, and their labels are not read for it), so a slow drift of the season counts as a change of the source. The user accepted this on 2026-12-22.
 
 **Designed, not built**: limits calibrated on full-customer weeks, once the pipeline has 8 of them; and a periodic ablation, the rankers trained without one of the four columns on the V weeks, which would say what a source is worth and not only that its order got weaker.

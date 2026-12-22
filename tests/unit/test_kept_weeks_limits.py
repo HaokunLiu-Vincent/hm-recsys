@@ -10,11 +10,13 @@ writer, and the two committed update tables of the searches. Every signal altern
 
 import math
 import shutil
+import statistics
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 from tick_v2_example import MANIFEST, PROJECT
 
 from hmrec.kept_weeks.history_context import VALUE_TABLE_COLUMNS, value_rows, write_once
@@ -25,6 +27,7 @@ from hmrec.tick_v2.recall_sums import VALUE_COLUMNS, value_row
 from hmrec.tick_v2.score_limits import document, limits_path, read_limits, write_limits
 from hmrec.tick_v2.score_signals import HISTOGRAM_COLUMNS, histogram_rows
 from hmrec.tick_v2.score_sources import read_definitions
+from hmrec.tick_v2.settings import file_sha256
 
 DEFINITIONS = read_definitions(PROJECT)
 SETTINGS = load_history_settings(DEFINITIONS, MANIFEST, "T4")
@@ -124,3 +127,23 @@ def test_the_written_limits_are_the_ones_a_tick_reads(tmp_path: Path) -> None:
     assert len(limit_lines(read)) == len(expected_signals(DEFINITIONS))
     with pytest.raises(FileExistsError):
         write_limits(limits_path(paths, DEFINITIONS), document(limits, tmp_path, tables.every()))
+
+
+def test_the_committed_limits_are_the_formula_over_the_committed_tables() -> None:
+    """configs/v2/score_source_limits.yaml: written once on 2026-12-22, never edited."""
+    raw = yaml.safe_load((PROJECT.project_root / DEFINITIONS.limits_file).read_text("utf-8"))
+    for table in raw["history_tables"]:
+        assert file_sha256(PROJECT.project_root / table["path"]) == table["sha256"], table["path"]
+    tables = HistoryTables(PROJECT.project_root, SETTINGS)
+    limits = limits_from(tables, DEFINITIONS)
+    assert document(limits, PROJECT.project_root, tables.every()) == raw
+    # The same numbers without the module: the standard library's mean and sample deviation, by the
+    # side of each signal that means worse; a PSI's limit is at least 0.1.
+    for name, entry in raw["signals"].items():
+        mean, reach = statistics.mean(entry["values"]), 4 * statistics.stdev(entry["values"])
+        worse = DEFINITIONS.worse[name.split(":")[0]]
+        upper = max(mean + reach, 0.1 if name.startswith("psi:") else -math.inf)
+        assert (entry["lower"] is None, entry["upper"] is None) == (worse == "above",
+                                                                    worse == "below")  # fmt: skip
+        assert entry["lower"] in (None, pytest.approx(mean - reach, abs=1e-12))
+        assert entry["upper"] in (None, pytest.approx(upper, abs=1e-12))

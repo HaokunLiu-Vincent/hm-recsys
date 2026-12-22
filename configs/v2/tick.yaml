@@ -175,9 +175,10 @@ frozen_configs:
   - {path: configs/v2/ranking_dcnv2.yaml, sha256: 1f9c11ee409487d62993397bab15fe44f2b765c43a521c3931800dd06fe23f88}
   - {path: configs/v2/ranking_dcnv2_search.yaml, sha256: 13140097245b199859a90098655c1d791ef2e0bb6e9bf03eecdb58a202bb5baa}
   - {path: configs/v2/preranking.yaml, sha256: a6dbc8e71f3bf7d81a6594c5df1fa7770d088e5fd9ba7e23965bf4ec365fd46b}
-  # v2-s6-m3: the score sources' signals and their formula, final before any history was read; the
-  # limits computed from it (score_source_limits.yaml) are named here once they are committed.
+  # v2-s6-m3: the score sources' signals and their formula, final before any history was read, and
+  # the limits computed from it once, from the kept weeks D2-T3, before the first tick they judge.
   - {path: configs/v2/score_sources.yaml, sha256: 8057b28c80305f67e6059df8d25c1cd3f194305c396823e9b2481515faca4d79}
+  - {path: configs/v2/score_source_limits.yaml, sha256: f645ab81bffce9b02f66c330765bd99ea06ada33ac793a701e6a7b06cdbd0507}
 
 # ------------------------------------------------------------------------- THE TASKS
 # One task = one Vertex AI custom job (docs/mlops_v2.md §3, §4.2). Every task: the image by digest,
