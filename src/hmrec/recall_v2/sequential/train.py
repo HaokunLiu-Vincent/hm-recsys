@@ -210,7 +210,8 @@ def fit_sequences(
     The order of epoch e is a permutation drawn with numpy's generator seeded by
     (seed, shuffle_day, e); dropout is seeded with seed + shuffle_day once per fit, so a
     fit started again from the same weights gives the same update on the CPU. On a GPU a
-    fit is not bit-reproducible (docs/proposal.md §4).
+    fit is not bit-reproducible (docs/proposal.md §4) with torch's usual algorithms; a weekly
+    update may run with its deterministic ones (chain.update_runtime).
 
     Args:
         model: The model, on the device of `features`.

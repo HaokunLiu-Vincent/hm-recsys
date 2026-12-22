@@ -27,6 +27,7 @@ from hmrec.r6_search.records import commit_folder, output_is_done, verified_fold
 from hmrec.ranking.columns import ARTICLE_IDX
 from hmrec.ranking.context import RankingRun, read_lock_document
 from hmrec.ranking.samples import SAMPLE_SCHEMA, sample_index
+from hmrec.ranking.trace import carried
 from hmrec.ranking.vpath import sample_part
 from hmrec.recall_diagnosis.records import verified_step_file
 from hmrec.tick_v2.answers import ClosedTarget, closed_week_answers
@@ -70,7 +71,8 @@ def prerank_samples(
         int(lock["depth"]),
     )
     folders = channel_folders(closed, week)
-    tables = part_files(verified_folder(closed.paths.prerank_output_dir(week, TABLE)))
+    table = verified_folder(closed.paths.prerank_output_dir(week, TABLE))
+    tables = part_files(table)
     folder = staged(view, f"prerank-{SAMPLES}-{week}")
     for chunk in range(len(folders[R6])):
         pairs = chunk_pairs(closed.lock, folders, chunk, closed.settings.measures.rrf_k)
@@ -87,6 +89,7 @@ def prerank_samples(
             "fold": week,
             "run_id": view.run_id,
             "sampling": dict(zip(("seed", "drawn", "kept", "depth"), sampling, strict=True)),
+            **carried(table),
         },
     )
     return verified_folder(target)
@@ -107,11 +110,11 @@ def ranker_samples(
     target = view.paths.ranking_output_dir(week, SAMPLES)
     if output_is_done(target):
         return verified_folder(target)
-    wide = part_files(verified_folder(closed.ranking_output_dir(week, WIDE)))
+    wide = verified_folder(closed.ranking_output_dir(week, WIDE))
     folder = staged(view, f"ranker-{SAMPLES}-{week}")
     sampling = ranking.settings.sampling
     rows = 0
-    for chunk, path in enumerate(wide):
+    for chunk, path in enumerate(part_files(wide)):
         sample = sample_index(pl.read_parquet(path, columns=KEYS), answers.labels, sampling.seed)
         check_frame(sample, SAMPLE_SCHEMA, f"{week} samples {part_name(chunk)}")
         sample.write_parquet(folder / part_name(chunk))
@@ -126,6 +129,7 @@ def ranker_samples(
             "negatives_per_positive": sampling.negatives_per_positive,
             "seed": sampling.seed,
             "rows": rows,
+            **carried(wide),
         },
     )
     return verified_folder(target)
@@ -175,13 +179,16 @@ def own_closed_view(view: TickView) -> tuple[RankingRun, PrerankRun]:
     return replace(ranking, stage3=stage3), own
 
 
-def full_closed_week_samples(view: TickView, shards: Shards, shard_base: int) -> list[Path]:
+def full_closed_week_samples(
+    view: TickView, shards: Shards, shard_base: int, readers: int
+) -> list[Path]:
     """c3-samples in full-customer mode (docs/mlops_v2.md §7): the buyers' view, then the samples.
 
     Args:
         view: The closing tick's view.
         shards: (shard, last query id) of the closed week, in order (its shards' table).
         shard_base: The query_id of customer_idx 0 in the closed week's shards.
+        readers: How many shard files are read at once (configs/v2/tick.yaml, buyers_view).
 
     Returns:
         The buyers' view's query list and folders, then the two sample folders.
@@ -193,11 +200,13 @@ def full_closed_week_samples(view: TickView, shards: Shards, shard_base: int) ->
     ids = buyer_ids(answers.queries, shard_base, prerank.settings.query_chunk_size)
     queries = write_buyers_queries(view, week, answers.queries)
     channels = list(prerank.lock.quotas)
-    moved = move_closed_week(closed, (view.paths, view.run_id), (week, channels), shards, ids)
+    moved = move_closed_week(
+        closed, (view.paths, view.run_id), (week, channels), shards, ids, readers
+    )
     own_ranking, own_prerank = own_closed_view(view)
     return [
         queries,
-        *moved,
+        *[folder.folder for folder in moved],
         prerank_samples(view, own_ranking, own_prerank, answers),
         ranker_samples(view, own_ranking, view.paths, answers),
     ]

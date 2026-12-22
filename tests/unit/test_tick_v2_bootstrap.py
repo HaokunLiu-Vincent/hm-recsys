@@ -31,7 +31,10 @@ def frozen_bucket(tmp_path: Path) -> list[FrozenEntry]:
     ]
 
 
-def test_every_file_is_copied_to_its_place_and_the_record_written_last(tmp_path: Path) -> None:
+def test_every_file_is_copied_to_its_place_and_the_record_written_last(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO", logger="hmrec.tick_v2.bootstrap")
     entries = frozen_bucket(tmp_path)
     root = bucket_root(tmp_path)
     target = root / "states" / "s6m1-rehearsal-boot"
@@ -43,6 +46,12 @@ def test_every_file_is_copied_to_its_place_and_the_record_written_last(tmp_path:
     assert "states/s6m1-rehearsal-boot/chains/r6/T3/T3.pt" in keys
     assert all(not key.startswith("/") for key in keys)
     assert bootstrap_complete(target) and check_bootstrap(target, root) == []
+    # A line an entry (v2-s6-m3): the file and its record of the folder, then of the query list.
+    lines = [message for message in caplog.messages if message.startswith("bootstrap: ")]
+    assert [line.split(", ")[0] for line in lines] == [
+        "bootstrap: states/s5m0-test/chains/r6/T3: 2 files",
+        "bootstrap: states/s5m0-test/recall/T4/queries.parquet: 2 files",
+    ]
     with pytest.raises(FileExistsError, match="written once"):
         build_bootstrap(entries, root, target, {})
 

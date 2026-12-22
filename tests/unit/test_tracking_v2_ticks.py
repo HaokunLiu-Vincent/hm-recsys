@@ -26,7 +26,7 @@ from hmrec.config import load_versioning_config
 from hmrec.data.folds import load_fold_manifest
 from hmrec.locks import load_ranker_lock
 from hmrec.paths import get_paths
-from hmrec.tick_v2 import guard, layout, publish
+from hmrec.tick_v2 import guard, layout, publish, tries
 from hmrec.tick_v2 import records as tick_records
 from hmrec.tracking import v2_ticks
 from hmrec.tracking.check import check_logged_runs
@@ -152,6 +152,30 @@ def test_each_try_of_a_unit_is_a_metric_read_from_its_row(tmp_path: Path) -> Non
     assert runs[T4_A1].metrics == ()
 
 
+def test_a_killed_try_is_in_its_units_tag_and_has_a_metric_if_it_recorded_its_seconds(
+    tmp_path: Path,
+) -> None:
+    # v2-s6-m3: guard records a try the platform stopped; how long it ran is not known. No copied
+    # state has one yet, so the row is written here by the writers guard uses.
+    paths = project_with_records(tmp_path)
+    start = {"anchor": "2020-09-16", "attempt": 3, "unit": "c3-samples", "run": FIRST_RUN,
+             "git_commit": "0" * 40}  # fmt: skip
+    detail = tries.KILLED_DETAIL.format(run=RESUMED_RUN)
+    row = tries.row_of(start, tick_records.KILLED, "", detail)
+    before = {run.record_id: run for run in v2_tick_runs(paths)}[T4_A3]
+    tick_records.write_task_row(state_copy(paths) / "results", row, "c3-samples-7")
+    after = {run.record_id: run for run in v2_tick_runs(paths)}[T4_A3]
+    assert _values(after) == _values(before)  # no metric: a missing number is not 0 seconds
+    tag = after.tags["hmrec.task.c3-samples"]
+    assert f"killed in run {FIRST_RUN} at " in tag and f"({detail})" in tag
+    assert tag.startswith("done in run")  # the try that finished the unit in this attempt
+    # A try that could write its own end on SIGTERM recorded its seconds.
+    stopped = tries.row_of(start, tick_records.KILLED, "175.2", "SIGTERM")
+    tick_records.write_task_row(state_copy(paths) / "results", stopped, "c3-samples-8")
+    values = _values({run.record_id: run for run in v2_tick_runs(paths)}[T4_A3])
+    assert values[f"task.c3-samples.killed.{FIRST_RUN}.seconds"] == 175.2
+
+
 def test_how_an_attempt_ended_is_in_its_tags(tmp_path: Path) -> None:
     runs = _runs_by_id(tmp_path)
     a2 = runs[T4_A2].tags
@@ -250,10 +274,11 @@ def test_the_layout_names_are_the_ticks() -> None:
     assert v2_ticks.TICKS_TABLE == tick_records.TICKS_TABLE
     assert v2_ticks.TASK_ROWS_DIR == tick_records.TASK_ROWS_DIR
     assert v2_ticks.LEGACY_TASKS_TABLE == tick_records.TASKS_TABLE
-    assert (v2_ticks.DONE, v2_ticks.SKIPPED, v2_ticks.FAILED) == (
+    assert (v2_ticks.DONE, v2_ticks.SKIPPED, v2_ticks.FAILED, v2_ticks.KILLED) == (
         tick_records.DONE,
         tick_records.SKIPPED,
         tick_records.FAILED,
+        tick_records.KILLED,
     )
     assert set(v2_ticks.TRY_WHERE_COLUMNS) <= set(tick_records.TASK_COLUMNS)
     assert v2_ticks.RELEASE_CHECKS_TABLE == publish.RELEASE_CHECKS_TABLE

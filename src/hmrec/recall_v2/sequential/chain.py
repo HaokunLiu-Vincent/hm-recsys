@@ -15,15 +15,20 @@ D week alone).
 
 The rows of an update are the purchases of week w: the caller records that read first.
 The reference's publication of checkpoints (a lock on the folder, sidecar files, the
-checkpoint registry) is replaced by the search's records (hmrec.r12_search). An update does
-not run with torch's deterministic algorithms: that setting is R6's fine-tune's alone
-(AGENTS.md §12), and a fit on a GPU is not bit-reproducible anyway (its seeds measure how
-far two fits differ).
+checkpoint registry) is replaced by the search's records (hmrec.r12_search).
+
+Reproducibility. An update runs with torch's usual algorithms, and on a GPU two updates of one week
+from one model give different weights (v2-s6-m2 found 0 of 18 tensors equal). Its caller may ask
+for torch's deterministic algorithms, the setting R6's fine-tune has on Linux since stage 3
+(update_runtime; v2-s6-m3, part C2). It changes how torch computes, never what: no hyperparameter,
+seed or row. The setting is off unless the caller turns it on (configs/v2/tick.yaml, r12_update).
 
 Torch side; no lightgbm.
 """
 
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -35,6 +40,7 @@ from hmrec.data.day_index import date_to_day_index
 from hmrec.data.folds import Fold
 from hmrec.recall.twotower.chain import REPLAY_STREAM, replay_count
 from hmrec.recall.twotower.data import DeviceItemFeatures
+from hmrec.recall.twotower.fine_tune_runtime import SETTING_NONE, r6_fine_tune_runtime
 from hmrec.recall_v2.sequential.data import SequenceSamples, build_sequence_samples
 from hmrec.recall_v2.sequential.model import SequentialModel
 from hmrec.recall_v2.sequential.settings import R12Config
@@ -54,6 +60,25 @@ class WeekRows:
     rows: np.ndarray
     n_new: int
     n_replay: int
+
+
+@contextmanager
+def update_runtime(deterministic: bool, platform: str = sys.platform) -> Iterator[str]:
+    """The runtime of an update: R6's fine-tune's when `deterministic`, else nothing changed.
+
+    Args:
+        deterministic: True for torch's deterministic algorithms. They are used on Linux only, as
+            R6's fine-tune uses them; on macOS nothing is ever switched on (AGENTS.md §12).
+        platform: sys.platform of this process.
+
+    Yields:
+        The name of the setting in force inside the block: "deterministic" or "none".
+    """
+    if not deterministic:
+        yield SETTING_NONE
+        return
+    with r6_fine_tune_runtime(platform) as setting:
+        yield setting
 
 
 def update_rows(samples: SequenceSamples, week_day: int, replay: float, seed: int) -> WeekRows:

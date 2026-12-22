@@ -14,6 +14,9 @@ v2-s6-m2's (a buyers-mode release is never served):
     chains             each checkpoint predicts the tick's week; its parent is the previous
                        release's checkpoint (or, on the first tick, the checkpoint IS the
                        bootstrap's)
+    trace              every shard's table and wide table name the release's checkpoints and R5
+                       fit; the closed week's samples, the previous release's (v2-s6-m3,
+                       hmrec.tick_v2.release_trace)
     r5                 the work state's R5 fit is the one the tick placed or fitted
     models             the pre-ranker, S2-f1 and C record the tick's window; the panel, the
                        LightGBM scores and the DCNv2 scores name these models' sha256

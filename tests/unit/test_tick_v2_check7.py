@@ -2,7 +2,8 @@
 
 The smoke's first check built T4's samples on a view of the T4 tick's inputs (every row before T4's
 anchor), found no purchase of T4 and stopped: the samples need the K tick's inputs. The check's
-steps are replaced by recorders here; the test checks which inputs each part is given.
+steps are replaced by recorders here; the test checks which inputs each part is given, and that the
+check is judged by its corrected rule under its own name (v2-s6-m3; hmrec.tick_v2.compare_check7).
 """
 
 from datetime import date
@@ -47,14 +48,22 @@ def test_the_week_reads_the_t4_ticks_inputs_and_the_samples_the_k_ticks(
     monkeypatch.setattr(
         check7, "check_samples", lambda view, target: calls.append(("samples", view.inputs_of))
     )
-    monkeypatch.setattr(check7, "check7_rows", lambda check, close, acceptance: [])
+    corrected = [{"part": "full-check7", "row": "2", "passed": "yes"}]
+    monkeypatch.setattr(
+        check7,
+        "full_check7_rows",
+        lambda settings, state, acceptance: calls.append(("judge", state)) or corrected,
+    )
     anchors = (date(2020, 9, 16), date(2020, 9, 23))
     settings = SimpleNamespace(
         replay_anchors=anchors, week_at=lambda anchor: SimpleNamespace(name="K")
     )
     context = SimpleNamespace(
-        settings=settings, state=None, bucket_root=tmp_path, state_name="s6m2-smoke"
+        settings=settings, state="the state", bucket_root=tmp_path, state_name="s6m2-smoke"
     )
     acceptance = SimpleNamespace(raw={"frozen_t4_queries": {"state": "s", "file": "f"}})
-    check7.run_check7(cast(Any, context), cast(Any, acceptance), tmp_path / "v2_tick.py")
-    assert calls == [("place", t4.work_root), ("samples", k.work_root)]
+    rows = check7.run_check7(cast(Any, context), cast(Any, acceptance), tmp_path / "v2_tick.py")
+    # The week is built and its samples drawn before anything is judged.
+    assert calls == [("place", t4.work_root), ("samples", k.work_root), ("judge", "the state")]
+    assert rows == [{"part": "check7", "row": "2", "passed": "yes"}]
+    assert list(rows[0]) == ["part", "row", "passed"]  # the table's column order is kept

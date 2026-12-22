@@ -23,7 +23,7 @@ Torch side; no lightgbm.
 """
 
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -101,12 +101,35 @@ def exact_rows(view: TickView, reference: Path, chain: str, against: str) -> lis
     ]  # fmt: skip
 
 
-def tensors_report(mine: Path, theirs: Path) -> str:
-    """Whether two checkpoints hold equal tensors (v2-s6-m2; reported, never a rule).
+@dataclass(frozen=True)
+class TensorGap:
+    """How two checkpoints' models compare.
+
+    Attributes:
+        equal: The tensors that are bit-equal.
+        total: The tensors of the model.
+        largest: The largest absolute difference of a value (0 when every tensor is equal).
+    """
+
+    equal: int
+    total: int
+    largest: float
+
+    @property
+    def all_equal(self) -> bool:
+        """True if the two models are the same, bit for bit."""
+        return self.equal == self.total
+
+
+def compare_tensors(mine: Path, theirs: Path) -> TensorGap:
+    """Two checkpoints' models, tensor by tensor (v2-s6-m2; judged only by v2-s6-m3's decision 4).
 
     A checkpoint file holds more than its tensors (the optimizer's state, the record's fields),
     so two files may differ while every tensor of the model is equal; m1's R6 checkpoints did
     differ by sha256 while their dot products were equal. This tells the two apart.
+
+    Raises:
+        ValueError: If the two models' tensors have other names.
     """
     first = torch.load(mine, map_location="cpu", weights_only=True)
     second = torch.load(theirs, map_location="cpu", weights_only=True)
@@ -114,12 +137,18 @@ def tensors_report(mine: Path, theirs: Path) -> str:
     tensors = [{key: value for key, value in state.items() if isinstance(value, torch.Tensor)}
                for state in states]  # fmt: skip
     if set(tensors[0]) != set(tensors[1]):
-        return "the models' tensors have other names"
+        raise ValueError("the models' tensors have other names")
     equal = [key for key in tensors[0] if torch.equal(tensors[0][key], tensors[1][key])]
     floating = [key for key in tensors[0] if tensors[0][key].is_floating_point()]
     gaps = [(tensors[0][key].double() - tensors[1][key].double()).abs().max() for key in floating]
     largest = max((float(gap) for gap in gaps), default=0.0)
-    return f"{len(equal)} of {len(tensors[0])} tensors equal; largest difference {largest!r}"
+    return TensorGap(len(equal), len(tensors[0]), largest)
+
+
+def tensors_report(mine: Path, theirs: Path) -> str:
+    """compare_tensors in words, for a reported row of the acceptance (never a rule there)."""
+    gap = compare_tensors(mine, theirs)
+    return f"{gap.equal} of {gap.total} tensors equal; largest difference {gap.largest!r}"
 
 
 def cpu_view(view: TickView) -> FrozenRun:
@@ -129,22 +158,34 @@ def cpu_view(view: TickView) -> FrozenRun:
 
 
 def r6_vectors(
-    view: TickView, frozen: FrozenRun, queries: pl.DataFrame, inputs: RecallInputs
+    view: TickView, frozen: FrozenRun, queries: pl.DataFrame, inputs: RecallInputs, root: Path
 ) -> UserItemVectors:
-    """R6's vectors of the queries and every article from the tick's checkpoint after T4."""
+    """R6's vectors of the queries and every article from a state's checkpoint after T4.
+
+    Args:
+        view: The tick's view (its settings and locks).
+        frozen: Part C's context on the tick's work state (cpu_view).
+        queries: The query list, one row per query.
+        inputs: The tick's inputs of the week K (every row before the anchor).
+        root: The root of the state whose checkpoint is used (the tick's own work state, or
+            another attempt's).
+    """
     setup = r6_setup(frozen, lock_chain(view, R6))
-    resources = load_r6_model(frozen, setup, *checkpoint(view.paths.state_root, R6))
+    resources = load_r6_model(frozen, setup, *checkpoint(root, R6))
     chunk = twotower_chunks(view.base).encode_queries
     return r6_week_vectors(resources, setup.config, queries, inputs, chunk)
 
 
 def r12_vectors(
-    view: TickView, frozen: FrozenRun, queries: pl.DataFrame, inputs: RecallInputs
+    view: TickView, frozen: FrozenRun, queries: pl.DataFrame, inputs: RecallInputs, root: Path
 ) -> UserItemVectors:
-    """R12's vectors of the queries and every article from the tick's checkpoint after T4."""
+    """R12's vectors of the queries and every article from a state's checkpoint after T4.
+
+    The arguments are r6_vectors'.
+    """
     chain = lock_chain(view, R12)
     config, tables = r12_config(frozen, chain), r12_tables(frozen)
-    loaded = load_r12_model(frozen, config, tables, *checkpoint(view.paths.state_root, R12))
+    loaded = load_r12_model(frozen, config, tables, *checkpoint(root, R12))
     features = items_to_device(tables.items, torch.device(CPU))
     with torch.no_grad():
         return r12_week_vectors(loaded, features, queries, inputs,
@@ -173,17 +214,26 @@ def dot_row(
                           Outcome(passed, measured))  # fmt: skip
 
 
-def r6_list_row(
-    frozen: FrozenRun,
-    queries: pl.DataFrame,
-    source: tuple[UserItemVectors, pl.DataFrame],
-    reference: pl.DataFrame,
-    against: str,
-) -> dict[str, str]:
-    """The share of K01's queries whose R6 list (the lock's quota) is m2's, in order (reported)."""
+def r6_lists(
+    frozen: FrozenRun, queries: pl.DataFrame, source: tuple[UserItemVectors, pl.DataFrame]
+) -> pl.DataFrame:
+    """R6's lists of the queries at the lock's quota: (query_id, article_idx, rank).
+
+    Args:
+        frozen: Part C's context.
+        queries: The query list, one row per query.
+        source: (R6's vectors, the active pool: one row per article that may be recommended).
+    """
     lists = pl.concat(list(vector_batches(frozen, queries.sort("query_id"), source, R6_CHANNEL)))
-    share = ordered_lists_share(lists.select("query_id", "article_idx", "rank"), reference, "rank")
-    measured = f"identical ordered lists {share!r} of {queries.height} queries"
+    return lists.select("query_id", "article_idx", "rank")
+
+
+def r6_list_row(
+    lists: pl.DataFrame, reference: pl.DataFrame, queries: int, against: str
+) -> dict[str, str]:
+    """The share of K01's queries whose R6 list is the reference's, in order (reported)."""
+    share = ordered_lists_share(lists, reference, "rank")
+    measured = f"identical ordered lists {share!r} of {queries} queries"
     return acceptance_row("chains", "5", ("r6: the list of K01", against), "reported", measured)
 
 
@@ -208,17 +258,18 @@ def chain_rows(
     queries, pairs = reference_pairs(root, reference, view.paths)
     frozen = cpu_view(view)
     inputs = v1_inputs(frozen, view.manifest.get(PREDICTED_WEEK))
-    mine_r6 = r6_vectors(view, frozen, queries, inputs)
+    mine_r6 = r6_vectors(view, frozen, queries, inputs, view.paths.state_root)
     theirs_r6 = load_vectors(verified_folder(root / reference["r6_vectors"]), TWOTOWER, shard)
     r6_dots = (panel_dots(view, pairs, theirs_r6), panel_dots(view, pairs, mine_r6))
     rows.append(dot_row(R6, r6_dots, acceptance.chain_rules[R6],
                         f"{against}/{reference['r6_vectors']}"))  # fmt: skip
-    mine_r12 = r12_vectors(view, frozen, queries, inputs)
+    mine_r12 = r12_vectors(view, frozen, queries, inputs, view.paths.state_root)
     theirs_r12 = load_sequence_vectors(verified_folder(root / reference["r12_vectors"]), shard)
     r12_dots = (panel_dots(view, pairs, theirs_r12), panel_dots(view, pairs, mine_r12))
     rows.append(dot_row(R12, r12_dots, acceptance.chain_rules[R12],
                         f"{against}/{reference['r12_vectors']}"))  # fmt: skip
     their_list = read_folder(root / reference["r6_list"], ["query_id", "article_idx", "rank"])
-    rows.append(r6_list_row(frozen, queries, (mine_r6, inputs.active_pool), their_list,
+    my_lists = r6_lists(frozen, queries, (mine_r6, inputs.active_pool))
+    rows.append(r6_list_row(my_lists, their_list, queries.height,
                             f"{against}/{reference['r6_list']}"))  # fmt: skip
     return rows

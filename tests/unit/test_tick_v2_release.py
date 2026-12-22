@@ -24,7 +24,6 @@ from tick_v2_example import (
 from hmrec.paths import get_paths
 from hmrec.ranking.records import write_once
 from hmrec.tick_v2.alerts import PUBLISH_REFUSED, tick_alert_line
-from hmrec.tick_v2.close import VALUE_COLUMNS, value_row
 from hmrec.tick_v2.guard import RunIdentity, decide
 from hmrec.tick_v2.monitoring import (
     MONITORING_COLUMNS,
@@ -36,6 +35,7 @@ from hmrec.tick_v2.monitoring import (
 )
 from hmrec.tick_v2.pipelines import allowed_states
 from hmrec.tick_v2.probe import hold
+from hmrec.tick_v2.recall_sums import VALUE_COLUMNS, value_row
 from hmrec.tick_v2.release import (
     attempt_records,
     check_next_week,
@@ -93,7 +93,7 @@ def test_a_rule_without_four_weeks_of_history_records_and_raises_nothing(tmp_pat
                     for week, value in weeks]  # fmt: skip
     write_once(history, VALUE_COLUMNS, history_rows)
     signals = {signal.name: signal for signal in labelled_signals(rows, history, ("T1", "T2", "T3"),
-                                                                    published=False)}  # fmt: skip
+                                                                    ("blend", False))}  # fmt: skip
     assert signals["order:blend"].history == (0.038, 0.039, 0.04)
     assert all(signal.raised == NOTHING for signal in signals.values())
     write_signals(tmp_path, {"anchor": "2020-09-23", "week": "K", "mode": "buyers"},
@@ -109,9 +109,27 @@ def test_the_two_flags_without_history() -> None:
         {"week": "T4", "kind": "order", "name": "rrf", "slice": "all", "value": "0.030"},
     ]
     signals = {signal.name: signal for signal in labelled_signals(
-        rows, Path("missing.csv"), (), published=True)}  # fmt: skip
+        rows, Path("missing.csv"), (), ("blend", True))}  # fmt: skip
     assert signals["served_beats_rrf"].raised.startswith("flag")
     assert signals["blend_beats_lightgbm"].raised.startswith("flag")
+    # A rehearsal release's blend below the LightGBM arm is recorded, not flagged.
+    rehearsal = {signal.name: signal for signal in labelled_signals(
+        rows, Path("missing.csv"), (), ("blend", False))}  # fmt: skip
+    assert rehearsal["blend_beats_lightgbm"].raised == NOTHING
+    assert rehearsal["served_beats_rrf"].raised.startswith("flag")
+
+
+def test_a_degraded_week_is_judged_by_the_order_it_served() -> None:
+    # The week served the LightGBM arm alone: it made no blend, so only served > RRF is judged.
+    rows = [
+        {"week": "T4", "kind": "order", "name": "lightgbm", "slice": "all", "value": "0.040"},
+        {"week": "T4", "kind": "order", "name": "rrf", "slice": "all", "value": "0.030"},
+    ]
+    signals = {signal.name: signal for signal in labelled_signals(
+        rows, Path("missing.csv"), (), ("lightgbm", False))}  # fmt: skip
+    assert signals["served_beats_rrf"].raised == NOTHING
+    assert signals["served_beats_rrf"].value == pytest.approx(0.010)
+    assert "blend_beats_lightgbm" not in signals
 
 
 def test_a_tick_alert_has_the_fixed_field_and_a_drills_note() -> None:
@@ -135,11 +153,15 @@ def test_the_probe_holds_once(tmp_path: Path) -> None:
 
 def test_each_pipeline_runs_only_on_its_states() -> None:
     project = get_paths()
-    assert allowed_states(project, "tick") == (
+    # The drill states of m4 come after these (tests/unit/test_tick_v2_drills.py).
+    ticks = [state for state in allowed_states(project, "tick") if "-drill-" not in state]
+    assert ticks == [
         "states/s6m1-rehearsal",
         "states/s6m2-smoke",
         "states/s6m2-pipeline",
-    )
+        "states/s6m3-smoke",
+        "states/s6m3-smoke2",
+    ]
     assert allowed_states(project, "probe") == ("scratch/s6m1-probe",)
     with pytest.raises(ValueError, match="unknown pipeline"):
         allowed_states(project, "other")

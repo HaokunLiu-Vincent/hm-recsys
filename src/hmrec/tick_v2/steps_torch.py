@@ -31,7 +31,7 @@ import torch
 
 from hmrec.final_test.candidates import run_candidate_step
 from hmrec.final_test.chains import located, run_t_chain
-from hmrec.final_test.context import dcn_view, week_view
+from hmrec.final_test.context import FinalTestRun, dcn_view, week_view
 from hmrec.final_test.dcn import MODEL, MODEL_FILE, SCORES, lock_training, save_model
 from hmrec.final_test.predictions import write_week
 from hmrec.final_test.records import blind_fields
@@ -89,11 +89,14 @@ def copy_bootstrap_checkpoint(view: TickView, chain: str) -> Path:
     return verified_folder(folder) / source.name
 
 
-def chain_step(view: TickView, chain: str, first: bool) -> Path:
-    """c4-chain-<chain>: the checkpoint that predicts the tick's week, in the work state."""
+def chain_step(view: TickView, chain: str, first: bool, r12_deterministic: bool) -> Path:
+    """c4-chain-<chain>: the checkpoint that predicts the tick's week, in the work state.
+
+    r12_deterministic: configs/v2/tick.yaml, r12_update.deterministic (v2-s6-m3).
+    """
     if first:
         return copy_bootstrap_checkpoint(view, chain)
-    run_t_chain(view, f"c4-chain-{chain}", chain)
+    run_t_chain(view, f"c4-chain-{chain}", chain, r12_deterministic)
     week = view.settings.chains[chain].update_weeks[-1]
     return verified_folder(view.paths.state_root / "chains" / chain / week) / f"{week}.pt"
 
@@ -201,7 +204,7 @@ def dcn_model(view: TickView) -> Path:
     return verified_folder(folder)
 
 
-def saved_model(view: TickView, folder: Path) -> tuple[dict[str, Any], Layout, ModelShape]:
+def saved_model(view: FinalTestRun, folder: Path) -> tuple[dict[str, Any], Layout, ModelShape]:
     """A kept model.pt: its payload, its layout and its shape (v2-s5-m2's reader).
 
     Raises:
@@ -228,18 +231,26 @@ def saved_model(view: TickView, folder: Path) -> tuple[dict[str, Any], Layout, M
     return payload, layout, shape
 
 
-def dcn_scores(view: TickView, shard: str) -> Path:
-    """o6-dcn: the shard's panel scored by o4's C, kept once; its folder."""
+def saved_model_scores(view: FinalTestRun, folder: Path, week: str) -> Path:
+    """A week's panel scored by the C a committed folder holds, kept once; the scores' folder.
+
+    The tick scores a shard with o4's C; v2-s6-m3's measurement on V4 (hmrec.kept_weeks) scores V4
+    with the record's: one code.
+
+    Args:
+        view: Stage 5's context; its state holds the week's wide table and gets the scores.
+        folder: The committed folder with the model (model.pt).
+        week: The week, or the shard.
+    """
     torch_device(view.runtime)
     torch.set_num_threads(view.base.num_threads)
-    target = view.paths.final_test_dir(SCORES, shard)
+    target = view.paths.final_test_dir(SCORES, week)
     if output_is_done(target):
         return verified_folder(target)
-    folder = verified_folder(view.paths.final_test_dir(MODEL, view.tick.week))
     payload, layout, shape = saved_model(view, folder)
     device = torch.device(view.runtime.device)
     model = eval_model(shape, payload["state_dict"], device)
-    staging = view.paths.final_test_staging_dir(view.run_id) / shard / SCORES
+    staging = view.paths.final_test_staging_dir(view.run_id) / week / SCORES
     staging.mkdir(parents=True, exist_ok=False)
     epochs, _, _, _ = lock_training(view)
     scored = [Scored(int(payload["seed"]), epochs, model, staging)]
@@ -249,7 +260,7 @@ def dcn_scores(view: TickView, shard: str) -> Path:
     )
     started = time.perf_counter()
     with local_copies() as copies:
-        parts = part_files(copies.folder(view.paths.ranking_output_dir(shard, WIDE)))
+        parts = part_files(copies.folder(view.paths.ranking_output_dir(week, WIDE)))
         score_panel(
             parts,
             scored,
@@ -260,7 +271,7 @@ def dcn_scores(view: TickView, shard: str) -> Path:
         staging,
         target,
         {
-            "target": shard,
+            "target": week,
             "model_sha256": file_sha256(folder / MODEL_FILE),
             "seconds": time.perf_counter() - started,
             # The scores' sum and rows, for o8-publish's score mean (v2-s6-m2).
@@ -269,6 +280,12 @@ def dcn_scores(view: TickView, shard: str) -> Path:
         },
     )
     return verified_folder(target)
+
+
+def dcn_scores(view: TickView, shard: str) -> Path:
+    """o6-dcn: the shard's panel scored by o4's C, kept once; its folder."""
+    folder = verified_folder(view.paths.final_test_dir(MODEL, view.tick.week))
+    return saved_model_scores(view, folder, shard)
 
 
 def shard_predictions(view: TickView, shard: str) -> dict[str, Path]:

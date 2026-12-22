@@ -15,8 +15,12 @@ BUYERS MODE, from the T4 tick's own R5 factors and models, and compares the two 
                  through stage 6's door as "c3-check", recorded first (close_samples.check_samples),
                  on a view whose inputs are the K tick's (T4's purchases lie before K's anchor)
     4. compare   the query list, the six channels, the table, the panel, the wide table and the two
-                 sample folders against the K tick's buyers' view, value for value
-                 (hmrec.tick_v2.compare_full.check7_rows)
+                 sample folders against the K tick's buyers' view, by the check's corrected rule
+                 (hmrec.tick_v2.compare_check7: exact, but seq_dot within v2-s5-m2's tolerance)
+
+m2 judged point 4 by a first rule, "exact" for every value; two of the pipeline's buyers failed it
+in R12's last float32 step, and the advisor corrected the rule on 2026-12-22 (docs/mlops_v2.md §7).
+m2's table of the first rule stays as it was recorded; the code of that rule is gone with it.
 
 It writes only into the check state (and the pipeline state's acceptance_check7.csv). It loads
 torch and never lightgbm: the panel's step runs in a process of its own.
@@ -31,7 +35,7 @@ from hmrec.gpu_compute.settings import load_gpu_compute_settings
 from hmrec.recall_diagnosis.context import new_run_id, run_steps_in_processes
 from hmrec.tick_v2.answers import ClosedTarget
 from hmrec.tick_v2.close_samples import check_samples
-from hmrec.tick_v2.compare_full import M2Acceptance, check7_rows, replay_attempt
+from hmrec.tick_v2.compare_full import M2Acceptance, full_check7_rows, replay_attempt
 from hmrec.tick_v2.guard import OPEN, TickPlan, encode_plan
 from hmrec.tick_v2.inputs import tick_view as inputs_view
 from hmrec.tick_v2.job import TaskContext, environment_for_steps, tick_week
@@ -39,6 +43,7 @@ from hmrec.tick_v2.shards import TABLE_STEPS
 from hmrec.tick_v2.shards_torch import place_check_inputs
 from hmrec.tick_v2.view import TickView, tick_manifest, tick_view
 
+PART = "check7"
 CHECKED_WEEK = "T4"
 
 
@@ -101,4 +106,5 @@ def run_check7(
     # smoke's first check read the T4 tick's file, found no purchase of T4 and stopped.
     samples_view, _ = check_view(context, plan, k.work_root)
     check_samples(samples_view, target)
-    return check7_rows(view.paths.state_root, k.work_root, acceptance)
+    rows = full_check7_rows(context.settings, context.state, acceptance)
+    return [{**row, "part": PART} for row in rows]

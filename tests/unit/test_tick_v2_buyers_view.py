@@ -31,6 +31,7 @@ from hmrec.tick_v2.buyers_view import (
     BuyerIds,
     ShardFolder,
     buyer_ids,
+    closed_week_folders,
     complete_chunks,
     move_closed_week,
     move_folder,
@@ -119,7 +120,7 @@ def test_the_moved_folder_holds_exactly_the_buyers_rows_in_their_parts(tmp_path:
     own = state_paths(tmp_path, "s6m2-pipeline-20200923-a1")
     target, staging = own.search_week_dir("T4") / "r1_popularity", tmp_path / "staging"
     staging.mkdir()
-    record = move_folder(sources, target, staging, the_ids())
+    record = move_folder(sources, target, staging, the_ids(), 2)
     parts = part_files(verified_folder(target))
     assert [path.name for path in parts] == [f"part-{chunk:05d}.parquet" for chunk in range(3)]
     expected = (buyers_rows((1, 3)), buyers_rows((4, 6)), buyers_rows((9,)))
@@ -130,6 +131,9 @@ def test_the_moved_folder_holds_exactly_the_buyers_rows_in_their_parts(tmp_path:
         "states/s6m2-pipeline-20200916-a1/search/S02/r1_popularity",
     ]
     assert (record["buyers"], record["rows"]) == (5, 10)
+    # What was read: each of the three shard files once (v2-s6-m3), and by how many readers.
+    sizes = [path.stat().st_size for source in sources for path in source.folder.iterdir()]
+    assert (record["bytes_read"], record["readers"]) == (sum(sizes), 2) and len(sizes) == 3
     # The first shard's fields stay (but its run and files); the files are the moved parts'.
     assert (record["step"], "run_id" in record) == ("r1_popularity", False)
     assert sorted(record["files"]) == [path.name for path in parts]
@@ -142,7 +146,7 @@ def test_a_part_without_rows_is_written_empty_with_the_schema(tmp_path: Path) ->
                             without=(4, 6)) for shard in SHARDS]  # fmt: skip
     target, staging = tmp_path / "moved" / "r2_repurchase", tmp_path / "staging"
     staging.mkdir()
-    record = move_folder(sources, target, staging, the_ids())
+    record = move_folder(sources, target, staging, the_ids(), 2)
     empty = pl.read_parquet(target / "part-00001.parquet")
     assert empty.height == 0 and empty.schema == rows_of((1,)).schema
     assert pl.read_parquet(target / "part-00000.parquet").equals(buyers_rows((1, 3)))
@@ -159,10 +163,10 @@ def test_a_source_that_differs_from_its_record_is_refused(tmp_path: Path) -> Non
     target, staging = tmp_path / "moved" / "r1_popularity", tmp_path / "staging"
     staging.mkdir()
     with pytest.raises(ValueError, match="the files differ from their record"):
-        move_folder(sources, target, staging, the_ids())
+        move_folder(sources, target, staging, the_ids(), 2)
     assert not target.with_name("r1_popularity.json").exists()
     with pytest.raises(ValueError, match="no shard folder"):
-        move_folder([], target, staging, the_ids())
+        move_folder([], target, staging, the_ids(), 2)
 
 
 def test_the_closed_week_moves_once_into_the_closing_ticks_work_state(tmp_path: Path) -> None:
@@ -181,15 +185,35 @@ def test_the_closed_week_moves_once_into_the_closing_ticks_work_state(tmp_path: 
             shard_folder(closed, shard, folder(closed, shard))
     shards = [(shard, LAST_QUERY_ID[shard]) for shard in SHARDS]
     targets = move_closed_week(closed, (own, "c3-run"), ("T4", ("r1_popularity",)), shards,
-                               the_ids())  # fmt: skip
+                               the_ids(), 3)  # fmt: skip
     # The orders are those the release made (S01 holds no top12-lightgbm: it is not moved).
-    assert targets == [folder(own, "T4") for folder in kinds.values()]
+    folders = [target.folder for target in targets]
+    assert folders == [folder(own, "T4") for folder in kinds.values()]
+    assert all(target.seconds > 0 for target in targets)
     assert not own.final_test_dir("top12-lightgbm", "T4").exists()
-    for target in targets:
+    for target in folders:
         moved = pl.concat([pl.read_parquet(path) for path in part_files(target)])
         assert moved.equals(buyers_rows(BUYERS))
     before = {path: path.read_bytes() for path in own.state_root.rglob("*") if path.is_file()}
     again = move_closed_week(closed, (own, "c3-run-2"), ("T4", ("r1_popularity",)), shards,
-                             the_ids())  # fmt: skip
+                             the_ids(), 3)  # fmt: skip
     after = {path: path.read_bytes() for path in own.state_root.rglob("*") if path.is_file()}
-    assert again == targets and after == before
+    # The second try moves nothing: every folder is found committed, and took no time.
+    assert [(target.folder, target.seconds) for target in again] == [
+        (path, 0.0) for path in folders
+    ]
+    assert after == before
+
+
+def test_a_degraded_weeks_other_orders_are_not_moved(tmp_path: Path) -> None:
+    closed = state_paths(tmp_path, "s6m2-pipeline-20200916-a1")
+    # o6-dcn finished in S01 and stopped in S02 after two of its orders; the release served the
+    # LightGBM order both shards have in a folder of its own.
+    orders = {"S01": ("blend", "lightgbm", "dcnv2", "prerank", "rrf", "lightgbm-alone"),
+              "S02": ("prerank", "rrf", "lightgbm-alone")}  # fmt: skip
+    for shard, made in orders.items():
+        for order in made:
+            shard_folder(closed, shard, closed.final_test_dir(f"top12-{order}", shard))
+    kinds = closed_week_folders(("r1_popularity",), closed, ("S01", "S02"))
+    assert set(kinds) == {"channel-r1_popularity", "table", "panel", "wide",
+                          "top12-prerank", "top12-rrf", "top12-lightgbm-alone"}  # fmt: skip

@@ -36,7 +36,6 @@ from tick_v2_example import (
 )
 
 from hmrec.ranking.records import write_once
-from hmrec.tick_v2.close import VALUE_COLUMNS, value_row
 from hmrec.tick_v2.compare import NO, YES, Attempt
 from hmrec.tick_v2.compare_full import (
     equal_rows_share,
@@ -48,6 +47,7 @@ from hmrec.tick_v2.compare_full import (
 )
 from hmrec.tick_v2.pointer import PREVIOUS, Who, rollback
 from hmrec.tick_v2.publish import record_checks
+from hmrec.tick_v2.recall_sums import VALUE_COLUMNS, value_row
 from hmrec.tick_v2.release import Check
 
 ACCEPTANCE = load_m2(PROJECT.tick_config_file)

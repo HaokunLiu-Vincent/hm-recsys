@@ -26,6 +26,15 @@ Retention of a closed full-customer week (docs/mlops_v2.md §13.1): it LISTS by 
 --delete it deletes exactly what it lists, only after the user's word (AGENTS.md §13):
     bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
         python scripts/v2_tick.py --retention <closed week's anchor> [--delete]
+
+c3-samples' move of the buyers' rows timed at full size, and m2's two published releases read with
+this code (v2-s6-m3; each on a state of its own):
+
+    bash infra/operate.sh v2-submit ... --state states/s6m3-move -- \
+        python scripts/v2_tick.py --time-move
+    bash infra/operate.sh v2-submit ... --state states/s6m3-releases -- \
+        python scripts/v2_tick.py --read-releases
+
 Supersede an open attempt that new code replaces (a person's decision; docs/mlops_v2.md §6.3):
 
     bash infra/operate.sh v2-submit ... --state states/<pipeline state> -- \
@@ -45,11 +54,12 @@ import argparse  # noqa: E402  (after the thread setup above, see comment)
 import logging  # noqa: E402
 import os  # noqa: E402
 import sys  # noqa: E402
+from collections.abc import Callable  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 from hmrec.job_once import JOB_KEY_VARIABLE, run_once  # noqa: E402
 from hmrec.logging_utils import get_logger, setup_logging  # noqa: E402
-from hmrec.paths import PIPELINE_STATE_ROOT_VARIABLE, get_paths  # noqa: E402
+from hmrec.paths import PIPELINE_STATE_ROOT_VARIABLE, ProjectPaths, get_paths  # noqa: E402
 from hmrec.tick_v2.compare import PARTS as COMPARE_PARTS  # noqa: E402
 from hmrec.tick_v2.guard import decode_plan  # noqa: E402
 from hmrec.tick_v2.job import (  # noqa: E402
@@ -65,6 +75,8 @@ from hmrec.tick_v2.job import (  # noqa: E402
     step_view,
     unit_name,
 )
+from hmrec.tick_v2.move_timing import run_move_timing  # noqa: E402
+from hmrec.tick_v2.read_releases import run_release_reading  # noqa: E402
 from hmrec.tick_v2.task import try_key  # noqa: E402
 
 LOGGER = get_logger("scripts.v2_tick")
@@ -81,7 +93,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--fail-task", default="", help="a failure injected on purpose")
     parser.add_argument("--pipeline-digest", default="", help="the pipeline image's digest")
     parser.add_argument("--gpu-digest", default="", help="the GPU image's digest")
-    parser.add_argument("--output", default="", help="where guard and o7-decide write")
+    parser.add_argument("--output", default="", help="where guard, o4-ready and o7-decide write")
     parser.add_argument("--served", default="", help="o8-publish: o7-decide's answer")
     parser.add_argument("--shards-output", default="", help="guard: the shards' list")
     parser.add_argument("--opens-output", default="", help="guard: does the tick open a week")
@@ -99,6 +111,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--reason", default="", help="why the attempt is superseded")
     parser.add_argument("--retention", metavar="ANCHOR", help="list a closed week's intermediates")
     parser.add_argument("--delete", action="store_true", help="retention: delete what it lists")
+    parser.add_argument("--time-move", action="store_true", help="time c3-samples' move (part F)")
+    parser.add_argument("--read-releases", action="store_true", help="read m2's two releases")
     return parser.parse_args()
 
 
@@ -118,8 +132,27 @@ def task_args(args: argparse.Namespace) -> TaskArgs:
     )
 
 
+def hand_job(
+    args: argparse.Namespace, project: ProjectPaths, script: Path
+) -> Callable[[], int] | None:
+    """The job a person starts with infra/operate.sh v2-submit; None for a pipeline's task."""
+    if args.supersede:
+        return lambda: run_supersede(project, os.environ, args.supersede, args.attempt, args.reason)
+    if args.retention:
+        return lambda: run_retention(project, os.environ, args.retention, args.delete)
+    if args.time_move:
+        return lambda: run_move_timing(project, os.environ)
+    if args.read_releases:
+        return lambda: run_release_reading(project, os.environ)
+    if args.compare:
+        return lambda: run_compare(project, os.environ, args.compare, str(script))
+    if args.bootstrap:
+        return lambda: report(run_bootstrap(project, os.environ, script.name))
+    return None
+
+
 def main() -> int:
-    """Run one step (--one), the bootstrap, or one pipeline task once per job."""
+    """Run one step (--one), one job a person started, or one pipeline task, once per job."""
     args = parse_args()
     setup_logging(logging.INFO)
     project = get_paths()
@@ -144,34 +177,9 @@ def main() -> int:
             script.name,
             lambda: run_probe(project, os.environ, args.item, args.run),
         )
-    if args.supersede:
-        return run_once(
-            state_root / "jobs",
-            os.environ,
-            script.name,
-            lambda: run_supersede(project, os.environ, args.supersede, args.attempt, args.reason),
-        )
-    if args.retention:
-        return run_once(
-            state_root / "jobs",
-            os.environ,
-            script.name,
-            lambda: run_retention(project, os.environ, args.retention, args.delete),
-        )
-    if args.compare:
-        return run_once(
-            state_root / "jobs",
-            os.environ,
-            script.name,
-            lambda: run_compare(project, os.environ, args.compare, str(script)),
-        )
-    if args.bootstrap:
-        return run_once(
-            state_root / "jobs",
-            os.environ,
-            script.name,
-            lambda: report(run_bootstrap(project, os.environ, script.name)),
-        )
+    job = hand_job(args, project, script)
+    if job is not None:
+        return run_once(state_root / "jobs", os.environ, script.name, job)
     environment = {
         **os.environ,
         JOB_KEY_VARIABLE: try_key(unit_name(args.task, args.shard), args.task_id),

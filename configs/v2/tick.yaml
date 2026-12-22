@@ -5,6 +5,12 @@
 # v2-s6-m2's phase 1 ADDED what full-customer mode needs (the smoke state, the customer lists and
 # shards of a full-customer state, the query ids, one schedule per tick), before m2's first tick;
 # no value m1's ticks read was changed (docs/decisions.md, 2026-12-19, "v2-s6-m2: phase 1 built").
+# v2-s6-m3's phase 1 ADDED (docs/decisions.md, 2026-12-22, "v2-s6-m3 starts"): new states (the
+# timing of the buyers' move, the second smoke and the copy of its state), how the buyers' rows are
+# read, R12's setting, the score sources' monitoring; and, by the user's approval of the same day,
+# the states and the alert note of m4's drills (drills below). It adds one task, o4-ready, and its
+# minute to the plan, and it changes two values of a tick, the time limit and the planned minutes of
+# c3-samples, by the formula of move_timing below. No rule of an acceptance changes.
 #
 # NOTHING OF THE SYSTEM CHANGES: every value of the system comes from the three locks and the
 # functions of stages 2-5, called by import. This file says only how a tick runs: its states, its
@@ -30,8 +36,39 @@ states:
           releases: rehearsal}                                                  # m2, first
   pipeline: {name: s6m2-pipeline, mode: full-customer, milestone: v2-s6-m2, customers: all,
              releases: served}                                                  # m2
-drill_prefix: s6m3-drill-                                                       # m3: one state each
+  smoke_again: {name: s6m3-smoke, mode: full-customer, milestone: v2-s6-m3, customers: smoke,
+                releases: rehearsal}                                            # m3, part G
+  smoke_repeat: {name: s6m3-smoke2, mode: full-customer, milestone: v2-s6-m3, customers: smoke,
+                 releases: rehearsal}                                           # m3, part C4 (repeat_k)
 pipeline_root_folder: pipelines   # gs://<v2 bucket>/pipelines/<state name>/: the orchestrator's files
+
+# m4's drills (docs/mlops_v2.md §15), one state each: {prefix}<drill>. m4 changes no code of the tick
+# (the user's addition b of 2026-12-22), and the images hold this file, so the drill states and what
+# their runs may ask for are fixed here, before m3's final images; m4 runs its drills from those.
+# A state is never cleaned: a drill that has to be made again takes the next of its `tries` names
+# (s6m4-drill-2, s6m4-drill-2-r2, s6m4-drill-2-r3).
+# Only on a drill state: every task's environment holds `note` (HMREC_ALERT_NOTE), so an alert line
+# says that it was provoked; one task's time limit may be set short, and the inputs may be a
+# doctored folder (infra/operate.sh v2-pipeline-submit --limit, --inputs); the chains' tasks may run
+# alone (the pipeline tick-chains). No drill reads a label: stage 6's door refuses m4 and every
+# drill state.
+drills:
+  prefix: s6m4-drill-
+  milestone: v2-s6-m4
+  tries: 3
+  note: "provoked on purpose - drill of v2-s6-m4 - not a real failure"
+  states:
+    "1": {mode: buyers}                                                # a failing step
+    "2": {mode: full-customer, customers: smoke, releases: served}     # a failed DCNv2 arm, served
+    "3": {mode: full-customer, customers: smoke, releases: rehearsal}  # a refused publish
+    "4": {mode: full-customer, customers: smoke, releases: rehearsal}  # parts of two releases
+    "5": {mode: full-customer, customers: all, releases: served}       # rollback and roll forward
+    "6": {mode: full-customer, customers: smoke, releases: rehearsal}  # a doctored history
+    "7": {mode: full-customer, customers: smoke, releases: rehearsal}  # the chains' recovery
+    "8": {mode: buyers}                                                # killed at a time limit
+    "9a": {mode: full-customer, customers: smoke, releases: rehearsal} # R12's vectors of another
+                                                                       # checkpoint than the release's
+    "9b": {mode: full-customer, customers: smoke, releases: rehearsal} # every record names the wrong one
 
 # ------------------------------------------------------------------------- THE BOOTSTRAP
 # The state at the end of T3, as stage 5 m0 left it (docs/mlops_v2.md §6.2). Every entry is a
@@ -59,6 +96,13 @@ bootstrap:
     - {state: states/s5m0-test, folder: ranking/T1/wide}
     - {state: states/s5m0-test, folder: ranking/T2/wide}
     - {state: states/s5m0-test, folder: ranking/T3/wide}
+    # The week before a first tick's (v2-s6-m3, part D1): T3's vectors, factors and neighbour lists,
+    # which the score sources' update signals compare T4's with (hmrec.tick_v2.score_signals). No
+    # value of a prediction is read from them. 298 MB, listed on 2026-12-22.
+    - {state: states/s5m0-test, folder: search/T3/r6v2_vectors}
+    - {state: states/s5m0-test, folder: search/T3/r5_factors}
+    - {state: states/s5m0-test, folder: prerank/T3/r12_vectors}
+    - {state: states/s5m0-test, folder: prerank/T3/r4_source}
   # Buyers mode only (m1's rehearsal, docs/mlops_v2.md §5, §14.1): stage 5 m0's frozen T4 query
   # list (who bought in T4, written by part C's query step; read as a file, no label is read) and
   # m0's R5 fit of T4 (r5_source: frozen), so that everything downstream compares bit for bit.
@@ -131,6 +175,9 @@ frozen_configs:
   - {path: configs/v2/ranking_dcnv2.yaml, sha256: 1f9c11ee409487d62993397bab15fe44f2b765c43a521c3931800dd06fe23f88}
   - {path: configs/v2/ranking_dcnv2_search.yaml, sha256: 13140097245b199859a90098655c1d791ef2e0bb6e9bf03eecdb58a202bb5baa}
   - {path: configs/v2/preranking.yaml, sha256: a6dbc8e71f3bf7d81a6594c5df1fa7770d088e5fd9ba7e23965bf4ec365fd46b}
+  # v2-s6-m3: the score sources' signals and their formula, final before any history was read; the
+  # limits computed from it (score_source_limits.yaml) are named here once they are committed.
+  - {path: configs/v2/score_sources.yaml, sha256: 8057b28c80305f67e6059df8d25c1cd3f194305c396823e9b2481515faca4d79}
 
 # ------------------------------------------------------------------------- THE TASKS
 # One task = one Vertex AI custom job (docs/mlops_v2.md §3, §4.2). Every task: the image by digest,
@@ -154,10 +201,16 @@ tasks:
   o2-prerank:   {machine: cpu, timeout_minutes: 30, after: [c3-samples], opens: true}
   o3-lgb:       {machine: cpu, timeout_minutes: 45, after: [c3-samples], opens: true}
   o4-dcn:       {machine: gpu, timeout_minutes: 45, after: [c3-samples], opens: true}
+  # v2-s6-m3: whether o4-dcn left its model. The orchestrator lifts what a task inside the loop waits
+  # for to the whole loop: with o6-dcn waiting for o4-dcn itself, a failed o4-dcn stopped every
+  # o5-shard too, and no release could be degraded (docs/mlops_v2.md §10, found on paper on
+  # 2026-12-22). The loop waits for this task, which always answers.
+  o4-ready:     {machine: cpu, timeout_minutes: 15, after: [o4-dcn], ignore_upstream_failure: true,
+                 opens: true}
   o5-shard:     {machine: cpu, timeout_minutes: 45, after: [o1-base, o2-prerank, o3-lgb,
                  c4-chain-r6, c4-chain-r12], loop: shards, opens: true}
-  o6-dcn:       {machine: gpu, timeout_minutes: 30, after: [o5-shard, o4-dcn], loop: shards,
-                 opens: true}
+  o6-dcn:       {machine: gpu, timeout_minutes: 30, after: [o5-shard, o4-ready], loop: shards,
+                 condition: "o4-ready == yes", opens: true}
   o7-decide:    {machine: cpu, timeout_minutes: 15, after: [o6-dcn], ignore_upstream_failure: true,
                  opens: true}
   o8-publish:   {machine: cpu, timeout_minutes: 60, after: [o7-decide, c2-evaluate],
@@ -169,14 +222,61 @@ loop:
                    # succeeded; results/v2_s6_m1/probe_states.csv), so by docs/mlops_v2.md §4.3
                    # four iterations keep three CPU jobs and one GPU job busy. Buyers mode has one
                    # shard.
+# How c3-samples reads the closed week's shards (v2-s6-m3, part B1; hmrec.tick_v2.read_once):
+# every file once, this many files at the same time. m2 read each file twice (its sha256, then its
+# rows), one after another: 79.1 GB of shard files in 59.6 minutes (the K tick of 2026-12-19,
+# results/v2_s6_m3/move_rates_m2_k.csv). `readers` HAS NO SOURCE: a job has 13 CPUs, and one
+# stream of the mount gave 43 to 99 MB/s on the folders above 2 GB.
+buyers_view: {readers: 8}
+# Part F of v2-s6-m3 (hmrec.tick_v2.move_timing): the move timed at full size on a state of its own.
+# It moves T4's buyers' rows out of the shards of m2's T4 tick, with the query list the K tick
+# committed (a file: no label is read), and every folder must equal the K tick's, value for value.
+# Read, never written: `closed` and `reference`. The timing reads no label, so it cannot draw the
+# samples; samples_seconds is what c3-samples took in the K tick's resumed run (2026-12-19, 15:54
+# UTC), where every folder had been moved before (results/v2_s6_m2/state_records/s6m2-pipeline/
+# results/tasks/, the row of its "done" try). From the move's measured seconds come:
+#   the time limit    limit_factor x (the move + samples_seconds), rounded up to a minute. The
+#                     factor is the advisor's correction of 2026-12-22 of his own task (which said
+#                     1.5), made before any measurement: a time limit guards against a task that
+#                     hangs. This task's own ratio had been 3 (60 minutes to 20 planned).
+#   the plan          c3-samples' realistic minutes (plan.lists.all) are the measured ones: (the
+#                     move + samples_seconds) / 60. Its cost flag stays at worst_factor times them.
+move_timing:
+  state: states/s6m3-move
+  closed: states/s6m2-pipeline-20200916-a1
+  reference: states/s6m2-pipeline-20200923-a1
+  week: T4
+  samples_seconds: 147.2
+  limit_factor: 3.0
+# m2's two published releases, read with m3's loader and release commands on a state of its own (the
+# user's addition c of 2026-12-22; hmrec.tick_v2.read_releases). `pipeline` is read, never written.
+release_reading:
+  state: states/s6m3-releases
+  pipeline: states/s6m2-pipeline
+  releases: [2020-09-16-a1, 2020-09-23-a1]
+# R12's weekly update under torch's deterministic algorithms, as R6's fine-tune runs since stage 3
+# (v2-s6-m3, part C2; hmrec.recall.twotower.fine_tune_runtime). OFF until the user's decision 4 of
+# 2026-12-22 turns it on: two runs with equal tensors, at most 3 times today's time, and on V4 a
+# MAP@12 of the served order at most 0.5% below the record.
+r12_update: {deterministic: false}
+# Part C4 of v2-s6-m3 (hmrec.tick_v2.compare_repeat, the part repeat-k): one week trained twice inside
+# the tick, only if r12_update is turned on. After the smoke's T4 tick and its comparison, `first` and
+# its bootstrap are copied to `copy` (infra/operate.sh v2-copy-state), and the K tick runs on both.
+# RULE: R12's two updates on T4 have one parent and the same rows, and equal tensors. Everything
+# else (the other models, seq_dot, both arms' Top-12 for every customer) is REPORTED: the task names
+# no threshold for it.
+repeat_k: {first: s6m3-smoke, copy: s6m3-smoke2}
 failure_policy: slow   # independent tasks finish after a failure
 caching: false         # the project's state decides what is finished (docs/mlops_v2.md §6.3)
 # A failure injected on purpose (m1's step 3): the run parameter fail_task names "<task>:<step>"
 # (every shard's task) or "<unit>:<step>" (one shard's, e.g. "o5-shard-s03:week"); that task
 # raises right after that step. Refused in any state but these. v2-s6-m2: the smoke's T4 tick gets
 # one failure inside one middle shard's o5-shard, then a resume by a hand run of the same images
-# (the user's addition of 2026-12-19); never on states/s6m2-pipeline.
-failure_injection: {allowed_states: [s6m1-rehearsal, s6m2-smoke]}
+# (the user's addition of 2026-12-19); never on states/s6m2-pipeline. Every unit can fail at its
+# "start", before it does anything; the later steps are named where they are (inject_after of
+# hmrec.tick_v2.task: c1-ingest:check, c2-evaluate:values, o1-base:placed and :base, o5-shard:<kind of
+# step>, o6-dcn:scores). drills: true allows it on every drill state too (v2-s6-m3, for m4).
+failure_injection: {allowed_states: [s6m1-rehearsal, s6m2-smoke], drills: true}
 
 # ------------------------------------------------------------------------- THE PLAN OF A TICK
 # Minutes of a running machine, realistic, from the records named; the worst case is 1.5 times.
@@ -200,29 +300,33 @@ plan:
     o2-prerank: 1.5
     o3-lgb: 9.0
     o4-dcn: 6.0
+    o4-ready: 1.0            # v2-s6-m3: reads one record, as o7-decide
     o5-shard: 14.0           # candidates 4.0, week 4.0, panel 0.5, wide 4.0, scores 1.0 (m0's T4)
     o6-dcn: 2.0
     o7-decide: 1.0
     o8-publish: 2.0
-  full-customer:     # from results/v2_s5_m2/jobs.csv (docs/mlops_v2.md §4.4)
+  full-customer:     # m1's estimate, from results/v2_s5_m2/jobs.csv (docs/mlops_v2.md §4.4); read by
+                     # nothing: the plan of a full-customer tick is `lists` below (49 tasks since m3)
     tasks: 48
     wall_minutes: {realistic: 140, worst: 210}
     usd: {realistic: 4.15, worst: 6.2}
   # v2-s6-m2: a full-customer tick's plan by customer list and week, from results/v2_s6_m2/
   # job_plan.csv (its realistic minutes; the worst case is worst_factor times), for the cost flags
   # (configs/v2/tick_monitoring.yaml, cost): a task above its worst minutes raises a flag; a tick
-  # above 1.5 times its realistic usd a flag, above its worst usd the alert tick_cost.
+  # above 1.5 times its realistic usd a flag, above its worst usd the alert tick_cost. usd IS the
+  # minutes at the machines' prices plus the run's fee (a test computes it): T4 closes nothing, so
+  # its c2, c3 and c4 tasks count 1 minute each. v2-s6-m3 added o4-ready's minute to both.
   lists:
     all:
       minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 20.0, c4-chain-r6: 3.0,
                 c4-chain-r12: 2.0, o1-base: 2.5, o2-prerank: 1.5, o3-lgb: 9.0, o4-dcn: 6.0,
-                o5-shard: 11.5, o6-dcn: 3.4, o7-decide: 1.5, o8-publish: 13.0}
-      usd: {T4: {realistic: 4.1216, worst: 6.1674}, K: {realistic: 4.4375, worst: 6.6412}}
+                o4-ready: 1.0, o5-shard: 11.5, o6-dcn: 3.4, o7-decide: 1.5, o8-publish: 13.0}
+      usd: {T4: {realistic: 4.1347, worst: 6.187}, K: {realistic: 4.4505, worst: 6.6607}}
     smoke:
       minutes: {guard: 1.0, c1-ingest: 2.0, c2-evaluate: 3.0, c3-samples: 6.0, c4-chain-r6: 3.0,
                 c4-chain-r12: 2.0, o1-base: 2.5, o2-prerank: 1.5, o3-lgb: 9.0, o4-dcn: 6.0,
-                o5-shard: 4.0, o6-dcn: 2.0, o7-decide: 1.0, o8-publish: 3.0}
-      usd: {T4: {realistic: 0.8296, worst: 1.2294}, K: {realistic: 0.9628, worst: 1.4293}}
+                o4-ready: 1.0, o5-shard: 4.0, o6-dcn: 2.0, o7-decide: 1.0, o8-publish: 3.0}
+      usd: {T4: {realistic: 0.8426, worst: 1.2489}, K: {realistic: 0.9759, worst: 1.4488}}
 pipeline_run_fee_usd: 0.03   # "a run execution fee of $0.03 per Pipeline Run": the Vertex AI
                              # pricing page, read on 2026-12-17
 
@@ -242,6 +346,8 @@ release:
     - models
     - shards
     - ranker
+    - trace                # every table and sample folder was made from the release's own
+                           # checkpoints (v2-s6-m3, part D; hmrec.tick_v2.release_trace)
     - serving              # full-customer releases only (m2 builds the serving form)
   pointer_writers: [o8-publish, rollback, withdraw]
 
@@ -323,7 +429,8 @@ acceptance:
 # (scripts/v2_tick.py --compare <part>, or --check7), writing acceptance_<part>.csv of the state:
 #   full-t4      after the T4 tick, BEFORE the K tick's schedule is created (so "compare, then
 #                read labels" holds): R5's list, the two models, T4's buyers' Top-12
-#   check7       after the K tick: the exact check of §7 (it reads T4's labels as "c3-check")
+#   check7       after the K tick: the exact check of §7 (it reads T4's labels as "c3-check"); from
+#                v2-s6-m3 on judged by its corrected rule
 #   full-check7  after check7: the check's committed outputs by its corrected rule (no label read)
 #   full-close   after the K tick: MAP@12 of T4, T4's samples against v2-s5-m2's, K's models
 #   full-chains  after the K tick: the chains' updates on T4 (m1's label-free rule)

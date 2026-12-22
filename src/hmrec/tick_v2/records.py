@@ -4,7 +4,8 @@ docs/mlops_v2.md §6.3: the project's state decides what is finished, not the or
 A task (or a shard's task, a "unit") is finished iff its record task.json exists; the record is
 written LAST and ONCE (mode "x"), after the task's outputs are committed. A task whose record
 exists starts, finds it, records "skipped" in the tasks table and ends. A try that raised writes a
-record of its own into .failed/, kept and never reused.
+record of its own into .failed/, kept and never reused. A try that was killed can write nothing: the
+next run's guard finds its start record without an end and records it (hmrec.tick_v2.tries).
 
 A record names files by their key below the bucket ("states/<state>/<path>", the rule of
 2026-12-09), never by a mount path. This module imports only the standard library and
@@ -53,7 +54,7 @@ TICK_COLUMNS = (
     "pipeline_digest",
     "gpu_digest",
 )
-DONE, SKIPPED, FAILED = "done", "skipped", "failed"
+DONE, SKIPPED, FAILED, KILLED = "done", "skipped", "failed", "killed"
 
 
 def utc_now() -> str:

@@ -1,10 +1,11 @@
 """Tests for hmrec.csv_records: append-only result tables with a fixed header."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from hmrec.csv_records import append_row, read_rows
+from hmrec.csv_records import append_row, append_rows, read_rows
 
 COLUMNS = ("fold", "value")
 
@@ -35,3 +36,36 @@ def test_other_columns_are_refused(tmp_path: Path) -> None:
         read_rows(path, ("fold", "value", "extra"))
     with pytest.raises(ValueError, match="has columns"):
         append_row(path, ("fold", "other"), {"fold": "F1", "other": "1"})
+
+
+def test_several_rows_are_one_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A table in a mounted bucket is uploaded whole on every opening for appending: 207 rows took
+    # o8-publish 207 uploads in v2-s6-m2. Several rows of one event open the file once.
+    opened: list[str] = []
+    real = Path.open
+
+    def counted(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        opened.append(mode)
+        return real(self, mode, *args, **kwargs)
+
+    path = tmp_path / "results" / "table.csv"
+    rows = [{"fold": f"F{number}", "value": "x,y"} for number in range(5)]
+    monkeypatch.setattr(Path, "open", counted)
+    append_rows(path, COLUMNS, rows)
+    append_rows(path, COLUMNS, rows[:2])
+    assert opened.count("a") == 2  # one opening per event, however many rows
+    monkeypatch.undo()
+    assert read_rows(path, COLUMNS) == [*rows, *rows[:2]]
+    # The bytes are what one append per row writes.
+    single = tmp_path / "single.csv"
+    for row in [*rows, *rows[:2]]:
+        append_row(single, COLUMNS, row)
+    assert path.read_bytes() == single.read_bytes()
+
+
+def test_a_wrong_row_among_several_writes_nothing(tmp_path: Path) -> None:
+    path = tmp_path / "table.csv"
+    with pytest.raises(ValueError, match="row has columns"):
+        append_rows(path, COLUMNS, [{"fold": "F1", "value": "1"}, {"fold": "F2"}])
+    append_rows(path, COLUMNS, [])
+    assert not path.exists()

@@ -26,16 +26,18 @@ numbers, their records are aggregated and no shard's table is read again:
         the tick's computed cost            every try of the attempt (start to end, by its
                                             machine's price) plus each run's fee: a flag above 1.5
                                             times the realistic plan, the alert tick_cost above
-                                            the worst (o8-publish's own minutes are not in it)
+                                            the worst (o8-publish's own minutes are not in it). A
+                                            killed try that could not record its seconds counts its
+                                            task's whole time limit, the most it can have run
+                                            (v2-s6-m3)
 
-In the replay no same-week signal has four weeks of the same population, so each records and
-raises nothing (§12.3). This module imports neither torch nor lightgbm.
+These functions give each signal's value; its history and what it raises are hmrec.tick_v2.rules'
+(v2-s6-m3). This module imports neither torch nor lightgbm.
 """
 
 import csv
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
 from typing import Any
 
 import polars as pl
@@ -47,10 +49,10 @@ from hmrec.eval.slices import USER_SLICE, article_freshness_slices, user_history
 from hmrec.r6_search.records import part_table_file
 from hmrec.ranking.columns import ARTICLE_IDX, QUERY_ID
 from hmrec.recall_diagnosis.records import read_week_queries
-from hmrec.tick_v2.monitoring import NOTHING, Signal
+from hmrec.tick_v2.monitoring import COST, NOTHING, SAME_WEEK, Signal
+from hmrec.tick_v2.settings import TaskSettings
 from hmrec.tick_v2.view import TickView
 
-SAME_WEEK, COST = "same week", "cost"
 ARTICLE_SLICE = "article_slice"
 WIDE_STATS_COLUMNS = (
     "week", "column", "group", "rows", "missing", "missing_rate", "min", "max", "mean",
@@ -196,6 +198,7 @@ class CostPlan:
         prices: USD per hour of each machine ("cpu", "gpu").
         machines: Each task's machine.
         fee: The fee of one run.
+        limits: Each task's time limit in minutes (what a killed try counts).
     """
 
     minutes: Mapping[str, float]
@@ -204,6 +207,7 @@ class CostPlan:
     prices: Mapping[str, float]
     machines: Mapping[str, str]
     fee: float
+    limits: Mapping[str, float]
 
 
 def task_of(unit: str, tasks: Sequence[str]) -> str:
@@ -226,7 +230,7 @@ def cost_signals(
     signals, usd = [], 0.0
     for row in own:
         task = task_of(row["unit"], list(plan.minutes))
-        minutes = float(row["seconds"] or 0.0) / 60.0
+        minutes = float(row["seconds"]) / 60.0 if row["seconds"] else plan.limits[task]
         usd += minutes / 60.0 * plan.prices[plan.machines[task]]
         if row["status"] == "done":
             worst = plan.minutes[task] * plan.worst_factor
@@ -246,8 +250,8 @@ def cost_signals(
 
 
 def plan_of(raw: Mapping[str, Any], list_name: str, week: str, prices: Mapping[str, float],
-            machines: Mapping[str, str]) -> CostPlan:  # fmt: skip
-    """The cost plan of a full-customer tick from configs/v2/tick.yaml's plan."""
+            tasks: Mapping[str, TaskSettings]) -> CostPlan:  # fmt: skip
+    """The cost plan of a full-customer tick from configs/v2/tick.yaml's plan and tasks."""
     plan = raw["plan"]
     listed = plan["lists"][list_name]
     usd = listed["usd"][week]
@@ -256,11 +260,7 @@ def plan_of(raw: Mapping[str, Any], list_name: str, week: str, prices: Mapping[s
         float(plan["worst_factor"]),
         (float(usd["realistic"]), float(usd["worst"])),
         prices,
-        machines,
+        {name: task.machine for name, task in tasks.items()},
         float(raw["pipeline_run_fee_usd"]),
+        {name: float(task.timeout_minutes) for name, task in tasks.items()},
     )
-
-
-def tick_date(anchor: date) -> str:
-    """The anchor as the task rows hold it."""
-    return anchor.isoformat()

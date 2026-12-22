@@ -88,7 +88,7 @@ def closed_week_answers(
         preprocess.day_zero,
         load_queries_config(paths.queries_config_file).query_id_fold_offset,
     )
-    read = CloseRead(read_v2_milestone(), task, target.read_anchor)
+    read = CloseRead(read_v2_milestone(), task, target.read_anchor, paths.state_root.name)
     answers = load_close_answers(
         transactions,
         catalog,
@@ -140,5 +140,5 @@ def closed_purchase_values(view: TickView, ranking: RankingRun) -> pl.DataFrame:
         catalog,
         (view.manifest.get(week), view.manifest, preprocess.day_zero),
         (part_table_file(paths, LABEL_ACCESS, "c2-evaluate"), fields),
-        CloseRead(read_v2_milestone(), "c2-evaluate", view.tick.anchor),
+        CloseRead(read_v2_milestone(), "c2-evaluate", view.tick.anchor, paths.state_root.name),
     )

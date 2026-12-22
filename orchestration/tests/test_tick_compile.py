@@ -6,8 +6,10 @@ orchestration-check`, and CI's job "orchestration". The deployment is made up (e
 The tick: every task of configs/v2/tick.yaml is a custom job with the config's machine, boot
 disk, time limit, image, account and labels, no restart, running scripts/v2_tick.py; guard's four
 outputs drive the graph (the loop over the shards at the config's parallelism, the two
-conditions); o7-decide runs after a failure; o8-publish only when the answer is not "stop";
-caching is off everywhere. The probe: four C4 tasks in one loop at parallelism 4.
+conditions); a failed o4-dcn stops no shard (the loop waits for o4-ready, which runs after a
+failure, and only o6-dcn asks for its answer); o7-decide runs after a failure; o8-publish only when
+the answer is not "stop"; caching is off everywhere. The probe: four C4 tasks in one loop at
+parallelism 4.
 """
 
 import unittest
@@ -109,11 +111,36 @@ class TickCompileTest(unittest.TestCase):
             for key, task in all_dag_tasks(self.spec)
             if key.startswith("condition") and "condition" in task.get("triggerPolicy", {})
         ]
-        self.assertEqual(len(conditions), 3)
+        self.assertEqual(len(conditions), 4)  # ticks, opens, o4-ready's answer, o7-decide's
         self.assertTrue(any("decision" in condition and "stop" in condition
                             for condition in conditions))  # fmt: skip
         self.assertTrue(any("opens" in condition for condition in conditions))
         self.assertTrue(any("ticks" in condition for condition in conditions))
+
+    def test_a_failed_o4_dcn_stops_no_shard(self) -> None:
+        """v2-s6-m3: a degraded release needs every shard's LightGBM scores (§10).
+
+        kfp lifts what a task in the loop waits for to the whole loop, so the loop must not wait
+        for o4-dcn, only for o4-ready, which runs after a failure.
+        """
+        tasks = dict(all_dag_tasks(self.spec))
+        names = {key: task["taskInfo"]["name"] for key, task in tasks.items()}
+        (loop,) = [task for key, task in tasks.items() if key.startswith("for-loop")]
+        after = {names.get(key, key) for key in loop["dependentTasks"]}
+        self.assertEqual(after, {"o1-base", "o2-prerank", "o3-lgb", "o4-ready"})
+        ready = self.tasks["o4-ready"]
+        self.assertEqual([names[key] for key in ready["dependentTasks"]], ["o4-dcn"])
+        self.assertEqual(ready["triggerPolicy"]["strategy"], "ALL_UPSTREAM_TASKS_COMPLETED")
+        self.assertNotIn("triggerPolicy", loop)  # the loop itself runs only after successes
+        # Inside the loop: o5-shard, then o6-dcn in a condition on o4-ready's answer.
+        inside = self.spec["components"][loop["componentRef"]["name"]]["dag"]["tasks"]
+        (condition,) = [task for key, task in inside.items() if key.startswith("condition")]
+        self.assertIn("decision", condition["triggerPolicy"]["condition"])
+        self.assertIn("== 'yes'", condition["triggerPolicy"]["condition"])
+        self.assertEqual([inside[key]["taskInfo"]["name"] for key in condition["dependentTasks"]],
+                         ["o5-shard"])  # fmt: skip
+        held = self.spec["components"][condition["componentRef"]["name"]]["dag"]["tasks"]
+        self.assertEqual([task["taskInfo"]["name"] for task in held.values()], ["o6-dcn"])
 
     def test_evaluate_waits_for_the_samples_and_the_close_waits_for_ingest(self) -> None:
         """v2-s6-m2: c2-evaluate reads the buyers' view c3-samples moves (docs/mlops_v2.md §7)."""
@@ -138,8 +165,8 @@ class TickCompileTest(unittest.TestCase):
         self.assertEqual(body["labels"]["state"], "s6m1-rehearsal")
         self.assertEqual(body["runtimeConfig"]["parameterValues"], {"fail_task": "o5-shard:week"})
 
-    def test_the_compiler_knows_the_three_pipelines(self) -> None:
-        self.assertEqual(set(BUILDERS), {"trial", "tick", "probe"})
+    def test_the_compiler_knows_the_four_pipelines(self) -> None:
+        self.assertEqual(set(BUILDERS), {"trial", "tick", "tick-chains", "probe"})
 
 
 class ProbeCompileTest(unittest.TestCase):

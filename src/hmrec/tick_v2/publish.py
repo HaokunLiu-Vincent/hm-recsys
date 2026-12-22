@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from hmrec.csv_records import append_row
+from hmrec.csv_records import append_row, append_rows
 from hmrec.r6_search.records import output_record, verified_folder
 from hmrec.ranking.steps import MODELS_RUN
 from hmrec.tick_v2.alerts import PUBLISH_REFUSED, RELEASE_DEGRADED, emit_tick_alert
@@ -55,6 +55,7 @@ from hmrec.tick_v2.release import (
     release_files,
     served_rows,
 )
+from hmrec.tick_v2.release_trace import check_trace
 from hmrec.tick_v2.settings import BUYERS, TickSettings, changed_frozen_files, file_sha256
 from hmrec.tick_v2.steps_plain import BLEND
 from hmrec.tick_v2.view import BOOT, PREV, TickView, chain_week
@@ -148,6 +149,7 @@ def run_checks(inputs: PublishInputs, view: TickView) -> list[Check]:
         check_one_tick(attempt_records(inputs.state, plan), plan, code),
         Check("one_configuration", not changed, f"changed: {changed}"),
         check_chains(view),
+        check_trace(view, shards, {chain: chain_checkpoint(view, chain)[0] for chain in CHAINS}),
         check_r5_full(view, shards) if full else check_r5(view, mode),
         *([check_partition(view, shards)] if full else []),
         check_models(view, shards, inputs.served),
@@ -304,18 +306,20 @@ def move_pointer(
 
 
 def record_checks(state: PipelineState, release: str, checks: Sequence[Check]) -> None:
-    """One row of release_checks.csv per check."""
-    for check in checks:
-        append_row(
-            state.results / RELEASE_CHECKS_TABLE,
-            CHECK_COLUMNS,
+    """One row of release_checks.csv per check, all in one write (docs/mlops_v2.md §6.6)."""
+    append_rows(
+        state.results / RELEASE_CHECKS_TABLE,
+        CHECK_COLUMNS,
+        [
             {
                 "release": release,
                 "check": check.name,
                 "passed": str(check.passed),
                 "detail": check.detail[:500],
-            },
-        )
+            }
+            for check in checks
+        ],
+    )
 
 
 def refuse(inputs: PublishInputs, release: str, failed: list[str]) -> dict[str, Any]:

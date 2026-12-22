@@ -7,7 +7,8 @@
     - no module imports stage 5's doors, its evaluation, its gate, its samples' door, the depth
       follow-up's door, or the packages of stage 5's m2 and m3, the trial or v1's pipeline;
     - only close imports a metric (ranking.baselines' AP@12 sums, the verification of the close);
-    - no other code imports the package, except its script, which imports no side at the top.
+    - no other code imports the package, except its scripts, which import no side at the top, and
+      hmrec.kept_weeks with its scripts (v2-s6-m3: the same signals and steps on kept weeks).
 
 A newly written module of the package must be added to one of the lists below.
 """
@@ -27,13 +28,21 @@ PLAIN = ("__init__.py", "layout.py", "settings.py", "records.py", "guard.py", "b
          "publish.py", "monitoring.py", "steps_plain.py", "close.py", "answers.py", "probe.py",
          "pipelines.py", "compare.py", "supersede.py", "shards.py", "buyers_view.py",
          "serving_form.py", "publish_full.py", "pointer.py", "retention.py", "compare_full.py",
-         "service_check.py", "signals.py", "compare_k.py", "compare_check7.py")  # fmt: skip
+         "service_check.py", "signals.py", "compare_k.py", "compare_check7.py", "read_once.py",
+         "move_timing.py", "tries.py", "rules.py", "recall_sums.py", "score_sources.py",
+         "score_limits.py", "score_signals.py", "job_signals.py", "release_trace.py",
+         "stop_signal.py", "read_releases.py")  # fmt: skip
 TORCH_SIDE = ("steps_torch.py", "close_samples.py", "compare_chains.py", "shards_torch.py",
-              "check7.py")  # fmt: skip
-LIGHTGBM_SIDE = ("steps_lgb.py",)
+              "check7.py", "compare_repeat.py", "compare_remade.py")  # fmt: skip
+LIGHTGBM_SIDE = ("steps_lgb.py", "gains.py")
 SCRIPT = REPO / "scripts" / "v2_tick.py"
 # v2-s6-m2: the release commands (rollback, withdraw) and the service's check on the laptop.
 SCRIPTS = (SCRIPT, REPO / "scripts" / "v2_release.py", REPO / "scripts" / "v2_service_check.py")
+# v2-s6-m3: the history of the score sources' signals, their limits, and R12's repeats on V4.
+KEPT_WEEKS_SCRIPTS = {
+    REPO / "scripts" / name
+    for name in ("v2_score_history.py", "v2_score_limits.py", "v2_r12_repeats.py")
+}
 OWN_TORCH = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in TORCH_SIDE)
 OWN_LIGHTGBM = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in LIGHTGBM_SIDE)
 DOOR = "hmrec.eval.s6_close_labels"
@@ -85,9 +94,11 @@ def test_only_answers_opens_labels_and_nothing_imports_stage_5s_doors() -> None:
         assert not uses(imported_modules(path), DOOR), path
 
 
-def test_only_the_script_imports_the_package() -> None:
+def test_only_the_scripts_and_the_kept_weeks_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
+            continue
+        if SRC / "kept_weeks" in path.parents or path in KEPT_WEEKS_SCRIPTS:
             continue
         assert not uses(imported_modules(path), "hmrec.tick_v2"), path
     for script in SCRIPTS:

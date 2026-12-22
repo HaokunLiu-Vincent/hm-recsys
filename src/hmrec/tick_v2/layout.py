@@ -13,7 +13,9 @@ written into a WORK STATE next to the pipeline state, and the bootstrap into a B
         weeks/<anchor>/a<n>/attempt.json             the attempt: written once by guard
         weeks/<anchor>/a<n>/<unit>/task.json         a task's record, written LAST: the task is
                                                      finished iff it exists
-        weeks/<anchor>/a<n>/.failed/<unit>.<k>.json  the record of a failed try, kept
+        weeks/<anchor>/a<n>/.started/<unit>.<k>.json a try began (written before its work;
+                                                     v2-s6-m3)
+        weeks/<anchor>/a<n>/.failed/<unit>.<k>.json  the record of a failed or killed try, kept
         results/                                     the tables (ticks, tasks, monitoring,
                                                      pointer moves, checks)
     states/<pipeline>-<yyyymmdd>-a<n>/               the work state of attempt n at that anchor:
@@ -39,7 +41,7 @@ from pathlib import Path
 POINTER_DIR, POINTER_FILE = "pointer", "current.json"
 RELEASES_DIR, MANIFEST_FILE = "releases", "manifest.json"
 WEEKS_DIR, ATTEMPT_FILE, TASK_FILE = "weeks", "attempt.json", "task.json"
-FAILED_DIR = ".failed"
+STARTED_DIR, FAILED_DIR = ".started", ".failed"
 # The phase of a full-customer shard in its view of the fold manifest (configs/v2/tick.yaml,
 # modes.full-customer.shard_phase; hmrec.tick_v2.settings checks that the two are the same).
 SHARD_PHASE = "S"
@@ -172,6 +174,14 @@ class PipelineState:
         if not UNIT.match(unit):
             raise ValueError(f"{unit!r} is not a unit's name")
         return self.attempt_dir(anchor, attempt) / unit / TASK_FILE
+
+    def started_file(self, anchor: date, attempt: int, unit: str, try_key: str) -> Path:
+        """{state}/weeks/<anchor>/a<n>/.started/<unit>.<try key>.json."""
+        return self.attempt_dir(anchor, attempt) / STARTED_DIR / f"{unit}.{try_key}.json"
+
+    def started_files(self, anchor: date, attempt: int) -> list[Path]:
+        """Every start record of the attempt, by name ([] for an attempt of before v2-s6-m3)."""
+        return sorted((self.attempt_dir(anchor, attempt) / STARTED_DIR).glob("*.json"))
 
     def failed_file(self, anchor: date, attempt: int, unit: str, try_key: str) -> Path:
         """{state}/weeks/<anchor>/a<n>/.failed/<unit>.<try key>.json."""

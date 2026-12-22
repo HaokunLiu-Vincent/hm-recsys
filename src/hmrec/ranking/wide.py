@@ -88,6 +88,7 @@ from hmrec.ranking.f3 import (
 )
 from hmrec.ranking.settings import FloatSums
 from hmrec.ranking.steps import PANELS_RUN
+from hmrec.ranking.trace import carried
 from hmrec.recall.base import ARTICLE_IDX, QUERY_ID
 from hmrec.recall.r1_popularity import IS_FALLBACK, PopularityChannel
 from hmrec.recall_diagnosis.records import write_new_table
@@ -549,7 +550,8 @@ def run_wide(run: RankingRun, week: str) -> None:
     started = time.perf_counter()
     parts = write_parts(run, week, tables, staged, folders)
     parts_seconds = time.perf_counter() - started
-    commit_wide(run, week, staged, {**facts, **parts, "tables_seconds": tables_seconds,
+    commit_wide(run, week, staged, {**facts, **parts, **carried(folders[1]),
+                                    "tables_seconds": tables_seconds,
                                     "parts_seconds": parts_seconds})  # fmt: skip
     write_stats(run, week, parts["stats"])
     size = sum(path.stat().st_size for path in part_files(target))

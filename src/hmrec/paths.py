@@ -1171,6 +1171,16 @@ class ProjectPaths:
         return self.v2_configs_dir / "tick_monitoring.yaml"
 
     @property
+    def score_sources_config_file(self) -> Path:
+        """configs/v2/score_sources.yaml: how the score sources are monitored (v2-s6-m3)."""
+        return self.v2_configs_dir / "score_sources.yaml"
+
+    @property
+    def r12_repeats_config_file(self) -> Path:
+        """configs/v2/r12_repeats.yaml: R12's update made again, measured on V4 (v2-s6-m3)."""
+        return self.v2_configs_dir / "r12_repeats.yaml"
+
+    @property
     def ranking_columns_file(self) -> Path:
         """configs/v2/ranking_columns.yaml: every column of the ranker's wide table (stage 4)."""
         return self.v2_configs_dir / "ranking_columns.yaml"

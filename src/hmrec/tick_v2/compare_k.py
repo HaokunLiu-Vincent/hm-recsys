@@ -361,12 +361,27 @@ def reported_rows(
     return rows
 
 
-def top12_statistics(mine: pl.DataFrame, theirs: pl.DataFrame) -> tuple[str, set[int]]:
-    """The shares of identical ordered and identical-as-sets Top-12, the mean shared articles.
+@dataclass(frozen=True)
+class Top12Agreement:
+    """How two runs' Top-12 of the same queries compare.
 
-    Both frames hold query_id, article_idx and rank of the same queries; the second value is the
-    set of queries whose ordered lists differ.
+    Attributes:
+        queries: The queries.
+        in_order: The queries whose lists are identical, in order.
+        as_sets: The queries whose lists hold the same articles.
+        mean_shared: The mean number of articles the two lists share.
+        differing: The queries whose ordered lists differ.
     """
+
+    queries: int
+    in_order: int
+    as_sets: int
+    mean_shared: float
+    differing: set[int]
+
+
+def top12_agreement(mine: pl.DataFrame, theirs: pl.DataFrame) -> Top12Agreement:
+    """Two runs' Top-12 of the same queries (query_id, article_idx, rank) compared."""
     differing = differing_lists(mine, theirs)
     shared = theirs.join(mine, on=KEYS, how="inner").group_by(QUERY).len()
     queries = theirs[QUERY].n_unique()
@@ -376,10 +391,18 @@ def top12_statistics(mine: pl.DataFrame, theirs: pl.DataFrame) -> tuple[str, set
         .join(mine.group_by(QUERY).agg(pl.col(ARTICLE).sort().alias("b")), on=QUERY, how="inner")
     )
     same_sets = as_sets.filter(pl.col("a") == pl.col("b")).height
+    mean_shared = float(shared["len"].sum()) / max(queries, 1)
+    return Top12Agreement(queries, queries - len(differing), same_sets, mean_shared, differing)
+
+
+def top12_statistics(mine: pl.DataFrame, theirs: pl.DataFrame) -> tuple[str, set[int]]:
+    """top12_agreement in words for a reported row, and the queries whose ordered lists differ."""
+    found = top12_agreement(mine, theirs)
+    queries = max(found.queries, 1)
     text = (
-        f"{queries - len(differing)} of {queries} identical in order "
-        f"({(queries - len(differing)) / max(queries, 1)!r}); {same_sets} identical as sets "
-        f"({same_sets / max(queries, 1)!r}); mean shared articles "
-        f"{float(shared['len'].sum()) / max(queries, 1)!r}"
+        f"{found.in_order} of {found.queries} identical in order "
+        f"({found.in_order / queries!r}); {found.as_sets} identical as sets "
+        f"({found.as_sets / queries!r}); mean shared articles "
+        f"{found.mean_shared!r}"
     )
-    return text, differing
+    return text, found.differing

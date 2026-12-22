@@ -27,6 +27,8 @@ PLAIN = (
     "__init__.py", "answers.py", "baselines.py", "check.py", "columns.py", "context.py",
     "f3.py", "job.py", "labels_job.py", "records.py", "samples.py", "settings.py", "steps.py",
     "vpath.py",
+    # v2-s6-m3: which checkpoint a table's features came from.
+    "trace.py",
     # v2-s4-m1: the search of the LightGBM ranker.
     "search_context.py", "search_inputs.py", "search_measure.py", "search_plan.py",
     "search_records.py", "search_rule.py", "search_settings.py",
@@ -135,11 +137,9 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS or stage5 in path.parents:
             continue
-        # v2-s5-m2 and v2-s5-m3: they reuse stage 5's path, and stage 4's code with it, by import.
-        if any(
-            stage in path.parents
-            for stage in (SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2")
-        ):
+        # v2-s5-m2, v2-s5-m3 and stage 6: they reuse stage 5's path, and stage 4's code with it.
+        reusers = (SRC / "kaggle", SRC / "depth_followup", SRC / "tick_v2", SRC / "kept_weeks")
+        if any(stage in path.parents for stage in reusers):
             continue
         if path.name.startswith(("v2_final_", "v2_kaggle", "v2_depth")):
             continue

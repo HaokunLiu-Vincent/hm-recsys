@@ -20,14 +20,17 @@ This module imports only the standard library and the tick's plain modules.
 """
 
 import shutil
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from hmrec.logging_utils import get_logger
 from hmrec.tick_v2.records import FileEntry, bucket_key, read_json, utc_now, write_new_json
 from hmrec.tick_v2.settings import FrozenEntry, file_sha256
 
+LOGGER = get_logger(__name__)
 BOOTSTRAP_RECORD = "bootstrap.json"
 STAGING_SUFFIX = ".partial"
 
@@ -110,14 +113,20 @@ def copy_entries(
     """Copy every entry into the bootstrap state; the copied files, as the record names them."""
     copied = []
     for entry in entries:
+        start = time.perf_counter()
         plans = entry_plans(entry, bucket_root / entry.state, target_root)
+        files = []
         for plan in plans:
             copy_checked(plan)
-            copied.append(
+            files.append(
                 FileEntry(
                     bucket_key(plan.target, bucket_root), plan.sha256, plan.target.stat().st_size
                 )
             )
+        copied += files
+        LOGGER.info("bootstrap: %s/%s: %d files, %.3f GB, %.1f s", entry.state, entry.path,
+                    len(files), sum(file.size for file in files) / 1e9,
+                    time.perf_counter() - start)  # fmt: skip
     return copied
 
 

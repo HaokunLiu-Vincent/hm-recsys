@@ -18,7 +18,7 @@ import numpy as np
 import yaml
 
 from hmrec.config import load_preprocess_config
-from hmrec.csv_records import append_row, read_rows
+from hmrec.csv_records import read_rows
 from hmrec.data.metadata import scan_processed_parquet
 from hmrec.final_test.context import frozen_view
 from hmrec.frozen_candidates.steps import trained_week, week_steps
@@ -27,7 +27,6 @@ from hmrec.paths import RecallDiagnosisPaths
 from hmrec.ranking.steps import V_STEPS
 from hmrec.recall_diagnosis.context import new_run_id, run_steps_in_processes
 from hmrec.structured_logs import INPUT_CHECK_FAILED, emit_alert
-from hmrec.tick_v2.alerts import TICK_COST, emit_tick_alert
 from hmrec.tick_v2.guard import TickPlan
 from hmrec.tick_v2.job import (
     TaskArgs,
@@ -38,7 +37,7 @@ from hmrec.tick_v2.job import (
     plan_argument,
 )
 from hmrec.tick_v2.layout import StateNames
-from hmrec.tick_v2.records import FileEntry, utc_now
+from hmrec.tick_v2.records import FileEntry
 from hmrec.tick_v2.settings import BUYERS
 from hmrec.tick_v2.shards import TABLE_STEPS, shard_candidate_steps
 from hmrec.tick_v2.task import UnitContext, inject_after
@@ -46,7 +45,6 @@ from hmrec.tick_v2.view import TickView
 
 Work = tuple[list[FileEntry], dict[str, Any]]
 NOTHING_TO_CLOSE = "nothing to close: the state's first tick starts from the bootstrap"
-VALUES_TABLE = "tick_values.csv"
 
 
 def run(
@@ -58,6 +56,8 @@ def run(
         ValueError: For an unknown task.
     """
     task = args.task
+    # Every unit can fail on purpose before it does anything ("o4-dcn:start": drill 2 of m4).
+    inject_after(unit, task, "start")
     if task == "c1-ingest":
         return ingest(context, plan, unit)
     if task in ("c2-evaluate", "c3-samples") and plan.first:
@@ -78,7 +78,7 @@ def run(
     if task == "o5-shard":
         return shard(context, view, args, plan, unit, script)
     if task == "o6-dcn":
-        return shard_dcn(context, view, args.shard)
+        return shard_dcn(context, view, args.shard, unit)
     if task == "o8-publish":
         return publish(context, view, args, plan)
     raise ValueError(f"configs/v2/tick.yaml names no task {task!r} for run_unit")
@@ -150,41 +150,54 @@ def ingest(context: TaskContext, plan: TickPlan, unit: UnitContext) -> Work:
 
 
 def evaluate(context: TaskContext, view: TickView, unit: UnitContext) -> Work:
-    """c2-evaluate: the closed week's values, then its labelled monitoring rows."""
-    from hmrec.tick_v2.close import VALUE_COLUMNS, evaluate_closed_week  # noqa: PLC0415
-    from hmrec.tick_v2.monitoring import labelled_signals, write_signals  # noqa: PLC0415
+    """c2-evaluate: the closed week's values, then its labelled monitoring rows.
+
+    The values are written once, in one write. A try that stopped after writing them does not
+    evaluate again: the next one reads them, so the closed week's labels are read once.
+    """
+    from hmrec.csv_records import append_rows  # noqa: PLC0415
+    from hmrec.tick_v2.close import evaluate_closed_week  # noqa: PLC0415
+    from hmrec.tick_v2.job_signals import closed_week_signals, values_file  # noqa: PLC0415
+    from hmrec.tick_v2.recall_sums import VALUE_COLUMNS  # noqa: PLC0415
+    from hmrec.tick_v2.release import PUBLISHED  # noqa: PLC0415
+    from hmrec.tick_v2.score_sources import read_definitions  # noqa: PLC0415
 
     full = context.settings.state(context.state_name).mode != BUYERS
-    rows = evaluate_closed_week(view, full, served_of_closed_week(context, unit.plan))
-    table = view.paths.state_root / "results" / VALUES_TABLE
-    if table.exists():
-        raise FileExistsError(f"{VALUES_TABLE} is written once; it exists")
-    for row in rows:
-        append_row(table, VALUE_COLUMNS, row)
+    release = closed_release(context, unit.plan)
+    served = str(release["ranker_served"])
+    table = values_file(view.paths.state_root)
+    rows = committed_values(table)
+    if not rows:
+        definitions = read_definitions(context.project)
+        strength = (list(definitions.columns.values()), definitions.strength_k)
+        rows = evaluate_closed_week(view, full, served, strength)
+        append_rows(table, VALUE_COLUMNS, rows)
     inject_after(unit, "c2-evaluate", "values")
-    history = context.project.project_root / str(
-        yaml.safe_load(context.project.tick_monitoring_config_file.read_text(encoding="utf-8"))[
-            "history_sources"
-        ]["orders_and_stages"]["table"]
-    )
-    signals = labelled_signals(rows, history, ("T1", "T2", "T3"), published=False)
-    plan = unit.plan
-    write_signals(
-        context.state.results,
-        {"anchor": plan.plain()["anchor"], "week": plan.week, "mode": BUYERS},
-        signals,
-        utc_now(),
-    )
-    from hmrec.tick_v2.settings import file_sha256  # noqa: PLC0415
-
-    entry = FileEntry(
-        table.relative_to(context.bucket_root).as_posix(), file_sha256(table), table.stat().st_size
-    )
-    return [entry], {"rows": len(rows), "signals": [signal.name for signal in signals]}
+    signals = closed_week_signals(context, unit.plan, rows, (served, release["state"] == PUBLISHED))
+    return file_entries([table], context), {
+        "rows": len(rows),
+        "signals": [signal.name for signal in signals],
+    }
 
 
-def served_of_closed_week(context: TaskContext, plan: TickPlan) -> str:
-    """The order the closed week's release served (its manifest's ranker_served).
+def committed_values(table: Path) -> list[dict[str, str]]:
+    """The values an earlier try of c2-evaluate wrote, or [] before the first.
+
+    Raises:
+        ValueError: If the table is there and incomplete (its last row is the hit value).
+    """
+    from hmrec.tick_v2.recall_sums import VALUE_COLUMNS  # noqa: PLC0415
+
+    if not table.exists():
+        return []
+    rows = read_rows(table, VALUE_COLUMNS)
+    if not rows or rows[-1]["kind"] != "hit_value":
+        raise ValueError(f"{table.name} of an earlier try is incomplete; nothing is replaced")
+    return rows
+
+
+def closed_release(context: TaskContext, plan: TickPlan) -> dict[str, Any]:
+    """The manifest of the closed week's release (ranker_served, state).
 
     Raises:
         ValueError: If the closed week has no release (the state's first tick closes nothing).
@@ -197,7 +210,7 @@ def served_of_closed_week(context: TaskContext, plan: TickPlan) -> str:
     release = previous_release(context.state, plan.anchor)
     if release is None:
         raise ValueError(f"the week before {plan.anchor} has no release to evaluate")
-    return str(read_json(context.state.manifest_file(release))["ranker_served"])
+    return read_json(context.state.manifest_file(release))
 
 
 def samples(context: TaskContext, view: TickView) -> Work:
@@ -216,7 +229,8 @@ def samples(context: TaskContext, view: TickView) -> Work:
         folders = list(closed_week_samples(view))
         return folder_files(folders, context.bucket_root), {"week": week}
     shards = closed_shards(view)
-    written = full_closed_week_samples(view, shards, context.settings.full.query_id_base[week])
+    base = context.settings.full.query_id_base[week]
+    written = full_closed_week_samples(view, shards, base, context.settings.buyers_view_readers)
     queries, folders = written[0], written[1:]
     entries = file_entries([queries], context) + folder_files(folders, context.bucket_root)
     return entries, {"week": week, "shards": len(shards), "moved_folders": len(folders) - 2}
@@ -241,7 +255,7 @@ def chain(context: TaskContext, view: TickView, name: str, plan: TickPlan) -> Wo
     """c4-chain-<name>: the checkpoint that predicts the tick's week (torch side)."""
     from hmrec.tick_v2.steps_torch import chain_step  # noqa: PLC0415
 
-    file = chain_step(view, name, plan.first)
+    file = chain_step(view, name, plan.first, context.settings.r12_deterministic)
     return folder_files([file.parent], context.bucket_root), {
         "first": plan.first,
         "checkpoint": file.name,
@@ -336,12 +350,17 @@ def file_entries(files: list[Path], context: TaskContext) -> list[FileEntry]:
 
 
 def trained_lgb(context: TaskContext, view: TickView, task: str) -> Work:
-    """o2-prerank or o3-lgb (LightGBM side)."""
-    from hmrec.tick_v2.steps_lgb import lgb_model, prerank_model  # noqa: PLC0415
+    """o2-prerank or o3-lgb (LightGBM side), and the score columns' shares of the model's gain."""
+    from hmrec.tick_v2.gains import gain_shares  # noqa: PLC0415
+    from hmrec.tick_v2.score_signals import GAIN_SHARES  # noqa: PLC0415
+    from hmrec.tick_v2.score_sources import read_definitions  # noqa: PLC0415
+    from hmrec.tick_v2.steps_lgb import lgb_model, prerank_model, served_trees  # noqa: PLC0415
 
     folder = prerank_model(view) if task == "o2-prerank" else lgb_model(view)
+    columns = list(read_definitions(context.project).columns.values())
     return folder_files([folder], context.bucket_root), {
-        "window": list(view.settings.windows[view.tick.week])
+        "window": list(view.settings.windows[view.tick.week]),
+        GAIN_SHARES: gain_shares(folder / "model.txt", served_trees(view, task), columns),
     }
 
 
@@ -365,6 +384,7 @@ def shard_steps(view: TickView, shard: str) -> list[tuple[str, list[str]]]:
         return [
             ("candidates", shard_candidate_steps(view.m0.stage3.lock)),
             ("week", list(TABLE_STEPS)),
+            ("histograms", ["histograms"]),
             ("panel", ["panel"]),
             ("wide", ["wide"]),
             ("lgb", ["lgb"]),
@@ -376,6 +396,7 @@ def shard_steps(view: TickView, shard: str) -> list[tuple[str, list[str]]]:
     return [
         ("candidates", week_steps(frozen.lock)),
         ("week", week),
+        ("histograms", ["histograms"]),
         ("panel", ["panel"]),
         ("wide", ["wide"]),
         ("lgb", ["lgb"]),
@@ -419,85 +440,23 @@ def shard(
     return folder_files(folders, context.bucket_root), {"shard": args.shard}
 
 
-def shard_dcn(context: TaskContext, view: TickView, shard_name: str) -> Work:
+def shard_dcn(context: TaskContext, view: TickView, shard_name: str, unit: UnitContext) -> Work:
     """o6-dcn: the shard's DCNv2 scores, then its five Top-12 (torch side)."""
     from hmrec.tick_v2.steps_torch import dcn_scores, shard_predictions  # noqa: PLC0415
 
     scores = dcn_scores(view, shard_name)
+    inject_after(unit, "o6-dcn", "scores")
     orders = shard_predictions(view, shard_name)
     return folder_files([scores, *orders.values()], context.bucket_root), {"shard": shard_name}
 
 
-def machine_prices(context: TaskContext, view: TickView) -> dict[str, float]:
-    """USD per hour of the tick's two machines ("cpu", "gpu"; configs/v2/cloud.yaml).
-
-    The GPU machine is the n1 machine type plus its accelerator.
-
-    Raises:
-        ValueError: If a price is not read.
-    """
-    machines = context.settings.raw["machines"]
-    cpu = view.prices.prices[str(machines["cpu"]["machine_type"])].usd_per_hour
-    gpu = view.prices.prices[str(machines["gpu"]["machine_type"])].usd_per_hour
-    accelerator = view.prices.accelerators[str(machines["gpu"]["accelerator"])].usd_per_hour
-    if cpu is None or gpu is None or accelerator is None:
-        raise ValueError("configs/v2/cloud.yaml holds no price of the tick's machines")
-    return {"cpu": cpu, "gpu": gpu + accelerator}
-
-
-def week_signals(
-    context: TaskContext, view: TickView, plan: TickPlan, shards: list[str], served: Any
-) -> list[Any]:
-    """o8-publish's signals beyond m1's (hmrec.tick_v2.signals; v2-s6-m2).
-
-    Both modes: candidates per query and each channel's rows per query, from the generation
-    tables. Full-customer mode also: the wide columns, the popularity, the new articles', the
-    customers without history, and the cost flags; the alert tick_cost when the tick's computed
-    cost passes its worst case.
-    """
-    import yaml as monitoring_yaml  # noqa: PLC0415
-
-    from hmrec.tick_v2.records import task_rows  # noqa: PLC0415
-    from hmrec.tick_v2.signals import (  # noqa: PLC0415
-        cost_signals,
-        full_week_signals,
-        generation_signals,
-        plan_of,
-    )
-
-    queries = served["query_id"].n_unique()
-    if context.settings.state(context.state_name).mode == BUYERS:
-        return generation_signals(view, shards, queries)
-    rules = monitoring_yaml.safe_load(
-        context.project.tick_monitoring_config_file.read_text(encoding="utf-8")
-    )
-    popular = rules["same_week"]["popularity"]
-    signals = full_week_signals(view, shards, served, (int(popular["days"]), int(popular["top"])))
-    machines = {name: task.machine for name, task in context.settings.tasks.items()}
-    list_name = context.settings.state(context.state_name).customers
-    cost_plan = plan_of(context.settings.raw, list_name, plan.week, machine_prices(context, view),
-                        machines)  # fmt: skip
-    attempt = (plan.plain()["anchor"], plan.attempt)
-    costs, alert = cost_signals(task_rows(context.state.results), attempt, cost_plan)
-    if alert:
-        emit_tick_alert(
-            TICK_COST,
-            f"the tick at {attempt[0]} costs more than its worst case so far",
-            {"anchor": attempt[0], "attempt": plan.attempt, "run": context.identity.run},
-        )
-    return [*signals, *costs]
-
-
 def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan) -> Work:
     """o8-publish: the checks, the manifest, the pointer, the same-week monitoring rows."""
-    from hmrec.tick_v2.monitoring import (  # noqa: PLC0415
-        NOTHING,
-        same_week_signals,
-        write_signals,
-    )
+    from hmrec.tick_v2.job_signals import open_week_signals, record  # noqa: PLC0415
     from hmrec.tick_v2.publish import PublishInputs  # noqa: PLC0415
     from hmrec.tick_v2.publish import publish as publish_release  # noqa: PLC0415
     from hmrec.tick_v2.release import served_rows  # noqa: PLC0415
+    from hmrec.tick_v2.rules import counts  # noqa: PLC0415
 
     served = args.served
     inputs = PublishInputs(
@@ -512,23 +471,9 @@ def publish(context: TaskContext, view: TickView, args: TaskArgs, plan: TickPlan
     )
     # The same-week signals come first: the manifest names their counts (docs/mlops_v2.md §8.1).
     shards = list(inputs.shards())
-    served_frame = served_rows(view, served, shards)
-    signals = same_week_signals(view, shards, served_frame)
-    signals += week_signals(context, view, plan, shards, served_frame)
-    raised = [signal for signal in signals if signal.raised != NOTHING]
-    counts = {
-        "signals": len(signals),
-        "flags": sum(signal.raised.startswith("flag") for signal in raised),
-        "alerts": sum(signal.raised.startswith("alert") for signal in raised),
-    }
-    outcome = publish_release(inputs, view, counts)
-    mode = context.settings.state(context.state_name).mode
-    write_signals(
-        context.state.results,
-        {"anchor": plan.plain()["anchor"], "week": plan.week, "mode": mode},
-        signals,
-        utc_now(),
-    )
+    signals = open_week_signals(context, view, plan, shards, served_rows(view, served, shards))
+    outcome = publish_release(inputs, view, counts(signals))
+    record(context, plan, context.settings.state(context.state_name).mode, signals)
     if not outcome["published"]:
         raise RuntimeError(f"the release {outcome['release']} was refused: {outcome['failed']}")
     manifest = context.state.manifest_file(str(outcome["release"]))

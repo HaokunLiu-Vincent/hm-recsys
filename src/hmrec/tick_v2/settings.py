@@ -35,6 +35,7 @@ TASKS = (
     "o2-prerank",
     "o3-lgb",
     "o4-dcn",
+    "o4-ready",
     "o5-shard",
     "o6-dcn",
     "o7-decide",
@@ -50,7 +51,7 @@ class StateSettings:
     """One pipeline state of the config.
 
     Attributes:
-        key: "rehearsal" or "pipeline".
+        key: Its key in the config ("rehearsal", "pipeline"); "drill-<drill>" for a drill state.
         name: Its state name ("s6m1-rehearsal").
         mode: "buyers" or "full-customer".
         milestone: The milestone whose jobs may tick it.
@@ -66,6 +67,21 @@ class StateSettings:
     milestone: str
     customers: str = ""
     releases: str = REHEARSAL_RELEASES
+
+
+@dataclass(frozen=True)
+class DrillSettings:
+    """The drills of v2-s6-m4 (configs/v2/tick.yaml, drills; docs/mlops_v2.md §15).
+
+    Attributes:
+        prefix: What the name of every drill state begins with.
+        note: The note of every alert line a task writes on a drill state.
+        names: The drill states' names, each of them also one of TickSettings.states.
+    """
+
+    prefix: str
+    note: str
+    names: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -95,7 +111,7 @@ class TaskSettings:
         after: The tasks it waits for.
         opens: True for a task of the open half (a close-only tick does not run it).
         loop: True for a task that runs once per shard.
-        ignore_upstream_failure: True for o7-decide.
+        ignore_upstream_failure: True for o4-ready and o7-decide.
     """
 
     name: str
@@ -189,7 +205,8 @@ class TickSettings:
     Attributes:
         raw: The whole document (for the parts read where they are used).
         state_folder: "states".
-        states: The pipeline states by key.
+        states: The pipeline states by key, the drill states among them.
+        drills: The drills' prefix, note and state names (v2-s6-m3, for m4).
         bootstrap: The bootstrap's folders, then its rehearsal inputs.
         rehearsal_inputs: The frozen inputs of a buyers-mode rehearsal.
         window: T4's training window.
@@ -200,13 +217,18 @@ class TickSettings:
         tasks: The tasks by name, in TASKS order.
         parallelism: The shard loop's parallelism.
         frozen: (path, sha256) of every lock and frozen config.
-        injection_states: The states where a failure may be injected on purpose.
+        injection_states: The states where a failure may be injected on purpose: those the config
+            names, and every drill state.
         full: modes.full-customer (the customer lists, the shards, the query ids).
+        buyers_view_readers: How many shard files c3-samples reads at once (v2-s6-m3).
+        r12_deterministic: True if R12's weekly update runs under torch's deterministic
+            algorithms (v2-s6-m3; off until the user's decision 4 of 2026-12-22 turns it on).
     """
 
     raw: Mapping[str, Any]
     state_folder: str
     states: Mapping[str, StateSettings]
+    drills: DrillSettings
     bootstrap: tuple[FrozenEntry, ...]
     rehearsal_inputs: tuple[FrozenEntry, ...]
     window: tuple[str, ...]
@@ -219,6 +241,8 @@ class TickSettings:
     frozen: tuple[tuple[str, str], ...]
     injection_states: tuple[str, ...]
     full: FullCustomerSettings
+    buyers_view_readers: int
+    r12_deterministic: bool
 
     def state(self, name: str) -> StateSettings:
         """The pipeline state of that name.
@@ -279,6 +303,10 @@ class TickSettings:
         """True if the state's releases may be served (published or degraded)."""
         return self.state(name).releases == SERVED
 
+    def is_drill(self, name: str) -> bool:
+        """True for a drill state of v2-s6-m4."""
+        return name in self.drills.names
+
 
 def as_date(value: object) -> date:
     """A YAML date (or ISO text) as a date."""
@@ -296,31 +324,80 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def read_states(document: Mapping[str, Any]) -> dict[str, StateSettings]:
-    """The pipeline states.
+def drill_entries(document: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The drill states, as entries of the config's `states`.
+
+    A drill has `tries` states: {prefix}<drill>, then {prefix}<drill>-r2, -r3, because a state is
+    never cleaned for a second try.
+    """
+    drills = document["drills"]
+    entries = {}
+    for drill, entry in drills["states"].items():
+        for number in range(1, int(drills["tries"]) + 1):
+            drill_try = str(drill) if number == 1 else f"{drill}-r{number}"
+            entries[f"drill-{drill_try}"] = {
+                **entry,
+                "name": f"{drills['prefix']}{drill_try}",
+                "milestone": str(drills["milestone"]),
+            }
+    return entries
+
+
+def state_settings(key: str, entry: Mapping[str, Any], lists: Mapping[str, Any]) -> StateSettings:
+    """One state of the config.
+
+    Args:
+        key: Its key.
+        entry: Its name, mode, milestone, customers and releases.
+        lists: The customer lists of modes.full-customer.
 
     Raises:
-        ValueError: For an unknown mode or a name that is not a v2 state name.
+        ValueError: For an unknown mode or kind of releases, a name that is not a v2 state name, a
+            full-customer state without one customer list, or a buyers-mode state that is served.
+    """
+    mode = str(entry["mode"])
+    if mode not in MODES:
+        raise ValueError(f"state {key}: mode {mode!r} is not one of {MODES}")
+    name = plain_state_name(str(entry["name"]))
+    customers = str(entry.get("customers", ""))
+    releases = str(entry.get("releases", REHEARSAL_RELEASES))
+    if releases not in RELEASE_KINDS:
+        raise ValueError(f"state {key}: releases {releases!r} is not one of {RELEASE_KINDS}")
+    if (mode == FULL_CUSTOMER) != bool(customers) or (customers and customers not in lists):
+        raise ValueError(f"state {key}: a full-customer state names one customer list")
+    if mode == BUYERS and releases != REHEARSAL_RELEASES:
+        raise ValueError(f"state {key}: a buyers-mode release is never served")
+    return StateSettings(key, name, mode, str(entry["milestone"]), customers, releases)
+
+
+def read_states(document: Mapping[str, Any]) -> dict[str, StateSettings]:
+    """The pipeline states, then the drill states.
+
+    Raises:
+        ValueError: If a state is malformed (state_settings) or two have the same name.
     """
     lists = document["modes"][FULL_CUSTOMER]["customer_lists"]
-    states = {}
-    for key, entry in document["states"].items():
-        mode = str(entry["mode"])
-        if mode not in MODES:
-            raise ValueError(f"state {key}: mode {mode!r} is not one of {MODES}")
-        name = plain_state_name(str(entry["name"]))
-        customers = str(entry.get("customers", ""))
-        releases = str(entry.get("releases", REHEARSAL_RELEASES))
-        if releases not in RELEASE_KINDS:
-            raise ValueError(f"state {key}: releases {releases!r} is not one of {RELEASE_KINDS}")
-        if (mode == FULL_CUSTOMER) != bool(customers) or (customers and customers not in lists):
-            raise ValueError(f"state {key}: a full-customer state names one customer list")
-        if mode == BUYERS and releases != REHEARSAL_RELEASES:
-            raise ValueError(f"state {key}: a buyers-mode release is never served")
-        states[str(key)] = StateSettings(
-            str(key), name, mode, str(entry["milestone"]), customers, releases
-        )
+    entries = {**document["states"], **drill_entries(document)}
+    states = {str(key): state_settings(str(key), entry, lists) for key, entry in entries.items()}
+    names = [state.name for state in states.values()]
+    if len(set(names)) != len(names):
+        raise ValueError("two states of configs/v2/tick.yaml have the same name")
     return states
+
+
+def read_drills(document: Mapping[str, Any], states: Mapping[str, StateSettings]) -> DrillSettings:
+    """The drills' prefix, note and state names.
+
+    Raises:
+        ValueError: If a state that is no drill has the drills' prefix, or the note is empty.
+    """
+    prefix, note = str(document["drills"]["prefix"]), str(document["drills"]["note"])
+    names = tuple(states[key].name for key in drill_entries(document))
+    others = [state.name for state in states.values() if state.name not in names]
+    wrong = [name for name in others if name.startswith(prefix)]
+    if wrong or not note.strip():
+        raise ValueError(f"the prefix {prefix!r} is the drills' alone ({wrong}), and needs a note")
+    return DrillSettings(prefix, note, names)
 
 
 def read_full_customer(document: Mapping[str, Any]) -> FullCustomerSettings:
@@ -416,6 +493,13 @@ def frozen_files(document: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
     return tuple((str(entry["path"]), str(entry["sha256"])) for entry in entries)
 
 
+def read_injection_states(document: Mapping[str, Any], drills: DrillSettings) -> tuple[str, ...]:
+    """The states where a failure may be injected: the config's, and the drills' if it says so."""
+    injection = document["failure_injection"]
+    named = tuple(str(name) for name in injection["allowed_states"])
+    return (*named, *drills.names) if injection["drills"] is True else named
+
+
 def parse_tick_settings(document: Mapping[str, Any]) -> TickSettings:
     """The settings of a loaded configs/v2/tick.yaml.
 
@@ -429,10 +513,19 @@ def parse_tick_settings(document: Mapping[str, Any]) -> TickSettings:
     parallelism = int(document["loop"]["parallelism"])
     if parallelism < 1:
         raise ValueError(f"the loop's parallelism is at least 1, got {parallelism}")
+    readers = int(document["buyers_view"]["readers"])
+    if readers < 1:
+        raise ValueError(f"buyers_view.readers is at least 1, got {readers}")
+    deterministic = document["r12_update"]["deterministic"]
+    if not isinstance(deterministic, bool):
+        raise ValueError(f"r12_update.deterministic is true or false, got {deterministic!r}")
+    states = read_states(document)
+    drills = read_drills(document, states)
     return TickSettings(
         raw=document,
         state_folder=str(document["state_folder"]),
-        states=read_states(document),
+        states=states,
+        drills=drills,
         bootstrap=tuple(frozen_entry(entry) for entry in bootstrap["folders"]),
         rehearsal_inputs=tuple(frozen_entry(entry) for entry in bootstrap["rehearsal_inputs"]),
         window=tuple(str(week) for week in bootstrap["window"]),
@@ -443,10 +536,10 @@ def parse_tick_settings(document: Mapping[str, Any]) -> TickSettings:
         tasks=read_tasks(document),
         parallelism=parallelism,
         frozen=frozen_files(document),
-        injection_states=tuple(
-            str(name) for name in document["failure_injection"]["allowed_states"]
-        ),
+        injection_states=read_injection_states(document, drills),
         full=read_full_customer(document),
+        buyers_view_readers=readers,
+        r12_deterministic=deterministic,
     )
 
 

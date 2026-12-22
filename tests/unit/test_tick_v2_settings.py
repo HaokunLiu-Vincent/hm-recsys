@@ -69,6 +69,22 @@ def test_the_states_of_m2() -> None:
         SETTINGS.state("s5m2-kaggle")
 
 
+def test_the_states_of_m3_are_m2s_smoke_again_and_its_copy() -> None:
+    # The same mode, list and kind of releases as m2's smoke, on names and a milestone of their own.
+    smoke = SETTINGS.state(SMOKE)
+    for name in ("s6m3-smoke", "s6m3-smoke2"):
+        state = SETTINGS.state(name)
+        assert (state.mode, state.customers, state.releases) == (
+            smoke.mode, smoke.customers, smoke.releases)  # fmt: skip
+        assert state.milestone == "v2-s6-m3"
+        assert SETTINGS.anchors_of(name) == (T4, K)
+        assert SETTINGS.shards_of(name, "K") == SETTINGS.shards_of(SMOKE, "K")
+        # The longest name next to the state is a v2 state name (at most 41 characters).
+        assert SETTINGS.names(name).work_key(K, 1) == f"states/{name}-20200923-a1"
+    repeat = SETTINGS.raw["repeat_k"]
+    assert (repeat["first"], repeat["copy"]) == ("s6m3-smoke", "s6m3-smoke2")
+
+
 def test_every_customer_in_18_shards_and_the_smoke_in_5() -> None:
     every = SETTINGS.customer_list(PIPELINE)
     assert (every.map_file, every.frozen, every.customers) == (

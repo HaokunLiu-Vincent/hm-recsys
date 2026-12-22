@@ -1,4 +1,6 @@
-"""The tick's plain steps: o1-base, o5-shard's LightGBM order, o7-decide (docs/mlops_v2.md §4.2).
+"""The tick's plain steps: o1-base, o4-ready, o5-shard's LightGBM order, o7-decide.
+
+docs/mlops_v2.md §4.2, §10.
 
     o1-base      buyers mode (m1's rehearsal): the week's query list and R5's fit are stage 5
                  m0's frozen files of T4, copied from the bootstrap state into the work state at
@@ -6,6 +8,11 @@
                  each checked by sha256. Part C's query and R5 steps then find them and skip, so
                  no label week is read and R5 is not fitted again (r5_source: frozen). The
                  full-customer base (the customer map's shards, R5's one fit) is v2-s6-m2's.
+    o4-ready     whether C, DCNv2's model of the tick's week, is there (v2-s6-m3). The orchestrator
+                 lifts what a task inside the loop waits for to the whole loop, so a failed
+                 o4-dcn would stop every o5-shard too and leave no LightGBM order to serve. This
+                 task runs after o4-dcn even if it failed, the loop waits for it instead, and
+                 o6-dcn runs only on its "yes".
     lgb order    the shard's LightGBM Top-12 from its kept scores, by stage 4's order
                  (hmrec.ranking.search_measure.order_by_score), written to a folder of its own
                  (final_test/top12-lightgbm-alone/<shard>): a degraded release serves it when the
@@ -23,10 +30,12 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from hmrec.paths import RecallDiagnosisPaths
 from hmrec.r6_search.records import commit_folder, output_is_done, verified_folder
 from hmrec.ranking.columns import ARTICLE_IDX, QUERY_ID
 from hmrec.ranking.search_measure import SCORE, order_by_score
 from hmrec.tick_v2.bootstrap import copy_entries
+from hmrec.tick_v2.layout import DCN_MODEL_DIR as DCN_MODEL
 from hmrec.tick_v2.layout import DCN_SCORES_DIR as DCN_SCORES
 from hmrec.tick_v2.layout import LGB_SCORES_DIR as LGB_SCORES
 from hmrec.tick_v2.records import FileEntry
@@ -36,6 +45,7 @@ from hmrec.union_search.parts import part_files, part_name
 
 LGB_ALONE = "top12-lightgbm-alone"
 BLEND, LIGHTGBM, STOP = "blend", "lightgbm", "stop"
+YES, NO = "yes", "no"
 
 
 def place_rehearsal_inputs(
@@ -89,6 +99,11 @@ def lgb_alone_order(view: TickView, shard: str) -> Path:
 def has_output(folder: Path) -> bool:
     """True if a committed output exists (its record is there)."""
     return folder.with_name(f"{folder.name}.json").exists()
+
+
+def dcn_ready(work: RecallDiagnosisPaths, week: str) -> str:
+    """o4-ready's answer: "yes" if the work state holds C of the tick's week, else "no"."""
+    return YES if has_output(work.final_test_dir(DCN_MODEL, week)) else NO
 
 
 def decide(view: TickView, shards: Sequence[str]) -> str:

@@ -25,6 +25,7 @@ Which tick is next does not depend on the pointer (guard, §6.4): a rollback cha
 served. This module imports neither torch nor lightgbm.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -101,6 +102,20 @@ def resolve_target(state: PipelineState, to: str, allow_rehearsal: bool) -> str:
     return to
 
 
+def changed_files(state: PipelineState, manifest: Mapping[str, Any]) -> list[str]:
+    """The keys of a release's files whose sha256 is no longer the manifest's ([] if none).
+
+    Raises:
+        FileNotFoundError: If a file the manifest names does not exist.
+    """
+    bucket = state.root.parent.parent
+    return [
+        str(entry["key"])
+        for entry in manifest.get("files", [])
+        if file_sha256(bucket / str(entry["key"])) != str(entry["sha256"])
+    ]
+
+
 def check_target(state: PipelineState, target: str, allow_rehearsal: bool) -> str:
     """Every check of a rollback's target; its state.
 
@@ -112,11 +127,7 @@ def check_target(state: PipelineState, target: str, allow_rehearsal: bool) -> st
     if withdrawn(state, target):
         raise ValueError(f"the release {target} is withdrawn: it is never a rollback target")
     manifest, _ = read_manifest(state.manifest_file(target))
-    differing = [
-        entry["key"]
-        for entry in manifest.get("files", [])
-        if file_sha256(state.root.parent.parent / str(entry["key"])) != str(entry["sha256"])
-    ]
+    differing = changed_files(state, manifest)
     if differing:
         raise ValueError(f"{target}: files differ from the manifest: {differing[:5]}")
     try:

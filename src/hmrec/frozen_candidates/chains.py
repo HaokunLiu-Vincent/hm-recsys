@@ -15,6 +15,10 @@ trained only on purchases before w's anchor.
 Both updates are seeded per week (the update seed and the week's anchor day), so a chain
 continued from the model that predicts D4 trains the same way as one run from the base.
 
+Every update's record says how it ended ("fine_tune", v2-s6-m3, part C1): its epochs, steps and
+seconds, the mean loss of its last epoch and torch's runtime setting. R12's loss was only in a log
+line before.
+
 Each week's model is committed as chains/{chain}/{week}/ with its record (the parent model's
 sha256, the week, the week it predicts), and a row of chain_{chain}.csv. A job that is started
 again continues from the last committed week. Each update reads the purchases of its week (the
@@ -58,8 +62,12 @@ from hmrec.recall.inputs import build_recall_inputs, load_shared_tables
 from hmrec.recall.twotower.chain import TwoTowerChainChannel
 from hmrec.recall.twotower.data import build_window_arrays, items_to_device
 from hmrec.recall.twotower.train import choose_alarm_users
-from hmrec.recall_v2.sequential.chain import fit_update
-from hmrec.recall_v2.sequential.train import save_sequence_checkpoint, tables_identity
+from hmrec.recall_v2.sequential.chain import fit_update, update_runtime
+from hmrec.recall_v2.sequential.train import (
+    EpochResult,
+    save_sequence_checkpoint,
+    tables_identity,
+)
 from hmrec.v2_runtime import DEVICE_COLUMNS, RUNTIME_COLUMNS
 
 LOGGER = get_logger("frozen_candidates.chains")
@@ -71,8 +79,11 @@ CHAIN_COLUMNS = (
     "git_commit", "finished_at_utc",
 )  # fmt: skip
 
-# An update: (the week, the new model file) -> n_new, n_replay, steps, seconds.
+# An update: (the week, the new model file) -> n_new, n_replay, steps, seconds, and "fine_tune":
+# what the week's record says about the fit (its keys: FINE_TUNE_KEYS).
 Update = Callable[[str, Path], dict[str, Any]]
+FINE_TUNE = "fine_tune"
+FINE_TUNE_KEYS = ("epochs", "steps", "seconds", "mean_train_loss", "runtime")
 
 
 @dataclass(frozen=True)
@@ -156,7 +167,7 @@ def run_weeks(
         predicts = predicted_week(run.manifest, week)
         record = commit_folder(staged, run.paths.chain_model_dir(chain, week), {
             **fields, "chain": chain, "week": week, "predicts": predicts,
-            "parent_sha256": parent, "run_id": run.run_id,
+            "parent_sha256": parent, FINE_TUNE: fit[FINE_TUNE], "run_id": run.run_id,
         })  # fmt: skip
         sha256 = str(record["files"][model_name(week)])
         row = chain_row(run, chain, (week, predicts), (parent, sha256), fit)
@@ -205,8 +216,11 @@ def r6_update(run: FrozenRun, channel: TwoTowerChainChannel, files: dict[str, Pa
         inputs = build_recall_inputs(shared, run.manifest.get(week), run.preprocess, catalog)
         result = channel.fine_tune_on_week(week, inputs)
         n_new, n_replay = channel.fine_tune_row_counts[week]
+        values = (result.epochs, result.steps, result.seconds, result.mean_train_loss,
+                  channel.fine_tune_runtime_settings[week])  # fmt: skip
         return {"n_new": n_new, "n_replay": n_replay, "steps": result.steps,
-                "seconds": result.seconds}  # fmt: skip
+                "seconds": result.seconds,
+                FINE_TUNE: dict(zip(FINE_TUNE_KEYS, values, strict=True))}  # fmt: skip
 
     return update
 
@@ -248,7 +262,17 @@ def continue_r6(run: FrozenRun, chain: ChainModel, start: ChainStart | None = No
 # ---------------------------------------------------------------- R12
 
 
-def continue_r12(run: FrozenRun, chain: ChainModel, start: ChainStart | None = None) -> None:
+def r12_fine_tune(results: list[EpochResult], runtime: str) -> dict[str, Any]:
+    """What an R12 update's record says about its fit (FINE_TUNE_KEYS)."""
+    values = (len(results), sum(result.steps for result in results),
+              sum(result.seconds for result in results), results[-1].mean_loss,
+              runtime)  # fmt: skip
+    return dict(zip(FINE_TUNE_KEYS, values, strict=True))
+
+
+def continue_r12(
+    run: FrozenRun, chain: ChainModel, start: ChainStart | None = None, deterministic: bool = False
+) -> None:
     """R12's chain over the remaining weeks (see the module docstring).
 
     Args:
@@ -257,6 +281,8 @@ def continue_r12(run: FrozenRun, chain: ChainModel, start: ChainStart | None = N
         start: Where the chain resumes; by default chain_start (the last committed model of
             this state, or the lock's start). Stage 4 (hmrec.ranking.chain) passes the model of
             stage 3's chain that predicts F4.
+        deterministic: True to run each update with torch's deterministic algorithms
+            (hmrec.recall_v2.sequential.chain.update_runtime; v2-s6-m3).
     """
     if start is None:
         start = chain_start(run, chain)
@@ -274,16 +300,18 @@ def continue_r12(run: FrozenRun, chain: ChainModel, start: ChainStart | None = N
 
     def update(week: str, file: Path) -> dict[str, Any]:
         started = time.perf_counter()
-        results, rows = fit_update(
-            model, features, transactions, config, run.manifest.get(week),
-            run.preprocess.day_zero, run.base.memory,
-        )  # fmt: skip
+        with update_runtime(deterministic) as runtime:
+            results, rows = fit_update(
+                model, features, transactions, config, run.manifest.get(week),
+                run.preprocess.day_zero, run.base.memory,
+            )  # fmt: skip
+        fitted = r12_fine_tune(results, runtime)
         metadata = {"chain": "r12", "base": chain.base, "trained_week": week,
-                    "model_identity": identity, "git_commit": run.stamp.git_commit}  # fmt: skip
+                    "model_identity": identity, "git_commit": run.stamp.git_commit,
+                    FINE_TUNE: fitted}  # fmt: skip
         save_sequence_checkpoint(model, file, metadata)
-        steps = sum(result.steps for result in results)
-        return {"n_new": rows.n_new, "n_replay": rows.n_replay, "steps": steps,
-                "seconds": time.perf_counter() - started}  # fmt: skip
+        return {"n_new": rows.n_new, "n_replay": rows.n_replay, "steps": fitted["steps"],
+                "seconds": time.perf_counter() - started, FINE_TUNE: fitted}  # fmt: skip
 
     run_weeks(run, "r12", start, update, {"base": chain.base})
 

@@ -100,14 +100,24 @@ def lock_chain(run: FinalTestRun, chain: str) -> ChainModel:
     return run.m0.lock.chains[R6] if chain == R6 else r12_chain(run.m0.lock)
 
 
-def continue_named(run: FinalTestRun, view: FrozenRun, chain: str, start: ChainStart) -> None:
-    """Part C's update code for one chain from `start`, on the job's device."""
+def continue_named(
+    run: FinalTestRun,
+    view: FrozenRun,
+    chain: str,
+    start: ChainStart,
+    r12_deterministic: bool = False,
+) -> None:
+    """Part C's update code for one chain from `start`, on the job's device.
+
+    r12_deterministic: R12's update runs with torch's deterministic algorithms (stage 6's setting,
+    v2-s6-m3; R6's fine-tune does on Linux in any case).
+    """
     torch_device(run.runtime)
     torch.set_num_threads(run.base.num_threads)
     if chain == R6:
         continue_r6(view, lock_chain(run, R6), start)
     else:
-        continue_r12(view, lock_chain(run, R12), start)
+        continue_r12(view, lock_chain(run, R12), start, r12_deterministic)
 
 
 def committed_prefix(view: FrozenRun, chain: str, weeks: tuple[str, ...]) -> list[str]:
@@ -147,13 +157,13 @@ def chain_start(run: FinalTestRun, view: FrozenRun, chain: str) -> ChainStart:
     return ChainStart(file, sha256, weeks, False)
 
 
-def run_t_chain(run: FinalTestRun, part: str, chain: str) -> None:
+def run_t_chain(run: FinalTestRun, part: str, chain: str, r12_deterministic: bool = False) -> None:
     """The chain of T1-T4, then its files and checks (each model predicts its target)."""
     plan = run.settings.chains[chain]
     view = frozen_view(run, run.settings.targets, plan.update_weeks[0])
     start = chain_start(run, view, chain)
     if start.weeks:
-        continue_named(run, view, chain, start)
+        continue_named(run, view, chain, start, r12_deterministic)
     files, checks = [], []
     parent = located(run, plan.start)[1]
     for week, target in zip(plan.update_weeks, run.settings.targets, strict=True):

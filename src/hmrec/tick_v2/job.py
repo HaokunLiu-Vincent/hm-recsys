@@ -11,8 +11,11 @@ the bucket's inputs as its inputs root. It builds what its task needs:
 
 and runs its unit through hmrec.tick_v2.task.run_unit. A side's steps are imported inside the
 function that runs them, so a process imports torch or lightgbm, never both; o5-shard runs every
-step in its own process (step_kinds). guard and o7-decide decide again in every run: they write
-rows, not a task record.
+step in its own process (step_kinds). guard, o4-ready and o7-decide decide again in every run: they
+write their answer, not a task record.
+
+A task that fails writes ONE line step_failed: run_unit for a unit, alert_on_failure for what is no
+unit (guard, o4-ready, o7-decide, and whatever a task does before its unit; v2-s6-m3).
 
 This module imports neither torch nor lightgbm at the top.
 """
@@ -20,7 +23,8 @@ This module imports neither torch nor lightgbm at the top.
 import json
 import os
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
@@ -31,6 +35,7 @@ from hmrec.gpu_compute.settings import load_gpu_compute_settings
 from hmrec.logging_utils import get_logger
 from hmrec.paths import ProjectPaths, RecallDiagnosisPaths
 from hmrec.recall_diagnosis.context import V2Process, load_v2_process, new_run_id
+from hmrec.structured_logs import STEP_FAILED, emit_alert
 from hmrec.tick_v2.guard import (
     CLOSE_ONLY,
     OPEN,
@@ -52,8 +57,8 @@ from hmrec.v2_runtime import read_v2_milestone
 LOGGER = get_logger("tick_v2.job")
 
 # o5-shard's steps, kind by kind, each in its own process (torch: candidates, week, wide;
-# LightGBM: panel, lgb; plain: lgb_order).
-SHARD_KINDS = ("candidates", "week", "panel", "wide", "lgb", "lgb_order")
+# LightGBM: panel, lgb; plain: histograms, lgb_order).
+SHARD_KINDS = ("candidates", "week", "histograms", "panel", "wide", "lgb", "lgb_order")
 
 
 @dataclass(frozen=True)
@@ -68,7 +73,7 @@ class TaskArgs:
         shard: The shard of a loop task ("").
         fail_task: The injected failure ("").
         digests: (the pipeline image's, the GPU image's).
-        output: Where guard writes its plan and o7-decide its answer ("").
+        output: Where guard writes its plan, and o4-ready and o7-decide their answers ("").
         served: o8-publish's input: o7-decide's answer ("blend" or "lightgbm"; "" otherwise).
         guard_outputs: guard's other outputs: (the shards' list, "opens" yes/no, "ticks" yes/no).
     """
@@ -195,12 +200,30 @@ def runtime_fields(environment: Mapping[str, str]) -> dict[str, str]:
 
 
 def run_guard(context: TaskContext, args: TaskArgs) -> TickPlan:
-    """guard: the plan of this run (written to the output path and to ticks.csv)."""
-    from hmrec.tick_v2.bootstrap import bootstrap_complete  # noqa: PLC0415
+    """guard: the plan of this run (written to the output path and to ticks.csv).
 
+    guard refuses a job of another milestone than the state's (configs/v2/tick.yaml, states), and a
+    tick while the score sources' limits are not committed (v2-s6-m3, part D). Before the plan goes
+    out, it completes the records of the tries of this tick that were killed in an earlier run
+    (hmrec.tick_v2.tries).
+
+    Raises:
+        FileNotFoundError: If configs/v2/score_source_limits.yaml does not exist.
+        ValueError: If the state is another milestone's, the bootstrap is not complete, or a
+            failure may not be injected here.
+    """
+    from hmrec.tick_v2.bootstrap import bootstrap_complete  # noqa: PLC0415
+    from hmrec.tick_v2.score_limits import read_limits  # noqa: PLC0415
+    from hmrec.tick_v2.score_sources import read_definitions  # noqa: PLC0415
+    from hmrec.tick_v2.tries import complete_tries  # noqa: PLC0415
+
+    owner, milestone = context.settings.state(context.state_name).milestone, read_v2_milestone()
+    if milestone != owner:
+        raise ValueError(f"{context.state_name} is ticked by {owner}'s jobs, not {milestone!r}'s")
     names = StateNames(context.settings.state_folder, context.state_name)
     if not bootstrap_complete(context.bucket_root / names.bootstrap_key()):
         raise ValueError(f"{names.bootstrap_key()} is not complete: run the bootstrap first")
+    read_limits(context.project, read_definitions(context.project))
     check_injection(args.fail_task, context.state_name, context.settings.injection_states)
     plan = decide(context.settings, context.state_name, context.state, context.identity)
     decision = plan.decision()
@@ -219,6 +242,10 @@ def run_guard(context: TaskContext, args: TaskArgs) -> TickPlan:
             "gpu_digest": context.identity.gpu_digest,
         },
     )
+    killed = [] if plan.anchor is None else complete_tries(context.state, plan.anchor,
+                                                           context.identity.run)  # fmt: skip
+    LOGGER.info("guard of run %s: %s; anchor %s, %d shards to run, tries completed %s",
+                context.identity.run, decision, plan.anchor, len(plan.shards), killed)  # fmt: skip
     write_output(args.output, encode_plan(plan))
     shards, opens, ticks = args.guard_outputs
     write_output(shards, json.dumps(list(plan.shards)))
@@ -252,6 +279,35 @@ def unit_context(
     )
 
 
+UnitWork = Callable[[], tuple[list[FileEntry], dict[str, Any]]]
+
+
+def plan_fields(argument: str) -> dict[str, str | int]:
+    """The anchor and the attempt of a task's plan argument, for an alert line.
+
+    {} for guard, which makes the plan, and for a plan that cannot be read.
+    """
+    if not argument:
+        return {}
+    try:
+        plan = decode_plan(argument).plain()
+    except (KeyError, TypeError, ValueError):
+        return {}
+    return {"anchor": plan["anchor"], "attempt": plan["attempt"]}
+
+
+@contextmanager
+def alert_on_failure(args: TaskArgs) -> Iterator[None]:
+    """Write the line step_failed for a failure outside a unit, then raise the error again."""
+    try:
+        yield
+    except Exception as error:
+        unit = unit_name(args.task, args.shard)
+        fields = {"unit": unit, **plan_fields(args.plan), "run": args.run}
+        emit_alert(STEP_FAILED, f"{unit} failed: {error}"[:500], fields)
+        raise
+
+
 def run_task(
     project: ProjectPaths, environment: Mapping[str, str], args: TaskArgs, script: Path
 ) -> int:
@@ -260,23 +316,49 @@ def run_task(
     Raises:
         Exception: Whatever the task's work raised (the run then ends FAILED).
     """
-    context = task_context(project, environment, args)
-    if args.task == "guard":
-        run_guard(context, args)
-        return 0
-    plan = decode_plan(args.plan)
-    if plan.anchor is None:
-        return 0
-    check_injection(args.fail_task, context.state_name, context.settings.injection_states)
-    if args.task == "o7-decide":
-        return run_decide(context, args, plan, script)
-    unit = unit_context(context, args, plan, environment)
-    work = task_work(context, args, plan, unit, script)
-    run_unit(unit, work, time.perf_counter)
+    with alert_on_failure(args):
+        ready = ready_unit(project, environment, args, script)
+    if ready is not None:
+        run_unit(*ready, time.perf_counter)
     return 0
 
 
-def run_decide(context: TaskContext, args: TaskArgs, plan: TickPlan, script: Path) -> int:
+def ready_unit(
+    project: ProjectPaths, environment: Mapping[str, str], args: TaskArgs, script: Path
+) -> tuple[UnitContext, UnitWork] | None:
+    """The task's unit and its work, ready to run; None when there is no unit to run.
+
+    guard, o4-ready and o7-decide are no units: they do their whole work here. A run that has
+    nothing to do has no unit either.
+    """
+    context = task_context(project, environment, args)
+    if args.task == "guard":
+        run_guard(context, args)
+        return None
+    plan = decode_plan(args.plan)
+    if plan.anchor is None:
+        return None
+    check_injection(args.fail_task, context.state_name, context.settings.injection_states)
+    if args.task == "o4-ready":
+        run_ready(context, args, plan)
+        return None
+    if args.task == "o7-decide":
+        run_decide(context, args, plan, script)
+        return None
+    unit = unit_context(context, args, plan, environment)
+    return unit, task_work(context, args, plan, unit, script)
+
+
+def run_ready(context: TaskContext, args: TaskArgs, plan: TickPlan) -> None:
+    """o4-ready: whether o4-dcn left its model, written to the output path (every run)."""
+    from hmrec.tick_v2.steps_plain import dcn_ready  # noqa: PLC0415
+
+    answer = dcn_ready(work_paths(context, plan), plan.week)
+    write_output(args.output, answer)
+    LOGGER.info("o4-ready of %s a%d: %s", plan.anchor, plan.attempt, answer)
+
+
+def run_decide(context: TaskContext, args: TaskArgs, plan: TickPlan, script: Path) -> None:
     """o7-decide: the answer from the state, written to the output path (every run)."""
     from hmrec.tick_v2.steps_plain import decide as decide_ranker  # noqa: PLC0415
 
@@ -285,12 +367,12 @@ def run_decide(context: TaskContext, args: TaskArgs, plan: TickPlan, script: Pat
     # only the shards whose o6-dcn had not finished.
     answer = decide_ranker(view, context.settings.shards_of(context.state_name, plan.week))
     write_output(args.output, answer)
-    return 0
+    LOGGER.info("o7-decide of %s a%d: %s", plan.anchor, plan.attempt, answer)
 
 
 def task_work(
     context: TaskContext, args: TaskArgs, plan: TickPlan, unit: UnitContext, script: Path
-) -> Callable[[], tuple[list[FileEntry], dict[str, Any]]]:
+) -> UnitWork:
     """The unit's work, as a function run_unit calls."""
     from hmrec.tick_v2 import job_tasks  # noqa: PLC0415  (imports a side only when it runs)
 
@@ -400,6 +482,12 @@ def run_shard_step(view: TickView, kind: str, shard: str, step: str) -> None:
         from hmrec.tick_v2.steps_torch import wide_step  # noqa: PLC0415
 
         wide_step(view, shard)
+    elif kind == "histograms":
+        from hmrec.tick_v2.score_limits import read_limits  # noqa: PLC0415
+        from hmrec.tick_v2.score_signals import write_histograms  # noqa: PLC0415
+        from hmrec.tick_v2.score_sources import read_definitions  # noqa: PLC0415
+
+        write_histograms(view, shard, read_limits(view.paths, read_definitions(view.paths)))
     elif kind == "panel":
         from hmrec.tick_v2.steps_lgb import shard_panel  # noqa: PLC0415
 
@@ -472,13 +560,65 @@ def run_probe(project: ProjectPaths, environment: Mapping[str, str], item: str, 
     return 0
 
 
+def comparison_view(
+    context: TaskContext, tick: tuple[date, int, str], work_state: str, names: tuple[str, str]
+) -> TickView:
+    """The view of an attempt's work state for a comparison (its inputs are the attempt's own).
+
+    Args:
+        context: The comparison job's context.
+        tick: (the anchor, the attempt's number, the tick's kind: OPEN or CLOSE_ONLY).
+        work_state: The attempt's work state ("states/<name>").
+        names: (the part's name, the script's path).
+    """
+    anchor, attempt, kind = tick
+    week = context.settings.week_at(anchor).name
+    plan = TickPlan(anchor, week, attempt, kind, work_state, False, ())
+    part, script = names
+    return local_view(context, plan, new_run_id(f"compare-{part}"), Path(script).name)
+
+
+def chain_part_rows(context: TaskContext, part: str, script: str) -> list[dict[str, str]]:
+    """The rows of a part that compares the chains' checkpoints (torch side).
+
+    chains and full-chains compare a closed K tick's with m2's (m1's row 5); remade-chains compares
+    those made again after a withdrawal with the withdrawn release's (drill 7 of m4).
+    """
+    from hmrec.tick_v2.compare import (  # noqa: PLC0415  (polars)
+        closed_attempt,
+        load_acceptance,
+        rehearsal_anchors,
+    )
+
+    settings, state = context.settings, context.state
+    acceptance = load_acceptance(context.project.tick_config_file)
+    if part == "remade-chains":
+        from hmrec.tick_v2.compare_remade import remade_of, remade_rows  # noqa: PLC0415  (torch)
+
+        remade = remade_of(settings, state)
+        work = settings.names(context.state_name).work_key(remade.anchor, remade.attempt)
+        tick = (remade.anchor, remade.attempt, OPEN)
+        view = comparison_view(context, tick, work, (part, script))
+        return remade_rows(view, acceptance, state, remade)
+    from hmrec.tick_v2.compare_chains import chain_rows  # noqa: PLC0415  (torch)
+
+    anchor, kind = settings.replay_anchors[-1], OPEN
+    if part == "chains":
+        anchor, kind = rehearsal_anchors(settings, state)[1], CLOSE_ONLY
+    close = closed_attempt(settings, state, anchor)
+    work = close.work_root.relative_to(context.bucket_root).as_posix()
+    view = comparison_view(context, (anchor, close.attempt, kind), work, (part, script))
+    return chain_rows(view, acceptance, state)
+
+
 def run_compare(
     project: ProjectPaths, environment: Mapping[str, str], part: str, script: str
 ) -> int:
     """One part of m1's or m2's acceptance, a job of its own; 0 if every rule held.
 
     m1's parts are hmrec.tick_v2.compare's; m2's are compare_full's, full-chains (m1's chain rule on
-    the full-customer K tick), and check7 (the exact check of docs/mlops_v2.md §7).
+    the full-customer K tick), and check7 (the exact check of docs/mlops_v2.md §7); m3's is repeat-k
+    (one week trained twice, hmrec.tick_v2.compare_repeat); m4's drill 7 has remade-chains.
 
     The table acceptance_<part>.csv of the pipeline state is written first, every row with its
     outcome; then a row that failed stops the job with an error (and the milestone).
@@ -487,42 +627,36 @@ def run_compare(
         RuntimeError: If a row of the part failed its rule.
     """
     from hmrec.tick_v2.compare import (  # noqa: PLC0415  (polars)
-        closed_attempt,
         load_acceptance,
         plain_part_rows,
-        rehearsal_anchors,
         write_acceptance,
     )
 
     args = TaskArgs("compare", "", f"compare-{part}", "", "", "", ("", ""), "", "")
     context = task_context(project, environment, args)
-    acceptance = load_acceptance(project.tick_config_file)
-    if part in ("chains", "full-chains"):
-        from hmrec.tick_v2.compare_chains import chain_rows  # noqa: PLC0415  (torch)
-
-        if part == "chains":
-            closing, kind = rehearsal_anchors(context.settings, context.state)[1], CLOSE_ONLY
-        else:
-            closing, kind = context.settings.replay_anchors[1], OPEN
-        close = closed_attempt(context.settings, context.state, closing)
-        work_state = close.work_root.relative_to(context.bucket_root).as_posix()
-        week = context.settings.week_at(closing).name
-        plan = TickPlan(closing, week, close.attempt, kind, work_state, False, ())
-        view = local_view(context, plan, new_run_id(f"compare-{part}"), Path(script).name)
-        rows = chain_rows(view, acceptance, context.state)
+    if part in ("chains", "full-chains", "remade-chains"):
+        rows = chain_part_rows(context, part, script)
     elif part == "check7":
         from hmrec.tick_v2.check7 import run_check7  # noqa: PLC0415  (torch)
         from hmrec.tick_v2.compare_full import load_m2  # noqa: PLC0415
 
         rows = run_check7(context, load_m2(project.tick_config_file), Path(script))
+    elif part == "repeat-k":
+        from hmrec.tick_v2.compare_full import load_m2  # noqa: PLC0415
+        from hmrec.tick_v2.compare_repeat import repeat_rows  # noqa: PLC0415  (torch)
+
+        orders = load_m2(project.tick_config_file).names("served_orders")
+        rows = repeat_rows(context.settings, context.state, orders)
     elif part.startswith("full-") or part == "releases":
         from hmrec.tick_v2.compare_full import full_part_rows, load_m2  # noqa: PLC0415
 
         m2 = load_m2(project.tick_config_file)
         rows = full_part_rows(part, context.settings, context.state, m2, context.process.paths)
     else:
+        acceptance = load_acceptance(project.tick_config_file)
         rows = plain_part_rows(part, context.settings, context.state, acceptance)
     failed = write_acceptance(context.state, part, rows)
+    LOGGER.info("compare %s: %d rows written, %d failed their rule", part, len(rows), failed)
     if failed:
         raise RuntimeError(f"{failed} rows of acceptance_{part}.csv failed their rule: stop")
     return 0

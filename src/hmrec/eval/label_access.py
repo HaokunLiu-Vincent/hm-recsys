@@ -109,6 +109,14 @@ S6_CLOSE_LABELS_PURPOSE = (
     "a verification of the pipeline, not a new evaluation (v2-s6)"
 )
 
+SCORE_HISTORY_LABELS_PURPOSE = (
+    "label sets of the F or V week: the strength of the four score sources, the history of a "
+    "monitoring signal; nothing is selected (v2-s6-m3)"
+)
+R12_REPEATS_LABELS_PURPOSE = (
+    "label sets of V4: the control and the evaluation of R12's update made again (v2-s6-m3)"
+)
+
 
 def record_label_access(table: Path, fields: Mapping[str, str]) -> None:
     """Append one row to the label-access table (call it BEFORE reading the answers).

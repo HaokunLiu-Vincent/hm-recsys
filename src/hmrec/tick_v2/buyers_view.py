@@ -22,9 +22,15 @@ Then the close's buyers-mode code runs on this view unchanged: c3-samples' sampl
     ranking/W/wide                  the wide table (c3's ranker samples; the next trainings)
     final_test/top12-<order>/W      each order the release made (c2's MAP@12)
 
+Each shard file is read ONCE, several at a time, and its rows arrive in the files' order
+(hmrec.tick_v2.read_once; v2-s6-m3, part B1: in m2's K tick the move read 79 GB twice, one file
+after another, and passed the task's time limit). A moved folder's record names what was read and
+how long it took, and the task logs one line per folder.
+
 This module imports neither torch nor lightgbm.
 """
 
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,12 +39,17 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from hmrec.logging_utils import get_logger
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.r6_search.records import commit_folder, output_is_done, output_record, verified_folder
 from hmrec.ranking.columns import QUERY_ID
 from hmrec.ranking.steps import PANELS_RUN
+from hmrec.ranking.trace import MADE_FROM, SOURCES, merged
+from hmrec.tick_v2.read_once import RecordedFile, in_order, read_part, recorded_files
 from hmrec.tick_v2.records import bucket_key
-from hmrec.union_search.parts import chunk_count, part_files, part_name
+from hmrec.union_search.parts import chunk_count, part_name
+
+LOGGER = get_logger("tick_v2.buyers_view")
 
 TABLE, WIDE = "table", "wide"
 # The orders o6-dcn writes (stage 5's write_week), and the LightGBM order o5-shard writes into a
@@ -177,8 +188,45 @@ def complete_chunks(ids: BuyerIds, last_shard_id: int) -> int:
     return seen // ids.chunk_size
 
 
+def write_buyers_parts(
+    sources: Sequence[ShardFolder], staging: Path, ids: BuyerIds, readers: int
+) -> tuple[int, int]:
+    """The buyers' parts of every shard's folder, written into `staging`; (rows, bytes read).
+
+    Every shard file is read once, `readers` at a time; a thread keeps only the buyers' rows of
+    its file, and the rows reach the writer in the files' order (hmrec.tick_v2.read_once).
+
+    Raises:
+        ValueError: If a source differs from its record, or no source has a part.
+    """
+    listed = in_order(lambda source: recorded_files(source.folder), sources, readers)
+    parts = [(source, file) for source, files in zip(sources, listed, strict=True)
+             for file in files]  # fmt: skip
+
+    def buyers_rows(part: tuple[ShardFolder, RecordedFile]) -> tuple[pl.DataFrame, int]:
+        frame, size = read_part(part[1])
+        return moved_rows(frame, ids), size  # the shard's other rows are dropped in the thread
+
+    writer = ChunkWriter(staging, ids)
+    bytes_read, previous = 0, None
+    for (source, _), (rows, size) in zip(parts, in_order(buyers_rows, parts, readers), strict=True):
+        if previous is not None and source is not previous:
+            # Every part of the shard before this one has arrived.
+            writer.flush_below(complete_chunks(ids, previous.last_query_id))
+        writer.add(rows)
+        bytes_read += size
+        previous = source
+    writer.flush_below(ids.chunks)
+    return writer.rows, bytes_read
+
+
 def move_folder(
-    sources: Sequence[ShardFolder], target: Path, staging: Path, ids: BuyerIds, week: str = ""
+    sources: Sequence[ShardFolder],
+    target: Path,
+    staging: Path,
+    ids: BuyerIds,
+    readers: int,
+    week: str = "",
 ) -> dict[str, Any]:
     """Move the buyers' rows of every shard's folder into the week's folder (see the docstring).
 
@@ -187,36 +235,48 @@ def move_folder(
         target: The week's folder in the closing tick's work state; it must not exist.
         staging: A new staging folder of the run.
         ids: The buyers' move.
+        readers: How many shard files are read at once (configs/v2/tick.yaml, buyers_view).
         week: The closed week: the record's week fields name it, not the first shard.
 
     Returns:
         The target's record.
 
     Raises:
-        ValueError: If a source differs from its record, or no source has a part.
+        ValueError: If a source differs from its record, no source has a part, or the shards'
+            tables were computed from different models.
     """
     if not sources:
         raise ValueError(f"{target.name}: no shard folder to move from")
-    writer = ChunkWriter(staging, ids)
-    for source in sources:
-        for path in part_files(verified_folder(source.folder)):
-            writer.add(moved_rows(pl.read_parquet(path), ids))
-        writer.flush_below(complete_chunks(ids, source.last_query_id))
-    writer.flush_below(ids.chunks)
-    first = output_record(sources[0].folder)
-    kept = {key: value for key, value in first.items() if key not in ("files", "run_id", "shard")}
+    started = time.perf_counter()
+    rows, bytes_read = write_buyers_parts(sources, staging, ids, readers)
+    read_seconds = time.perf_counter() - started
+    records = [output_record(source.folder) for source in sources]
+    dropped = ("files", "run_id", "shard", MADE_FROM)
+    kept = {key: value for key, value in records[0].items() if key not in dropped}
     for key in ("fold", "week", "target"):
         if key in kept and week:
             kept[key] = week
+    if any(SOURCES in record for record in records):
+        kept[SOURCES] = merged(records)  # every shard names the same checkpoints and R5 fit
     fields = {
         **kept,
         "moved_from": [source.key for source in sources],
         "buyers": int(ids.buyer_ids.size),
-        "rows": writer.rows,
+        "rows": rows,
         "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value "
         "computed (docs/mlops_v2.md §7)",
+        "bytes_read": bytes_read,
+        "read_seconds": read_seconds,
+        "readers": readers,
     }
-    return commit_folder(staging, target, fields)
+    record = commit_folder(staging, target, fields)
+    LOGGER.info(
+        "moved %s/%s: %d shards, %d rows of %d buyers; %.2f GB read once in %.1f s, committed "
+        "after %.1f s",
+        target.parent.name, target.name, len(sources), rows, ids.buyer_ids.size,
+        bytes_read / 1e9, read_seconds, time.perf_counter() - started,
+    )  # fmt: skip
+    return record
 
 
 # ---------------------------------------------------------------- the closed week's folders
@@ -235,12 +295,13 @@ def shard_folders(paths: RecallDiagnosisPaths, week_folder: WeekFolder, shards: 
 
 
 def closed_week_folders(
-    channels: Sequence[str], first_shard: tuple[RecallDiagnosisPaths, str]
+    channels: Sequence[str], paths: RecallDiagnosisPaths, shards: Sequence[str]
 ) -> dict[str, WeekFolder]:
     """The kinds of folder the close reads (see the module docstring), by a name of their own.
 
-    The Top-12 folders are the orders the release made: those its first shard holds (a degraded
-    release made only the LightGBM order, in a folder of its own).
+    The Top-12 folders are the orders the release made for every customer: those EVERY shard holds.
+    A degraded release made the LightGBM order everywhere (in a folder of its own); its other
+    orders may be there for some shards only, if o6-dcn failed in the others, and are not moved.
     """
     kinds: dict[str, WeekFolder] = {
         f"channel-{channel}": channel_folder(channel) for channel in channels
@@ -248,11 +309,9 @@ def closed_week_folders(
     kinds["table"] = lambda paths, week: paths.prerank_output_dir(week, TABLE)
     kinds["panel"] = lambda paths, week: paths.prerank_search_dir(PANELS_RUN, week)
     kinds["wide"] = lambda paths, week: paths.ranking_output_dir(week, WIDE)
-    paths, shard = first_shard
     for order in TOP12_ORDERS:
-        if RecallDiagnosisPaths.r6_record_file(
-            paths.final_test_dir(f"top12-{order}", shard)
-        ).exists():
+        folders = [paths.final_test_dir(f"top12-{order}", shard) for shard in shards]
+        if all(RecallDiagnosisPaths.r6_record_file(folder).exists() for folder in folders):
             kinds[f"top12-{order}"] = top12_folder(order)
     return kinds
 
@@ -267,13 +326,29 @@ def top12_folder(order: str) -> WeekFolder:
     return lambda paths, week: paths.final_test_dir(f"top12-{order}", week)
 
 
+@dataclass(frozen=True)
+class MovedFolder:
+    """One folder of the buyers' view: its name, where it lies, and how long it took.
+
+    Attributes:
+        name: The kind of folder ("table", "channel-r1_popularity", "top12-blend").
+        folder: The week's committed folder in the closing tick's work state.
+        seconds: Reading, writing and committing it; 0.0 if an earlier try had committed it.
+    """
+
+    name: str
+    folder: Path
+    seconds: float
+
+
 def move_closed_week(
     closed: RecallDiagnosisPaths,
     own: tuple[RecallDiagnosisPaths, str],
     week_and_channels: tuple[str, Sequence[str]],
     shards: Shards,
     ids: BuyerIds,
-) -> list[Path]:
+    readers: int,
+) -> list[MovedFolder]:
     """Every folder of the buyers' view of the closed week, moved once (skipped if committed).
 
     Args:
@@ -282,18 +357,25 @@ def move_closed_week(
         week_and_channels: (the closed week, the recall lock's channel folders).
         shards: (shard, last query id) of the closed week, in order.
         ids: The buyers' move.
+        readers: How many shard files are read at once.
 
     Returns:
         The week's folders in the closing tick's work state.
     """
     paths, run_id = own
     week, channels = week_and_channels
-    targets = []
-    for name, week_folder in closed_week_folders(channels, (closed, shards[0][0])).items():
+    moved = []
+    names = [shard for shard, _ in shards]
+    for name, week_folder in closed_week_folders(channels, closed, names).items():
         target = week_folder(paths, week)
+        started, seconds = time.perf_counter(), 0.0
         if not output_is_done(target):
             staging = paths.final_test_staging_dir(run_id) / f"buyers-{name}"
             staging.mkdir(parents=True, exist_ok=False)
-            move_folder(shard_folders(closed, week_folder, shards), target, staging, ids, week)
-        targets.append(verified_folder(target))
-    return targets
+            sources = shard_folders(closed, week_folder, shards)
+            move_folder(sources, target, staging, ids, readers, week)
+            seconds = time.perf_counter() - started
+        else:
+            LOGGER.info("%s of %s was moved before: not moved again", name, week)
+        moved.append(MovedFolder(name, verified_folder(target), seconds))
+    return moved

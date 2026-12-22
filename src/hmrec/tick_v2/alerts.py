@@ -1,13 +1,17 @@
-"""The tick's three new alert kinds (docs/mlops_v2.md §12.1).
+"""The tick's four new alert kinds (docs/mlops_v2.md §12.1, §12.6).
 
-release_degraded, publish_refused and tick_cost.
+    release_degraded    a release that serves the LightGBM arm alone was published
+    publish_refused     a release failed one of its checks and was not published
+    tick_cost           a full-customer tick costs more than its worst case
+    score_source_flag   an update or a score column of a score source is outside its fixed limits
+                        (v2-s6-m3; docs/mlops_v2.md §12.4): one line a flag, in the week of the tick
 
 A line has the shape of every alert line (hmrec.structured_logs): severity ERROR, the fixed field
 hmrec_alert with the kind, the fields, and the field note when HMREC_ALERT_NOTE is set (a drill).
 The kinds live here, not in hmrec.structured_logs, because the alert policies of infra/setup.sh
 match the kinds of that module (tests/unit/test_infra_rules.py compares the two): the policies of
-these three are m3's second proposal of infra/setup.sh. A line changes nothing: no alert changes
-a configuration. This module imports only the standard library and hmrec.structured_logs.
+these four are m4's proposal of infra/setup.sh. A line changes nothing: no alert changes a
+configuration. This module imports only the standard library and hmrec.structured_logs.
 """
 
 import os
@@ -26,7 +30,8 @@ from hmrec.structured_logs import (
 RELEASE_DEGRADED = "release_degraded"
 PUBLISH_REFUSED = "publish_refused"
 TICK_COST = "tick_cost"
-TICK_ALERT_KINDS = (RELEASE_DEGRADED, PUBLISH_REFUSED, TICK_COST)
+SCORE_SOURCE_FLAG = "score_source_flag"
+TICK_ALERT_KINDS = (RELEASE_DEGRADED, PUBLISH_REFUSED, TICK_COST, SCORE_SOURCE_FLAG)
 
 
 def tick_alert_line(

@@ -17,12 +17,15 @@ the channels, whose poison-row tests are their own (test_twotower_chain.py,
 test_recall_v2_r12.py, test_recall_v2_*.py, test_recall_r*.py).
 """
 
+import math
+import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import polars as pl
 import pytest
+import torch
 import yaml
 from test_r6_search_run import write_two_tower_tables
 from test_recall_diagnosis_generate import RUNTIME, STAMP
@@ -37,7 +40,8 @@ from hmrec.eval.label_access import (
     FV_QUERY_LIST_PURPOSE,
     LABEL_ACCESS_COLUMNS,
 )
-from hmrec.frozen_candidates.chains import CHAIN_COLUMNS, continue_chain
+from hmrec.frozen_candidates import chains
+from hmrec.frozen_candidates.chains import CHAIN_COLUMNS, FINE_TUNE_KEYS, continue_chain
 from hmrec.frozen_candidates.check import run_check
 from hmrec.frozen_candidates.context import FrozenRun, stage2_paths
 from hmrec.frozen_candidates.lock import (
@@ -66,11 +70,12 @@ from hmrec.paths import (
 )
 from hmrec.r6_search.models import new_model as new_r6_model
 from hmrec.r6_search.models import tables_identity as r6_identity
-from hmrec.r6_search.records import part_table_file
+from hmrec.r6_search.records import output_record, part_table_file
 from hmrec.r6_search.settings import find_update, load_r6_search_settings
 from hmrec.r12_search.settings import find_update as find_r12_update
 from hmrec.r12_search.settings import load_r12_search_settings
 from hmrec.recall.twotower.train import save_checkpoint
+from hmrec.recall_v2.sequential.chain import update_runtime
 from hmrec.recall_v2.sequential.train import new_model, save_sequence_checkpoint, tables_identity
 from hmrec.v2_runtime import with_v2_runtime
 
@@ -204,6 +209,16 @@ def test_the_chains_the_week_and_the_check(run: FrozenRun) -> None:
             part_table_file(run.paths, "label_access", f"chain_{chain}"), LABEL_ACCESS_COLUMNS
         )
         assert [(row["week"], row["purpose"]) for row in accesses] == [("D1", CHAIN_ROWS_PURPOSE)]
+        # v2-s6-m3: the committed model's record says how its update ended.
+        fitted = output_record(run.paths.chain_model_dir(chain, "D1"))["fine_tune"]
+        assert tuple(fitted) == FINE_TUNE_KEYS and fitted["steps"] == int(rows[0]["steps"])
+        assert fitted["epochs"] >= 1 and math.isfinite(fitted["mean_train_loss"])
+        # R6's fine-tune has always been deterministic on Linux and never on macOS; R12's only when
+        # its caller asks.
+        r6_setting = "deterministic" if sys.platform == "linux" else "none"
+        assert fitted["runtime"] == (r6_setting if chain == "r6" else "none")
+    checkpoint = torch.load(run.paths.chain_model_dir("r12", "D1") / "D1.pt", weights_only=True)
+    assert checkpoint["metadata"]["fine_tune"] == fitted
     steps = week_steps(run.lock)
     assert steps[:4] == ["queries", "r6v2_vectors", "r12_vectors", "r5_factors"]
     assert len(steps) == 4 + len(QUOTAS)
@@ -231,3 +246,15 @@ def test_the_chains_the_week_and_the_check(run: FrozenRun) -> None:
     chain_checks = pl.read_csv(run.paths.diagnosis_table_file("chain_check"))
     assert chain_checks["chain"].to_list() == ["r6", "r12"]
     assert (chain_checks["status"] == "ok").all()
+
+
+def test_r12s_update_runs_under_the_setting_its_caller_asks_for(
+    run: FrozenRun, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # On Linux the setting is torch's deterministic algorithms; here the platform is given, so the
+    # laptop runs the same branch.
+    monkeypatch.setattr(chains, "update_runtime", lambda asked: update_runtime(asked, "linux"))
+    chains.continue_r12(run, run.lock.chains["r12"], deterministic=True)
+    record = output_record(run.paths.chain_model_dir("r12", "D1"))
+    assert record["fine_tune"]["runtime"] == "deterministic"
+    assert not torch.are_deterministic_algorithms_enabled()

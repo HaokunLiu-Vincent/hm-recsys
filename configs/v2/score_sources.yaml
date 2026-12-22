@@ -1,0 +1,171 @@
+# Stage 6 (MLOps for v2), v2-s6-m3: the score sources monitored as feature producers
+# (docs/mlops_v2.md §12.4; the user's task of 2026-12-22, part D and decision 5).
+#
+# FINAL. Written and committed BEFORE any history of these signals is read, and never changed after a
+# result. The limits this file's formula gives are computed once from the history and written to
+# `limits_file` (scripts/v2_score_limits.py), before the first tick that is judged by them; they are
+# never changed after a result either. guard refuses to start a tick while that file is missing.
+# No signal changes a configuration or blocks a release: a flag is a row of monitoring.csv, and a
+# flag of an update's signal or of a PSI also writes one alert line, score_source_flag, in its own
+# week (the user's addition of 2026-12-22; hmrec.tick_v2.job_signals).
+#
+# Every number names its source. "no source" means it was proposed for m3 and no record of the
+# project supports it.
+
+milestone: v2-s6-m3
+status: final
+
+# The four columns both rankers read, and what produces each (docs/proposal.md §5.7):
+#   R6    v2's two-tower chain: one fine-tune a week, 2 epochs; its vectors have norm 1
+#   R12   the GRU4Rec chain: one update a week, 1 epoch; its vectors have norm 1
+#   R5    ALS, fitted again every week; its factors have no fixed norm
+#   R4    item-item neighbour lists, built again every week; no vectors
+sources:
+  r6: {column: tt_dot, kind: chain}
+  r12: {column: seq_dot, kind: chain}
+  r5: {column: wals_dot, kind: factors}
+  r4: {column: icf_pair_score, kind: lists}
+
+# ------------------------------------------------------------------ 1. THE UPDATE ITSELF (same week)
+# Computed by o8-publish from the first shard's committed vectors and the week before's (the item
+# side is the same in every shard: one checkpoint, one fit), and from the chains' own records.
+update:
+  # The articles compared: the `articles` most purchased articles (purchase lines, ties to the
+  # smaller article_idx) of the `days` before the tick's anchor that both weeks have a vector (R6,
+  # R12, R5) or a neighbour list (R4) of. Their nearest neighbours are searched AMONG THEMSELVES by
+  # cosine (R6, R12, R5); R4's are the first `neighbours` of its own list, by similarity. Both sets
+  # of parameters: no source. 28 days is the new-article window of stage 3's slices.
+  probe: {days: 28, articles: 1000, neighbours: 20}
+  # An R6 or R12 vector is normalised by its model, so its norm can only say "broken": the signal
+  # counts the vectors (articles and customers) whose norm is not within `norm_tolerance` of 1
+  # (NaN included). No source.
+  norm_tolerance: 1.0e-3
+  signals:
+    # name: which sources, the side that means worse
+    update_loss: {sources: [r6, r12], worse: above}        # the last epoch's mean training loss
+    broken_vectors: {sources: [r6, r12], worse: above}
+    item_norm: {sources: [r5], worse: both}                # the probe articles' mean L2 norm; a
+                                                           # collapse and an explosion are both worse
+    item_cosine: {sources: [r6, r12], worse: below}        # the mean cosine of an article's vector
+                                                           # before and after the update
+    neighbour_overlap: {sources: [r6, r12, r5, r4], worse: below}   # the mean share of an article's
+                                                           # neighbours that it keeps
+  # On a state's first tick the checkpoints are the bootstrap's (no update runs): update_loss has no
+  # value, and the week before is T3, whose vectors the bootstrap holds.
+
+# ------------------------------------------------------------------ 2. THE DISTRIBUTION (same week)
+# PSI of each column's present values over the week's pre-ranking table at depth 800 against the
+# week before: the sum over the bins of (new - old) * ln(new / old), where new and old are the
+# shares of the present values. The missing rate is the wide table's signal that exists.
+psi:
+  # The inner edges are the deciles of the reference week's present values (equal edges count once),
+  # computed by the history job and written to `limits_file` with the reference week's counts.
+  bins: 10                 # no source (the usual ten)
+  reference_week: T3       # the last week before the pipeline's first
+  floor: 1.0e-4            # a bin's share is at least this, so an empty bin gives a number; no source
+  worse: above
+  # The week before a state's first tick is T3, a buyers week. A first tick over ALL customers is
+  # another population: its PSI is recorded and not judged.
+
+# ------------------------------------------------------------------ 3. THE STRENGTH (one week late)
+# Recall@300 of the closed week's candidates (the table at depth 800) ordered by ONE score alone:
+# the score descending, a pair without a score last, ties to the smaller article_idx; pooled by
+# query, every query in the denominator (stage 3's untrained baselines, hmrec.preranking.measure).
+# Its rule is the channel rule of configs/v2/tick_monitoring.yaml: a flag more than 10% below the
+# mean of the 4 weeks before. A labelled flag 3 weeks in a row is a quality_alert, as every other.
+strength:
+  k: 300
+  max_relative_drop: 0.10  # the channel rule (v1)
+  history_weeks: 4         # the channel rule (v1)
+  # T1-T3's labels are not read to make a history (the user's decision 6), so "the 4 weeks before"
+  # T4 are the 4 latest weeks that have the value: V1-V4, then T4 itself once the pipeline closed it.
+  weeks: [F1, F2, F3, F4, V1, V2, V3, V4]
+
+# ------------------------------------------------------------------ 4. THE GAIN (recorded only)
+# Each column's share of the total gain of the pre-ranker and of S2-f1, read from the model file (the
+# trees the locks serve: 50 and 600).
+gain:
+  models: [prerank, lightgbm]
+  weeks: [V1, V2, V3, V4, T1, T2, T3]
+
+# ------------------------------------------------------------------ THE LIMITS (decision 5)
+# For the signals of 1 and 2: the mean m and the sample standard deviation s (n - 1) of the history,
+# one value a week; a value beyond m + 4 s (or m - 4 s) on the side that means worse raises a flag.
+# For PSI the limit is at least 0.1. A signal with fewer than 8 weeks of history has no limit: it
+# records and raises nothing.
+limits:
+  deviations: 4            # no source: wide on purpose, so that a rule catches a broken update and
+                           # not a week's normal movement
+  minimum_weeks: 8         # the user's
+  psi_at_least: 0.1        # the user's
+limits_file: configs/v2/score_source_limits.yaml
+
+# ------------------------------------------------------------------ THE HISTORY
+# One value per week w, of what the tick of w would have recorded: w against the week before it. The
+# weeks end at T3, so that no week the smoke judges (T4, K) is in its own limits.
+#
+# A LIMIT OF THIS HISTORY: the kept weeks are buyers-mode weeks, each with its own buyers, while the
+# pipeline scores the same customers every week. So the history's PSI holds the change of customers
+# as well as the change of scores, and its limits are wider than a full-customer pipeline needs.
+# Limits calibrated on full-customer weeks are designed, not built (docs/mlops_v2.md §12.4).
+history:
+  state: states/s6m3-history
+  # Where the job's tables are copied to, for the laptop's command that writes the limits.
+  records: results/v2_s6_m3/state_records/s6m3-history/results
+  first_week: D1           # the week before the first judged one
+  weeks: [D2, D3, D4, F1, F2, F3, F4, V1, V2, V3, V4, T1, T2, T3]
+  psi_weeks: [F2, F3, F4, V1, V2, V3, V4, T1, T2, T3]     # the D weeks have samples, no table
+  # Where the frozen states keep each week's folder ("{week}" is filled in). Read, never written.
+  vectors:
+    r6:
+      D: states/s2m0-recall/search/{week}/r6v2_vectors
+      F: states/s2m3-candidates/search/{week}/r6v2_vectors
+      V: states/s2m3-candidates/search/{week}/r6v2_vectors
+      T: states/s5m0-test/search/{week}/r6v2_vectors
+    r12:
+      D: states/s2m0-recall/search/{week}/r12_vectors
+      F: states/s3m0-prerank/prerank/{week}/r12_vectors
+      V: states/s4m0-ranking/prerank/{week}/r12_vectors
+      T: states/s5m0-test/prerank/{week}/r12_vectors
+    r5:
+      D: states/s3m0-prerank/prerank/{week}/r5_factors
+      F: states/s2m3-candidates/search/{week}/r5_factors
+      V: states/s2m3-candidates/search/{week}/r5_factors
+      T: states/s5m0-test/search/{week}/r5_factors
+    r4:
+      D: states/s3m0-prerank/prerank/{week}/r4_source
+      F: states/s3m0-prerank/prerank/{week}/r4_source
+      V: states/s4m0-ranking/prerank/{week}/r4_source
+      T: states/s5m0-test/prerank/{week}/r4_source
+  # The tables: stage 3's hold the union at 1,500, so the rows with depth <= 800 are read from them.
+  depth: 800
+  tables:
+    F: states/s3m0-prerank/prerank/{week}/table
+    V: states/s4m0-ranking/prerank/{week}/table
+    T: states/s5m0-test/prerank/{week}/table
+  # The losses of the updates that predict each week (the update trained on the week before it):
+  #   R6    D2-D4: its search's update table; from F1 on, the checkpoints' metadata
+  #   R12   D2-D4: its search's update table; from F1 on, the log lines of the chain jobs, the only
+  #         place that holds them ("R12 epoch 1/1: ... loss ..."; Cloud Logging keeps a line for 30
+  #         days), copied into r12_log_table by scripts/v2_score_limits.py losses, on the laptop,
+  #         after this file was committed
+  losses:
+    r6_table: results/v2_s2_m1/r6_update_lr3e-4_e2.csv
+    r6_checkpoints:          # the state that holds the update trained on each week
+      states/s2m3-candidates/chains/r6/{week}: [D4, F1, F2, F3, F4, V1, V2, V3]
+      states/s5m0-test/chains/r6/{week}: [V4, T1, T2]
+    r12_table: results/v2_s2_m2/r12_update_lr1e-4_e1.csv
+    r12_log_table: results/v2_s6_m3/r12_update_losses_from_logs.csv
+    # The chain jobs, by their name in jobs.csv; each job's updates are the rows of its chain table,
+    # in order. A line's steps must be the row's, so a loss cannot be given to another week.
+    r12_chain_jobs:
+      s3m0-chain-r12: {jobs: results/v2_s3_m0/jobs.csv, chain: results/v2_s3_m0/chain_r12.csv}
+      s4m0-chain-r12: {jobs: results/v2_s4_m0/jobs.csv, chain: results/v2_s4_m0/chain_r12.csv}
+      s5m0-chain-r12: {jobs: results/v2_s5_m0/jobs.csv, chain: results/v2_s5_m0/chain_r12.csv}
+  models:
+    prerank:
+      V: states/s4m0-ranking/prerank_search/m0-models/{week}
+      T: states/s5m0-test/prerank_search/m0-models/{week}
+    lightgbm:                # S2-f1; the gain of the lock's first 600 trees (m1's models hold more)
+      V: states/s4m1-lgb/ranking_search/S2-f1/{week}
+      T: states/s5m0-test/final_test/lgb_model/{week}

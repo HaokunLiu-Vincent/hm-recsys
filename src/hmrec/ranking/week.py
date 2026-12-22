@@ -66,6 +66,7 @@ from hmrec.ranking.check import (
 )
 from hmrec.ranking.context import RankingRun, chain_view, prerank_view, read_lock_document
 from hmrec.ranking.steps import CHECK_STEP, week_steps
+from hmrec.ranking.trace import SOURCES, source_folders, table_sources
 from hmrec.ranking.vpath import sample_part, table_part
 from hmrec.recall.build import twotower_chunks
 from hmrec.recall.twotower.data import items_to_device
@@ -125,9 +126,11 @@ def table_step(run: RankingRun, view: PrerankRun, week: str) -> StepResult:
         rows += table.height
     detail = check_dots(week, checks, view.settings.dot_relative_tolerance, with_r5=True)
     target = view.paths.prerank_output_dir(week, TABLE)
+    # Which vectors and models the four dot and pair scores came from (v2-s6-m3).
+    made_from = table_sources(source_folders(view.candidates, view.paths, week))
     commit_folder(staged, target, {"fold": week, "rows": rows, "parts": len(folders[R6]),
                                    "keep_depth": depth, "dot_checks": detail,
-                                   "run_id": run.run_id})  # fmt: skip
+                                   SOURCES: made_from, "run_id": run.run_id})  # fmt: skip
     return StepResult(rows, sources.queries.height, folder_bytes(target), detail)
 
 

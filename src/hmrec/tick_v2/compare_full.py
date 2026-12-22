@@ -49,7 +49,6 @@ from hmrec.tick_v2.compare import (
     acceptance_row,
     closed_attempt,
     compare_frames,
-    compare_step_files,
     relative_difference,
     values_of,
 )
@@ -466,48 +465,16 @@ def full_part_rows(
     raise ValueError(f"the plain parts of m2 are {FULL_PARTS}, not {part!r}")
 
 
-# ---------------------------------------------------------------- check7's comparison
-
-
-def check7_rows(
-    check_root: Path, close_root: Path, acceptance: M2Acceptance
-) -> list[dict[str, str]]:
-    """The exact check of §7: the buyers-mode build against c3-samples' view, value for value."""
-    check7 = acceptance.raw["check7"]
-    tolerance = acceptance.number("float_sums_relative")
-    file = str(check7["file"])
-    rows = [
-        acceptance_row(
-            "check7",
-            "queries",
-            (file, file),
-            "exact",
-            compare_step_files(close_root / file, check_root / file),
-        )
-    ]
-    for folder in check7["folders"]:
-        outcome = compare_frames(
-            read_parts(close_root / folder, []),
-            read_parts(check_root / folder, []),
-            FLOAT_SUMS,
-            tolerance,
-        )
-        rows.append(
-            acceptance_row(
-                "check7",
-                "§7",
-                (folder, folder),
-                f"exact; the float sums within {tolerance:g}",
-                outcome,
-            )
-        )
-    return rows
+# ---------------------------------------------------------------- the check of §7
 
 
 def full_check7_rows(
     settings: TickSettings, state: PipelineState, acceptance: M2Acceptance
 ) -> list[dict[str, str]]:
-    """The part full-check7: check7's committed outputs by its corrected rule (no label read)."""
+    """The check of §7 by its corrected rule, from committed outputs only (no label read).
+
+    The part full-check7; hmrec.tick_v2.check7 judges by it too, right after it built the week.
+    """
     rule = CheckRule(acceptance.raw["check7"], FLOAT_SUMS, acceptance.number("float_sums_relative"))
     roots = Roots(
         t4=replay_attempt(settings, state, 0).work_root,

@@ -34,6 +34,9 @@ run continues it):
                       task.<unit>.seconds                the try that finished it ("done")
                       task.<unit>.failed.<run>.seconds   a try that failed, in pipeline run <run>
                       task.<unit>.skipped.<run>.seconds  a try that found it finished ("skipped")
+                      task.<unit>.killed.<run>.seconds   a try the platform stopped, if it could
+                                                         record its seconds (v2-s6-m3)
+                  a killed try without its seconds has no metric: the unit's tag names it
 
 A "nothing to do" row of ticks.csv (no anchor) belongs to no attempt and has no run. The release
 manifests themselves are mirrored in the registry by hmrec.tracking.v2_releases.
@@ -87,7 +90,7 @@ TICKS_TABLE = "ticks.csv"
 TASK_ROWS_DIR = "tasks"
 LEGACY_TASKS_TABLE = "tasks.csv"
 RELEASE_CHECKS_TABLE = "release_checks.csv"
-DONE, SKIPPED, FAILED = "done", "skipped", "failed"
+DONE, SKIPPED, FAILED, KILLED = "done", "skipped", "failed", "killed"
 
 # How an attempt ended (the tag hmrec.outcome).
 RELEASED, REFUSED, SUPERSEDED, NO_RELEASE = "released", "refused", "superseded", "no release"
@@ -327,13 +330,14 @@ def try_metric(task_try: TaskTry, repo_root: Path) -> TrackedMetric:
     """The seconds of one try of a unit, with the row they were read from.
 
     Raises:
-        ValueError: If the status is not done, failed or skipped, or the seconds are not a number.
+        ValueError: If the status is not done, failed, skipped or killed, or the seconds are not a
+            number.
     """
     row = task_try.row
     unit, status, run = row["unit"], row["status"], row["run"]
     if status == DONE:
         key = f"task.{unit}.{SECONDS_COLUMN}"
-    elif status in (FAILED, SKIPPED):
+    elif status in (FAILED, SKIPPED, KILLED):
         key = f"task.{unit}.{status}.{run}.{SECONDS_COLUMN}"
     else:
         raise ValueError(f"{task_try.file}: unknown status {status!r} of unit {unit}")
@@ -495,7 +499,12 @@ def attempt_run(
             "mode": str(required(attempt.record, "mode", where)),
         },
         tags=tags,
-        metrics=tuple(try_metric(task_try, repo_root) for task_try in tries),
+        # A killed try that guard found has no seconds: the unit's tag holds it, no metric does.
+        metrics=tuple(
+            try_metric(task_try, repo_root)
+            for task_try in tries
+            if task_try.row["status"] != KILLED or task_try.row[SECONDS_COLUMN]
+        ),  # fmt: skip
     )
     return check_unique_keys(run)
 

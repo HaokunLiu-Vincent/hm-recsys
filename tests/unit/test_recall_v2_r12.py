@@ -39,7 +39,7 @@ from hmrec.recall.twotower.data import (
     items_to_device,
 )
 from hmrec.recall.twotower.model import ItemTower
-from hmrec.recall_v2.sequential.chain import fit_update, update_rows
+from hmrec.recall_v2.sequential.chain import fit_update, update_rows, update_runtime
 from hmrec.recall_v2.sequential.data import build_sequence_samples, chronological_histories
 from hmrec.recall_v2.sequential.infer import (
     R12_SPEC,
@@ -327,6 +327,36 @@ def test_an_update_reads_nothing_after_its_week() -> None:
         weights.append(model.state_dict())
         rows.append(week_rows.rows)
     np.testing.assert_array_equal(rows[0], rows[1])
+    for key, weight in weights[0].items():
+        assert torch.equal(weight, weights[1][key]), key
+
+
+@pytest.mark.parametrize(
+    ("asked", "platform", "setting"),
+    [(False, "linux", "none"), (True, "linux", "deterministic"), (True, "darwin", "none")],
+)
+def test_an_update_is_deterministic_only_when_asked_and_on_linux(
+    asked: bool, platform: str, setting: str
+) -> None:
+    # v2-s6-m3, part C2: R6's setting, off unless the caller turns it on; the laptop never has it.
+    with update_runtime(asked, platform) as in_force:
+        assert in_force == setting
+        assert torch.are_deterministic_algorithms_enabled() == (setting == "deterministic")
+    assert not torch.are_deterministic_algorithms_enabled()
+
+
+def test_the_deterministic_setting_changes_no_weight_on_the_cpu() -> None:
+    # The setting chooses algorithms, not seeds, rows or hyperparameters. On the CPU both are
+    # reproducible, so the two updates are equal bit for bit.
+    weights = []
+    for asked in (False, True):
+        model, features = setup("gru4rec_mm")
+        inputs = make_recall_inputs(WEEK_LINES, anchor_day=17)
+        config = with_update(model.config, 0.0003, 1, 43)
+        with update_runtime(asked, "linux"):
+            fit_update(model, features, inputs.transactions, config, week_fold(10),
+                       FIXTURE_DAY_ZERO, MEMORY)  # fmt: skip
+        weights.append(model.state_dict())
     for key, weight in weights[0].items():
         assert torch.equal(weight, weights[1][key]), key
 

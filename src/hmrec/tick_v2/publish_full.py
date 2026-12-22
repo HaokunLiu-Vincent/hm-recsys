@@ -19,7 +19,6 @@ This module imports neither torch nor lightgbm.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -28,6 +27,7 @@ from hmrec.csv_records import read_rows
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.r6_search.records import output_record, verified_folder
 from hmrec.ranking.steps import MODELS_RUN
+from hmrec.ranking.trace import record_sha256
 from hmrec.recall_diagnosis.records import read_week_queries
 from hmrec.serving_release import (
     ReleaseError,
@@ -48,11 +48,6 @@ from hmrec.tick_v2.view import TickView
 R5_FOLDER = "r5_factors"
 SERVING_DIR = "serving"
 SAMPLES = "samples"
-
-
-def record_sha256(folder: Path) -> str:
-    """The sha256 of a committed folder's record (<folder>.json)."""
-    return file_sha256(RecallDiagnosisPaths.r6_record_file(folder))
 
 
 def check_r5_full(view: TickView, shards: Sequence[str]) -> Check:

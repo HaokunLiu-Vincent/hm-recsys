@@ -17,14 +17,14 @@ from typing import Any, cast
 import polars as pl
 import pytest
 from ranking_fake import fake_ranking_run
-from tick_v2_example import commit
+from tick_v2_example import commit, state_paths
 
 from hmrec.data.folds import Fold, load_fold_manifest
 from hmrec.paths import get_paths
 from hmrec.tick_v2.job import week_states
 from hmrec.tick_v2.layout import DCN_MODEL_DIR, DCN_SCORES_DIR, SHARD_PHASE
 from hmrec.tick_v2.settings import load_tick_settings
-from hmrec.tick_v2.steps_plain import BLEND, LIGHTGBM, STOP, decide
+from hmrec.tick_v2.steps_plain import BLEND, LIGHTGBM, NO, STOP, YES, dcn_ready, decide
 from hmrec.tick_v2.view import (
     TickView,
     TickWeek,
@@ -98,7 +98,19 @@ def test_o7_decides_from_the_state(tmp_path: Path) -> None:
     assert decide(view, ("T4",)) == LIGHTGBM  # the blend's Top-12 is missing
     committed(f"top12-{BLEND}")
     assert decide(view, ("T4",)) == BLEND
-    assert DCN_MODEL_DIR == "dcn_model"
+
+
+def test_o4_ready_answers_from_the_committed_model_of_the_week(tmp_path: Path) -> None:
+    work = state_paths(tmp_path, "s6m3-smoke-20200916-a1")
+    assert dcn_ready(work, "T4") == NO
+    # A training that was killed while it committed leaves a file and no record: no model.
+    model = work.final_test_dir(DCN_MODEL_DIR, "T4")
+    model.mkdir(parents=True)
+    (model / "model.pt").write_bytes(b"half a model")
+    assert dcn_ready(work, "T4") == NO
+    commit(work.final_test_dir(DCN_MODEL_DIR, "K"), {"model.pt": b"c"}, {"week": "K"})
+    assert dcn_ready(work, "T4") == NO  # another week's model
+    assert dcn_ready(work, "K") == YES
 
 
 def k_view(tmp_path: Path, previous: str = "states/x-20200916-a1") -> TickView:

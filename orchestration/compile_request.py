@@ -27,9 +27,10 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from drills import with_limits
 from kfp import compiler
 from probe import build_probe_pipeline
-from tick import build_tick_pipeline
+from tick import build_chains_pipeline, build_tick_pipeline
 from trial import build_trial_pipeline, deployment_from
 
 FAIL_SLOW = "PIPELINE_FAILURE_POLICY_FAIL_SLOW"
@@ -41,16 +42,18 @@ RUN_KEYS = {
     "project",
     "schedule_at",
     "commit",
+    "limits",
 }
 # A schedule that has not started its one run by then ends: a missed time starts nothing later.
 SCHEDULE_WINDOW = timedelta(minutes=30)
 
 
 # The pipelines of stage 6, each built from its config: the trial (v2-s6-m0), the tick and the
-# probe for m2's loop (v2-s6-m1).
+# probe for m2's loop (v2-s6-m1), and the tick's chains alone, for one drill of m4 (v2-s6-m3).
 BUILDERS = {
     "trial": build_trial_pipeline,
     "tick": build_tick_pipeline,
+    "tick-chains": build_chains_pipeline,
     "probe": build_probe_pipeline,
 }
 
@@ -167,10 +170,14 @@ def main() -> int:
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    trial = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     deployment_raw, run = request_parts(json.loads(args.request.read_text(encoding="utf-8")))
-    spec = compiled_spec(BUILDERS[args.pipeline](trial, deployment_from(deployment_raw)))
-    body = pipeline_job_body(spec, trial, deployment_raw, run)
+    deployment = deployment_from(deployment_raw)
+    if run.get("limits"):
+        # Only the tick's config names drills; with_limits refuses any state but a drill's.
+        config = with_limits(config, deployment.state_name, run["limits"])
+    spec = compiled_spec(BUILDERS[args.pipeline](config, deployment))
+    body = pipeline_job_body(spec, config, deployment_raw, run)
     if run.get("schedule_at"):
         body = schedule_body(body, run)
     # Mode "x": the body is written once into a new file of the caller's temporary folder.
