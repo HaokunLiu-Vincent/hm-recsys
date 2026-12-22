@@ -1,0 +1,12 @@
+week,week_before,name,value
+F1,D4,update_loss:r6,5.308949448025233
+F2,F1,update_loss:r6,5.287146057230801
+F3,F2,update_loss:r6,5.276171970929519
+F4,F3,update_loss:r6,5.264549166312014
+V1,F4,update_loss:r6,5.244936884957825
+V2,V1,update_loss:r6,5.229474903207965
+V3,V2,update_loss:r6,5.20947121730722
+V4,V3,update_loss:r6,5.178174929511278
+T1,V4,update_loss:r6,5.167753712230961
+T2,T1,update_loss:r6,5.152248630275974
+T3,T2,update_loss:r6,5.136903293127677
