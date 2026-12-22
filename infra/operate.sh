@@ -265,6 +265,9 @@ V2_SERVICE_STATE_MOUNT=/mnt/v2-pipeline-state
 # long (154.7 MB on 2026-12-22: 0.5 MB a second is enough).
 V2_ASK_LIMIT_SECONDS=90
 V2_DOWNLOAD_LIMIT_SECONDS=300
+# One try of the listing of a state (v2_state_listing) may take this long. On 2026-12-22 one hung
+# at the end of a copy; the same check of both states, run again, took 16 s for 276 objects.
+V2_LISTING_LIMIT_SECONDS=120
 # What a service is created from before the first deployment: Google's sample container.
 # It listens on the port and ignores the mounts; the deploy workflow replaces it.
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
@@ -423,22 +426,35 @@ require_v2_state() {
   fi
 }
 
+# One try of the listing of a v2 state ($1), with a time limit. Its lines go to the file $2, which
+# every try writes anew: a try ended at its limit leaves no half a listing behind. A state without
+# objects is an answer, not an error; the messages of gcloud go to the file $3.
+v2_list_state_once() {
+  local status=0
+  v2_limited "$V2_LISTING_LIMIT_SECONDS" \
+    g storage objects list "gs://${EXPERIMENT_BUCKET}/${1}/**" \
+    --format 'csv[no-heading](name,size,md5_hash,crc32c_hash)' >"$2" 2>"$3" || status=$?
+  if [ "$status" -ne 0 ] && grep -Eqi "matched no|no urls matched" "$3"; then
+    : >"$2"
+    status=0
+  fi
+  return "$status"
+}
+
 # Name, size, md5 and crc32c of every object of a v2 state, one CSV line each; nothing
-# for a state without objects. Any other error of the listing stops the command.
+# for a state without objects. Any other error of the listing stops the command, after the
+# tries of a read (v2_read_again).
 v2_state_listing() {
-  local errors listing status=0
-  errors="$(mktemp)"
-  listing="$(g storage objects list "gs://${EXPERIMENT_BUCKET}/${1}/**" \
-    --format 'csv[no-heading](name,size,md5_hash,crc32c_hash)' 2>"$errors")" || status=$?
-  if [ "$status" -ne 0 ] && ! grep -Eqi "matched no|no urls matched" "$errors"; then
-    cat "$errors" >&2
-    rm -f "$errors"
-    return 1
+  local folder status=0
+  folder="$(mktemp -d)"
+  v2_read_again v2_list_state_once "$1" "$folder/listing" "$folder/errors" || status=$?
+  if [ "$status" -eq 0 ]; then
+    cat "$folder/listing"
+  else
+    cat "$folder/errors" >&2
   fi
-  rm -f "$errors"
-  if [ -n "$listing" ]; then
-    printf '%s\n' "$listing"
-  fi
+  rm -rf "$folder"
+  return "$status"
 }
 
 # The id of a job: the number at the end of its resource name (either may be given).
@@ -799,8 +815,9 @@ v2_identity_token() {
 
 # Run a command with a time limit of $1 seconds, in a process group of its own; at the limit the
 # WHOLE group is ended: gcloud, what it started and the pipe around it. (On 2026-12-22 a download
-# had all its bytes and did not end, seen once and not explained; ending gcloud alone left the
-# pipe around it idle for 49 minutes.) The status is the command's, or 124 at the limit.
+# had all its bytes and did not end, and the same day a listing did not end either: seen twice, not
+# explained. Ending gcloud alone left the pipe around the download idle for 49 minutes.) The status
+# is the command's, or 124 at the limit.
 v2_limited() {
   # One second more, because the shell counts whole seconds: the limit is never cut short.
   local ends=$((SECONDS + $1 + 1)) group="" status=0 waited=0

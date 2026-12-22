@@ -20,7 +20,7 @@
 
 The files are read as text and no cloud API is called. A few functions of infra/operate.sh are
 run on their own, with stand-ins for gcloud and curl (the mask, the questions to the service of
-v2, the time limit of a download).
+v2, the time limit of a download and of a state's listing).
 
 infra/ and .github/ are not copied into a container image (.dockerignore is an
 allow-list), so inside an image there is nothing to check: every test has an
@@ -1283,6 +1283,50 @@ def test_a_read_that_fails_is_tried_again_up_to_three_times() -> None:
         result = _bash(("v2_read_again",), f"good={good}{program}v2_read_again read_it")
         assert (result.returncode, len(result.stdout.splitlines())) == (status, tries)
         assert result.stderr.count("the read did not end well") == tries - 1
+
+
+# A stand-in for gcloud's listing. "hangs": the first try writes one line and does not end; the
+# second gives the whole listing. The wait between two tries of a read (5 seconds) is left out.
+LISTING_STAND_INS = """
+EXPERIMENT_BUCKET=made-up V2_LISTING_LIMIT_SECONDS=1
+sleep() { [ "$1" = 5 ] || command sleep "$1"; }
+g() {
+  echo "$*" >> "$WORK/calls"
+  case "$CASE$(grep -c . "$WORK/calls")" in
+    hangs1) echo first,1,a,b; command sleep 600 ;;
+    hangs2) echo first,1,a,b; echo second,2,c,d ;;
+    empty*) echo "One or more URLs matched no objects." >&2; return 1 ;;
+    *) echo "no permission" >&2; return 1 ;;
+  esac
+}
+v2_state_listing states/made-up
+"""
+
+
+def test_a_listing_that_hangs_is_ended_and_read_again_whole(tmp_path: Path) -> None:
+    # On 2026-12-22 the listing after a state's copy did not end. What an ended try wrote is half
+    # a listing: none of it may be in the answer (the lines of "hangs" would be there twice). A
+    # state without objects is an answer, read once; an error is tried again and then stops.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    functions = ("v2_limited", "v2_read_again", "v2_list_state_once", "v2_state_listing")
+    whole = ["first,1,a,b", "second,2,c,d"]
+    for case, status, lines, tries in (
+        ("hangs", 0, whole, 2),
+        ("empty", 0, [], 1),
+        ("refused", 1, [], 4),
+    ):
+        folder = tmp_path / case
+        folder.mkdir()
+        environment = {**os.environ, "WORK": str(folder), "CASE": case}
+        result = _bash(functions, LISTING_STAND_INS, env=environment)
+        assert (result.returncode, result.stdout.splitlines()) == (status, lines), case
+        calls = (folder / "calls").read_text(encoding="utf-8").splitlines()
+        assert len(calls) == tries, case
+        for call in calls:
+            assert "storage objects list" in call and "/states/made-up/** --format" in call, case
+        assert ("no permission" in result.stderr) == (case == "refused")
 
 
 def test_the_lines_of_a_runs_tasks_are_read_by_one_masked_query(tmp_path: Path) -> None:
