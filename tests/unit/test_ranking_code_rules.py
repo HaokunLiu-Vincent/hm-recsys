@@ -143,6 +143,11 @@ def test_only_the_milestones_scripts_import_the_package() -> None:
             continue
         if path.name.startswith(("v2_final_", "v2_kaggle", "v2_depth")):
             continue
+        if path.name == "v2_drill_results.py":
+            # v2-s6-m4: the drills' tables are written once with stage 4's writer, nothing else.
+            used = {name for name in imported_modules(path) if name.startswith("hmrec.ranking")}
+            assert used <= {"hmrec.ranking.records", "hmrec.ranking.records.write_once"}, used
+            continue
         assert not uses(imported_modules(path), "hmrec.ranking"), path
 
 

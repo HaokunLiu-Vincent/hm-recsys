@@ -7,8 +7,9 @@
     - no module imports stage 5's doors, its evaluation, its gate, its samples' door, the depth
       follow-up's door, or the packages of stage 5's m2 and m3, the trial or v1's pipeline;
     - only close imports a metric (ranking.baselines' AP@12 sums, the verification of the close);
-    - no other code imports the package, except its scripts, which import no side at the top, and
-      hmrec.kept_weeks with its scripts (v2-s6-m3: the same signals and steps on kept weeks).
+    - no other code imports the package, except its scripts, which import no side at the top,
+      hmrec.kept_weeks with its scripts (v2-s6-m3: the same signals and steps on kept weeks), and
+      hmrec.drills with its scripts (v2-s6-m4: the preparation and the checks of the drills).
 
 A newly written module of the package must be added to one of the lists below.
 """
@@ -42,6 +43,10 @@ SCRIPTS = (SCRIPT, REPO / "scripts" / "v2_release.py", REPO / "scripts" / "v2_se
 KEPT_WEEKS_SCRIPTS = {
     REPO / "scripts" / name
     for name in ("v2_score_history.py", "v2_score_limits.py", "v2_r12_repeats.py")
+}
+# v2-s6-m4: what prepares and checks the drills (tests/unit/test_drills_code_rules.py).
+DRILL_SCRIPTS = {
+    REPO / "scripts" / name for name in ("v2_drill.py", "v2_drill_results.py", "v2_drill_scan.py")
 }
 OWN_TORCH = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in TORCH_SIDE)
 OWN_LIGHTGBM = tuple(f"hmrec.tick_v2.{name.removesuffix('.py')}" for name in LIGHTGBM_SIDE)
@@ -94,11 +99,13 @@ def test_only_answers_opens_labels_and_nothing_imports_stage_5s_doors() -> None:
         assert not uses(imported_modules(path), DOOR), path
 
 
-def test_only_the_scripts_and_the_kept_weeks_import_the_package() -> None:
+def test_only_the_scripts_the_kept_weeks_and_the_drills_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
         if PACKAGE in path.parents or path in SCRIPTS:
             continue
         if SRC / "kept_weeks" in path.parents or path in KEPT_WEEKS_SCRIPTS:
+            continue
+        if SRC / "drills" in path.parents or path in DRILL_SCRIPTS:
             continue
         assert not uses(imported_modules(path), "hmrec.tick_v2"), path
     for script in SCRIPTS:

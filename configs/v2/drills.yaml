@@ -1,0 +1,572 @@
+# The drills of stage 6 (v2-s6-m4; docs/mlops_v2.md §15): what each one copies, writes, runs and must
+# show. Read by hmrec.drills and infra/operate.sh's drill commands. Committed before the first run of
+# a drill; a rule is not changed after its drill ran.
+#
+# A drill shows what the tick of m3's final images does when something is wrong. It changes no code
+# of the tick, and no value of it is a result of the system.
+milestone: v2-s6-m4
+records: results/v2_s6_m4
+
+# m3's final images (tag image-v2-s6-m3-2): every pipeline run and every job of the tick's own
+# commands (publish, evaluate, rollback, withdraw, remade-chains, bootstrap) runs from them.
+images:
+  commit: 44fdb3e063c2637d640b02f7d9c024dd970d3be7
+  pipeline: sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a
+  gpu: sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b
+  serving: sha256:256d7399fef3fcfa8a33ce84efa2519830889e1590360f00115aad06330ba4eb
+
+# The control of every drill on a K tick: the undisturbed run of the same images, m3's smoke. m3
+# trained the same week twice in two ticks: 122 of the 133 committed folders have the same sha256
+# for every file, and the 11 others hold what a GPU trained (the two chains' checkpoint files, C and
+# its scores, three shards' DCNv2 Top-12). So a drill is compared with its control by the records'
+# sha256, on the laptop, exactly for what a CPU computed.
+control:
+  pipeline: s6m3-smoke
+  t4_work: s6m3-smoke-20200916-a1
+  k_work: s6m3-smoke-20200923-a1
+  release: 2020-09-23-a1          # the smoke's K release
+  previous: 2020-09-16-a1         # its T4 release, the release before it
+
+# ------------------------------------------------------------------------- WHAT A COPY LEAVES OUT
+# Globs of keys below the copied state: "*" stays inside one name, "**" does not (hmrec.drills.copies).
+# "leave_out" names what is not copied, so a key nobody thought of IS copied; "keep" names the only
+# keys taken, and is used where a run reads one file. The keys a drill writes are left out as well.
+copy_rules:
+  # The pipeline state before o8-publish ran at K: its task, its rows, its release and its pointer.
+  # The jobs' own start and end records and the smoke's acceptance tables are not the tick's.
+  before-publish:
+    leave_out:
+      - jobs/**
+      - results/acceptance_*.csv
+      - results/retention_*.csv
+      - releases/2020-09-23-a1/**
+      - results/tasks/2020-09-23-a1.o8-publish-*
+      - weeks/2020-09-23/a1/o8-publish/**
+      - weeks/2020-09-23/a1/.started/o8-publish.*
+  # The same, before c2-evaluate too (drill 6 runs it again).
+  before-evaluate:
+    leave_out:
+      - jobs/**
+      - results/acceptance_*.csv
+      - results/retention_*.csv
+      - releases/2020-09-23-a1/**
+      - results/tasks/2020-09-23-a1.o8-publish-*
+      - results/tasks/2020-09-23-a1.c2-evaluate-*
+      - weeks/2020-09-23/a1/o8-publish/**
+      - weeks/2020-09-23/a1/c2-evaluate/**
+      - weeks/2020-09-23/a1/.started/o8-publish.*
+      - weeks/2020-09-23/a1/.started/c2-evaluate.*
+  # The pipeline state after the close half of K: no task of the open half.
+  after-close:
+    leave_out:
+      - jobs/**
+      - results/acceptance_*.csv
+      - results/retention_*.csv
+      - releases/2020-09-23-a1/**
+      - results/tasks/2020-09-23-a1.o*
+      - weeks/2020-09-23/a1/o*/**
+      - weeks/2020-09-23/a1/.started/o*
+  # The pipeline state before shard S03's o6-dcn (drill 2's second form).
+  before-one-shard:
+    leave_out:
+      - jobs/**
+      - results/acceptance_*.csv
+      - results/retention_*.csv
+      - releases/2020-09-23-a1/**
+      - results/tasks/2020-09-23-a1.o8-publish-*
+      - results/tasks/2020-09-23-a1.o6-dcn-s03-*
+      - weeks/2020-09-23/a1/o8-publish/**
+      - weeks/2020-09-23/a1/o6-dcn-s03/**
+      - weeks/2020-09-23/a1/.started/o8-publish.*
+      - weeks/2020-09-23/a1/.started/o6-dcn-s03.*
+  # A finished pipeline state (drills 5 and 7).
+  whole-state:
+    leave_out:
+      - jobs/**
+      - results/acceptance_*.csv
+      - results/retention_*.csv
+  # The K work state for a publish alone: every record and table is kept, and of the data only what
+  # o8-publish opens. It reads the tables, wide tables, panels and scores by their records, and the
+  # first shard's vectors, factors and neighbour lists (tests/unit/test_drills_publish.py runs the
+  # real publish without what is left out here).
+  publish-work:
+    leave_out:
+      - prerank/*/table/*
+      - prerank/*/samples/*
+      - prerank/*/lookups/*
+      - prerank/S02/r12_vectors/*
+      - prerank/S03/r12_vectors/*
+      - prerank/S04/r12_vectors/*
+      - prerank/S05/r12_vectors/*
+      - prerank/S02/r4_source/*
+      - prerank/S03/r4_source/*
+      - prerank/S04/r4_source/*
+      - prerank/S05/r4_source/*
+      - prerank_search/m0-panels/*/*
+      - ranking/*/wide/*
+      - ranking/*/samples/*
+      - final_test/lgb_scores/*/*
+      - final_test/dcn_scores/*/*
+      - final_test/top12-dcnv2/*/*
+      - final_test/top12-prerank/*/*
+      - final_test/top12-rrf/*/*
+      - search/T4/*/*
+      - search/*/r1_popularity/*
+      - search/*/r2_repurchase/*
+      - search/*/r3_sibling/*
+      - search/*/r5_wals/*
+      - search/*/r6_twotower/*
+      - search/*/r7_coldstart/*
+      - search/S02/r6v2_vectors/*
+      - search/S03/r6v2_vectors/*
+      - search/S04/r6v2_vectors/*
+      - search/S05/r6v2_vectors/*
+      - search/S02/r5_factors/*
+      - search/S03/r5_factors/*
+      - search/S04/r5_factors/*
+      - search/S05/r5_factors/*
+  # The K work state for a publish alone that PASSES (the tick_cost check). Beyond what a refused one
+  # opens, it hashes T4's samples (its training window) and reads every shard's R1 lists (the serving
+  # form's fallback list); tests/unit/test_drills_publish.py runs the real publish without the rest.
+  publish-work-passes:
+    leave_out:
+      - prerank/*/table/*
+      - prerank/*/lookups/*
+      - prerank/S02/r12_vectors/*
+      - prerank/S03/r12_vectors/*
+      - prerank/S04/r12_vectors/*
+      - prerank/S05/r12_vectors/*
+      - prerank/S02/r4_source/*
+      - prerank/S03/r4_source/*
+      - prerank/S04/r4_source/*
+      - prerank/S05/r4_source/*
+      - prerank_search/m0-panels/*/*
+      - ranking/*/wide/*
+      - final_test/lgb_scores/*/*
+      - final_test/dcn_scores/*/*
+      - final_test/top12-dcnv2/*/*
+      - final_test/top12-prerank/*/*
+      - final_test/top12-rrf/*/*
+      - search/T4/*/*
+      - search/*/r2_repurchase/*
+      - search/*/r3_sibling/*
+      - search/*/r5_wals/*
+      - search/*/r6_twotower/*
+      - search/*/r7_coldstart/*
+      - search/S02/r6v2_vectors/*
+      - search/S03/r6v2_vectors/*
+      - search/S04/r6v2_vectors/*
+      - search/S05/r6v2_vectors/*
+      - search/S02/r5_factors/*
+      - search/S03/r5_factors/*
+      - search/S04/r5_factors/*
+      - search/S05/r5_factors/*
+  # The K work state after the close half: nothing the open half wrote, and not T4's table and
+  # candidate lists (the training reads T4's samples and wide table).
+  after-close-work:
+    leave_out:
+      - recall/K/**
+      - recall/S0**
+      - search/K/**
+      - search/S0**
+      - search/T4/*/*
+      - prerank/S0**
+      - prerank/T4/table/*
+      - ranking/S0**
+      - prerank_search/m0-models/**
+      - prerank_search/m0-panels/S0**
+      - final_test/lgb_*/**
+      - final_test/dcn_*/**
+      - final_test/top12-*/S0**
+      - results/frozen_generation_K.csv
+      - results/*_S0*.csv
+      - results/shards.csv
+  # The K work state for shard S03's o6-dcn and the publish of a degraded release: S03's data are
+  # kept but for what o6-dcn writes, and every shard's R1 lists (the serving form's fallback list).
+  one-shard-work:
+    leave_out:
+      - prerank/*/table/*
+      - prerank/*/lookups/*
+      - prerank/S02/r12_vectors/*
+      - prerank/S04/r12_vectors/*
+      - prerank/S05/r12_vectors/*
+      - prerank/S02/r4_source/*
+      - prerank/S04/r4_source/*
+      - prerank/S05/r4_source/*
+      - prerank_search/m0-panels/T4/*
+      - ranking/T4/wide/*
+      - ranking/S01/wide/*
+      - ranking/S02/wide/*
+      - ranking/S04/wide/*
+      - ranking/S05/wide/*
+      - search/T4/*/*
+      - search/*/r2_repurchase/*
+      - search/*/r3_sibling/*
+      - search/*/r5_wals/*
+      - search/*/r6_twotower/*
+      - search/*/r7_coldstart/*
+      - search/S02/r6v2_vectors/*
+      - search/S04/r6v2_vectors/*
+      - search/S05/r6v2_vectors/*
+      - search/S02/r5_factors/*
+      - search/S04/r5_factors/*
+      - search/S05/r5_factors/*
+      - final_test/dcn_scores/S03**
+      - final_test/top12-*/S03**
+      - final_test/lgb_scores/S01/*
+      - final_test/lgb_scores/S02/*
+      - final_test/lgb_scores/S04/*
+      - final_test/lgb_scores/S05/*
+  # The bootstrap: guard asks only whether its record exists.
+  boot-record:
+    keep: [bootstrap.json]
+  # The bootstrap for a K tick that trains: the samples and wide tables of T1-T3. K's window is T1-T4
+  # (T4's lie in the work state), and its chains start from the T4 release.
+  boot-window:
+    leave_out:
+      - prerank/V4/**
+      - ranking/V4/**
+      - prerank/T3/r12_vectors**
+      - prerank/T3/r4_source**
+      - search/**
+      - chains/**
+  # The same without the wide tables: a publish hashes the samples it names as its training window.
+  boot-samples:
+    leave_out:
+      - prerank/V4/**
+      - ranking/V4/**
+      - ranking/*/wide**
+      - prerank/T3/r12_vectors**
+      - prerank/T3/r4_source**
+      - search/**
+      - chains/**
+  # The bootstrap of a buyers-mode tick whose run is cancelled after c1-ingest: what a task that had
+  # already started could read.
+  boot-first-tasks:
+    keep: [bootstrap.json, chains/**, recall/**, search/T4/**]
+
+# ------------------------------------------------------------------------- THE DRILLS
+# suffix     the state's name after the drill's ("" is its pipeline state)
+# written    keys the drill's tooling writes once; the copy left them out
+# rows       the acceptance rows, judged by hmrec.drills.judge from the state's records and the log
+drills:
+  "1":
+    title: a failing step
+    differs: the transactions file of the inputs ends on the second day of the new week
+    control: m1's rehearsal and the smoke's T4 tick, whose c1-ingest passed on the whole file
+    copies:
+      - {suffix: -boot, source: s6m4-drill-8-boot, rule: boot-first-tasks}
+    made:                        # a folder of its own below states/, made by the drill's tooling
+      suffix: -inputs
+      written: [data/processed/transactions.parquet, data/processed/metadata.json]
+      last_day: 2020-09-10       # the file ends on the second day of the new week (2020-09-09 to 09-15)
+    runs:
+      - {name: run-1, what: "the tick with the doctored inputs (--inputs)", kind: pipeline}
+      - {name: run-2, what: "the same tick with the real inputs, cancelled once c1-ingest is done", kind: pipeline}
+    rows:
+      failed: the first run ends FAILED, and only guard and c1-ingest ran
+      check: c1-ingest's failed record names the input check and both of its rules
+      lines: the first run wrote one input_check_failed line, then one step_failed line, both with the note
+      incidents: the policies of both kinds and the failed-run policy each open an incident after their entry
+      nothing_kept: the failed try left no output (no task record and no inputs record of the tick)
+      resumed: the second run continues attempt 1, and c1-ingest runs again and finishes
+      same_inputs: the lines c1-ingest then kept are the smoke's T4 file, by rows and sha256
+      cancelled: what the cancelled run left (its state, its tasks, its lines) is reported
+  "2":
+    title: a failed DCNv2 arm, before its training
+    differs: o4-dcn fails on purpose at its start (fail_task=o4-dcn:start)
+    fails: o4-dcn
+    control: the smoke's K tick
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: after-close, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: after-close-work}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-window}
+    runs:
+      - {name: run-1, what: "the K tick with fail_task=o4-dcn:start", kind: pipeline}
+    rows: &degraded_rows
+      failed_run: the run ends FAILED (its DCNv2 task failed), and the release is published all the same
+      decided: o7-decide's answer is lightgbm
+      released: "the release's state is degraded, its ranker lightgbm, and the pointer names it"
+      checks: every release check passed, the seventh (ranker) with the lock's alternative
+      lists: every shard's served list is the smoke's LightGBM arm at K, file by file (sha256)
+      close_kept: "no finished task of the copy ran again: the close half's five are skipped by their records"
+      lines: one release_degraded line and one step_failed line of the injected failure, with the note
+      incidents: the policies of release_degraded and of a failed run each open an incident after their entry
+      service: the drill service answers with this release and ranker lightgbm, every list the serving form's
+  "2b":
+    title: a failed DCNv2 arm, in one shard after its scores
+    name_of: "2"                 # it takes drill 2's next free name
+    differs: "shard S03's o6-dcn fails on purpose between its scores and its Top-12s (o6-dcn-s03:scores)"
+    fails: o6-dcn
+    control: the smoke's K tick
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: before-one-shard, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: one-shard-work}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-samples}
+    runs:
+      - {name: run-1, what: "the K tick with fail_task=o6-dcn-s03:scores", kind: pipeline}
+    rows: *degraded_rows
+  "3":
+    title: a refused publish
+    differs: "one customer of shard S03 has 11 articles in the served Top-12 file (one row is taken out)"
+    control: the smoke's o8-publish at K
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: before-publish, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: publish-work, written: [final_test/top12-blend/S03/part-00000.parquet, final_test/top12-blend/S03.json]}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-record}
+    refused_by: rows
+    runs: &publish_alone
+      - {name: publish, what: "o8-publish alone, on guard's plan of the copy", kind: job}
+    rows: &refused_rows
+      refused_by: the only check that failed is the one the drill provokes, in release_checks.csv and in refused.json
+      pointer: pointer/current.json is still the T4 release's, byte for byte
+      no_release: no manifest and no serving form of the release exists
+      closed: the attempt is closed, and guard's next answer is a new attempt at K
+      failed_try: o8-publish's try is recorded as failed, once, and no task record of it exists
+      lines: one publish_refused line, and after it one step_failed line, both with the note
+      incidents: the policy of publish_refused opens an incident after its line
+      untouched: "every other object of the copy is unchanged (size and md5), and none is gone"
+  "4":
+    title: a release whose parts do not belong together
+    differs: "shard S03's panel names T4's pre-ranker (its record's model_sha256), not K's"
+    control: the smoke's o8-publish at K
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: before-publish, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: publish-work, written: [prerank_search/m0-panels/S03.json]}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-record}
+    refused_by: models
+    runs: *publish_alone
+    rows: *refused_rows
+  # A check of its own, not a try of drill 3 (the user's answer 2 of 2026-12-23): the rule, the line
+  # and the policy of tick_cost, on made-up tries. It runs after drill 3 passed, on drill 3's next free
+  # name; drill 3's own remake goes before it.
+  cost:
+    title: the rule, the line and the policy of tick_cost, on made-up tries
+    name_of: "3"
+    differs: "two tries that never ran are recorded as killed, so the tick's cost so far is above its worst case"
+    control: the smoke's o8-publish at K
+    copies:
+      - suffix: ""
+        source: s6m3-smoke
+        rule: before-publish
+        written:
+          - pointer/current.json
+          - results/monitoring.csv
+          - results/pointer_moves.csv
+          - results/release_checks.csv
+          - results/tasks/2020-09-23-a1.o3-lgb-1.killed.csv
+          - results/tasks/2020-09-23-a1.o4-dcn-2.killed.csv
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: publish-work-passes}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-samples}
+    # A killed try has no measured time, so the tick counts it at its task's time limit (45 minutes for
+    # each of these two), and a run of its own at the run's fee. The smoke's K tick had cost 0.7395 USD
+    # at its publish; 0.5869 (o3-lgb), 0.6296 (o4-dcn) and 0.03 more give 1.9860, above the worst case
+    # of 1.4488 (configs/v2/tick.yaml, plan). One of the two tries alone would not.
+    made_up_tries:
+      units: [o3-lgb, o4-dcn]
+      run: made-up
+      detail: "made up for the tick_cost check of v2-s6-m4 (configs/v2/drills.yaml): this try never ran"
+    runs:
+      - {name: publish, what: "o8-publish alone, on guard's plan of the copy", kind: job}
+    rows:
+      cost: "the tick's cost so far, with the two made-up tries, is above the worst case of its plan, and its row raises tick_cost"
+      lines: "one tick_cost line with the note (the smoke's own score_source_flag line may be there too)"
+      incidents: the policy of tick_cost opens an incident after its line
+      published: "the rehearsal release is published with every check passed, and the pointer names it: the cost blocks nothing"
+  "5":
+    title: rollback and roll forward between two full-customer releases
+    differs: "only the pointer moves; the drill service starts before the copy holds one"
+    control: the same state before the first move
+    # The copy leaves the pointer out. The drill service is created on it, so v2's service meets a
+    # state it cannot load a release from (the user's answer 1 of 2026-12-23); then the pointer is
+    # written, once, byte for byte the source's. If the service cannot be created without a pointer,
+    # the pointer is written first and the first four rows say "not provoked": no remake is spent on it.
+    copies:
+      - {suffix: "", source: s6m2-pipeline, rule: whole-state, written: [pointer/current.json]}
+    runs:
+      - {name: rollback, what: "scripts/v2_release.py rollback --to previous", kind: job}
+      - {name: forward, what: "scripts/v2_release.py rollback --to next", kind: job}
+    rows:
+      load_failed: "the drill service, started on a state without a pointer, writes prediction_set_load_failed; every such line carries the note, and none is later than the pointer's write"
+      load_failed_incident: "v1's policy of prediction_set_load_failed opens an incident after the line"
+      no_pointer: "every question before the pointer's write got HTTP 503 in the service's own words, and both routes answer 200 after it"
+      first_answer: "the seconds between the pointer's write and the first HTTP 200 are reported"
+      moves: "two moves: to the T4 release, then to the K release, each by the rollback command"
+      pointer: "the written pointer is the source's (sha256), and the pointer ends at the release, state and manifest sha256 it began with"
+      follows: "after each move the service's first answer of the new release comes within watch.follow_seconds; both times are reported beside the plan (its poll period of 60 s and one load of a serving form)"
+      no_failure: every question of the series got HTTP 200
+      right_lists: every answer holds the list and ranker of the release it names
+      switches: "the answers change their release exactly twice, once after each move"
+      next_tick: guard's answer on the state is the same before, between and after the moves
+      live: the live pointer's sha256 and the live service's health answer are the same before and after m4
+      rate: the questions a second the series reached are reported
+      memory: the drill service's highest memory share in the minutes of the switches is reported
+  "6":
+    title: a quality alert on a doctored history
+    differs: "the monitoring history holds four made-up weeks of one channel's recall (doctored_history)"
+    control: the smoke's c2-evaluate at K
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: before-evaluate, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: publish-work}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-record}
+    # The state has no earlier labelled week, so a history has to be made up whole: T4's own value for
+    # two weeks, then the value raised by half with its flag, as v1's drill did for the same channel.
+    doctored_history:
+      signal: channel:r3_sibling
+      weeks: {2020-08-26: 1.0, 2020-09-02: 1.0, 2020-09-09: 1.5, 2020-09-16: 1.5}
+      flagged: [2020-09-09, 2020-09-16]
+    runs:
+      - {name: evaluate, what: "c2-evaluate alone, on guard's plan of the copy", kind: job}
+    rows:
+      alert_row: the channel's row says that its flag was raised in 3 consecutive weeks
+      only_one: no other labelled signal raised anything
+      same_values: every labelled value is the smoke's, read from the committed table
+      no_label: "no label was read (the work state's label-access table is unchanged)"
+      finished: c2-evaluate finished (an alert changes nothing)
+      lines: "one quality_alert line with the note, and no other alert line"
+      incidents: the policy of quality_alert opens an incident after its line
+  "7":
+    title: the chains' recovery after a withdrawn release
+    differs: "the K release is withdrawn, and the two chains' updates are made again"
+    control: the withdrawn release's own checkpoints
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: whole-state}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-record}
+    runs:
+      - {name: withdraw, what: "scripts/v2_release.py withdraw 2020-09-23-a1", kind: job}
+      - {name: chains, what: "the pipeline tick-chains", kind: pipeline}
+      - {name: remade, what: "scripts/v2_tick.py --compare remade-chains", kind: job}
+    rows:
+      withdrawn: "the K release is marked withdrawn with its reason, and the pointer names the T4 release"
+      attempt: "guard opened attempt 2 at K, on a work state of the drill's own"
+      only_chains: c1-ingest and the two chains' tasks finished, and nothing else ran
+      parents: each new checkpoint's parent is the checkpoint after T3, the T4 release's
+      remade: every rule of remade-chains holds
+      recorded_first: "T4's purchases were recorded as update rows before each chain's checkpoint"
+      untouched: "the withdrawn release's files, and the smoke's K work state, are unchanged"
+      lines: no alert line was written
+  "8":
+    title: a task killed at its time limit
+    differs: o3-lgb gets a limit of 3 minutes (--limit o3-lgb=3); it runs for about 9
+    control: "stage 5 m0's frozen T4 and m1's rehearsal of T4"
+    copies: []                   # its bootstrap is made by a job of its own (m3's image)
+    runs:
+      - {name: bootstrap, what: "scripts/v2_tick.py --bootstrap", kind: job}
+      - {name: run-1, what: "the T4 tick with --limit o3-lgb=3", kind: pipeline}
+      - {name: run-2, what: "the same tick without the limit", kind: pipeline}
+    limit: {task: o3-lgb, minutes: 3}
+    reference: s5m0-test
+    rows:
+      killed: "the first run ends FAILED, and o3-lgb's job was ended by its time limit"
+      traces: "which of three traces appeared is reported: the task's own alert line, its own failed record, the run's ERROR entry"
+      incident: the failed-run policy opens an incident after the run's entry
+      recorded: the state holds the killed try after the second run (by the task or by guard)
+      resumed: "every task finished in the first run is skipped in the second, and every unit was done once"
+      same_outputs: "every output a CPU computed equals stage 5 m0's T4, file by file (sha256)"
+      dcnv2: "C's scores and the Top-12s of the DCNv2 arm and the blend are reported against stage 5 m0's"
+      released: the rehearsal release is published with every check passed
+  "9a":
+    title: R12's vectors come from another checkpoint than the release names
+    differs: "shard S03's vectors, table and wide table name the checkpoint after T3, consistently"
+    control: the smoke's o8-publish at K
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: before-publish, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: publish-work, written: [prerank/S03/r12_vectors.json, prerank/S03/table.json, ranking/S03/wide.json]}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-record}
+    refused_by: trace
+    runs: *publish_alone
+    rows: *refused_rows
+  "9b":
+    title: every record names a wrong R12 checkpoint
+    differs: "the update of T4 is a stale checkpoint, and every record names it (the scan's choice)"
+    control: the smoke's K tick
+    copies:
+      - {suffix: "", source: s6m3-smoke, rule: after-close, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv, weeks/2020-09-23/a1/c4-chain-r12/task.json]}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: after-close-work, written: [chains/r12/T4.json, results/chain_r12.csv, results/final_test_files_c4-chain-r12.csv], object: chains/r12/T4/T4.pt}
+      - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-window}
+    runs:
+      - {name: scan, what: "scripts/v2_drill_scan.py --part scan (m4's image)", kind: job}
+      - {name: run-1, what: "the open half of the K tick", kind: pipeline}
+      - {name: agreement, what: "scripts/v2_drill_scan.py --part agreement (m4's image)", kind: job}
+    rows:
+      trace_passes: "the check trace passed, and it names the stale checkpoint"
+      flagged: "at least one of R12's four signals is flagged (item_cosine, neighbour_overlap, update_loss, psi:seq_dot); if the scan's rule fell back to the oldest checkpoint and none is flagged, that is reported as a finding on the reach of the monitoring, not as a fault of the tick"
+      lines: "one score_source_flag line for each flagged signal of the tick, with the note"
+      incidents: the policy of score_source_flag opens an incident after its line
+      published: "the release was published all the same, as a rehearsal"
+      scan_values: "the tick's item_cosine:r12 is the scan's, within 1.0e-6 x max(1, |the value|), and the tick flags every signal that the scan put a deviation or more beyond its limit; the two values of neighbour_overlap:r12 are reported with their difference"
+      same_models: "the pre-ranker and S2-f1 equal the smoke's K models (sha256): no training input changed"
+      lists_changed: "the share of the 68,984 customers whose Top-12 differs from the smoke's K release is reported, per arm"
+
+# ------------------------------------------------------------------------- THE CHECKPOINT SCAN (9b)
+# What the two update signals of R12 say of each kept checkpoint older than the one a K release should
+# hold, as the K tick would compute them if that checkpoint stood in its place: against the T4
+# release's vectors, over the probe articles of K's anchor. Read-only, no label, no tick. The scan
+# selects nothing of the system; it chooses the checkpoint of drill 9b by the rule below, which is
+# committed before the scan runs.
+scan:
+  state: s6m4-drill-9b-scan
+  anchor: 2020-09-23
+  before:                        # the T4 release's vectors, as the K tick reads them
+    r12: states/s6m3-smoke-20200916-a1/prerank/S01/r12_vectors
+    r6: states/s6m3-smoke-20200916-a1/search/S01/r6v2_vectors
+  # The control: the smoke's own update of T4. The scan's values of it must be what the smoke's K tick
+  # recorded, or the scan chooses nothing.
+  control:
+    r12: states/s6m3-smoke-20200923-a1/prerank/S01/r12_vectors
+    r6: states/s6m3-smoke-20200923-a1/search/S01/r6v2_vectors
+  # The least stale checkpoint with at least one of R12's two signals outside its limit by this many
+  # standard deviations of the history or more; if there is none, the oldest. The one deviation has no
+  # source: it keeps the drill's value off the limit itself.
+  rule: {source: r12, beyond_limit_deviations: 1.0}
+  # The least stale first: the week each checkpoint predicts, R12's file with its sha256 (what the
+  # drill serves if the rule names it), and the kept vectors of that week, which it made. A checkpoint
+  # of the base has predicted D1.
+  checkpoints:
+    - {predicts: T4, after: T3, file: states/s5m0-test/chains/r12/T3/T3.pt, sha256: 47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895, r12: states/s5m0-test/prerank/T4/r12_vectors, r6: states/s5m0-test/search/T4/r6v2_vectors}
+    - {predicts: T3, after: T2, file: states/s5m0-test/chains/r12/T2/T2.pt, sha256: a9c701fb0476a3ef3d2403f407093debab6e99f290320c5e237e000dfb677dea, r12: states/s5m0-test/prerank/T3/r12_vectors, r6: states/s5m0-test/search/T3/r6v2_vectors}
+    - {predicts: T2, after: T1, file: states/s5m0-test/chains/r12/T1/T1.pt, sha256: 5fa0aad119ac8d64f9980f057213322d4387ca3d07fe92ae4982fa8a534ec926, r12: states/s5m0-test/prerank/T2/r12_vectors, r6: states/s5m0-test/search/T2/r6v2_vectors}
+    - {predicts: T1, after: V4, file: states/s5m0-test/chains/r12/V4/V4.pt, sha256: 4593c6e74a0a4fc4e94ebb785cffdca4554cdc588d64f809c1c6ee99beca4b2c, r12: states/s5m0-test/prerank/T1/r12_vectors, r6: states/s5m0-test/search/T1/r6v2_vectors}
+    - {predicts: V4, after: V3, file: states/s4m0-ranking/chains/r12/V3/V3.pt, sha256: 33c6555c3d49b811b87eb316bb000c235c512e74fabee220d25b367e7bcb6463, r12: states/s4m0-ranking/prerank/V4/r12_vectors, r6: states/s2m3-candidates/search/V4/r6v2_vectors}
+    - {predicts: V3, after: V2, file: states/s4m0-ranking/chains/r12/V2/V2.pt, sha256: 363cba591e49afdb0c03f39d4cd5a06cce2bbe4f6a3752295dd77a61855eae02, r12: states/s4m0-ranking/prerank/V3/r12_vectors, r6: states/s2m3-candidates/search/V3/r6v2_vectors}
+    - {predicts: V2, after: V1, file: states/s4m0-ranking/chains/r12/V1/V1.pt, sha256: 3277d92efc56f92e6274b95e2895500c0a7393a09d2f65a2e9ab08c4b86290ab, r12: states/s4m0-ranking/prerank/V2/r12_vectors, r6: states/s2m3-candidates/search/V2/r6v2_vectors}
+    - {predicts: V1, after: F4, file: states/s4m0-ranking/chains/r12/F4/F4.pt, sha256: 1ff7f521ce7cb7ec352eb3ff548e4c96215962bc64494cbef1ab4f85bda64766, r12: states/s4m0-ranking/prerank/V1/r12_vectors, r6: states/s2m3-candidates/search/V1/r6v2_vectors}
+    - {predicts: F4, after: F3, file: states/s3m0-prerank/chains/r12/F3/F3.pt, sha256: ca2f0282bac7b730d11a57a870fce9896722934a858fc869028be709c99f5b9d, r12: states/s3m0-prerank/prerank/F4/r12_vectors, r6: states/s2m3-candidates/search/F4/r6v2_vectors}
+    - {predicts: F3, after: F2, file: states/s3m0-prerank/chains/r12/F2/F2.pt, sha256: 5a460ba0a18ce8caad2f555b792f111f7febcf794ba214fa70c3d6b96a214497, r12: states/s3m0-prerank/prerank/F3/r12_vectors, r6: states/s2m3-candidates/search/F3/r6v2_vectors}
+    - {predicts: F2, after: F1, file: states/s3m0-prerank/chains/r12/F1/F1.pt, sha256: 1bd22ab3ba71aaaa0d3643af2bf9e805f6b19d405ea8c1368bb3130acafb34df, r12: states/s3m0-prerank/prerank/F2/r12_vectors, r6: states/s2m3-candidates/search/F2/r6v2_vectors}
+    - {predicts: F1, after: D4, file: states/s3m0-prerank/chains/r12/D4/D4.pt, sha256: 8ce95eddba91587f993320b006561317c6b57b45c4d24f5e353a537013495267, r12: states/s3m0-prerank/prerank/F1/r12_vectors, r6: states/s2m3-candidates/search/F1/r6v2_vectors}
+    - {predicts: D4, after: D3, file: states/s2m0-recall/search/D4/r12_model/D3.pt, sha256: 3504ebda49ba8ce39472ae33425fd9121fb687eeca726a76403a66ff813ece62, r12: states/s2m0-recall/search/D4/r12_vectors, r6: states/s2m0-recall/search/D4/r6v2_vectors}
+    - {predicts: D3, after: D2, file: states/s2m0-recall/search/D3/r12_model/D2.pt, sha256: b0b5aa2385a70f9f42842ca3c20d4bf66ad0e47f92ce7f34f4afc396395e217d, r12: states/s2m0-recall/search/D3/r12_vectors, r6: states/s2m0-recall/search/D3/r6v2_vectors}
+    - {predicts: D2, after: D1, file: states/s2m0-recall/search/D2/r12_model/D1.pt, sha256: c0d6285a5951d3ff8964d81a87d65555b085b2a5310116cfdaedee7d0cffde0c, r12: states/s2m0-recall/search/D2/r12_vectors, r6: states/s2m0-recall/search/D2/r6v2_vectors}
+    - {predicts: D1, after: the base, file: states/s2m0-recall/search/D1/r12_model/epoch_5.pt, sha256: 4270e9949cc5a76ab7a15ed739cd1c9bbcec276bbb0388651706aa7c90128cfa, r12: states/s2m0-recall/search/D1/r12_vectors, r6: states/s2m0-recall/search/D1/r6v2_vectors}
+
+# ------------------------------------------------------------------------- THE WATCH OF DRILL 5
+# One series of questions over one connection command, one after another, for the whole drill
+# (infra/operate.sh v2-ask drill): known customers of the two releases whose two lists differ.
+watch:
+  customers: 40                  # asked in turn, chosen with the seed; no id is written to a table
+  seed: 42
+  poll_seconds: 60               # the service's own (HMREC_V2_SERVICE_POLL_SECONDS)
+  # The plan is the poll period and one load of a serving form: the first answer of a new instance of
+  # the live service, which loads one, took 19.6 s (results/v2_s6_m3/service_check_times.csv).
+  planned_load_seconds: 19.6
+  # The limit guards the rule and is not the plan: 60 + 3 x 19.6, rounded up. The factor 3 is the one
+  # of the tick's own time limits; it has no other source. What is measured also holds two clocks (the
+  # job's and this machine's) and the second a question takes.
+  follow_seconds: 120
+  after_switch_seconds: 90       # the series goes on this long after a switch, to see it stay
+  longest_minutes: 40
+  opening_minutes: 30            # the longest wait for the first HTTP 200 of the start without a pointer
+
+# ------------------------------------------------------------------------- THE EVIDENCE OF AN ALERT
+# The policy that must open the incident of each kind of entry (infra/setup.sh, section 9).
+policies:
+  step_failed: "hmrec: a tick stopped"
+  input_check_failed: "hmrec: the input data check stopped a tick"
+  quality_alert: "hmrec: a quality flag in 3 consecutive weeks"
+  prediction_set_load_failed: "hmrec: the service could not load a prediction set"
+  release_degraded: "hmrec: v2 published a release without DCNv2"
+  publish_refused: "hmrec: v2 refused to publish a release"
+  tick_cost: "hmrec: a tick of v2 cost more than its worst case"
+  score_source_flag: "hmrec: a score source of v2 is outside its limits"
+  failed_run: "hmrec: a pipeline run of v2 failed"
