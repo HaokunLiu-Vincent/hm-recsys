@@ -6,12 +6,15 @@ own. So the REAL publish runs here on the made-up tick of test_tick_v2_degraded 
 that the rule `publish-work` leaves out was deleted, first undisturbed, then with each drill's
 doctored file. A publish that passes opens more (the serving form, the training windows): the
 tick_cost check has a rule of its own, `publish-work-passes`, and the publish passes on it here.
+Drill 2's second form publishes the LightGBM arm alone on its copy: o7-decide and the publish run
+here on what each of its two rules leaves.
 
 The made-up tick is a T4 tick, the drills' is a K tick: the names of the tick's own week are read as
 K's before the rule is asked.
 """
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -43,6 +46,7 @@ from hmrec.drills.written import (
 from hmrec.paths import get_paths
 from hmrec.serving_release import load_current
 from hmrec.tick_v2.guard import decide
+from hmrec.tick_v2.steps_plain import decide as decide_order
 
 SETTINGS = load_drills(drills_config_file(get_paths()))
 K_WORK = "-20200923-a1"
@@ -56,12 +60,19 @@ def as_k(key: str) -> str:
     return re.sub(r"(?<=/)T4(?=/|\.json)", "K", key)
 
 
-def light_copy(tick: Tick, rule: CopyRule = RULE) -> list[str]:
+def as_k_s03(key: str) -> str:
+    """The same, with the doctored shard under the name of the drills' one, S03."""
+    return as_k(key).replace(DOCTORED, "S03")
+
+
+def light_copy(
+    tick: Tick, rule: CopyRule = RULE, named: Callable[[str], str] = as_k
+) -> list[str]:  # fmt: skip
     """Delete from the made-up work state what the rule leaves out; the keys deleted."""
     root, gone = tick.work.state_root, []
     for path in sorted(root.rglob("*")):
         key = path.relative_to(root).as_posix()
-        if path.is_file() and not rule.takes(as_k(key)):
+        if path.is_file() and not rule.takes(named(key)):
             path.unlink()
             gone.append(key)
     return gone
@@ -150,6 +161,30 @@ def test_a_publish_that_passes_reads_nothing_its_light_copy_left_out(tmp_path: P
     assert outcome["published"], outcome
     loaded = load_current(pipeline_state(tmp_path, PIPELINE).root)
     assert (loaded.info.release_id, loaded.info.ranker) == ("2020-09-16-a1", "blend")
+
+
+@pytest.mark.parametrize(("number", "answer"), [(2, "stop"), (3, "lightgbm")])
+def test_the_second_form_of_drill_2_publishes_what_its_corrected_copy_holds(
+    number: int, answer: str, tmp_path: Path
+) -> None:
+    """Only S03's o6-dcn runs, and it fails before its Top-12s; the rest comes from the copy.
+
+    The rule of the second name also left out S03's LightGBM order, which o5-shard had written:
+    o7-decide then answers "stop", as it did on 2026-12-23. The rule of the third name keeps it.
+    """
+    tick = made_tick(tmp_path, tuple(SHARDS))
+    rule = SETTINGS.drill("2b").on_try(number).copy_of(K_WORK).rule
+    gone = light_copy(tick, rule, as_k_s03)
+    assert f"final_test/top12-blend/{DOCTORED}/{PART}" in gone
+    assert "final_test/top12-blend/S01.json" not in gone
+    alone = [key for key in gone if "top12-lightgbm-alone" in key]
+    assert bool(alone) == (answer == "stop")
+    assert decide_order(tick.view, tuple(SHARDS)) == answer
+    if answer == "lightgbm":
+        outcome = tick.publish("lightgbm")
+        assert outcome["published"] and outcome["state"] == "degraded", outcome
+        loaded = load_current(pipeline_state(tmp_path, PIPELINE).root)
+        assert (loaded.info.state, loaded.info.ranker) == ("degraded", "lightgbm")
 
 
 @pytest.mark.parametrize("key", ["cost", "2b"])

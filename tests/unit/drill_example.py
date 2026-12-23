@@ -54,7 +54,7 @@ from hmrec.drills.evidence import (
     read_lines,
     run_rows,
 )
-from hmrec.drills.settings import STATES, StateCopy, drills_config_file, load_drills
+from hmrec.drills.settings import STATES, Drill, StateCopy, drills_config_file, load_drills
 from hmrec.drills.written import Chosen, Originals, write_out, written_files
 from hmrec.paths import get_paths
 from hmrec.ranking.records import write_once
@@ -118,6 +118,7 @@ class Play:
         sources: Job, run or service -> (drill, state), for hmrec.drills.evidence.
         services: Which of them are services.
         moments: How many moments of the play have passed (a minute each).
+        number: Which of the drill's three tries it is.
     """
 
     key: str
@@ -128,18 +129,24 @@ class Play:
     sources: dict[str, tuple[str, str]] = field(default_factory=dict)
     services: set[str] = field(default_factory=set)
     moments: int = 0
+    number: int = 1
+
+    @property
+    def drill(self) -> Drill:
+        """The drill, with the copies of this try."""
+        return SETTINGS.drill(self.key).on_try(self.number)
 
     @property
     def case(self) -> Case:
         """What the drill's judge reads."""
-        return Case(SETTINGS.drill(self.key), self.name, SETTINGS, TICK,
+        return Case(self.drill, self.name, SETTINGS, TICK,
                     load_acceptance(PATHS.tick_config_file), self.folder / "downloaded",
                     PATHS.results_root, self.folder / "tables")  # fmt: skip
 
     @property
     def name(self) -> str:
         """The drill's pipeline state."""
-        return SETTINGS.drill(self.key).state(1)
+        return self.drill.state(self.number)
 
     def root(self, suffix: str = "") -> Path:
         """The records of one of the drill's states."""
@@ -166,7 +173,7 @@ class Play:
             fetched: Where the fetched originals are.
             later: Keys that the play writes itself, later (drill 5's pointer).
         """
-        drill = SETTINGS.drill(self.key)
+        drill = self.drill
         records = (SMOKE_RECORDS, PIPELINE_RECORDS)
         originals = Originals(records, fetched or self.folder / "fetched")
         files = written_files(drill, SETTINGS, originals, WHEN, chosen)
@@ -203,7 +210,7 @@ class Play:
 
     def listings_after(self) -> None:
         """The listings after the runs, of every copied state."""
-        for entry in SETTINGS.drill(self.key).copies:
+        for entry in self.drill.copies:
             self.listing("after", entry.suffix)
 
     # ---- the tick's own steps
@@ -353,10 +360,10 @@ class Play:
 
 
 def play(tmp_path: Path, key: str, capsys: pytest.CaptureFixture[str],
-         monkeypatch: pytest.MonkeyPatch) -> Play:  # fmt: skip
-    """A drill to be played; every alert line of its process carries the drills' note."""
+         monkeypatch: pytest.MonkeyPatch, number: int = 1) -> Play:  # fmt: skip
+    """A drill's n-th try to be played; its process's alert lines carry the drills' note."""
     monkeypatch.setenv(ALERT_NOTE_VARIABLE, TICK.drills.note)
-    return Play(key, tmp_path, capsys)
+    return Play(key, tmp_path, capsys, number=number)
 
 
 def change_rows(path: Path, change: Callable[[dict[str, str]], dict[str, str] | None]) -> None:

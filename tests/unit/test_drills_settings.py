@@ -61,6 +61,39 @@ def test_what_a_drill_writes_its_copy_leaves_out() -> None:
     assert SETTINGS.drill("5").copy_of("").written == (POINTER,)
 
 
+def test_a_remake_may_have_a_corrected_rule_and_the_tries_before_it_keep_theirs() -> None:
+    corrected = [(drill.key, copy.suffix, number) for drill in SETTINGS.drills.values()
+                 for copy in drill.copies for number in (2, 3)
+                 if drill.on_try(number).copy_of(copy.suffix) != copy]  # fmt: skip
+    assert corrected == [("2b", "-20200923-a1", 3)]
+    drill = SETTINGS.drill("2b")
+    first, second, third = (drill.on_try(number).copy_of("-20200923-a1") for number in (1, 2, 3))
+    assert first == second and first.rule_name == "one-shard-work"
+    assert third.rule_name == "one-shard-work-again"
+    # They differ in one thing: S03's LightGBM order, which o5-shard wrote and not o6-dcn.
+    order = "final_test/top12-lightgbm-alone/S03"
+    for key in (f"{order}.json", f"{order}/part-00000.parquet"):
+        assert not second.rule.takes(key) and third.rule.takes(key)
+    for name in ("blend", "dcnv2", "lightgbm", "prerank", "rrf"):
+        for key in (f"final_test/top12-{name}/S03.json", f"final_test/top12-{name}/S03/part-0"):
+            assert not second.rule.takes(key) and not third.rule.takes(key)
+    pattern = "final_test/top12-*/S03**"
+    named = set(third.rule.leave_out) - set(second.rule.leave_out)
+    assert set(second.rule.leave_out) - set(third.rule.leave_out) == {pattern}
+    assert named == {f"final_test/top12-{name}/S03**"
+                     for name in ("blend", "dcnv2", "lightgbm", "prerank", "rrf")}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [({1: "one-shard-work-again"}, "try 2 to 3"), ({4: "one-shard-work-again"}, "try 2 to 3"),
+     ({3: "no-such-rule"}, "no copy rule")],
+)  # fmt: skip
+def test_a_wrong_correction_is_refused(value: dict[int, str], problem: str) -> None:
+    with pytest.raises(ValueError, match=problem):
+        parse_drills(changed("drills", "2b", "copies", 1, "rule_on_try", value=value))
+
+
 def test_the_limit_of_drill_5_guards_its_plan() -> None:
     watch = SETTINGS.watch
     assert (watch.poll_seconds, watch.planned_load_seconds) == (60, 19.6)

@@ -217,6 +217,47 @@ copy_rules:
       - final_test/lgb_scores/S02/*
       - final_test/lgb_scores/S04/*
       - final_test/lgb_scores/S05/*
+  # The same, corrected for drill 2's third name (2026-12-23). "top12-*" above also left out S03's
+  # order of S2-f1 alone (top12-lightgbm-alone), which o5-shard writes and o7-decide asks for, so the
+  # run on the second name ended with "stop". Here the five orders that o6-dcn writes are named.
+  one-shard-work-again:
+    leave_out:
+      - prerank/*/table/*
+      - prerank/*/lookups/*
+      - prerank/S02/r12_vectors/*
+      - prerank/S04/r12_vectors/*
+      - prerank/S05/r12_vectors/*
+      - prerank/S02/r4_source/*
+      - prerank/S04/r4_source/*
+      - prerank/S05/r4_source/*
+      - prerank_search/m0-panels/T4/*
+      - ranking/T4/wide/*
+      - ranking/S01/wide/*
+      - ranking/S02/wide/*
+      - ranking/S04/wide/*
+      - ranking/S05/wide/*
+      - search/T4/*/*
+      - search/*/r2_repurchase/*
+      - search/*/r3_sibling/*
+      - search/*/r5_wals/*
+      - search/*/r6_twotower/*
+      - search/*/r7_coldstart/*
+      - search/S02/r6v2_vectors/*
+      - search/S04/r6v2_vectors/*
+      - search/S05/r6v2_vectors/*
+      - search/S02/r5_factors/*
+      - search/S04/r5_factors/*
+      - search/S05/r5_factors/*
+      - final_test/dcn_scores/S03**
+      - final_test/top12-blend/S03**
+      - final_test/top12-dcnv2/S03**
+      - final_test/top12-lightgbm/S03**
+      - final_test/top12-prerank/S03**
+      - final_test/top12-rrf/S03**
+      - final_test/lgb_scores/S01/*
+      - final_test/lgb_scores/S02/*
+      - final_test/lgb_scores/S04/*
+      - final_test/lgb_scores/S05/*
   # The bootstrap: guard asks only whether its record exists.
   boot-record:
     keep: [bootstrap.json]
@@ -301,7 +342,7 @@ drills:
     control: the smoke's K tick
     copies:
       - {suffix: "", source: s6m3-smoke, rule: before-one-shard, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv]}
-      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: one-shard-work}
+      - {suffix: -20200923-a1, source: s6m3-smoke-20200923-a1, rule: one-shard-work, rule_on_try: {3: one-shard-work-again}}
       - {suffix: -boot, source: s6m3-smoke-boot, rule: boot-samples}
     runs:
       - {name: run-1, what: "the K tick with fail_task=o6-dcn-s03:scores", kind: pipeline}

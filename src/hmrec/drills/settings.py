@@ -10,7 +10,7 @@ This module imports only the standard library, yaml, hmrec.paths and hmrec.drill
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -38,6 +38,8 @@ class StateCopy:
         rule: The rule the copy is made by: the named rule, and every key below left out too.
         written: The keys the drill's tooling writes into it, once.
         object_key: A key that is copied from an object of another state ("" for none).
+        corrected: Try number -> (the rule's name, the rule), for a try whose copy is made by a
+            corrected rule. The rule of the tries before it stays as it was.
     """
 
     suffix: str
@@ -46,6 +48,12 @@ class StateCopy:
     rule: CopyRule
     written: tuple[str, ...]
     object_key: str
+    corrected: Mapping[int, tuple[str, CopyRule]]
+
+    def on_try(self, number: int) -> "StateCopy":
+        """The copy as the drill's n-th try makes it."""
+        rule_name, rule = self.corrected.get(number, (self.rule_name, self.rule))
+        return replace(self, rule_name=rule_name, rule=rule)
 
 
 @dataclass(frozen=True)
@@ -90,6 +98,10 @@ class Drill:
             raise ValueError(f"a drill has {MAX_TRIES} names, not a try {number}")
         name = f"{PREFIX.removeprefix(STATES + '/')}{self.name_of}"
         return name if number == 1 else f"{name}-r{number}"
+
+    def on_try(self, number: int) -> "Drill":
+        """The drill with the copies of its n-th try."""
+        return replace(self, copies=tuple(copy.on_try(number) for copy in self.copies))
 
     def copy_of(self, suffix: str) -> StateCopy:
         """The copy with this suffix.
@@ -250,7 +262,8 @@ def state_copy(entry: Mapping[str, Any], rules: Mapping[str, CopyRule]) -> State
     """One copied state, with its written keys and its object left out of the copy.
 
     Raises:
-        ValueError: If a key repeats or leaves the state, or the rule is unknown.
+        ValueError: If a key repeats or leaves the state, a rule is unknown, or a corrected rule
+            is for the first try or for one a drill does not have.
     """
     written = tuple(str(key) for key in entry.get("written", ()))
     object_key = str(entry.get("object", ""))
@@ -260,11 +273,18 @@ def state_copy(entry: Mapping[str, Any], rules: Mapping[str, CopyRule]) -> State
             raise ValueError(f"a written key is a plain key inside its state: {key!r}")
     if len(set(own)) != len(own):
         raise ValueError(f"a key is written twice: {own}")
-    name = str(entry["rule"])
-    if name not in rules:
-        raise ValueError(f"no copy rule {name!r}")
-    rule = rules[name].with_left_out(own)
-    return StateCopy(str(entry["suffix"]), str(entry["source"]), name, rule, written, object_key)
+    named = {1: str(entry["rule"])}
+    later = {int(number): str(name) for number, name in entry.get("rule_on_try", {}).items()}
+    if not all(1 < number <= MAX_TRIES for number in later):
+        raise ValueError(f"a corrected rule is for try 2 to {MAX_TRIES}, not {sorted(later)}")
+    named.update(later)
+    unknown = sorted(set(named.values()) - set(rules))
+    if unknown:
+        raise ValueError(f"no copy rule {unknown}")
+    made_by = {number: (name, rules[name].with_left_out(own)) for number, name in named.items()}
+    name, rule = made_by.pop(1)
+    return StateCopy(str(entry["suffix"]), str(entry["source"]), name, rule, written, object_key,
+                     made_by)  # fmt: skip
 
 
 def read_drill(key: str, entry: Mapping[str, Any], rules: Mapping[str, CopyRule]) -> Drill:

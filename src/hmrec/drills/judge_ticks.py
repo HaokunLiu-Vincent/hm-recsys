@@ -9,6 +9,7 @@ from collections.abc import Mapping, Sequence
 
 from hmrec.drills.case import (
     K_WORK,
+    POINTER,
     SMOKES_OWN_FLAG,
     Case,
     Outcome,
@@ -105,7 +106,23 @@ def degraded(case: Case) -> dict[str, Outcome]:
     task = str(case.drill.raw["fails"])
     status, failed = run_failed(case, "run-1")
     decision = case.run("run-1")["o7-decide"]["decision"]
-    manifest = read_record(case.path(f"releases/{release}/manifest.json"))
+    common = {
+        "decided": Outcome(f"o7-decide: {decision}", decision == "lightgbm"),
+        "close_kept": finished_kept(case),
+        "lines": lines_row(case, ("step_failed", "release_degraded"), also=(SMOKES_OWN_FLAG,)),
+        "incidents": incidents_row(case, ("release_degraded", FAILED_RUN)),
+    }
+    file = case.path(f"releases/{release}/manifest.json")
+    if not file.exists():
+        nothing = Outcome("no release was published", False)
+        kept = read_record(case.path(POINTER))["release"]
+        return {
+            **common,
+            **dict.fromkeys(("checks", "lists", "service"), nothing),
+            "failed_run": Outcome(f"the run {status}; failed tasks: {failed}; no manifest", False),
+            "released": Outcome(f"{nothing.measured}; the pointer still names {kept}", False),
+        }
+    manifest = read_record(file)
     checks, state = release_checks(case, release), (manifest["state"], manifest["ranker_served"])
     named = pointer_names(case, release)
     shards = [str(shard["shard"]) for shard in manifest["shards"]]
@@ -116,21 +133,13 @@ def degraded(case: Case) -> dict[str, Outcome]:
     served = [str(shard["shard"]) for shard in manifest["shards"]
               if shard["served_top12_record_sha256"]
               == file_sha256(case.path(f"{ALONE}/{shard['shard']}.json", K_WORK))]  # fmt: skip
-    run = case.run("run-1")[THE_RUN]["run"]
-    before = case.listing("before")
-    finished = [
-        key.split("/")[3] for key in keys_like(before, f"{case.attempt_folder}/*/task.json")
-    ]
-    tries = [row for row in case.unit_rows() if row["run"] == run and row["unit"] in finished]
-    again = {row["unit"]: row["status"] for row in tries if row["status"] != "skipped"}
-    skipped = {row["unit"] for row in tries if row["status"] == "skipped"}
     lists = equal_folders(pairs)
     answers = read_table(case.tables / f"service_check_{case.name}.csv")
     wrong = [row["detail"] for row in answers if row["passed"] != "True"]
     return {
+        **common,
         "failed_run": Outcome(f"the run {status}; failed tasks: {failed}; the release's manifest "
                               "exists", (status, failed) == ("FAILED", [task])),
-        "decided": Outcome(f"o7-decide: {decision}", decision == "lightgbm"),
         "released": Outcome(f"{release}: state {state[0]}, ranker {state[1]}; the pointer names it "
                             f"and its manifest: {named}",
                             state == ("degraded", "lightgbm") and named),
@@ -140,14 +149,24 @@ def degraded(case: Case) -> dict[str, Outcome]:
                           and checks["ranker"]["detail"].startswith("served lightgbm")),
         "lists": Outcome(f"{lists.measured}; the manifest names the served record of {served}",
                          bool(lists.passed) and served == shards),
-        "close_kept": Outcome(f"{len(finished)} units finished in the copy; skipped here: "
-                              f"{sorted(skipped)}; run again: {again}",
-                              not again and set(CLOSE_TASKS) <= skipped),
-        "lines": lines_row(case, ("step_failed", "release_degraded"), also=(SMOKES_OWN_FLAG,)),
-        "incidents": incidents_row(case, ("release_degraded", FAILED_RUN)),
         "service": Outcome(f"{len(answers)} answers, not as expected: {wrong[:5]}",
                            bool(answers) and not wrong),
     }  # fmt: skip
+
+
+def finished_kept(case: Case) -> Outcome:
+    """No unit that was finished in the copy ran again; the close half's five were skipped."""
+    run = case.run("run-1")[THE_RUN]["run"]
+    before = case.listing("before")
+    finished = [
+        key.split("/")[3] for key in keys_like(before, f"{case.attempt_folder}/*/task.json")
+    ]
+    tries = [row for row in case.unit_rows() if row["run"] == run and row["unit"] in finished]
+    again = {row["unit"]: row["status"] for row in tries if row["status"] != "skipped"}
+    skipped = {row["unit"] for row in tries if row["status"] == "skipped"}
+    measured = (f"{len(finished)} units finished in the copy; skipped here: {sorted(skipped)}; "
+                f"run again: {again}")  # fmt: skip
+    return Outcome(measured, not again and set(CLOSE_TASKS) <= skipped)
 
 
 # ---------------------------------------------------------------- drill 8: a killed task

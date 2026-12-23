@@ -232,10 +232,12 @@ def degraded_release(one: Play, task: str, unit: str) -> None:
     one.unit(plan, unit, run, 20, fail)
     one.write_lines("1001")
     alone = one.root(K_WORK) / "final_test" / "top12-lightgbm-alone"
-    smoke = SMOKE_RECORDS / f"s6m3-smoke{K_WORK}" / "final_test" / "top12-lightgbm-alone"
-    alone.mkdir(parents=True, exist_ok=True)
-    for shard in SHARDS:
-        shutil.copyfile(smoke / f"{shard}.json", alone / f"{shard}.json")
+    if task == "o4-dcn":  # the run makes every shard; in the second form only S03's o6-dcn runs
+        smoke = SMOKE_RECORDS / f"s6m3-smoke{K_WORK}" / "final_test" / "top12-lightgbm-alone"
+        alone.mkdir(parents=True, exist_ok=True)
+        for shard in SHARDS:
+            shutil.copyfile(smoke / f"{shard}.json", alone / f"{shard}.json")
+    assert {path.stem for path in alone.glob("S*.json")} == set(SHARDS)
     checks = [Check(row.name, True, "served lightgbm; the lock: blend, alternative lightgbm")
               if row.name == "ranker" else row for row in smoke_checks()]  # fmt: skip
     record_checks(one.state, RELEASE, checks)
@@ -254,17 +256,48 @@ def degraded_release(one: Play, task: str, unit: str) -> None:
     one.write_alerts()
 
 
-@pytest.mark.parametrize(("key", "task", "unit"), [("2", "o4-dcn", "o4-dcn"),
-                                                   ("2b", "o6-dcn", "o6-dcn-s03")])  # fmt: skip
+@pytest.mark.parametrize(("key", "number", "task", "unit"), [
+    ("2", 1, "o4-dcn", "o4-dcn"), ("2b", 3, "o6-dcn", "o6-dcn-s03"),
+])  # fmt: skip
 def test_a_degraded_release_passes_every_row(
-    key: str, task: str, unit: str, tmp_path: Path, capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
+    key: str, number: int, task: str, unit: str, tmp_path: Path,
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
 ) -> None:  # fmt: skip
-    one = play(tmp_path, key, capsys, monkeypatch)
+    one = play(tmp_path, key, capsys, monkeypatch, number)
     one.copy()
     degraded_release(one, task, unit)
     assert not_passed(one) == []
     assert "5 folders, 15 files" in measured(one, "lists")
+
+
+def test_a_tick_that_stopped_before_its_publish_fails_every_row_of_a_release(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # What the second form's first try did (state s6m4-drill-2-r2): its copy had left out S03's
+    # LightGBM order, so o7-decide answered "stop" and the publish was not triggered.
+    one = play(tmp_path, "2b", capsys, monkeypatch, 2)
+    one.copy()
+    alone = one.root(K_WORK) / "final_test" / "top12-lightgbm-alone"
+    assert {path.stem for path in alone.glob("S*.json")} == set(SHARDS) - {"S03"}
+    run = one.run("run-1", "FAILED", [
+        ("guard", "SUCCEEDED", "open: continues attempt 1"), ("o6-dcn", "FAILED", ""),
+        ("o7-decide", "SUCCEEDED", "stop"), ("o8-publish", "NOT_TRIGGERED", ""),
+    ])  # fmt: skip
+    plan = one.guard(run)
+    for number, close in enumerate(CLOSE_HALF):
+        assert one.unit(plan, close, run, 10 + number) == "skipped"
+
+    def fail() -> None:
+        raise InjectedFailure("on purpose")
+
+    one.unit(plan, "o6-dcn-s03", run, 20, fail)
+    one.write_lines("1001")
+    one.listings_after()
+    one.write_alerts()
+    assert not_passed(one) == ["failed_run", "decided", "released", "checks", "lists", "lines",
+                               "incidents", "service"]  # fmt: skip
+    assert "the pointer still names 2020-09-16-a1" in measured(one, "released")
+    assert "no manifest" in measured(one, "failed_run")
 
 
 def test_the_rows_of_a_degraded_release_that_went_wrong(

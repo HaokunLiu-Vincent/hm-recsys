@@ -166,7 +166,7 @@ def checked_copy(args: argparse.Namespace, paths: ProjectPaths, settings: Drills
     """rule-check and check-copy."""
     drill = settings.drill(args.drill)
     suffixes = {f"{STATES}/{drill.state(number)}{copy.suffix}": copy
-                for number in (1, 2, 3) for copy in drill.copies}  # fmt: skip
+                for number in (1, 2, 3) for copy in drill.on_try(number).copies}  # fmt: skip
     copy = suffixes[args.target]
     source_key = f"{STATES}/{copy.source}"
     source = listing(args.source_listing, source_key)
@@ -325,7 +325,7 @@ def main() -> None:
     paths = get_paths()
     settings = load_drills(drills_config_file(paths))
     if args.action == "copies":
-        drill = settings.drill(args.drill)
+        drill = settings.drill(args.drill).on_try(args.number)
         for copy in drill.copies:
             target = f"{STATES}/{drill.state(args.number)}{copy.suffix}"
             pattern = copy.rule.exclude_pattern()
