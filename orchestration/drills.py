@@ -1,7 +1,8 @@
-"""What only a drill of v2-s6-m4 may ask of a run of the tick (v2-s6-m3; docs/mlops_v2.md §15).
+"""What only a drill may ask of a run of the tick (v2-s6-m3; docs/mlops_v2.md §15).
 
 m4 changes no code of the tick, so what its drills need of the pipeline's definition is built here,
-with the drill states of configs/v2/tick.yaml (drills):
+with the drill states of configs/v2/tick.yaml (drills, m4's; more_drills, those of the milestones
+after it, each with a prefix and a note of its own):
 
     the note    every task of a run on a drill state gets HMREC_ALERT_NOTE, so an alert line it
                 writes says that it was provoked (hmrec.structured_logs adds it to the line)
@@ -21,16 +22,27 @@ from typing import Any
 ALERT_NOTE_VARIABLE = "HMREC_ALERT_NOTE"
 
 
+def drills_of(tick: Mapping[str, Any], state_name: str) -> Mapping[str, Any] | None:
+    """The config's drills whose prefix the state's name has; None for a state that is no drill."""
+    # The trial's and the probe's configs name no drills.
+    sections = [tick["drills"], *tick["more_drills"]] if "drills" in tick else []
+    for section in sections:
+        if state_name.startswith(str(section["prefix"])):
+            return section
+    return None
+
+
 def is_drill(tick: Mapping[str, Any], state_name: str) -> bool:
-    """True for a drill state (its name has the config's drill prefix)."""
-    return state_name.startswith(str(tick["drills"]["prefix"]))
+    """True for a drill state (its name has the prefix of one of the config's drills)."""
+    return drills_of(tick, state_name) is not None
 
 
 def alert_note(tick: Mapping[str, Any], state_name: str) -> list[dict[str, str]]:
     """The note as a task's environment: one variable on a drill state, none on any other."""
-    if not is_drill(tick, state_name):
+    drills = drills_of(tick, state_name)
+    if drills is None:
         return []
-    return [{"name": ALERT_NOTE_VARIABLE, "value": str(tick["drills"]["note"])}]
+    return [{"name": ALERT_NOTE_VARIABLE, "value": str(drills["note"])}]
 
 
 def with_limits(
@@ -44,8 +56,7 @@ def with_limits(
     """
     if not limits:
         return dict(tick)
-    # The trial's and the probe's configs name no drills.
-    if "drills" not in tick or not is_drill(tick, state_name):
+    if not is_drill(tick, state_name):
         raise ValueError(f"a time limit is set only for a drill, not for {state_name}")
     tasks = dict(tick["tasks"])
     for task, minutes in limits.items():

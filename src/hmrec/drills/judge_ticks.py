@@ -11,6 +11,7 @@ from hmrec.drills.case import (
     K_WORK,
     POINTER,
     SMOKES_OWN_FLAG,
+    T4_WORK,
     Case,
     Outcome,
     failed_checks,
@@ -29,7 +30,6 @@ from hmrec.drills.scan import SCAN_TABLE, TOLERANCE, chosen_row, far_out
 from hmrec.tick_v2.settings import FULL_CUSTOMER, file_sha256
 
 T4_ANCHOR = "2020-09-16"
-T4_WORK = "-20200916-a1"
 INGEST = "c1-ingest"
 CLOSE_TASKS = ("c1-ingest", "c2-evaluate", "c3-samples", "c4-chain-r12", "c4-chain-r6")
 ARM, ALONE = "final_test/top12-lightgbm", "final_test/top12-lightgbm-alone"

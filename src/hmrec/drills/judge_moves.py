@@ -63,7 +63,7 @@ def started_without_a_pointer(case: Case) -> dict[str, Outcome]:
     (pointer,) = read_table(case.tables / f"pointer_written_{case.name}.csv")
     written = seconds(pointer["written_at_utc"])
     lines = [row for row in case.alerts() if row["kind"] == LOAD_FAILED]
-    noted = [row for row in lines if row["note"] == case.tick.drills.note]
+    noted = [row for row in lines if row["note"] == case.tick.drill_note(case.name)]
     late = [row["line_at_utc"] for row in lines if seconds(row["line_at_utc"]) > written]
     before = [row for row in asked if seconds(row["asked_at_utc"]) < written]
     own = [row for row in before if (row["http_status"], row["said"]) == ("503", NO_RELEASE)]

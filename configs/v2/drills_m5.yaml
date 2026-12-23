@@ -1,0 +1,102 @@
+# v2-s6-m5's smoke and its one drill (docs/mlops_v2.md §14.4, §15.7): what each one runs, copies,
+# writes and must show. Read by hmrec.drills and infra/operate.sh's drill commands. Every row was
+# committed before the first job of m5; a rule is not changed after its run.
+#
+# m5 adds two checks of a chain's checkpoint to the tick and changes nothing that a tick computes. The
+# smoke shows that nothing changed; drill 10 shows a check that stops a tick.
+milestone: v2-s6-m5
+records: results/v2_s6_m5
+# The copy rules, the kept R12 checkpoints (scan), drill 5's watch and the alert policies are m4's: they
+# are read from its file and not repeated here.
+shared_from: drills.yaml
+
+# m5's own images (tag image-v2-s6-m5-<n>): every run and every job of m5 runs from them. They are built
+# after the review of phase 1; a commit of its own names them here before the first job (commit,
+# pipeline, gpu, serving), and no row below changes with it.
+images: null
+
+# The control of drill 10: the undisturbed run of the same images, m5's own smoke. Its records are
+# committed before the drill's files are made from them.
+control:
+  pipeline: s6m5-smoke
+  t4_work: s6m5-smoke-20200916-a1
+  k_work: s6m5-smoke-20200923-a1
+  release: 2020-09-23-a1          # the smoke's K release
+  previous: 2020-09-16-a1         # its T4 release, the release before it
+  milestone: v2-s6-m5
+  records: v2_s6_m5/state_records
+  after_t4: v2_s6_m5/listing_s6m5-smoke.after-t4.csv   # the state's objects, listed between the two ticks
+
+drills:
+  # ----------------------------------------------------------------------- THE SMOKE (part C)
+  # No drill, but judged like one: from the records of its states, against a control, by these rows. A
+  # row whose rule begins with "reported" selects nothing and stops nothing; one that differs where
+  # m3's repeat was equal is explained in the report, with its cause.
+  smoke:
+    title: both ticks of m3's smoke, run again from m5's images
+    differs: "the images (m5's code), and the state's name"
+    control: "m3's smoke, tick by tick"
+    state: s6m5-smoke
+    against:
+      pipeline: s6m3-smoke
+      t4_work: s6m3-smoke-20200916-a1
+      k_work: s6m3-smoke-20200923-a1
+      release: 2020-09-23-a1
+      previous: 2020-09-16-a1
+    # m3's own second training of K, on a copy of its smoke: what differs between two ticks of one week
+    # that run the same code. m3 repeated K only.
+    repeat: s6m3-smoke2-20200923-a1
+    copies: []
+    runs:
+      - {name: bootstrap, what: scripts/v2_tick.py --bootstrap, kind: job}
+      - {name: t4, what: the T4 tick, kind: pipeline}
+      - {name: k, what: the K tick, kind: pipeline}
+      - {name: repeat-smoke, what: scripts/v2_tick.py --compare repeat-smoke, kind: job}
+    rows:
+      runs: "both runs SUCCEEDED, and none of their tasks failed"
+      releases: "both releases are published as rehearsals with every check of m3's releases passed, and the pointer names the K release; the row of the check chains names each file's own week: T3 and T3 for the T4 release, T4 and T4 for the K release"
+      own_weeks: "read again with torch, the four checkpoint files name the same weeks as the check said"
+      tensors: "R12's and R6's updates of T4 started from m3's parents on m3's rows, and every tensor of both updated models equals m3's"
+      label_reads: "the label-access tables of the K attempt are those of m3's smoke K tick, and the try that finished each task has exactly m3's rows (task, week, phase, purpose); a try that failed before it may have left the first of them. Each row was recorded inside its task's try and before the task (for a chain: the update) ended, and no other state of the smoke holds such a table"
+      models: "reported: the files of the pre-ranker and of S2-f1, both weeks (sha256), beside m3's repeat of K"
+      lightgbm_lists: "reported: the LightGBM arm's Top-12 of the 68,984 customers, both weeks, beside m3's repeat of K"
+      cpu_folders: "reported: every other folder that a CPU computes, both weeks, by the sha256 of its record's files (folders_s6m5-smoke.csv names them), beside m3's repeat of K; R5's fit is not promised to be equal bit for bit"
+      dcnv2: "reported: C's tensors and DCNv2's scores, both weeks, beside m3's repeat of K"
+      blend_lists: "reported: the blend's Top-12 of the 68,984 customers, both weeks, beside m3's repeat of K"
+      trained: "reported: how many tensors of each updated model differ from its parent's (the records of the two updates)"
+      inputs: "reported (an addition to the task): each tick's transactions file against m3's (rows, sha256)"
+      values: "reported (an addition to the task): c2-evaluate's table of T4 against m3's, how many of its values are equal and the largest relative difference; it verifies the pipeline and evaluates nothing anew"
+      lines: "reported (an addition to the task): the alert lines of both ticks and their incidents; the K tick of these customers flags psi:icf_pair_score"
+
+  # ----------------------------------------------------------------------- DRILL 10 (part D)
+  # Drill 9b's set-up on m5's smoke, with one other file: R12's update of T4 is replaced by the parent
+  # it started from, the checkpoint that predicts T4. m4's scan read exactly 1 for both signals of the
+  # update on that file, so nothing that m3's images do sees it.
+  #
+  # The tick's graph runs the open half only after all of the close half succeeded, and c4-chain-r12 is
+  # skipped by its record but asks the file first. So the run stops there: no task of the open half
+  # starts. The check at a shard's start is then shown by one o5-shard task as a job of its own.
+  "10":
+    title: the parent's file under the update's name
+    differs: "R12's update of T4 is the file it started from, one update behind, and every record names it"
+    control: the smoke's K tick
+    # The scan's least stale checkpoint: it predicts T4, and its last update was on T3. Its size is the
+    # scan's record (results/v2_s6_m4/stale_scan.csv, position 1).
+    stale: {predicts: T4, size_bytes: 35286837}
+    copies:
+      - {suffix: "", source: s6m5-smoke, rule: after-close, written: [pointer/current.json, results/monitoring.csv, results/pointer_moves.csv, results/release_checks.csv, weeks/2020-09-23/a1/c4-chain-r12/task.json]}
+      - {suffix: -20200923-a1, source: s6m5-smoke-20200923-a1, rule: after-close-work, written: [chains/r12/T4.json, results/chain_r12.csv, results/final_test_files_c4-chain-r12.csv], object: chains/r12/T4/T4.pt}
+      - {suffix: -boot, source: s6m5-smoke-boot, rule: boot-window}
+    runs:
+      - {name: run-1, what: the rest of the K tick after its copied close half, kind: pipeline}
+      - {name: shard-alone, what: "--task o5-shard --shard S01 (an addition to the task)", kind: job}
+    rows:
+      stopped: "the run ended FAILED; c4-chain-r12 is its one failed task and o8-publish has no job; the record of the failed try names r12, the file's week (T3) and the expected week (T4)"
+      nothing_published: "no object lies below releases/2020-09-23-a1/, so no manifest and no serving form; the pointer is the copy's object, byte for byte, and names the T4 release"
+      nothing_computed: "no task of the open half has a job, and neither the work state nor the bootstrap holds a new object; every new object of the pipeline state is the record of a try or of a job (they are counted by kind)"
+      shard_alone: "an o5-shard task run as a job of its own on the same state fails before its first step, and its record names r12, the file's week (T3) and the expected week (T4)"
+      untouched: "every copied object is unchanged; guard's row is appended to results/ticks.csv"
+      lines: "one step_failed line of c4-chain-r12 (the run) and one of o5-shard-s01 (the job), each with the note, and no other line"
+      incidents: "after this run's entries, 'a tick stopped' opens an incident for the run's step_failed line and the failed run's policy opens one for the run. The note is m5's own, so no incident of an earlier drill can hold the line; a second try of this drill starts only when the first one's incident has been closed for 10 minutes. The job's line may join the open incident"
+      guard_after: "reported: what guard answers on the state afterwards, and what the runbook tells the operator to do"
+      cost: "reported: the minutes and the USD of the run up to its stop"

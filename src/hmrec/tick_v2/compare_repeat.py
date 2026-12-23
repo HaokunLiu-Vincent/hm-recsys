@@ -170,19 +170,25 @@ def repeat_of(settings: TickSettings, state: PipelineState) -> Repeat:
 # ---------------------------------------------------------------- the rows
 
 
-def r12_rows(repeat: Repeat) -> list[dict[str, str]]:
-    """The rule: R12's two updates from one parent on the same rows, and their tensors equal."""
-    compared = f"chains/{R12}/{UPDATED_WEEK}"
-    mine = update_row(repeat.mine / RESULTS, R12, UPDATED_WEEK)
-    theirs = update_row(repeat.theirs / RESULTS, R12, UPDATED_WEEK)
+def update_rows(repeat: Repeat, chain: str, part: str) -> list[dict[str, str]]:
+    """The rule: a chain's two updates on T4 from one parent and the same rows, equal tensors.
+
+    Args:
+        repeat: The two K ticks.
+        chain: "r6" or "r12"; also the rows' name in the table.
+        part: The part of the acceptance the rows belong to (repeat-k, or v2-s6-m5's repeat-smoke).
+    """
+    compared = f"chains/{chain}/{UPDATED_WEEK}"
+    mine = update_row(repeat.mine / RESULTS, chain, UPDATED_WEEK)
+    theirs = update_row(repeat.theirs / RESULTS, chain, UPDATED_WEEK)
     same = all(mine[name] == theirs[name] for name in EXACT_FIELDS)
     update = ", ".join(f"{name} {mine[name]} against {theirs[name]}" for name in EXACT_FIELDS)
-    files = (checkpoint(repeat.mine, R12)[0], checkpoint(repeat.theirs, R12)[0])
+    files = (checkpoint(repeat.mine, chain)[0], checkpoint(repeat.theirs, chain)[0])
     tensors = Outcome(compare_tensors(*files).all_equal, tensors_report(*files))
     judged = ((f"{compared}: the update", "exact", Outcome(same, update)),
               (f"{compared}: the tensors", "every tensor equal", tensors))  # fmt: skip
     return [
-        acceptance_row(PART, R12, (name, repeat.against), rule, outcome)
+        acceptance_row(part, chain, (name, repeat.against), rule, outcome)
         for name, rule, outcome in judged
     ]
 
@@ -220,16 +226,19 @@ def column_rows(repeat: Repeat) -> list[dict[str, str]]:
     return rows
 
 
+def top12_measured(repeat: Repeat, order: str) -> str:
+    """One arm's Top-12 of every customer of the state in the two ticks, compared in words."""
+    pairs = [repeat.frames(f"final_test/top12-{order}/{{week}}", shard, [QUERY, ARTICLE, RANK])
+             for shard in repeat.shards]  # fmt: skip
+    mine, theirs = (pl.concat(frames) for frames in zip(*pairs, strict=True))
+    statistics, _ = top12_statistics(mine, theirs)
+    return statistics
+
+
 def top12_rows(repeat: Repeat, orders: Sequence[str]) -> list[dict[str, str]]:
     """Both arms' Top-12 of every customer of the state."""
-    rows = []
-    for order in orders:
-        pairs = [repeat.frames(f"final_test/top12-{order}/{{week}}", shard, [QUERY, ARTICLE, RANK])
-                 for shard in repeat.shards]  # fmt: skip
-        mine, theirs = (pl.concat(frames) for frames in zip(*pairs, strict=True))
-        statistics, _ = top12_statistics(mine, theirs)
-        rows.append(reported(repeat, "top12", f"top12-{order}, every customer", statistics))
-    return rows
+    return [reported(repeat, "top12", f"top12-{order}, every customer",
+                     top12_measured(repeat, order)) for order in orders]  # fmt: skip
 
 
 def repeat_rows(
@@ -243,5 +252,5 @@ def repeat_rows(
         orders: The served arms' orders (acceptance_m2.served_orders).
     """
     repeat = repeat_of(settings, state)
-    return [*r12_rows(repeat), *model_rows(repeat), *column_rows(repeat),
+    return [*update_rows(repeat, R12, PART), *model_rows(repeat), *column_rows(repeat),
             *top12_rows(repeat, orders)]  # fmt: skip

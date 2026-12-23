@@ -1,12 +1,15 @@
-"""What a drill's run changes in the compiled spec that m3's smoke ran (docs/mlops_v2.md §15).
+"""What a drill's run changes in the compiled spec of its control (docs/mlops_v2.md §14.4, §15).
 
-m4 changes nothing in orchestration/ and no config the tick's definition reads, so a drill's run is
-the smoke's definition with other names. This is shown for every pipeline run before it is paid
-for: the spec compiled for it here (infra/operate.sh v2-pipeline-compile) is compared, value by
-value, with the spec the smoke's K tick ran from (v2-pipeline-spec). Every difference must be one
-of these; any other stops the drill:
+Neither m4 nor m5 changes the tick's definition in orchestration/ or a config it reads, so a run of
+theirs is the control's definition with other names. This is shown for every pipeline run before it
+is paid for: the spec compiled for it here (infra/operate.sh v2-pipeline-compile) is compared, value
+by value, with the spec the control's K tick ran from (v2-pipeline-spec). Every difference must be
+one of these; any other stops the run:
 
-    the names    the state and the milestone, wherever the smoke's stand
+    the names    the state and the milestone, wherever the control's stand
+    the images   the digests of the two images, where the run's are others than the control's (m5's
+                 smoke; every run of a drill has its control's images, and then a digest that
+                 differs is not known)
     the note     HMREC_ALERT_NOTE in every task's environment (a drill state's)
     the limit    the time limit of the one task the run names (--limit)
     the inputs   the folder of the doctored inputs (--inputs)
@@ -27,6 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 
 NAMES, NOTE, LIMIT, INPUTS, OTHER = "the names", "the note", "the limit", "the inputs", "NOT KNOWN"
+IMAGES = "the images"
 KINDS = (NAMES, NOTE, LIMIT, INPUTS, OTHER)
 SPEC_COLUMNS = ("drill", "state", "run_name", "compared_with", "values", "difference", "count",
                 "first_path")  # fmt: skip
@@ -46,6 +50,7 @@ class RunNames:
         note: The note of a drill's alert lines ("" outside a drill).
         limits: Task -> minutes, for a task whose time limit the run sets short.
         inputs: The state that holds the doctored inputs, or "".
+        images: The digests of its pipeline and its gpu image; () if both runs have the same.
     """
 
     state: str
@@ -53,6 +58,7 @@ class RunNames:
     note: str = ""
     limits: Mapping[str, int] | None = None
     inputs: str = ""
+    images: tuple[str, ...] = ()
 
 
 def flat(node: Any, path: str = "") -> dict[str, str]:
@@ -89,6 +95,10 @@ def kind_of(path: str, smoke: str, mine: str, names: tuple[RunNames, RunNames]) 
     renamed = smoke.replace(theirs.state, ours.state).replace(theirs.milestone, ours.milestone)
     if renamed == mine:
         return NAMES
+    for old, new in zip(theirs.images, ours.images, strict=True):
+        renamed = renamed.replace(old, new)
+    if renamed == mine:
+        return IMAGES
     last = path.rsplit("/", 1)[-1]
     if last == NOTE_VARIABLE and smoke == ABSENT and mine == json.dumps(ours.note):
         return NOTE
@@ -124,9 +134,10 @@ def spec_rows(
     """How many values differ, by kind: one row of (values, difference, count, first_path) each.
 
     Args:
-        smoke: The spec the smoke's K tick ran from.
+        smoke: The spec the control's K tick ran from.
         mine: The spec compiled for the drill's run.
-        names: The smoke's run and the drill's.
+        names: The control's run and the drill's. Rows of the kind IMAGES are there only if the two
+            name their images.
         only_tasks: Compare the drill's tasks one by one, not the whole pipelines (tick-chains).
     """
     theirs, ours = (flat({part: value for part, value in spec.items() if part != API_COPY})
@@ -134,7 +145,8 @@ def spec_rows(
     if only_tasks:
         tasks = custom_job_tasks(mine)
         theirs, ours = of_tasks(theirs, tasks), of_tasks(ours, tasks)
-    paths: dict[str, list[str]] = {kind: [] for kind in KINDS}
+    kinds = (NAMES, IMAGES, *KINDS[1:]) if names[1].images else KINDS
+    paths: dict[str, list[str]] = {kind: [] for kind in kinds}
     for path in sorted({*theirs, *ours}):
         old, new = theirs.get(path, ABSENT), ours.get(path, ABSENT)
         if old != new:

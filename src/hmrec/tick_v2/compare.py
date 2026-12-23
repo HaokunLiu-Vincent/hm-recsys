@@ -58,8 +58,10 @@ from hmrec.union_search.parts import part_files
 # full-check7 is the corrected rule of check7, on its committed outputs (2026-12-22).
 # repeat-k is m3's: one week trained twice inside the tick (hmrec.tick_v2.compare_repeat).
 # remade-chains is for m4's drill 7 (hmrec.tick_v2.compare_remade), built in m3.
+# repeat-smoke is v2-s6-m5's: its smoke beside m3's (hmrec.tick_v2.compare_smoke).
 PARTS = ("t4", "close", "chains", "full-t4", "full-close", "full-chains", "full-k", "releases",
-         "check7", "full-k2", "full-check7", "repeat-k", "remade-chains")  # fmt: skip
+         "check7", "full-k2", "full-check7", "repeat-k", "remade-chains",
+         "repeat-smoke")  # fmt: skip
 ACCEPTANCE_COLUMNS: tuple[str, ...] = (
     "part", "row", "compared", "against", "rule", "measured", "passed", "written_at_utc",
 )  # fmt: skip

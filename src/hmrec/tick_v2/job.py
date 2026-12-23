@@ -637,7 +637,8 @@ def run_compare(
 
     m1's parts are hmrec.tick_v2.compare's; m2's are compare_full's, full-chains (m1's chain rule on
     the full-customer K tick), and check7 (the exact check of docs/mlops_v2.md §7); m3's is repeat-k
-    (one week trained twice, hmrec.tick_v2.compare_repeat); m4's drill 7 has remade-chains.
+    (one week trained twice, hmrec.tick_v2.compare_repeat); m4's drill 7 has remade-chains; m5's is
+    repeat-smoke (its smoke beside m3's, hmrec.tick_v2.compare_smoke).
 
     The table acceptance_<part>.csv of the pipeline state is written first, every row with its
     outcome; then a row that failed stops the job with an error (and the milestone).
@@ -666,6 +667,13 @@ def run_compare(
 
         orders = load_m2(project.tick_config_file).names("served_orders")
         rows = repeat_rows(context.settings, context.state, orders)
+    elif part == "repeat-smoke":
+        from hmrec.tick_v2.compare_full import load_m2  # noqa: PLC0415
+        from hmrec.tick_v2.compare_smoke import smoke_rows  # noqa: PLC0415  (torch)
+
+        orders = load_m2(project.tick_config_file).names("served_orders")
+        manifest = load_fold_manifest(project.fold_manifest_file)
+        rows = smoke_rows(context.settings, manifest, context.state, orders)
     elif part.startswith("full-") or part == "releases":
         from hmrec.tick_v2.compare_full import full_part_rows, load_m2  # noqa: PLC0415
 

@@ -153,7 +153,7 @@ def test_the_probe_holds_once(tmp_path: Path) -> None:
 
 def test_each_pipeline_runs_only_on_its_states() -> None:
     project = get_paths()
-    # The drill states of m4 come after these (tests/unit/test_tick_v2_drills.py).
+    # The drill states of m4 and m5 come after these (tests/unit/test_tick_v2_drills.py).
     ticks = [state for state in allowed_states(project, "tick") if "-drill-" not in state]
     assert ticks == [
         "states/s6m1-rehearsal",
@@ -161,6 +161,7 @@ def test_each_pipeline_runs_only_on_its_states() -> None:
         "states/s6m2-pipeline",
         "states/s6m3-smoke",
         "states/s6m3-smoke2",
+        "states/s6m5-smoke",
     ]
     assert allowed_states(project, "probe") == ("scratch/s6m1-probe",)
     with pytest.raises(ValueError, match="unknown pipeline"):

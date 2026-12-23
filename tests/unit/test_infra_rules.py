@@ -1092,7 +1092,9 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     assert 'if [ -z "$part_label" ]; then' in submit
     assert 'if [ -z "$running_part" ] || [ "$running_part" = "$part_label" ]; then' in submit
     assert "${part_label:+,part=${part_label}}" in submit
-    assert '"${V2_DRILL_PREFIX}"*) alert_note="$(uv run python scripts/v2_drill.py note' in submit
+    # v2-s6-m4: a job on a drill state gets the drills' note; the drills of both milestones.
+    drill = submit[submit.index('if is_v2_drill_state "$state"; then') :]
+    assert 'alert_note="$(uv run python scripts/v2_drill.py note "$state")"' in drill[:120]
     # The driver's folders come from configs/v2/gpu_compute.yaml; the key is new per job.
     assert "driver.library_folders" in submit and 'job_key="${name}-$(date -u' in submit
 

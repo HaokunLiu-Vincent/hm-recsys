@@ -1,10 +1,10 @@
-"""The import rules of hmrec.drills (v2-s6-m4; AGENTS.md §5, §13; docs/mlops_v2.md §15).
+"""The import rules of hmrec.drills (v2-s6-m4, m5; AGENTS.md §5, §13; docs/mlops_v2.md §15).
 
     - every module is plain: neither torch nor lightgbm, checked by importing them in a fresh
       process;
     - no module opens a label set (the user's decision 4 of 2026-12-23: the door stays shut) or
       computes a metric, trains, publishes, or runs a task of the tick: a drill runs the tick's own
-      commands from m3's images, never this package's;
+      commands from its milestone's images, never this package's;
     - no other code imports the package, except its three scripts.
 
 A newly written module of the package must be added to the list below.
@@ -21,9 +21,9 @@ REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "src" / "hmrec"
 PACKAGE = SRC / "drills"
 MODULES = (
-    "__init__.py", "case.py", "cloud.py", "copies.py", "evidence.py", "judge.py", "judge_moves.py",
-    "judge_publish.py", "judge_ticks.py", "preview.py", "reached.py", "scan.py", "settings.py",
-    "spec.py", "watch.py", "written.py",
+    "__init__.py", "case.py", "cloud.py", "copies.py", "evidence.py", "folders.py", "judge.py",
+    "judge_check.py", "judge_moves.py", "judge_publish.py", "judge_smoke.py", "judge_ticks.py",
+    "preview.py", "reached.py", "scan.py", "settings.py", "spec.py", "watch.py", "written.py",
 )  # fmt: skip
 SCRIPTS = {
     REPO / "scripts" / name for name in ("v2_drill.py", "v2_drill_results.py", "v2_drill_scan.py")

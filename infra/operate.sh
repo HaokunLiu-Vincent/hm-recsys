@@ -214,19 +214,20 @@
 #     bash infra/operate.sh v2-download-serving <state> <release> <folder>   a release's serving
 #                                                       form, to a folder OUTSIDE the repository
 #
-# The drills of stage 6 (v2-s6-m4, docs/mlops_v2.md §15; configs/v2/drills.yaml). They can write
-# ONLY below states/s6m4-drill-, never into a state that holds an object, and replace and delete
-# nothing. Every alert line of a drill carries its note.
+# The drills of stage 6 (docs/mlops_v2.md §15; v2-s6-m4: configs/v2/drills.yaml, v2-s6-m5:
+# configs/v2/drills_m5.yaml). They can write ONLY into a drill state (<drill state>: below
+# states/s6m4-drill- or states/s6m5-drill-), never into a state that holds an object, and replace
+# and delete nothing. Every alert line of a drill carries its note.
 #     bash infra/operate.sh v2-drill-copy <drill> <1|2|3> [check]   the drill's copies, by their
 #                                                       rules, each compared with its rule and
 #                                                       recorded; with "check" a dry run only
-#     bash infra/operate.sh v2-drill-put states/s6m4-drill-<...> <folder>   the drill's own files
+#     bash infra/operate.sh v2-drill-put <drill state> <folder>   the drill's own files
 #                                                       (scripts/v2_drill.py make), each written once
-#     bash infra/operate.sh v2-drill-object states/<state>/<key> states/s6m4-drill-<...> <key>
+#     bash infra/operate.sh v2-drill-object states/<state>/<key> <drill state> <key>
 #                                                       one object of another state, once
 #     bash infra/operate.sh v2-drill-fetch states/<state> <key> <folder>   one object to a folder
 #                                                       OUTSIDE the repository
-#     bash infra/operate.sh v2-create-drill-service sha256:<digest> states/s6m4-drill-<...>
+#     bash infra/operate.sh v2-create-drill-service sha256:<digest> <drill state>
 #                                                       the drill service: one instance, the state
 #                                                       mounted read-only (v2-ask drill)
 #
@@ -341,9 +342,10 @@ V2_INPUTS_FOLDER=inputs
 V2_R6_CHAIN_FOLDER=v1_r6_chain
 V2_DEPARTMENTS_FOLDER=v2_article_departments
 V2_STATES_FOLDER=states
-# Every state a drill may write lies below this prefix (configs/v2/tick.yaml, drills). The drill
-# commands below copy INTO it and write into it, once; they replace and delete no object.
-V2_DRILL_PREFIX="${V2_STATES_FOLDER}/s6m4-drill-"
+# Every state a drill may write lies below one of these prefixes, a milestone each
+# (configs/v2/tick.yaml, drills and more_drills). The drill commands below copy INTO such a state
+# and write into it, once; they replace and delete no object.
+V2_DRILL_PREFIXES="${V2_STATES_FOLDER}/s6m4-drill- ${V2_STATES_FOLDER}/s6m5-drill-"
 V2_SCRATCH_FOLDER=scratch
 # v2-s6-m0: the pipeline root of Vertex AI Pipelines, gs://<v2 bucket>/pipelines/<state name>/
 # (docs/mlops_v2.md §6.5). Only the pipeline account writes there (infra/setup.sh, section 11).
@@ -472,13 +474,18 @@ require_v2() {
 # Stop unless "$1" is <states|scratch>/<name>: a v2 state root below the v2 bucket.
 require_v2_drill_state() {
   require_v2_state "${1:-}"
-  case "$1" in
-    "${V2_DRILL_PREFIX}"?*) ;;
-    *)
-      echo "refused: a drill writes only below ${V2_DRILL_PREFIX}, not to ${1}"
-      exit 1
-      ;;
-  esac
+  if ! is_v2_drill_state "$1"; then
+    echo "refused: a drill writes only below ${V2_DRILL_PREFIXES}, not to ${1}"
+    exit 1
+  fi
+}
+# True for a drill's state: its pipeline state, its work state, its bootstrap or its inputs.
+is_v2_drill_state() {
+  local prefix
+  for prefix in $V2_DRILL_PREFIXES; do
+    case "$1" in "$prefix"?*) return 0 ;; esac
+  done
+  return 1
 }
 # An absolute path of an existing folder OUTSIDE the repository, as the real path it is: what a
 # drill fetches or uploads (parts of predictions, a transactions file) never enters the repository.
@@ -1725,9 +1732,9 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     # An alert line of a job on a DRILL state says that it is a drill's (v2-s6-m4). A run's tasks
     # get the same note from their spec (orchestration/drills.py).
     alert_note=""
-    case "$state" in
-      "${V2_DRILL_PREFIX}"*) alert_note="$(uv run python scripts/v2_drill.py note "$state")" ;;
-    esac
+    if is_v2_drill_state "$state"; then
+      alert_note="$(uv run python scripts/v2_drill.py note "$state")"
+    fi
     config_file="$(mktemp)"
     # The job: ONE machine of the named type, the pipeline image from its digest, the
     # container's command, and the environment of a v2 process (docs/proposal.md §7):
@@ -1872,10 +1879,10 @@ print(json.dumps(spec, indent=2))' \
     v2_state_listing "$1"
     ;;
   v2-drill-copy)
-    # v2-s6-m4: the copied states of one drill (configs/v2/drills.yaml, copies), bucket to bucket.
-    # A source is only read. A target must be empty, lies below ${V2_DRILL_PREFIX}, and gets no
-    # object that its rule leaves out; no object is replaced. Each copy is then compared with what
-    # its rule says, file by file, and recorded (results/v2_s6_m4/drill_copy_<state>.csv).
+    # v2-s6-m4: the copied states of one drill (its milestone's config, copies), bucket to bucket.
+    # A source is only read. A target must be empty, is a drill state, and gets no object that its
+    # rule leaves out; no object is replaced. Each copy is then compared with what its rule says,
+    # file by file, and recorded (drill_copy_<state>.csv in the milestone's folder of results/).
     # Nothing is copied before every copy of the drill passed its check: gcloud's own dry run is
     # compared with the rule (does gcloud read the pattern as this repository does?), and every
     # object left out must have its sha256 in the source's downloaded records. The word "check"
@@ -1966,9 +1973,10 @@ print(json.dumps(spec, indent=2))' \
     v2_state_listing "$1" | uv run python scripts/v2_drill.py written "$1" --folder "$folder"
     ;;
   v2-drill-object)
-    # v2-s6-m4, drill 9b: one object of a frozen state copied to one key of a drill state, ONCE.
-    # The checkpoint the scan's rule chose stands where the week's update should be. It can be run
-    # again after a network error, like v2-drill-put.
+    # v2-s6-m4, drill 9b; v2-s6-m5, drill 10: one object of a frozen state copied to one key of a
+    # drill state, ONCE. A kept checkpoint stands where the week's update should be (9b: the one the
+    # scan's rule chose; 10: the update's parent). It can be run again after a network error, like
+    # v2-drill-put.
     require_v2
     object="${1:?give the object to copy, states/<state>/<key>}"
     require_v2_drill_state "${2:-}"
@@ -2025,9 +2033,7 @@ print(json.dumps(spec, indent=2))' \
     # command writes into its artifacts/. Their records are the tables of results/.
     # A drill's failed tries are its evidence, so they are downloaded for a drill state only.
     failed='|.*/\.failed/.*'
-    case "$1" in
-      "${V2_DRILL_PREFIX}"*) failed="" ;;
-    esac
+    if is_v2_drill_state "$1"; then failed=""; fi
     target="artifacts/v2_cloud/${1}"
     mkdir -p "$target"
     g storage rsync --recursive \

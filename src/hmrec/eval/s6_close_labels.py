@@ -5,21 +5,19 @@ inside stage 6's pipeline, and those numbers verify the pipeline; they are not a
 The tick that closes T4 is the one of the Kaggle week (the advisor's answer 2 of 2026-12-17). It
 reads T4's label sets through this door and through no other.
 
-WHO MAY READ. m1's and m2's reads are done, and another one of theirs needs the user's word. Since
-2026-12-22 the door is open for v2-s6-m3 only, for the second smoke (the user's decision 6 of that
+WHO MAY READ. The reads of m1, m2 and m3 are done, and another one of theirs needs the user's word.
+Since 2026-12-24 the door is open for v2-s6-m5 only, for its smoke (the user's decision 2 of that
 day). Before anything is read or recorded, it refuses:
 
     - every week but the last T week of the manifest (T4), and a view of the manifest that does
       not put the Kaggle week right after T4 (configs/fold_manifest.yaml itself has no K);
-    - every job that is not v2-s6-m3's (HMREC_V2_MILESTONE, set by infra/operate.sh and by the
+    - every job that is not v2-s6-m5's (HMREC_V2_MILESTONE, set by infra/operate.sh and by the
       pipeline's tasks);
     - every caller but the close tasks c2-evaluate and c3-samples of a tick whose anchor is the
-      Kaggle week's, 2020-09-23, and the exact check of docs/mlops_v2.md §7 (c3-check, a job after
-      that tick: it builds T4's samples in buyers mode from the full-customer T4 tick's own R5
-      factors and models, to compare them with c3-samples');
-    - every state but m3's smoke and its copy: the two close tasks write into the work state of an
-      attempt of that tick, the check into the smoke's check state;
-    - a second read by c3-check on one check state: the user allowed one.
+      Kaggle week's, 2020-09-23. The exact check of docs/mlops_v2.md §7 (c3-check), which read here
+      in m2 and m3, is refused: m5 makes no such check;
+    - every state but m5's smoke: the two tasks write into the work state of an attempt of that
+      tick. The state of m5's drill is refused like every other.
 
 Then it records the read FIRST in the given table (label_access_{task}.csv of the tick's state),
 with the purpose S6_CLOSE_LABELS_PURPOSE, and builds the answers with the function of stage 1,
@@ -44,11 +42,9 @@ from hmrec.data.queries import (
 )
 from hmrec.eval.label_access import S6_CLOSE_LABELS_PURPOSE, record_label_access
 
-MILESTONE = "v2-s6-m3"
-CLOSE_TASKS = ("c2-evaluate", "c3-samples", "c3-check")
-CHECK_TASK = "c3-check"  # the exact check of docs/mlops_v2.md §7
-# m3's smoke and the copy its K tick is repeated on (configs/v2/tick.yaml, states).
-SMOKE_STATES = ("s6m3-smoke", "s6m3-smoke2")
+MILESTONE = "v2-s6-m5"
+CLOSE_TASKS = ("c2-evaluate", "c3-samples")
+SMOKE_STATE = "s6m5-smoke"  # m5's smoke (configs/v2/tick.yaml, states)
 # The hit value of the closed week (v2-s6-m2): c2-evaluate reads T4's purchase values.
 HIT_VALUE_TASK = "c2-evaluate"
 # The Kaggle week's anchor (docs/mlops_v2.md §4.2): the only tick that closes T4.
@@ -76,10 +72,9 @@ class CloseRead:
 
     Attributes:
         milestone: The job's milestone (HMREC_V2_MILESTONE; "" outside a v2 job).
-        task: The tick's task (c2-evaluate or c3-samples), or c3-check.
+        task: The tick's task (c2-evaluate or c3-samples).
         anchor: The tick's anchor.
-        state: The name of the state the reader writes into (the attempt's work state, or the
-            check state).
+        state: The name of the state the reader writes into (the attempt's work state).
     """
 
     milestone: str
@@ -116,20 +111,17 @@ def require_kaggle_after(manifest: FoldManifest, last: str) -> None:
         )
 
 
-def allowed_state(task: str) -> str:
+def allowed_state() -> str:
     """The pattern of the states a task may read T4's labels for (see the module docstring).
 
     The names are hmrec.tick_v2.layout.StateNames': "<pipeline>-<yyyymmdd>-a<n>" for an attempt
-    of the closing tick, "<pipeline>-check" for the check.
+    of the closing tick.
     """
-    smokes = "|".join(SMOKE_STATES)
-    if task == CHECK_TASK:
-        return f"({smokes})-check"
-    return f"({smokes})-{CLOSING_ANCHOR:%Y%m%d}-a[1-9][0-9]*"
+    return f"{SMOKE_STATE}-{CLOSING_ANCHOR:%Y%m%d}-a[1-9][0-9]*"
 
 
 def require_close_read(fold: Fold, manifest: FoldManifest, read: CloseRead) -> None:
-    """Fail unless the read is a close of T4 by m3's smoke (see the module docstring).
+    """Fail unless the read is a close of T4 by m5's smoke (see the module docstring).
 
     Raises:
         ValueError: For another milestone, task, anchor, state or week (nothing is read then).
@@ -144,10 +136,10 @@ def require_close_read(fold: Fold, manifest: FoldManifest, read: CloseRead) -> N
             f"T4's labels are read only by the close tasks {list(CLOSE_TASKS)}, "
             f"not by {read.task!r}: refused"
         )
-    if re.fullmatch(allowed_state(read.task), read.state) is None:
+    if re.fullmatch(allowed_state(), read.state) is None:
         raise ValueError(
-            f"{read.task} reads T4's labels only for the smoke states {list(SMOKE_STATES)} "
-            f"({allowed_state(read.task)}), not for {read.state!r}: refused"
+            f"{read.task} reads T4's labels only for an attempt of the smoke's K tick "
+            f"({allowed_state()}), not for {read.state!r}: refused"
         )
     if read.anchor != CLOSING_ANCHOR:
         raise ValueError(
@@ -190,16 +182,10 @@ def load_close_answers(
         query ids are T4's own (its place in the manifest), as stage 5 m0 numbered them.
 
     Raises:
-        ValueError: On any refusal of require_close_read, or if the check read T4's labels on
-            this check state before (nothing is read or recorded then).
+        ValueError: On any refusal of require_close_read (nothing is read or recorded then).
     """
     require_close_read(fold, manifest, read)
     table, fields = access
-    if read.task == CHECK_TASK and table.exists():
-        raise ValueError(
-            f"{CHECK_TASK} read T4's labels on {read.state} before, and one read is allowed on a "
-            "check state: refused"
-        )
     record_label_access(
         table,
         {**fields, "week": fold.name, "phase": fold.phase, "purpose": S6_CLOSE_LABELS_PURPOSE},

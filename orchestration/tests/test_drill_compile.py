@@ -2,8 +2,8 @@
 
 Runs with the other compile tests (`make orchestration-check`). The deployment is made up.
 
-    the note      on a drill state every task's environment holds the config's note; on any other
-                  state no task's does, and nothing else of the environment differs
+    the note      on a drill state every task's environment holds its milestone's note;
+                  on any other state no task's does, and nothing else of the environment differs
     a limit       one task's time limit, below the config's own, on a drill state only
     tick-chains   guard, c1-ingest and the two chains' tasks, on a drill state only
 """
@@ -75,6 +75,15 @@ class DrillCompileTest(unittest.TestCase):
             differing = {key for key in variables if variables[key] != smoke[name][key]}
             self.assertEqual(set(variables), set(smoke[name]), name)
             self.assertEqual(differing, {"HMREC_PIPELINE_STATE_ROOT"}, name)
+
+    def test_the_drill_of_m5_carries_its_own_note_and_its_smoke_none(self) -> None:
+        (mine,) = TICK["more_drills"]
+        self.assertNotEqual(mine["note"], NOTE)
+        drill = environments(compiled_spec(build_tick_pipeline(TICK, on("s6m5-drill-10-r2"))))
+        self.assertEqual({env[ALERT_NOTE_VARIABLE] for env in drill.values()}, {mine["note"]})
+        smoke = environments(compiled_spec(build_tick_pipeline(TICK, on("s6m5-smoke"))))
+        for name, variables in smoke.items():
+            self.assertNotIn(ALERT_NOTE_VARIABLE, variables, name)
 
     def test_a_limit_changes_one_tasks_time_and_nothing_else(self) -> None:
         own = limits_of(compiled_spec(build_tick_pipeline(TICK, on("s6m4-drill-8"))))

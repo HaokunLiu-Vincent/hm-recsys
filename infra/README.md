@@ -691,9 +691,10 @@ supersede, roll back or withdraw, is the runbook: `docs/mlops_v2.md` §12.7.**
   (section 9 of the script) holds the five policies of v2-s6-m4: `release_degraded`,
   `publish_refused`, `tick_cost`, `score_source_flag`, and a failed pipeline run. They need no new
   name in `infra/.env`, no role and no API.
-- **The drills of v2-s6-m4** (`docs/mlops_v2.md` §15, `configs/v2/drills.yaml`): `v2-drill-copy`,
-  `v2-drill-put`, `v2-drill-object`, `v2-drill-fetch` and `v2-create-drill-service` write only
-  below `states/s6m4-drill-`, never replace an object and delete nothing. A drill's service is a
+- **The drills of stage 6** (`docs/mlops_v2.md` §15; v2-s6-m4: `configs/v2/drills.yaml`, v2-s6-m5:
+  `configs/v2/drills_m5.yaml`): `v2-drill-copy`, `v2-drill-put`, `v2-drill-object`,
+  `v2-drill-fetch` and `v2-create-drill-service` write only below `states/s6m4-drill-` and
+  `states/s6m5-drill-`, never replace an object and delete nothing. A drill's service is a
   service of its own (`<service>-v2-drill`), scaled to zero.
 - **What exists** (read-only): `v2-bucket-listings` (every object of every state, to a folder
   outside the repository), `v2-images-list`, `v2-cloud-resources`.

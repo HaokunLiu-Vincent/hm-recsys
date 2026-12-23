@@ -11,6 +11,8 @@
 # the states and the alert note of m4's drills (drills below). It adds one task, o4-ready, and its
 # minute to the plan, and it changes two values of a tick, the time limit and the planned minutes of
 # c3-samples, by the formula of move_timing below. No rule of an acceptance changes.
+# v2-s6-m5's phase 1 ADDED its own states only (docs/decisions.md, 2026-12-24, "v2-s6-m5 starts"): its
+# smoke (states) and its one drill (more_drills). No setting of a tick changes.
 #
 # NOTHING OF THE SYSTEM CHANGES: every value of the system comes from the three locks and the
 # functions of stages 2-5, called by import. This file says only how a tick runs: its states, its
@@ -40,6 +42,8 @@ states:
                 releases: rehearsal}                                            # m3, part G
   smoke_repeat: {name: s6m3-smoke2, mode: full-customer, milestone: v2-s6-m3, customers: smoke,
                  releases: rehearsal}                                           # m3, part C4 (repeat_k)
+  smoke_checks: {name: s6m5-smoke, mode: full-customer, milestone: v2-s6-m5, customers: smoke,
+                 releases: rehearsal}                                           # m5, part C
 pipeline_root_folder: pipelines   # gs://<v2 bucket>/pipelines/<state name>/: the orchestrator's files
 
 # m4's drills (docs/mlops_v2.md §15), one state each: {prefix}<drill>. m4 changes no code of the tick
@@ -69,6 +73,17 @@ drills:
     "9a": {mode: full-customer, customers: smoke, releases: rehearsal} # R12's vectors of another
                                                                        # checkpoint than the release's
     "9b": {mode: full-customer, customers: smoke, releases: rehearsal} # every record names the wrong one
+# The drills of the milestones after m4: a list, each entry with a prefix, a milestone and a note of
+# its own (so its alert lines open incidents of their own). What a run on such a state may ask for is
+# what a run on m4's may. m5's one drill asks for nothing but the note.
+more_drills:
+  - prefix: s6m5-drill-
+    milestone: v2-s6-m5
+    tries: 3
+    note: "provoked on purpose - drill of v2-s6-m5 - not a real failure"
+    states:
+      "10": {mode: full-customer, customers: smoke, releases: rehearsal} # the parent's file under the
+                                                                         # update's name (§15.7)
 
 # ------------------------------------------------------------------------- THE BOOTSTRAP
 # The state at the end of T3, as stage 5 m0 left it (docs/mlops_v2.md §6.2). Every entry is a

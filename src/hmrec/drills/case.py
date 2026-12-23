@@ -3,11 +3,12 @@
 A drill is judged from records, never from a console: the state's own records, downloaded after its
 runs; two listings of each state (every object with its size and md5), taken just before the runs
 and after them; and the tables made from the cloud's APIs (hmrec.drills.evidence: `runs.csv` and
-`alerts_<state>.csv`; the jobs' own `jobs.csv`). The control is the undisturbed run of the same
-images: the committed records of m3's smoke.
+`alerts_<state>.csv`; the jobs' own `jobs.csv`). The control is an undisturbed run, by its committed
+records: m3's smoke for m4's drills and for m5's smoke, m5's smoke for drill 10.
 
-Each judge returns one Outcome for each row of the drill in configs/v2/drills.yaml, whose rules were
-committed before the drill ran. A measured text says what was found, also when the row passes.
+Each judge returns one Outcome for each row of the drill in its milestone's config
+(hmrec.drills.settings), whose rules were committed before the drill ran. A measured text says what
+was found, also when the row passes.
 """
 
 import csv
@@ -26,8 +27,8 @@ from hmrec.tick_v2.compare import AcceptanceSettings
 from hmrec.tick_v2.monitoring import NOTHING
 from hmrec.tick_v2.settings import TickSettings, file_sha256
 
-CONTROL_RECORDS = "v2_s6_m3/state_records"  # below results/
-K_WORK = "-20200923-a1"  # the suffix of the work state of K's first attempt
+T4_WORK = "-20200916-a1"  # the suffix of the work state of T4's first attempt
+K_WORK = "-20200923-a1"  # and of K's
 POINTER = "pointer/current.json"
 YES, NO, REPORTED = "yes", "no", "reported"
 ROW_COLUMNS = ("drill", "state", "row", "rule", "measured", "passed")
@@ -70,14 +71,14 @@ class Case:
     """One drill on one of its three state names, with everything its judge reads.
 
     Attributes:
-        drill: Its entry of configs/v2/drills.yaml.
+        drill: Its entry of the config.
         name: The pipeline state's name, e.g. "s6m4-drill-3".
-        settings: All of configs/v2/drills.yaml.
+        settings: The whole config, as the drill sees it (DrillsSettings.for_drill).
         tick: configs/v2/tick.yaml.
         acceptance: Its acceptance section (what drill 8 compares).
         downloaded: The folder of the downloaded records: <folder>/<state name>/<key>.
         results_root: The repository's results/.
-        tables: The folder of m4's tables (results/v2_s6_m4).
+        tables: The folder of the milestone's tables (results/v2_s6_m4, results/v2_s6_m5).
     """
 
     drill: Drill
@@ -104,8 +105,8 @@ class Case:
         return dict(read_record(self.path(f"{folder}.json", suffix))["files"])
 
     def control(self, key: str, state: str) -> Path:
-        """A committed record of the control, m3's smoke."""
-        return self.results_root / CONTROL_RECORDS / state / key
+        """A committed record of the control."""
+        return self.results_root / self.settings.control.records / state / key
 
     def control_files(self, folder: str, state: str) -> dict[str, str]:
         """The files of a committed folder of the control: name -> sha256."""
@@ -117,7 +118,7 @@ class Case:
         """The state's objects "before" or "after" its runs, or after one of them."""
         return read_listing_record(self.tables / listing_name(f"{self.name}{suffix}", when))
 
-    # ---- the tables of m4
+    # ---- the milestone's tables
 
     def alerts(self) -> list[dict[str, str]]:
         """The alert lines of the drill, oldest first, with their incidents."""
@@ -166,7 +167,7 @@ def lines_row(
         also: Kinds the control writes, too: they are reported and may be there.
         until: Only the lines before this time ("" for all): a drill's first run.
     """
-    note = case.tick.drills.note
+    note = case.tick.drill_note(case.name)
     rows = [row for row in case.alerts()
             if row["kind"] != FAILED_RUN and (not until or row["line_at_utc"] < until)]  # fmt: skip
     kinds = [row["kind"] for row in rows if row["kind"] not in also]

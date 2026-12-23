@@ -1,12 +1,13 @@
 """What m3 built for m4's drills (docs/mlops_v2.md §15), so that m4 changes no code of the tick.
 
 the states    configs/v2/tick.yaml, drills: s6m4-drill-<drill>, and -r2, -r3 for a drill made
-              again; ten drills (1 to 8, 9a, 9b), so 30 states, all of v2-s6-m4
+              again; ten drills (1 to 8, 9a, 9b), so 30 states, all of v2-s6-m4. more_drills: the
+              drills of the milestones after it, v2-s6-m5's drill 10, with a note of its own
 the failure   allowed on every drill state, on none of m3's: "o4-dcn:start" fails before C is
               trained, "o6-dcn:scores" after the scores and before the Top-12s
 the options   a short time limit and other inputs: a drill's run only (infra/operate.sh asks
               hmrec.tick_v2.pipelines.check_run_options before it compiles anything)
-the labels    stage 6's door refuses m4 and every drill state
+the labels    stage 6's door refuses every drill state
 """
 
 from datetime import date
@@ -31,19 +32,54 @@ from hmrec.tick_v2.view import TickView, tick_manifest
 PROJECT = get_paths()
 DRILLS = ("1", "2", "3", "4", "5", "6", "7", "8", "9a", "9b")
 DRILL_2, DRILL_8 = "states/s6m4-drill-2", "states/s6m4-drill-8"
-SMOKE_WORK = "s6m3-smoke-20200923-a1"
+SMOKE_WORK = "s6m5-smoke-20200923-a1"
+# Milestone -> the prefix of its drill states and its drills.
+MILESTONES = {"v2-s6-m4": ("s6m4-drill-", DRILLS), "v2-s6-m5": ("s6m5-drill-", ("10",))}
 
 
 def test_every_drill_has_three_states_of_its_own() -> None:
-    assert len(SETTINGS.drills.names) == 3 * len(DRILLS)
-    for drill in DRILLS:
-        for name in (f"s6m4-drill-{drill}", f"s6m4-drill-{drill}-r2", f"s6m4-drill-{drill}-r3"):
-            assert SETTINGS.is_drill(name) and SETTINGS.state(name).milestone == "v2-s6-m4"
+    assert [drills.prefix for drills in SETTINGS.drills] == [
+        prefix for prefix, _ in MILESTONES.values()
+    ]
+    for drills, (milestone, (prefix, numbers)) in zip(
+        SETTINGS.drills, MILESTONES.items(), strict=True
+    ):
+        assert drills.names == tuple(
+            f"{prefix}{drill}{again}" for drill in numbers for again in ("", "-r2", "-r3")
+        )
+        for name in drills.names:
+            assert SETTINGS.is_drill(name) and SETTINGS.state(name).milestone == milestone
             # Every state next to it has a name infra/operate.sh accepts, also a tenth attempt's.
             names = SETTINGS.names(name)
             for key in (names.work_key(K, 10), names.bootstrap_key(), names.check_key()):
                 assert STATE_NAME.match(key.split("/")[1])
-    assert "drill of v2-s6-m4" in SETTINGS.drills.note
+
+
+def test_each_milestones_drills_have_a_note_of_their_own() -> None:
+    # An alert policy keeps one incident for each note, so a drill of m5 opens one of its own.
+    for drills, milestone in zip(SETTINGS.drills, MILESTONES, strict=True):
+        assert f"drill of {milestone} " in drills.note
+        for state in (
+            drills.names[0],
+            f"{drills.names[-1]}-20200923-a1",
+            f"{drills.prefix}9b-scan",
+        ):
+            assert SETTINGS.drill_note(state) == drills.note
+    assert SETTINGS.drills[0].note == "provoked on purpose - drill of v2-s6-m4 - not a real failure"
+    for state in ("s6m5-smoke", "s6m2-pipeline"):
+        assert not SETTINGS.is_drill(state)
+        with pytest.raises(ValueError, match="no drills' prefix"):
+            SETTINGS.drill_note(state)
+
+
+def test_m5_adds_its_smoke_and_one_drill_and_nothing_else() -> None:
+    smoke = SETTINGS.state("s6m5-smoke")
+    m3s = SETTINGS.state("s6m3-smoke")
+    assert (smoke.mode, smoke.customers, smoke.releases) == (m3s.mode, m3s.customers, m3s.releases)
+    drill = SETTINGS.state("s6m5-drill-10")
+    assert (drill.mode, drill.customers, drill.releases) == (m3s.mode, m3s.customers, m3s.releases)
+    mine = {state.name for state in SETTINGS.states.values() if state.milestone == "v2-s6-m5"}
+    assert mine == {"s6m5-smoke", *SETTINGS.drills[1].names}
 
 
 def test_the_drills_modes_and_what_they_serve() -> None:
@@ -61,7 +97,7 @@ def test_the_drills_modes_and_what_they_serve() -> None:
 def test_a_failure_is_injected_on_a_drill_and_on_none_of_m3s_states() -> None:
     check_injection("o4-dcn:start", "s6m4-drill-2", SETTINGS.injection_states)
     check_injection("o6-dcn:scores", "s6m4-drill-2-r3", SETTINGS.injection_states)
-    for name in ("s6m3-smoke", "s6m3-smoke2", "s6m2-pipeline"):
+    for name in ("s6m3-smoke", "s6m3-smoke2", "s6m2-pipeline", "s6m5-smoke"):
         with pytest.raises(ValueError, match="a failure is injected only in"):
             check_injection("o4-dcn:start", name, SETTINGS.injection_states)
     raw = {**SETTINGS.raw, "failure_injection": {"allowed_states": ["s6m2-smoke"], "drills": False}}
@@ -71,6 +107,16 @@ def test_a_failure_is_injected_on_a_drill_and_on_none_of_m3s_states() -> None:
 def with_drills(**fields: Any) -> dict[str, Any]:
     """The committed config with some fields of its drills replaced."""
     return {**SETTINGS.raw, "drills": {**SETTINGS.raw["drills"], **fields}}
+
+
+def test_two_milestones_drills_of_one_number_are_refused() -> None:
+    again = {**SETTINGS.raw["more_drills"][0], "states": {"9b": {"mode": "buyers"}}}
+    with pytest.raises(ValueError, match="the same number: \\['drill-9b', 'drill-9b-r2'"):
+        parse_tick_settings({**SETTINGS.raw, "more_drills": [again]})
+    # A section's prefix is its own: another milestone's drill under it is refused.
+    wide = {**SETTINGS.raw["more_drills"][0], "prefix": "s6m"}
+    with pytest.raises(ValueError, match="the drills' alone"):
+        parse_tick_settings({**SETTINGS.raw, "more_drills": [wide]})
 
 
 def test_a_malformed_drills_section_is_refused() -> None:
@@ -120,10 +166,10 @@ def test_o6_dcn_fails_between_its_scores_and_its_top12(
 
 
 def test_the_tick_and_the_chains_run_on_the_drills() -> None:
-    drills = tuple(f"states/{name}" for name in SETTINGS.drills.names)
+    drills = tuple(f"states/{name}" for name in SETTINGS.drill_names)
     assert allowed_states(PROJECT, "tick-chains") == drills
     ticks = allowed_states(PROJECT, "tick")
-    assert set(drills) < set(ticks) and "states/s6m2-pipeline" in ticks
+    assert set(drills) < set(ticks) and {"states/s6m2-pipeline", "states/s6m5-smoke"} < set(ticks)
 
 
 def test_a_run_without_the_options_is_never_refused() -> None:
@@ -158,14 +204,15 @@ def test_a_wrong_limit_or_folder_is_refused() -> None:
 # ---------------------------------------------------------------- the labels
 
 
-def test_the_label_door_refuses_m4_and_every_drill_state() -> None:
+def test_the_label_door_refuses_every_drill_state() -> None:
     view = tick_manifest(SETTINGS, MANIFEST, "K")
     t4, anchor = view.get("T4"), date(2020, 9, 23)
-    # What m3's smoke may do: the same read, by its milestone, in its own work state.
-    require_close_read(t4, view, CloseRead("v2-s6-m3", "c3-samples", anchor, SMOKE_WORK))
-    with pytest.raises(ValueError, match="v2-s6-m4"):
-        require_close_read(t4, view, CloseRead("v2-s6-m4", "c3-samples", anchor, SMOKE_WORK))
-    for name in SETTINGS.drills.names:
+    # What m5's smoke may do: the same read, by its milestone, in its own work state.
+    require_close_read(t4, view, CloseRead("v2-s6-m5", "c3-samples", anchor, SMOKE_WORK))
+    for milestone in ("v2-s6-m3", "v2-s6-m4"):
+        with pytest.raises(ValueError, match=milestone):
+            require_close_read(t4, view, CloseRead(milestone, "c3-samples", anchor, SMOKE_WORK))
+    for name in SETTINGS.drill_names:
         work = SETTINGS.names(name).work_key(anchor, 1).split("/")[1]
         with pytest.raises(ValueError, match=work):
-            require_close_read(t4, view, CloseRead("v2-s6-m3", "c3-samples", anchor, work))
+            require_close_read(t4, view, CloseRead("v2-s6-m5", "c3-samples", anchor, work))

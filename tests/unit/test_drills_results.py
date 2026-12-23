@@ -1,4 +1,4 @@
-"""The actions of scripts/v2_drill_results.py: from saved answers to the tables of m4.
+"""The actions of scripts/v2_drill_results.py: from saved answers to the tables of m4 and m5.
 
 The script is loaded from its file and each action is called as its main() calls it. The saved
 answers are a played drill's (tests/unit/drill_example.py) or small files written here; the tables
@@ -16,8 +16,9 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from drill_example import PATHS, SETTINGS, TICK, WHEN, play, smoke_checks
+from drill_example import M5, PATHS, SETTINGS, SMOKE_RECORDS, TICK, WHEN, play, smoke_checks
 from test_drills_judge import refused_publish
+from test_drills_judge_smoke import smoke
 from test_drills_spec import SMOKE
 from test_drills_spec import spec as compiled
 from test_drills_watch import NEWEST, OLDER, body, form
@@ -25,8 +26,9 @@ from test_drills_watch import NEWEST, OLDER, body, form
 from hmrec.bucket_listing import read_listing_record
 from hmrec.cloud_costs import V2_JOB_COLUMNS
 from hmrec.csv_records import append_row, append_rows
-from hmrec.drills.case import read_table
+from hmrec.drills.case import read_record, read_table
 from hmrec.drills.copies import COPY_RECORD_COLUMNS, written_rows
+from hmrec.drills.settings import Images
 from hmrec.drills.spec import RunNames
 from hmrec.drills.watch import NO_RELEASE
 from hmrec.tick_v2.service_check import Answer
@@ -103,7 +105,7 @@ def test_a_runs_spec_is_judged_by_what_the_config_lets_the_run_change(
     tmp_path: Path, act: Callable[..., Path]
 ) -> None:
     smoke = saved(tmp_path, "smoke.json", compiled(SMOKE))
-    note = TICK.drills.note
+    note = TICK.drill_note("s6m4-drill-8")
     limited = RunNames("s6m4-drill-8", "v2-s6-m4", note, {"o3-lgb": 3})
     mine = saved(tmp_path, "run-1.json", compiled(limited))
     tables = act("spec", drill="8", number=1, run_name="run-1", mine=mine, smoke=smoke)
@@ -117,6 +119,55 @@ def test_a_runs_spec_is_judged_by_what_the_config_lets_the_run_change(
     act("spec", drill="1", number=1, run_name="run-1", smoke=smoke,
         mine=saved(tmp_path, "inputs.json", compiled(inputs)))  # fmt: skip
     assert len(read_table(tables / "spec_differences.csv")) == 15  # five kinds, three comparisons
+
+
+def test_the_smokes_spec_may_differ_by_its_images_and_carries_no_note(tmp_path: Path) -> None:
+    digests = ("sha256:" + "5" * 64, "sha256:" + "6" * 64)
+    own = Images("5" * 40, *digests, "sha256:" + "7" * 64)
+    settings = replace(M5.for_drill("smoke"), built=own, records=str(tmp_path / "tables"))
+    attempt = read_record(SMOKE_RECORDS / "s6m3-smoke/weeks/2020-09-23/a1/attempt.json")
+    theirs = RunNames("s6m3-smoke", "v2-s6-m3",
+                      images=(attempt["pipeline_digest"], attempt["gpu_digest"]))  # fmt: skip
+    mine = RunNames("s6m5-smoke", "v2-s6-m5", images=digests)
+    args = argparse.Namespace(
+        drill="smoke", number=1, run_name="k", mine=saved(tmp_path, "k.json", compiled(mine)),
+        smoke=saved(tmp_path, "smoke.json", compiled(theirs)))  # fmt: skip
+    SCRIPT.ACTIONS["spec"](SCRIPT.Now(args, PATHS, settings, tmp_path))
+    rows = read_table(tmp_path / "tables" / "spec_differences.csv")
+    assert {row["difference"]: row["count"] for row in rows} == {
+        "the names": "6", "the images": "2", "the note": "0", "the limit": "0", "the inputs": "0",
+        "NOT KNOWN": "0"}  # fmt: skip
+    assert {(row["state"], row["compared_with"]) for row in rows} == {
+        ("s6m5-smoke", "the K tick of s6m3-smoke")}  # fmt: skip
+
+
+def test_the_smokes_folders_are_written_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    one = smoke(tmp_path, capsys, monkeypatch)
+    settings = replace(M5.for_drill("smoke"), records=str(tmp_path / "tables"))
+    now = SCRIPT.Now(argparse.Namespace(drill="smoke", number=1), PATHS, settings,
+                     tmp_path / "downloaded")  # fmt: skip
+    SCRIPT.ACTIONS["folders"](now)
+    table = tmp_path / "tables" / f"folders_{one.name}.csv"
+    rows = read_table(table)
+    assert [sum(row["week"] == week for row in rows) for week in ("T4", "K")] == [28, 45]
+    assert all(row["folders"] == row["equal_folders"] for row in rows)
+    SCRIPT.ACTIONS["folders"](now)  # the same records give the same table
+    (one.root("-20200923-a1") / "prerank/T4/table.json").unlink()
+    with pytest.raises(ValueError, match="never replaced"):
+        SCRIPT.ACTIONS["folders"](now)
+
+
+def test_a_call_writes_into_the_folder_of_its_milestone() -> None:
+    for arguments, milestone in (({"drill": "10"}, "v2-s6-m5"), ({"drill": "smoke"}, "v2-s6-m5"),
+                                 ({"drill": "9b"}, "v2-s6-m4"),
+                                 ({"state": "states/s6m4-drill-5"}, "v2-s6-m4"),
+                                 ({"state": "states/s6m5-smoke"}, "v2-s6-m5"),
+                                 ({}, "v2-s6-m5")):  # fmt: skip
+        settings = SCRIPT.settings_of(argparse.Namespace(action="x", **arguments), PATHS)
+        assert (settings.milestone, settings.records) == (
+            milestone, f"results/{milestone.replace('-', '_')}"), arguments  # fmt: skip
 
 
 def test_the_live_service_is_read_word_for_word(tmp_path: Path, act: Callable[..., Path]) -> None:

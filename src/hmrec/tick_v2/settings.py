@@ -71,7 +71,7 @@ class StateSettings:
 
 @dataclass(frozen=True)
 class DrillSettings:
-    """The drills of v2-s6-m4 (configs/v2/tick.yaml, drills; docs/mlops_v2.md §15).
+    """One milestone's drills (configs/v2/tick.yaml, drills and more_drills; docs/mlops_v2.md §15).
 
     Attributes:
         prefix: What the name of every drill state begins with.
@@ -206,7 +206,7 @@ class TickSettings:
         raw: The whole document (for the parts read where they are used).
         state_folder: "states".
         states: The pipeline states by key, the drill states among them.
-        drills: The drills' prefix, note and state names (v2-s6-m3, for m4).
+        drills: Each milestone's drills: their prefix, note and state names (v2-s6-m4's first).
         bootstrap: The bootstrap's folders, then its rehearsal inputs.
         rehearsal_inputs: The frozen inputs of a buyers-mode rehearsal.
         window: T4's training window.
@@ -228,7 +228,7 @@ class TickSettings:
     raw: Mapping[str, Any]
     state_folder: str
     states: Mapping[str, StateSettings]
-    drills: DrillSettings
+    drills: tuple[DrillSettings, ...]
     bootstrap: tuple[FrozenEntry, ...]
     rehearsal_inputs: tuple[FrozenEntry, ...]
     window: tuple[str, ...]
@@ -303,9 +303,27 @@ class TickSettings:
         """True if the state's releases may be served (published or degraded)."""
         return self.state(name).releases == SERVED
 
+    @property
+    def drill_names(self) -> tuple[str, ...]:
+        """Every drill state's name, of every milestone."""
+        return tuple(name for drills in self.drills for name in drills.names)
+
     def is_drill(self, name: str) -> bool:
-        """True for a drill state of v2-s6-m4."""
-        return name in self.drills.names
+        """True for a drill state."""
+        return name in self.drill_names
+
+    def drill_note(self, name: str) -> str:
+        """The note of the alert lines a job writes on a state with a drills' prefix.
+
+        The state may lie next to a drill's (its bootstrap, its work state): the prefix decides.
+
+        Raises:
+            ValueError: If no drills have that prefix.
+        """
+        for drills in self.drills:
+            if name.startswith(drills.prefix):
+                return drills.note
+        raise ValueError(f"{name!r} has no drills' prefix")
 
 
 def as_date(value: object) -> date:
@@ -324,13 +342,17 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def drill_entries(document: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """The drill states, as entries of the config's `states`.
+def drill_sections(document: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Each milestone's drills in the config: v2-s6-m4's, then those of the milestones after it."""
+    return [document["drills"], *document["more_drills"]]
+
+
+def drill_entries(drills: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The drill states of one milestone's section, as entries of the config's `states`.
 
     A drill has `tries` states: {prefix}<drill>, then {prefix}<drill>-r2, -r3, because a state is
     never cleaned for a second try.
     """
-    drills = document["drills"]
     entries = {}
     for drill, entry in drills["states"].items():
         for number in range(1, int(drills["tries"]) + 1):
@@ -374,10 +396,17 @@ def read_states(document: Mapping[str, Any]) -> dict[str, StateSettings]:
     """The pipeline states, then the drill states.
 
     Raises:
-        ValueError: If a state is malformed (state_settings) or two have the same name.
+        ValueError: If a state is malformed (state_settings), or two have the same key or name.
     """
     lists = document["modes"][FULL_CUSTOMER]["customer_lists"]
-    entries = {**document["states"], **drill_entries(document)}
+    entries = dict(document["states"])
+    for section in drill_sections(document):
+        added = drill_entries(section)
+        if set(added) & set(entries):
+            raise ValueError(
+                f"two drills have the same number: {sorted(set(added) & set(entries))}"
+            )
+        entries.update(added)
     states = {str(key): state_settings(str(key), entry, lists) for key, entry in entries.items()}
     names = [state.name for state in states.values()]
     if len(set(names)) != len(names):
@@ -385,14 +414,14 @@ def read_states(document: Mapping[str, Any]) -> dict[str, StateSettings]:
     return states
 
 
-def read_drills(document: Mapping[str, Any], states: Mapping[str, StateSettings]) -> DrillSettings:
-    """The drills' prefix, note and state names.
+def read_drills(section: Mapping[str, Any], states: Mapping[str, StateSettings]) -> DrillSettings:
+    """One milestone's drills: their prefix, note and state names.
 
     Raises:
-        ValueError: If a state that is no drill has the drills' prefix, or the note is empty.
+        ValueError: If a state that is none of these drills has their prefix, or the note is empty.
     """
-    prefix, note = str(document["drills"]["prefix"]), str(document["drills"]["note"])
-    names = tuple(states[key].name for key in drill_entries(document))
+    prefix, note = str(section["prefix"]), str(section["note"])
+    names = tuple(states[key].name for key in drill_entries(section))
     others = [state.name for state in states.values() if state.name not in names]
     wrong = [name for name in others if name.startswith(prefix)]
     if wrong or not note.strip():
@@ -493,11 +522,15 @@ def frozen_files(document: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
     return tuple((str(entry["path"]), str(entry["sha256"])) for entry in entries)
 
 
-def read_injection_states(document: Mapping[str, Any], drills: DrillSettings) -> tuple[str, ...]:
+def read_injection_states(
+    document: Mapping[str, Any], drills: Sequence[DrillSettings]
+) -> tuple[str, ...]:
     """The states where a failure may be injected: the config's, and the drills' if it says so."""
     injection = document["failure_injection"]
     named = tuple(str(name) for name in injection["allowed_states"])
-    return (*named, *drills.names) if injection["drills"] is True else named
+    if injection["drills"] is not True:
+        return named
+    return (*named, *(name for section in drills for name in section.names))
 
 
 def parse_tick_settings(document: Mapping[str, Any]) -> TickSettings:
@@ -520,7 +553,7 @@ def parse_tick_settings(document: Mapping[str, Any]) -> TickSettings:
     if not isinstance(deterministic, bool):
         raise ValueError(f"r12_update.deterministic is true or false, got {deterministic!r}")
     states = read_states(document)
-    drills = read_drills(document, states)
+    drills = tuple(read_drills(section, states) for section in drill_sections(document))
     return TickSettings(
         raw=document,
         state_folder=str(document["state_folder"]),

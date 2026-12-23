@@ -36,7 +36,8 @@ PLAIN = ("__init__.py", "layout.py", "settings.py", "records.py", "guard.py", "b
          "score_limits.py", "score_signals.py", "job_signals.py", "release_trace.py",
          "stop_signal.py", "read_releases.py", "chain_weeks.py")  # fmt: skip
 TORCH_SIDE = ("steps_torch.py", "close_samples.py", "compare_chains.py", "shards_torch.py",
-              "check7.py", "compare_repeat.py", "compare_remade.py")  # fmt: skip
+              "check7.py", "compare_repeat.py", "compare_remade.py",
+              "compare_smoke.py")  # fmt: skip
 LIGHTGBM_SIDE = ("steps_lgb.py", "gains.py")
 SCRIPT = REPO / "scripts" / "v2_tick.py"
 # v2-s6-m2: the release commands (rollback, withdraw) and the service's check on the laptop.

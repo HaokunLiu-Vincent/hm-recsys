@@ -1,10 +1,11 @@
-"""CLI for what the drills of stage 6 showed (v2-s6-m4; docs/mlops_v2.md §15; hmrec.drills).
+"""CLI for what the drills of stage 6 showed (v2-s6-m4, m5; docs/mlops_v2.md §15; hmrec.drills).
 
 It runs on the laptop, on answers that infra/operate.sh read and saved to files OUTSIDE the
-repository, and writes the tables of results/v2_s6_m4/ from which a drill is judged:
+repository, and writes the tables of the milestone's folder of results/ from which a drill is judged
+(m5's smoke is judged the same way, as the drill "smoke"):
 
     spec DRILL TRY RUN --mine F --smoke F     the spec compiled for a run (v2-pipeline-compile)
-                                              against the smoke's (v2-pipeline-spec): appended to
+                                              against the control's (v2-pipeline-spec): appended to
                                               spec_differences.csv; exit 1 on an unknown difference
     listing STATE WHEN --listing F            a state's objects (v2-state-objects) as
                                               listing_<state>.<when>.csv, written once
@@ -26,6 +27,8 @@ repository, and writes the tables of results/v2_s6_m4/ from which a drill is jud
                                               the series beside the requests that the platform's log
                                               and the service's own lines hold in the same time
                                               (v2-log-entries): reached_<state>.csv, written once
+    folders smoke 1                           every kind of folder of the smoke's two ticks against
+                                              the control's: folders_<state>.csv, written once
     judge DRILL TRY                           the drill's rows: acceptance_<state>.csv, written
                                               once; exit 1 if a row does not pass
 
@@ -48,7 +51,15 @@ from typing import Any
 from hmrec.bucket_listing import ListedObject, objects_below, write_listing_record
 from hmrec.cloud_costs import V2_JOB_COLUMNS
 from hmrec.csv_records import append_row, append_rows, read_rows
-from hmrec.drills.case import NO, POINTER, ROW_COLUMNS, Case, listing_name, read_table
+from hmrec.drills.case import (
+    NO,
+    POINTER,
+    ROW_COLUMNS,
+    Case,
+    listing_name,
+    read_record,
+    read_table,
+)
 from hmrec.drills.copies import COPY_RECORD_COLUMNS, WRITTEN
 from hmrec.drills.evidence import (
     ALERT_COLUMNS,
@@ -59,10 +70,19 @@ from hmrec.drills.evidence import (
     run_rows,
     sources_of,
 )
+from hmrec.drills.folders import FOLDER_COLUMNS
 from hmrec.drills.judge import judged_rows, table_name
 from hmrec.drills.judge_moves import DIGEST_COLUMNS, DIGESTS, digest_row
+from hmrec.drills.judge_smoke import smoke_folders
 from hmrec.drills.reached import REACHED_COLUMNS, reached_row
-from hmrec.drills.settings import STATES, Drill, DrillsSettings, drills_config_file, load_drills
+from hmrec.drills.settings import (
+    STATES,
+    Drill,
+    DrillsSettings,
+    config_of_drill,
+    config_of_state,
+    every_config,
+)
 from hmrec.drills.spec import SPEC_COLUMNS, RunNames, spec_rows, unknown
 from hmrec.drills.watch import (
     NOT_ASKED,
@@ -83,7 +103,6 @@ from hmrec.tick_v2.service_check import ServiceSession
 from hmrec.tick_v2.settings import load_tick_settings
 
 LOGGER = get_logger("scripts.v2_drill_results")
-SMOKE_MILESTONE = "v2-s6-m3"
 ASK_DRILL = ("bash", "infra/operate.sh", "v2-ask", "drill")
 CHAINS_RUN = "chains"  # drill 7's run is the pipeline tick-chains
 LIVE_COLUMNS = ("when", "recorded_at_utc", "pointer_sha256", "release", "manifest_sha256", "health")
@@ -99,7 +118,7 @@ class Now:
     Attributes:
         args: Its arguments.
         paths: The project's paths.
-        settings: configs/v2/drills.yaml.
+        settings: The config of the drill or the state that the call names.
         downloaded: Where v2-download-records puts the states' records: <downloaded>/<state name>/.
     """
 
@@ -110,7 +129,7 @@ class Now:
 
     @property
     def tables(self) -> Path:
-        """results/v2_s6_m4/."""
+        """The folder of the milestone's records, e.g. results/v2_s6_m5/."""
         folder = self.paths.project_root / self.settings.records
         folder.mkdir(parents=True, exist_ok=True)
         return folder
@@ -125,14 +144,22 @@ class Now:
         """The drill's state name on this try."""
         return self.drill.state(self.args.number)
 
+    @property
+    def case(self) -> Case:
+        """The drill with everything its judge reads."""
+        config = self.paths.tick_config_file
+        return Case(self.drill, self.state, self.settings, load_tick_settings(config),
+                    load_acceptance(config), self.downloaded, self.paths.results_root,
+                    self.tables)  # fmt: skip
+
 
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
-    parser = argparse.ArgumentParser(description="What a drill showed (v2-s6-m4).")
+    parser = argparse.ArgumentParser(description="What a drill of stage 6 showed.")
     actions = parser.add_subparsers(dest="action", required=True)
     files = {
         "spec": ("mine", "smoke"), "run": ("description",), "alerts": ("entries", "incidents"),
-        "memory": ("points",), "watch": ("newest", "older"), "judge": (),
+        "memory": ("points",), "watch": ("newest", "older"), "judge": (), "folders": (),
         "opening": (), "pointer": ("times",), "reached": ("platform", "service", "messages"),
         "listing": ("listing",), "digest": ("listing",), "live": ("pointer", "health"),
     }  # fmt: skip
@@ -144,7 +171,7 @@ def parse_args() -> argparse.Namespace:
             action.add_argument("drill")
             action.add_argument("number", type=int, help="which of the drill's three names")
         if name in ("spec", "run"):
-            action.add_argument("run_name", help="the run's name in configs/v2/drills.yaml")
+            action.add_argument("run_name", help="the run's name in the drill's config")
         if name in ("listing", "digest", "live"):
             action.add_argument("when", help="before, after, or after a run: run-1")
         for option in options:
@@ -182,23 +209,35 @@ def listed(path: Path, state: str) -> dict[str, ListedObject]:
 # ---------------------------------------------------------------- before and after a run
 
 
+def control_images(now: Now) -> tuple[str, str]:
+    """The digests of the two images that the control's K tick ran from (its attempt's record)."""
+    control = now.settings.control
+    folder = now.paths.results_root / control.records / control.pipeline
+    attempt = read_record(folder / f"weeks/{control.release[:10]}/a1/attempt.json")
+    return attempt["pipeline_digest"], attempt["gpu_digest"]
+
+
 def spec(now: Now) -> None:
-    """spec: how a run's compiled spec differs from the smoke's, by kind."""
-    drill, args = now.drill, now.args
+    """spec: how a run's compiled spec differs from its control's, by kind."""
+    drill, args, control = now.drill, now.args, now.settings.control
     (run,) = [one for one in drill.raw["runs"] if one["name"] == args.run_name]
     limit = drill.raw.get("limit") if "--limit" in run["what"] else None
     inputs = f"{now.state}-inputs" if "--inputs" in run["what"] else ""
     tick = load_tick_settings(now.paths.tick_config_file)
+    note = tick.drill_note(now.state) if tick.is_drill(now.state) else ""
+    images = (control_images(now), (now.settings.images.pipeline, now.settings.images.gpu))
+    # Only where the two ran from other images is a digest a difference of a known kind.
+    theirs, mine = images if images[0] != images[1] else ((), ())
     names = (
-        RunNames(now.settings.control.pipeline, SMOKE_MILESTONE),
-        RunNames(now.state, now.settings.milestone, tick.drills.note,
-                 {str(limit["task"]): int(limit["minutes"])} if limit else None, inputs),
+        RunNames(control.pipeline, control.milestone, images=theirs),
+        RunNames(now.state, now.settings.milestone, note,
+                 {str(limit["task"]): int(limit["minutes"])} if limit else None, inputs, mine),
     )  # fmt: skip
     only = args.run_name == CHAINS_RUN
     rows = spec_rows(saved_object(args.smoke), saved_object(args.mine), names, only)
+    against = f"the K tick of {control.pipeline}{', task by task' if only else ''}"
     common = {"drill": drill.key, "state": now.state, "run_name": args.run_name,
-              "compared_with": "the smoke's K tick, task by task" if only
-              else "the smoke's K tick"}  # fmt: skip
+              "compared_with": against}  # fmt: skip
     append_rows(now.tables / "spec_differences.csv", SPEC_COLUMNS,
                 [{**common, **row} for row in rows])  # fmt: skip
     LOGGER.info("%s", {row["difference"]: row["count"] for row in rows})
@@ -351,13 +390,18 @@ def watch(now: Now) -> None:
 # ---------------------------------------------------------------- the judge
 
 
+def folders(now: Now) -> None:
+    """folders: m5's smoke folder by folder against m3's, beside m3's repeat of K."""
+    rows = smoke_folders(now.case)
+    write_once(now.tables / f"folders_{now.state}.csv", FOLDER_COLUMNS, rows)
+    for row in rows:
+        LOGGER.info("%s %s: %s of %s folders equal", row["week"], row["kind"],
+                    row["equal_folders"], row["folders"])  # fmt: skip
+
+
 def judge(now: Now) -> None:
     """judge: the drill's acceptance rows."""
-    paths = now.paths
-    case = Case(now.drill, now.state, now.settings, load_tick_settings(paths.tick_config_file),
-                load_acceptance(paths.tick_config_file),
-                now.downloaded, paths.results_root, now.tables)  # fmt: skip
-    rows = judged_rows(case)
+    rows = judged_rows(now.case)
     write_once(now.tables / table_name(now.state), ROW_COLUMNS, rows)
     for row in rows:
         LOGGER.info("%-8s %s: %s", row["passed"], row["row"], row["measured"])
@@ -370,9 +414,17 @@ def judge(now: Now) -> None:
 ACTIONS: dict[str, Callable[[Now], None]] = {
     "spec": spec, "listing": listing, "digest": digest, "run": run, "alerts": alerts,
     "live": live, "memory": memory, "opening": opening, "pointer": pointer, "watch": watch,
-    "reached": reached,
-    "judge": judge,
+    "reached": reached, "folders": folders, "judge": judge,
 }  # fmt: skip
+
+
+def settings_of(args: argparse.Namespace, paths: ProjectPaths) -> DrillsSettings:
+    """The config of the drill or the state that the call names; else the newest milestone's."""
+    if hasattr(args, "drill"):
+        return config_of_drill(paths, args.drill)
+    if hasattr(args, "state"):
+        return config_of_state(paths, args.state)
+    return every_config(paths)[0]
 
 
 def main() -> None:
@@ -381,7 +433,7 @@ def main() -> None:
     setup_logging(logging.INFO)
     paths = get_paths()
     downloaded = paths.project_root / "artifacts" / "v2_cloud" / STATES
-    ACTIONS[args.action](Now(args, paths, load_drills(drills_config_file(paths)), downloaded))
+    ACTIONS[args.action](Now(args, paths, settings_of(args, paths), downloaded))
 
 
 if __name__ == "__main__":

@@ -1,15 +1,18 @@
-"""A drill's acceptance rows (v2-s6-m4; docs/mlops_v2.md §15).
+"""A drill's acceptance rows (v2-s6-m4; docs/mlops_v2.md §15), and those of m5's smoke (§14.4).
 
-The rows and their rules are configs/v2/drills.yaml's, committed before the drill ran. A judge must
-answer exactly those rows, in the config's order: a row it forgets, or one it adds, is an error.
+The rows and their rules are those of the milestone's config (hmrec.drills.settings), committed
+before the drill ran. A judge must answer exactly those rows, in the config's order: a row it
+forgets, or one it adds, is an error.
 The table (acceptance_<state>.csv) is written once per state; a drill made again has another state.
 """
 
 from collections.abc import Callable, Mapping
 
 from hmrec.drills.case import ROW_COLUMNS, Case, Outcome
+from hmrec.drills.judge_check import stopped_by_check
 from hmrec.drills.judge_moves import rollback_and_forward, withdrawn_release
 from hmrec.drills.judge_publish import dear, quality, refused
+from hmrec.drills.judge_smoke import same_as_before
 from hmrec.drills.judge_ticks import degraded, failing_step, killed_task, stale_checkpoint
 
 JUDGES: Mapping[str, Callable[[Case], dict[str, Outcome]]] = {
@@ -24,7 +27,9 @@ JUDGES: Mapping[str, Callable[[Case], dict[str, Outcome]]] = {
     "8": killed_task,
     "9a": refused,
     "9b": stale_checkpoint,
+    "10": stopped_by_check,
     "cost": dear,
+    "smoke": same_as_before,
 }
 
 

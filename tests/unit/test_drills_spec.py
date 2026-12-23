@@ -1,4 +1,4 @@
-"""What a drill's run may change in the smoke's compiled spec (hmrec.drills.spec).
+"""What a run may change in the compiled spec of its control (hmrec.drills.spec).
 
 A small spec in the shape kfp compiles: two tasks, each with its component (labels, the machine and
 the environment of its container, the time limit) and its executor.
@@ -8,6 +8,7 @@ import json
 from typing import Any
 
 from hmrec.drills.spec import (
+    IMAGES,
     INPUTS,
     LIMIT,
     NAMES,
@@ -39,7 +40,8 @@ def spec(run: RunNames, tasks: tuple[str, ...] = ("c1-ingest", "o3-lgb")) -> dic
             "timeout": {"defaultValue": f"{60 * minutes}s"},
             "worker_pool_specs": {"defaultValue": [{
                 "replica_count": 1.0,
-                "container_spec": {"image_uri": "i@sha256:1", "env": env},
+                "container_spec": {"image_uri": f"i@{(run.images or ('sha256:1',))[0]}",
+                                   "env": env},
             }]},
         }  # fmt: skip
         components[f"comp-{task}"] = {"inputDefinitions": {"parameters": parameters}}
@@ -86,6 +88,24 @@ def test_anything_else_is_not_known_and_stops_the_run() -> None:
     # A row holds a path, never a value: the values hold the project's names.
     assert all(set(row) == {"values", "difference", "count", "first_path"} for row in rows)
     assert "sha256:2" not in json.dumps(rows)
+
+
+def test_other_images_are_a_known_difference_of_a_run_that_names_them() -> None:
+    # m5's smoke runs from m5's images, its control from m3's.
+    named = (RunNames("s6m3-smoke", "v2-s6-m3", images=("sha256:1", "sha256:7")),
+             RunNames("s6m5-smoke", "v2-s6-m5", images=("sha256:2", "sha256:8")))  # fmt: skip
+    theirs, mine = (spec(run) for run in named)
+    rows = {row["difference"]: int(row["count"]) for row in spec_rows(theirs, mine, named)}
+    assert list(rows) == [NAMES, IMAGES, NOTE, LIMIT, INPUTS, OTHER]
+    assert (rows[NAMES], rows[IMAGES], rows[OTHER]) == (6, 2, 0)
+    # A drill runs from its control's images: there, another digest is not known.
+    plain = (RunNames("s6m3-smoke", "v2-s6-m3"), RunNames("s6m5-smoke", "v2-s6-m5"))
+    rows = {row["difference"]: int(row["count"]) for row in spec_rows(theirs, mine, plain)}
+    assert IMAGES not in rows and rows[OTHER] == 2
+    # Nor is a third image, that neither run names.
+    part = mine["components"]["comp-o3-lgb"]["inputDefinitions"]["parameters"]
+    part["worker_pool_specs"]["defaultValue"][0]["container_spec"]["image_uri"] = "i@sha256:3"
+    assert unknown(spec_rows(theirs, mine, named)) == 1
 
 
 def test_the_chains_alone_are_compared_task_by_task() -> None:

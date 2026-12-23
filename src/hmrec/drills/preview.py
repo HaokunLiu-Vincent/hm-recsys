@@ -79,7 +79,7 @@ class Preview:
 
 
 def identity_of(images: Images, run: str) -> RunIdentity:
-    """The identity of a run of m3's final images."""
+    """The identity of a run of the drills' images."""
     return RunIdentity(run, images.commit, images.pipeline, images.gpu)
 
 
@@ -121,13 +121,13 @@ def guard_answer(
 def task_command(
     preview: Preview, task: str, images: Images, extra: Mapping[str, str]
 ) -> list[str]:
-    """The command of ONE task of the tick as a job of its own (m3's image), on guard's plan.
+    """The command of ONE task of the tick as a job of its own, on guard's plan.
 
     Args:
         preview: guard's answer on the drill's state.
-        task: The task ("o8-publish", "c2-evaluate").
-        images: m3's final images.
-        extra: More options of scripts/v2_tick.py, e.g. {"--served": "blend"}.
+        task: The task ("o8-publish", "c2-evaluate", "o5-shard").
+        images: The drills' images.
+        extra: More options of scripts/v2_tick.py, e.g. {"--served": "blend"}, {"--shard": "S01"}.
 
     Raises:
         ValueError: If guard would open a new attempt or has nothing to do: the drill's task

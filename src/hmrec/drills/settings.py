@@ -1,9 +1,14 @@
-"""The drills' config, typed: configs/v2/drills.yaml (v2-s6-m4; docs/mlops_v2.md §15).
+"""The drills' configs, typed (v2-s6-m4, v2-s6-m5; docs/mlops_v2.md §15).
 
-The states of a drill, their mode and the note of their alert lines are configs/v2/tick.yaml's
-(drills); this config says what each drill copies, writes, runs and must show. The rule a copy is
-made by leaves out what its named rule leaves out AND every key the drill writes itself, so nothing
-a drill writes can already be there.
+Each milestone with drills has a config of its own (CONFIGS): m4's is configs/v2/drills.yaml, m5's
+configs/v2/drills_m5.yaml. A drill's number stands in one of them only. The states of a drill, their
+mode and the note of their alert lines are configs/v2/tick.yaml's (drills, more_drills); a config
+here says what each drill copies, writes, runs and must show. The rule a copy is made by leaves out
+what its named rule leaves out AND every key the drill writes itself, so nothing a drill writes can
+already be there.
+
+m5's config also has the entry "smoke": m5's own smoke is no drill, but it is judged like one, from
+its records and against a control, by rows that were committed before it ran.
 
 This module imports only the standard library, yaml, hmrec.paths and hmrec.drills.copies.
 """
@@ -21,7 +26,14 @@ from hmrec.drills.copies import CopyRule
 from hmrec.paths import ProjectPaths
 
 STATES = "states"
-PREFIX = f"{STATES}/s6m4-drill-"  # every state a drill may write lies below this prefix
+# Milestone -> its config below configs/v2/, and what the name of every state its drills may write
+# begins with (the same as configs/v2/tick.yaml's; a test compares them). The newest comes last.
+CONFIGS = {"v2-s6-m4": "drills.yaml", "v2-s6-m5": "drills_m5.yaml"}
+PREFIXES = {"v2-s6-m4": "s6m4-drill-", "v2-s6-m5": "s6m5-drill-"}
+# What a later config takes from m4's as it stands (its key shared_from), and does not repeat.
+SHARED = ("copy_rules", "scan", "watch", "policies")
+# The sources of m4's copies that are neither its control's states nor its bootstrap.
+OTHER_SOURCES = {"v2-s6-m4": ("s6m2-pipeline", "s6m4-drill-8-boot")}
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 MAX_TRIES = 3
@@ -66,13 +78,41 @@ class DrillRun:
 
 
 @dataclass(frozen=True)
-class Drill:
-    """One drill (docs/mlops_v2.md §15).
+class Control:
+    """The undisturbed run a drill is compared with. m4's: m3's smoke, of the same images.
 
     Attributes:
-        key: Its number: "1" ... "9b"; "2b" for drill 2's second form, "cost" for the check of
-            tick_cost.
+        pipeline: Its pipeline state's name.
+        t4_work: The work state of its T4 attempt.
+        k_work: The work state of its K attempt.
+        release: Its K release.
+        previous: Its T4 release.
+        milestone: The milestone it ran in.
+        records: The folder of its committed records, below results/.
+        after_t4: The listing of its pipeline state right after its T4 tick, below results/.
+    """
+
+    pipeline: str
+    t4_work: str
+    k_work: str
+    release: str
+    previous: str
+    milestone: str = "v2-s6-m3"
+    records: str = "v2_s6_m3/state_records"
+    after_t4: str = "v2_s6_m3/state_copy_s6m3-smoke2.csv"
+
+
+@dataclass(frozen=True)
+class Drill:
+    """One drill (docs/mlops_v2.md §15), or m5's smoke.
+
+    Attributes:
+        key: Its number: "1" ... "10"; "2b" for drill 2's second form, "cost" for the check of
+            tick_cost, "smoke" for m5's smoke.
+        prefix: What its states' names begin with (its milestone's).
         name_of: The drill whose state names it takes ("2" for "2b", "3" for "cost").
+        own_state: The one state of an entry that is no drill (m5's smoke), else "".
+        against: The control of an entry that has another than its config's, else None.
         title: What it shows.
         differs: The one thing that differs from an undisturbed run.
         control: The undisturbed run it is compared with.
@@ -83,7 +123,10 @@ class Drill:
     """
 
     key: str
+    prefix: str
     name_of: str
+    own_state: str
+    against: Control | None
     title: str
     differs: str
     control: str
@@ -94,9 +137,13 @@ class Drill:
 
     def state(self, number: int) -> str:
         """The name of the drill's pipeline state on its n-th try: "s6m4-drill-3-r2"."""
+        if self.own_state:
+            if number != 1:
+                raise ValueError(f"{self.own_state} is one state; it has no try {number}")
+            return self.own_state
         if not 1 <= number <= MAX_TRIES:
             raise ValueError(f"a drill has {MAX_TRIES} names, not a try {number}")
-        name = f"{PREFIX.removeprefix(STATES + '/')}{self.name_of}"
+        name = f"{self.prefix}{self.name_of}"
         return name if number == 1 else f"{name}-r{number}"
 
     def on_try(self, number: int) -> "Drill":
@@ -117,31 +164,15 @@ class Drill:
 
 @dataclass(frozen=True)
 class Images:
-    """m3's final images: the commit they were built from and their digests."""
+    """The images the drills run from: the commit they were built from and their digests.
+
+    m4's are m3's final images, m5's are its own.
+    """
 
     commit: str
     pipeline: str
     gpu: str
     serving: str
-
-
-@dataclass(frozen=True)
-class Control:
-    """The undisturbed run of the same images: m3's smoke.
-
-    Attributes:
-        pipeline: Its pipeline state's name.
-        t4_work: The work state of its T4 attempt.
-        k_work: The work state of its K attempt.
-        release: Its K release.
-        previous: Its T4 release.
-    """
-
-    pipeline: str
-    t4_work: str
-    k_work: str
-    release: str
-    previous: str
 
 
 @dataclass(frozen=True)
@@ -213,12 +244,12 @@ class WatchSettings:
 
 @dataclass(frozen=True)
 class DrillsSettings:
-    """configs/v2/drills.yaml.
+    """One milestone's drills (configs/v2/drills.yaml, configs/v2/drills_m5.yaml).
 
     Attributes:
         milestone: The milestone of every drill job.
-        records: The folder of m4's records in the repository.
-        images: m3's final images.
+        records: The folder of the milestone's records in the repository.
+        built: The images the drills run from; None while they are not built (see images).
         control: The undisturbed run.
         drills: Every drill by its number.
         scan: The checkpoint scan.
@@ -228,12 +259,29 @@ class DrillsSettings:
 
     milestone: str
     records: str
-    images: Images
+    built: Images | None
     control: Control
     drills: Mapping[str, Drill]
     scan: ScanSettings
     watch: WatchSettings
     policies: Mapping[str, str]
+
+    @property
+    def images(self) -> Images:
+        """The images the drills run from.
+
+        Raises:
+            ValueError: If the config does not name them yet: they are built after the review of the
+                milestone's plan, and named in a commit of their own before the first job.
+        """
+        if self.built is None:
+            raise ValueError(f"the images of {self.milestone} are not built; its config names none")
+        return self.built
+
+    def for_drill(self, key: str) -> "DrillsSettings":
+        """The settings as this drill sees them: with its own control, if its entry names one."""
+        own = self.drill(key).against
+        return self if own is None else replace(self, control=own)
 
     def drill(self, key: str) -> Drill:
         """The drill of that number.
@@ -287,8 +335,15 @@ def state_copy(entry: Mapping[str, Any], rules: Mapping[str, CopyRule]) -> State
                      made_by)  # fmt: skip
 
 
-def read_drill(key: str, entry: Mapping[str, Any], rules: Mapping[str, CopyRule]) -> Drill:
-    """One drill of the config.
+def read_control(entry: Mapping[str, Any]) -> Control:
+    """A control: its states and releases, and where its records are."""
+    return Control(**{name: str(value) for name, value in entry.items()})
+
+
+def read_drill(
+    key: str, entry: Mapping[str, Any], rules: Mapping[str, CopyRule], prefix: str
+) -> Drill:
+    """One entry of the config's drills (prefix: what the milestone's drill states begin with).
 
     Raises:
         ValueError: If a run's kind is neither "pipeline" nor "job", or it has no rows.
@@ -299,8 +354,10 @@ def read_drill(key: str, entry: Mapping[str, Any], rules: Mapping[str, CopyRule]
     if any(run.kind not in ("pipeline", "job") for run in runs) or not entry["rows"]:
         raise ValueError(f"drill {key}: a run is a pipeline run or a job, and a drill has rows")
     rows = {str(name): str(rule) for name, rule in entry["rows"].items()}
-    return Drill(key, str(entry.get("name_of", key)), str(entry["title"]), str(entry["differs"]),
-                 str(entry["control"]), copies, runs, rows, entry)  # fmt: skip
+    against = read_control(entry["against"]) if "against" in entry else None
+    return Drill(key, prefix, str(entry.get("name_of", key)), str(entry.get("state", "")), against,
+                 str(entry["title"]), str(entry["differs"]), str(entry["control"]), copies, runs,
+                 rows, entry)  # fmt: skip
 
 
 def read_scan(entry: Mapping[str, Any]) -> ScanSettings:
@@ -334,16 +391,17 @@ def check_settings(settings: DrillsSettings) -> None:
     """What the config must hold beyond its form.
 
     Raises:
-        ValueError: If a digest or the commit is malformed, or a drill copies a state that a drill
-            does not make and that is not one of the control's, the pipeline's or its bootstrap's.
+        ValueError: If a digest or the commit is malformed, or a drill copies a state that is
+            neither one of the control's nor one of OTHER_SOURCES.
     """
-    images = settings.images
-    digests = (images.pipeline, images.gpu, images.serving)
-    if not all(DIGEST.match(digest) for digest in digests) or len(images.commit) != 40:
-        raise ValueError("the images are named by their digests and their full commit")
+    images = settings.built
+    if images is not None:
+        digests = (images.pipeline, images.gpu, images.serving)
+        if not all(DIGEST.match(digest) for digest in digests) or len(images.commit) != 40:
+            raise ValueError("the images are named by their digests and their full commit")
     control = settings.control
     allowed = {control.pipeline, control.t4_work, control.k_work, f"{control.pipeline}-boot",
-               "s6m2-pipeline", "s6m4-drill-8-boot"}  # fmt: skip
+               *OTHER_SOURCES.get(settings.milestone, ())}  # fmt: skip
     for drill in settings.drills.values():
         for copy in drill.copies:
             if copy.source not in allowed:
@@ -351,19 +409,23 @@ def check_settings(settings: DrillsSettings) -> None:
 
 
 def parse_drills(document: Mapping[str, Any]) -> DrillsSettings:
-    """The settings of a loaded configs/v2/drills.yaml.
+    """The settings of a loaded config of drills (with its shared parts, see load_drills).
 
     Raises:
         ValueError: If a part is malformed (see the functions above).
     """
+    milestone, images = str(document["milestone"]), document["images"]
+    if milestone not in PREFIXES:
+        raise ValueError(f"no drills of {milestone}; the milestones with drills: {list(PREFIXES)}")
     rules = {str(name): copy_rule(entry) for name, entry in document["copy_rules"].items()}
-    drills = {str(key): read_drill(str(key), entry, rules)
+    drills = {str(key): read_drill(str(key), entry, rules, PREFIXES[milestone])
               for key, entry in document["drills"].items()}  # fmt: skip
+    named = None if images is None else {name: str(value) for name, value in images.items()}
     settings = DrillsSettings(
-        milestone=str(document["milestone"]),
+        milestone=milestone,
         records=str(document["records"]),
-        images=Images(**{name: str(value) for name, value in document["images"].items()}),
-        control=Control(**{name: str(value) for name, value in document["control"].items()}),
+        built=None if named is None else Images(**named),
+        control=read_control(document["control"]),
         drills=drills,
         scan=read_scan(document["scan"]),
         watch=WatchSettings(**document["watch"]),
@@ -373,23 +435,74 @@ def parse_drills(document: Mapping[str, Any]) -> DrillsSettings:
     return settings
 
 
-def drills_config_file(paths: ProjectPaths) -> Path:
-    """configs/v2/drills.yaml.
+def drills_config_file(paths: ProjectPaths, milestone: str = "v2-s6-m4") -> Path:
+    """The drills' config of a milestone (m4's: configs/v2/drills.yaml).
 
     Its name is here and not a property of hmrec.paths, because hmrec.paths is code of the tick,
-    and m4 changes no file that m3's final images run.
+    and neither m4 nor m5 changes it.
     """
-    return paths.v2_configs_dir / "drills.yaml"
+    return paths.v2_configs_dir / CONFIGS[milestone]
+
+
+def load_document(config_file: Path) -> dict[str, Any]:
+    """A config of drills as it is parsed: with the parts it takes from another one.
+
+    m5's names m4's file (shared_from), and SHARED is read from there: one copy of each rule.
+
+    Raises:
+        ValueError: If a config has a part of its own that it also takes from the other.
+    """
+    document = yaml.safe_load(config_file.read_text(encoding="utf-8"))
+    if "shared_from" not in document:
+        return document
+    twice = [name for name in SHARED if name in document]
+    if twice:
+        raise ValueError(f"{config_file.name} takes {twice} from {document['shared_from']}")
+    other = yaml.safe_load((config_file.parent / document["shared_from"]).read_text("utf-8"))
+    return {**{name: other[name] for name in SHARED}, **document}
 
 
 def load_drills(config_file: Path) -> DrillsSettings:
-    """Read configs/v2/drills.yaml (see parse_drills)."""
-    return parse_drills(yaml.safe_load(config_file.read_text(encoding="utf-8")))
+    """Read one config of drills (see parse_drills)."""
+    return parse_drills(load_document(config_file))
+
+
+def every_config(paths: ProjectPaths) -> list[DrillsSettings]:
+    """The drills of every milestone, the newest first."""
+    return [load_drills(drills_config_file(paths, milestone)) for milestone in reversed(CONFIGS)]
+
+
+def config_of_drill(paths: ProjectPaths, key: str) -> DrillsSettings:
+    """The config that has this drill, as the drill sees it (its own control).
+
+    Raises:
+        ValueError: If no milestone has the drill.
+    """
+    configs = every_config(paths)
+    for settings in configs:
+        if key in settings.drills:
+            return settings.for_drill(key)
+    known = [name for settings in configs for name in settings.drills]
+    raise ValueError(f"no drill {key!r}; the drills are {known}")
+
+
+def config_of_state(paths: ProjectPaths, state: str) -> DrillsSettings:
+    """The config of the milestone whose records a state belongs to, by its name.
+
+    A drill's state has its milestone's prefix. Any other state (m5's smoke, a state that is only
+    listed) belongs to the newest milestone.
+    """
+    configs, name = every_config(paths), state.removeprefix(f"{STATES}/")
+    for settings in configs:
+        if name.startswith(PREFIXES[settings.milestone]):
+            return settings
+    return configs[0]
 
 
 def is_drill_state(key: str) -> bool:
-    """True for "states/s6m4-drill-..." with a plain state name: what drill tooling may write."""
-    return re.match(rf"^{re.escape(PREFIX)}[a-z0-9-]{{1,30}}$", key) is not None
+    """True for "states/s6m<n>-drill-..." with a plain state name: what drill tooling may write."""
+    prefixes = "|".join(re.escape(prefix) for prefix in PREFIXES.values())
+    return re.match(rf"^{STATES}/(?:{prefixes})[a-z0-9-]{{1,30}}$", key) is not None
 
 
 def expected_written(copies: Sequence[StateCopy]) -> dict[str, tuple[str, ...]]:

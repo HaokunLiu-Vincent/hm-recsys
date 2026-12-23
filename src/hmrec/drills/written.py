@@ -6,8 +6,8 @@ Two kinds:
                it: the pointer names the T4 release again, and the three tables lose K's rows. The
                smoke's own listing after its T4 tick proves them (check_rewound: the same md5)
     doctored   the one thing the drill makes wrong: a Top-12 part without one row (3), a record that
-               names another model (4, 9a, 9b), made-up weeks of one signal (6), a transactions file
-               that ends too early (1), two made-up tries (the tick_cost check)
+               names another model (4, 9a, 9b, 10), made-up weeks of one signal (6), a transactions
+               file that ends too early (1), two made-up tries (the tick_cost check)
 
 and drill 5's pointer, which is the source's own: it is written after the drill service has started
 on a state without one.
@@ -272,7 +272,7 @@ def replaced(content: bytes, old: str, new: str) -> bytes:
 def stale_everywhere(
     originals: Originals, settings: DrillsSettings, checkpoint: ScanCheckpoint, size: int
 ) -> tuple[dict[str, bytes], dict[str, bytes]]:
-    """Drill 9b: every record of the update of T4 names a stale checkpoint.
+    """Drills 9b and 10: every record of the update of T4 names a stale checkpoint.
 
     The update's own facts (its parent, its steps, its loss) stay the true update's: this is what a
     state looks like when the right job ran and the wrong file was kept.
@@ -280,7 +280,7 @@ def stale_everywhere(
     Args:
         originals: The control's records.
         settings: The drills' settings.
-        checkpoint: The checkpoint the scan's rule chose.
+        checkpoint: The checkpoint that takes the update's place (Chosen).
         size: Its size in bytes.
 
     Returns:
@@ -401,10 +401,24 @@ def cut_transactions(transactions: pl.LazyFrame, day_zero: date, last_day: date)
 
 @dataclass(frozen=True)
 class Chosen:
-    """What drill 9b serves: the scan's checkpoint and the size of its file."""
+    """What drills 9b and 10 put in the update's place: a kept checkpoint and its file's size."""
 
     checkpoint: ScanCheckpoint
     size: int
+
+
+def updates_parent(drill: Drill, settings: DrillsSettings, originals: Originals) -> Chosen:
+    """Drill 10's checkpoint: the file that the control's update of T4 started from.
+
+    Raises:
+        ValueError: If the config's checkpoint is not that update's parent (sha256).
+    """
+    stale = drill.raw["stale"]
+    (checkpoint,) = [one for one in settings.scan.checkpoints if one.predicts == stale["predicts"]]
+    parent = read_record(originals.read(settings.control.k_work, R12_RECORD))["parent_sha256"]
+    if parent != checkpoint.sha256:
+        raise ValueError(f"the update started from {parent}, not from {checkpoint.file}")
+    return Chosen(checkpoint, int(stale["size_bytes"]))
 
 
 def written_files(
@@ -421,10 +435,11 @@ def written_files(
         settings: The drills' settings.
         originals: The control's records and the fetched objects.
         written_at: The time in drill 6's made-up rows.
-        chosen: Drill 9b's checkpoint; None for every other drill.
+        chosen: The checkpoint of drill 9b or 10; None for every other drill.
 
     Raises:
-        ValueError: If the keys are not exactly the ones the config names, or 9b has no checkpoint.
+        ValueError: If the keys are not exactly the ones the config names, or drill 9b or 10 has no
+            checkpoint.
     """
     control = settings.control
     work = f"-{control.k_work.removeprefix(control.pipeline + '-')}"
@@ -445,9 +460,10 @@ def written_files(
     elif drill.key == "9a":
         after_t3 = settings.scan.checkpoints[0]
         files[work] = refused_by_trace(originals, control.k_work, after_t3)
-    elif drill.key == "9b":
+    elif drill.key in ("9b", "10"):
         if chosen is None:
-            raise ValueError("drill 9b writes the records of the checkpoint its scan chose")
+            raise ValueError(f"drill {drill.key} writes a checkpoint's records: of the one the "
+                             "scan chose (9b), or of the update's parent (10)")  # fmt: skip
         task, records = stale_everywhere(originals, settings, chosen.checkpoint, chosen.size)
         files[""].update(task)
         files[work] = records

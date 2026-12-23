@@ -39,7 +39,7 @@ def allowed_states(project: ProjectPaths, pipeline: str) -> tuple[str, ...]:
         settings = load_tick_settings(project.tick_config_file)
         names = [state.name for state in settings.states.values()]
         if pipeline == "tick-chains":
-            names = list(settings.drills.names)
+            names = list(settings.drill_names)
         return tuple(f"{settings.state_folder}/{name}" for name in names)
     if pipeline == "probe":
         probe = yaml.safe_load(project.quota_probe_config_file.read_text(encoding="utf-8"))

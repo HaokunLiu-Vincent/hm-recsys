@@ -19,6 +19,7 @@ from drill_example import (
     CLOSE_HALF,
     FIRST_LINE,
     K_WORK,
+    M5,
     PATHS,
     PIPELINE_RECORDS,
     PREVIOUS,
@@ -87,8 +88,8 @@ def measured(one: Play, name: str) -> str:
     return row["measured"]
 
 
-def test_every_drill_has_a_judge() -> None:
-    assert set(JUDGES) == set(SETTINGS.drills)
+def test_every_drill_of_both_milestones_has_a_judge() -> None:
+    assert set(JUDGES) == {*SETTINGS.drills, *M5.drills}
 
 
 # ---------------------------------------------------------------- 3, 4, 9a: a refused publish
@@ -532,8 +533,7 @@ def test_drill_5s_start_without_a_pointer_that_went_wrong_or_was_not_possible(
     assert SERVICE not in alerts.read_text(encoding="utf-8")
     assert not_passed(one) == ["load_failed", "load_failed_incident", "no_pointer"]
     # Another 503 than the service's own (Cloud Run's, when no instance starts) is no answer of it.
-    monkeypatch.setenv(ALERT_NOTE_VARIABLE, TICK.drills.note)
-    other = play(tmp_path / "other", "5", capsys, monkeypatch)
+    other = play(tmp_path / "other", "5", capsys, monkeypatch)  # with the note again
     other.copy(later=(POINTER,))
     started_late(other)
     moved_twice(other)

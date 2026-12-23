@@ -1,9 +1,10 @@
-"""The drill commands of infra/operate.sh (v2-s6-m4; docs/mlops_v2.md §15), run with stand-ins.
+"""The drill commands of infra/operate.sh (v2-s6-m4, m5; docs/mlops_v2.md §15), run with stand-ins.
 
 Each test runs a command's own bash source with stand-ins for gcloud (function g), for the listing
 of a state and for uv; no cloud API is called. What must hold (the task of 2026-12-23): a drill
-command writes only below states/s6m4-drill-, never into an existing state, and never replaces or
-deletes an object; what it fetches or uploads lies outside the repository.
+command writes only into a drill state (below states/s6m4-drill- or, from m5 on,
+states/s6m5-drill-), never into an existing state, and never replaces or deletes an object; what it
+fetches or uploads lies outside the repository.
 
 infra/ is not in a container image (.dockerignore), so each test has a branch for that case.
 """
@@ -17,14 +18,17 @@ from subprocess import CompletedProcess
 import pytest
 from test_infra_rules import INFRA, REPO, _code_lines, _function, _in_image
 
+from hmrec.drills.settings import PREFIXES
+
 PREFIX = "states/s6m4-drill-"
 DIGEST = "sha256:" + "a" * 64
 # Split: the publication tests refuse a bucket URL in any code file, a made-up one too.
 BUCKET = "gs://" + "made-up-bucket"
-FUNCTIONS = ("require_v2_state", "require_v2_drill_state", "v2_outside_folder", "require_digest",
+FUNCTIONS = ("require_v2_state", "is_v2_drill_state", "require_v2_drill_state",
+             "v2_outside_folder", "require_digest",
              "v2_service_flags", "v2_mask", "v2_limited", "v2_read_again", "v2_write_once",
              "v2_dry_run_once")  # fmt: skip
-NAMES = ("V2_STATES_FOLDER", "V2_SCRATCH_FOLDER", "V2_DRILL_PREFIX", "V2_SERVICE_STATE_MOUNT",
+NAMES = ("V2_STATES_FOLDER", "V2_SCRATCH_FOLDER", "V2_DRILL_PREFIXES", "V2_SERVICE_STATE_MOUNT",
          "V2_LISTING_LIMIT_SECONDS", "V2_COPY_LIMIT_SECONDS", "V2_UPLOAD_LIMIT_SECONDS",
          "V2_UPLOAD_BYTES_A_SECOND")  # fmt: skip
 # gcloud's words for a write that the precondition refuses: the object exists.
@@ -256,6 +260,27 @@ def test_a_put_writes_each_file_once_and_only_into_a_drill_state(tmp_path: Path)
     for folder in (str(REPO / "results"), "relative", str(tmp_path / "missing"), ""):
         result, calls = _command(tmp_path, "v2-drill-put", f"{PREFIX}6", folder)
         assert result.returncode != 0 and calls == [], folder
+
+
+def test_the_drill_states_of_both_milestones_may_be_written_and_no_other(tmp_path: Path) -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    # The script and the drills' configs name the same prefixes.
+    (line,) = [line for line in _names().splitlines() if line.startswith("V2_DRILL_PREFIXES=")]
+    named = line.split("=", 1)[1].strip('"').replace("${V2_STATES_FOLDER}", "states").split()
+    assert named == [f"states/{prefix}" for prefix in PREFIXES.values()]
+    files = tmp_path / "files"
+    files.mkdir()
+    (files / "a.json").write_text("x", encoding="utf-8")
+    for state in ("states/s6m4-drill-6", "states/s6m5-drill-10",
+                  "states/s6m5-drill-10-r2-20200923-a1"):  # fmt: skip
+        result, calls = _command(tmp_path, "v2-drill-put", state, str(files))
+        assert result.returncode == 0 and any("[cp]" in call for call in calls), state
+    for state in ("states/s6m5-drill-", "states/s6m5-smoke", "states/s6m6-drill-1",
+                  "states/s6m5-drill", "scratch/s6m5-drill-10"):  # fmt: skip
+        result, calls = _command(tmp_path, "v2-drill-put", state, str(files))
+        assert result.returncode != 0 and calls == [], state
 
 
 def test_an_upload_that_fails_or_hangs_is_made_again(tmp_path: Path) -> None:
@@ -522,7 +547,9 @@ def test_the_failed_tries_are_downloaded_for_a_drill_state_only(tmp_path: Path) 
     if _in_image():
         assert not INFRA.exists()
         return
-    for state, excluded in ((f"{PREFIX}8-20200916-a1", False), ("states/s6m3-smoke", True)):
+    states = {f"{PREFIX}8-20200916-a1": False, "states/s6m3-smoke": True,
+              "states/s6m5-drill-10": False, "states/s6m5-smoke": True}  # fmt: skip
+    for state, excluded in states.items():
         work = tmp_path / state.replace("/", "_")
         work.mkdir()
         # The command makes its folder below the current one: here the test's, not the project's.

@@ -1,9 +1,11 @@
-"""Drills of v2-s6-m4 played on the laptop, for the tests of hmrec.drills (not a test).
+"""Drills of stage 6 played on the laptop, for the tests of hmrec.drills (not a test).
 
 A played drill is what its runs would leave: the downloaded records of its states, the listings
-taken before and after, and m4's tables. Built by the real writers wherever one exists:
+taken before and after, and the milestone's tables. The drills of v2-s6-m4 are played on m3's
+smoke's committed records; m5's (drill 10, and its smoke) on the same records under m5's names,
+until m5's smoke has records of its own (m5_results). Built by the real writers wherever one exists:
 
-    a copy                 the drill's rule (configs/v2/drills.yaml) on the smoke's committed
+    a copy                 the drill's rule (its milestone's config) on the smoke's committed
                            records, then the files hmrec.drills.written makes
     guard's plan, ticks    guard.decide, records.append_tick_row
     a unit's records       task.run_unit, task.stopped_record, tries.complete_tries
@@ -12,7 +14,7 @@ taken before and after, and m4's tables. Built by the real writers wherever one 
     alert lines            the lines these write to the standard output, read back from it
     a copy's record        hmrec.drills.copies: copy_record_rows, written_rows
     listings               hmrec.bucket_listing.write_listing_record
-    m4's tables            hmrec.drills.evidence, hmrec.csv_records.append_rows
+    the tables             hmrec.drills.evidence, hmrec.csv_records.append_rows
 
 Made by hand, because their writer is a cloud API or a whole tick: a run's description, the log
 entry around a line, an incident, and the manifest of a release the drill publishes (the smoke's,
@@ -26,7 +28,7 @@ import json
 import shutil
 import time
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -35,7 +37,7 @@ import pytest
 
 from hmrec.bucket_listing import ListedObject, write_listing_record
 from hmrec.csv_records import append_rows
-from hmrec.drills.case import CONTROL_RECORDS, Case, listing_name, read_table
+from hmrec.drills.case import Case, listing_name, read_table
 from hmrec.drills.copies import (
     COPY_RECORD_COLUMNS,
     CopiedState,
@@ -54,7 +56,14 @@ from hmrec.drills.evidence import (
     read_lines,
     run_rows,
 )
-from hmrec.drills.settings import STATES, Drill, StateCopy, drills_config_file, load_drills
+from hmrec.drills.settings import (
+    STATES,
+    Drill,
+    DrillsSettings,
+    StateCopy,
+    drills_config_file,
+    load_drills,
+)
 from hmrec.drills.written import Chosen, Originals, write_out, written_files
 from hmrec.paths import get_paths
 from hmrec.ranking.records import write_once
@@ -69,8 +78,10 @@ from hmrec.tick_v2.task import UnitContext, run_unit
 
 PATHS = get_paths()
 SETTINGS = load_drills(drills_config_file(PATHS))
+# m5's config, with the images that opened the records its plays use.
+M5 = replace(load_drills(drills_config_file(PATHS, "v2-s6-m5")), built=SETTINGS.images)
 TICK = load_tick_settings(PATHS.tick_config_file)
-SMOKE_RECORDS = PATHS.results_root / CONTROL_RECORDS
+SMOKE_RECORDS = PATHS.results_root / SETTINGS.control.records
 # m2's pipeline state, the source of drill 5's copy; every other source is the smoke's.
 PIPELINE_RECORDS = PATHS.results_root / "v2_s6_m2" / "state_records"
 RECORDS_OF = {"s6m2-pipeline": PIPELINE_RECORDS}
@@ -92,6 +103,25 @@ def copy_records(source: Path, target: Path, takes: Callable[[str], bool]) -> No
             shutil.copyfile(path, target / key)
 
 
+def under_m5s_names(source: Path, target: Path) -> None:
+    """Copy records of m3's smoke as if m5's had left them: the names in keys and contents."""
+    for path in sorted(source.rglob("*")):
+        if path.is_file():
+            key = path.relative_to(source).as_posix()
+            (target / key).parent.mkdir(parents=True, exist_ok=True)
+            content = path.read_bytes().replace(b"s6m3-smoke", b"s6m5-smoke")
+            (target / key).write_bytes(content.replace(b"v2-s6-m3", b"v2-s6-m5"))
+
+
+def m5_results(folder: Path) -> Path:
+    """A results/ in which m5's smoke has left its records: m3's, under m5's names."""
+    theirs, mine = SETTINGS.control, M5.control
+    for old, new in ((theirs.pipeline, mine.pipeline), (theirs.t4_work, mine.t4_work),
+                     (theirs.k_work, mine.k_work)):  # fmt: skip
+        under_m5s_names(SMOKE_RECORDS / old, folder / mine.records / new)
+    return folder
+
+
 def listed(content: bytes) -> ListedObject:
     """What a bucket's listing says of an object (its crc32c is left empty)."""
     md5 = base64.b64encode(hashlib.md5(content).digest()).decode("ascii")
@@ -111,7 +141,7 @@ class Play:
 
     Attributes:
         key: The drill.
-        folder: The test's folder: downloaded/ (the states' records) and tables/ (m4's tables).
+        folder: The test's folder: downloaded/ (the states' records) and tables/ (the milestone's).
         capsys: Where the alert lines are read back from.
         entries: The log entries so far.
         incidents: The incidents so far.
@@ -119,6 +149,8 @@ class Play:
         services: Which of them are services.
         moments: How many moments of the play have passed (a minute each).
         number: Which of the drill's three tries it is.
+        settings: The milestone's config, as the drill sees it.
+        results_root: The results/ that holds the control's committed records.
     """
 
     key: str
@@ -130,18 +162,20 @@ class Play:
     services: set[str] = field(default_factory=set)
     moments: int = 0
     number: int = 1
+    settings: DrillsSettings = SETTINGS
+    results_root: Path = PATHS.results_root
 
     @property
     def drill(self) -> Drill:
         """The drill, with the copies of this try."""
-        return SETTINGS.drill(self.key).on_try(self.number)
+        return self.settings.drill(self.key).on_try(self.number)
 
     @property
     def case(self) -> Case:
         """What the drill's judge reads."""
-        return Case(self.drill, self.name, SETTINGS, TICK,
+        return Case(self.drill, self.name, self.settings, TICK,
                     load_acceptance(PATHS.tick_config_file), self.folder / "downloaded",
-                    PATHS.results_root, self.folder / "tables")  # fmt: skip
+                    self.results_root, self.folder / "tables")  # fmt: skip
 
     @property
     def name(self) -> str:
@@ -165,26 +199,29 @@ class Play:
     # ---- the states
 
     def copy(self, chosen: Chosen | None = None, fetched: Path | None = None,
-             later: Collection[str] = ()) -> None:  # fmt: skip
+             later: Collection[str] = (), placed: bytes | None = None) -> None:  # fmt: skip
         """Make the drill's copies and its doctored files, then take the first listings.
 
         Args:
-            chosen: Drill 9b's checkpoint.
+            chosen: The checkpoint of drill 9b or 10.
             fetched: Where the fetched originals are.
             later: Keys that the play writes itself, later (drill 5's pointer).
+            placed: The bytes of the one object that the drill takes from another state.
         """
         drill = self.drill
-        records = (SMOKE_RECORDS, PIPELINE_RECORDS)
-        originals = Originals(records, fetched or self.folder / "fetched")
-        files = written_files(drill, SETTINGS, originals, WHEN, chosen)
+        smoke = self.results_root / self.settings.control.records
+        originals = Originals((smoke, PIPELINE_RECORDS), fetched or self.folder / "fetched")
+        files = written_files(drill, self.settings, originals, WHEN, chosen)
         for entry in drill.copies:
-            source = RECORDS_OF.get(entry.source, SMOKE_RECORDS) / entry.source
+            source = RECORDS_OF.get(entry.source, smoke) / entry.source
             self.root(entry.suffix).mkdir(parents=True)
             written = files.get(entry.suffix, {})
             if source.is_dir():  # the bootstrap's records are not in the repository
                 copy_records(source, self.root(entry.suffix), entry.rule.takes)
                 self.copy_record(entry, source, written)
             now = {key: content for key, content in written.items() if key not in later}
+            if entry.object_key and placed is not None:
+                now[entry.object_key] = placed
             write_out(self.folder / "downloaded", f"{self.name}{entry.suffix}", now)
             self.listing("before", entry.suffix)
 
@@ -216,8 +253,8 @@ class Play:
     # ---- the tick's own steps
 
     def identity(self, run: str) -> RunIdentity:
-        """A run of m3's final images."""
-        images = SETTINGS.images
+        """A run of the drill's images."""
+        images = self.settings.images
         return RunIdentity(run, images.commit, images.pipeline, images.gpu)
 
     def plan(self, run: str) -> TickPlan:
@@ -228,7 +265,7 @@ class Play:
         """The decision of guard and its row of ticks.csv, as a pipeline run writes it."""
         plan = self.plan(run)
         anchor = plan.anchor.isoformat() if plan.anchor else ""
-        images = SETTINGS.images
+        images = self.settings.images
         append_tick_row(self.state.results, {
             "run": run, "anchor": anchor, "week": plan.week, "attempt": str(plan.attempt),
             "kind": plan.kind, "decision": plan.decision(), "work_state": plan.work_state,
@@ -243,15 +280,20 @@ class Play:
         return UnitContext(self.state, plan, self.identity(run), unit, key, RUNTIME, "")
 
     def unit(self, plan: TickPlan, unit: str, run: str, number: int,
-             work: Callable[[], Any] = lambda: None) -> str:  # fmt: skip
-        """Run a unit with the tick's run_unit; what `work` raises is the unit's failure."""
+             work: Callable[[], Any] = lambda: None,
+             recheck: Callable[[], None] | None = None) -> str:  # fmt: skip
+        """Run a unit with the tick's run_unit; what `work` raises is the unit's failure.
+
+        `recheck` is what a finished unit asks before it is skipped (v2-s6-m5: a chain's file).
+        """
 
         def done() -> tuple[list[Any], dict[str, Any]]:
             work()
             return [], {}
 
         try:
-            return run_unit(self.context(plan, unit, run, number), done, time.perf_counter)
+            return run_unit(self.context(plan, unit, run, number), done, time.perf_counter,
+                            recheck)  # fmt: skip
         except (RuntimeError, ValueError):
             return "failed"
 
@@ -300,7 +342,7 @@ class Play:
             moment = datetime.fromisoformat(at[:19] + "+00:00") + timedelta(seconds=seconds)
             self.incidents.append({
                 "openTime": moment.strftime("%Y-%m-%dT%H:%M:%SZ"), "resource": resource,
-                "policy": {"displayName": SETTINGS.policies[kind]},
+                "policy": {"displayName": self.settings.policies[kind]},
             })  # fmt: skip
 
     def run(self, run_name: str, status: str, tasks: Sequence[tuple[str, str, str]]) -> str:
@@ -337,15 +379,15 @@ class Play:
             self.entry("failed_run", resource, payload, None)
         return f"900{number}"
 
-    # ---- m4's tables
+    # ---- the milestone's tables
 
     def rows(self, name: str) -> list[dict[str, str]]:
-        """The rows of one of m4's tables so far."""
+        """The rows of one of the milestone's tables so far."""
         path = self.folder / "tables" / name
         return read_table(path) if path.exists() else []
 
     def table(self, name: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]) -> None:
-        """Append rows to one of m4's tables."""
+        """Append rows to one of the milestone's tables."""
         (self.folder / "tables").mkdir(exist_ok=True)
         ordered = [{column: row[column] for column in columns} for row in rows]
         append_rows(self.folder / "tables" / name, tuple(columns), ordered)
@@ -353,7 +395,7 @@ class Play:
     def write_alerts(self) -> None:
         """alerts_<state>.csv from the entries and incidents of the play."""
         rows = alert_rows(read_lines(self.entries), read_incidents({"alerts": self.incidents}),
-                          SETTINGS.policies, self.sources, self.services)  # fmt: skip
+                          self.settings.policies, self.sources, self.services)  # fmt: skip
         # A drill without a line has the table all the same, with its header only.
         (self.folder / "tables").mkdir(exist_ok=True)
         write_once(self.folder / "tables" / f"alerts_{self.name}.csv", ALERT_COLUMNS, rows)
@@ -361,9 +403,13 @@ class Play:
 
 def play(tmp_path: Path, key: str, capsys: pytest.CaptureFixture[str],
          monkeypatch: pytest.MonkeyPatch, number: int = 1) -> Play:  # fmt: skip
-    """A drill's n-th try to be played; its process's alert lines carry the drills' note."""
-    monkeypatch.setenv(ALERT_NOTE_VARIABLE, TICK.drills.note)
-    return Play(key, tmp_path, capsys, number=number)
+    """The n-th try of a drill to be played; its process's alert lines carry the drills' note."""
+    one = Play(key, tmp_path, capsys, number=number)
+    if key in M5.drills:
+        results = m5_results(tmp_path / "results")
+        one = replace(one, settings=M5.for_drill(key), results_root=results)
+    monkeypatch.setenv(ALERT_NOTE_VARIABLE, TICK.drill_note(one.name))
+    return one
 
 
 def change_rows(path: Path, change: Callable[[dict[str, str]], dict[str, str] | None]) -> None:
