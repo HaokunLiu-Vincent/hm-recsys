@@ -15,3 +15,4 @@ written_at_utc,state,when,decision,anchor,week,attempt,work_state,previous_relea
 2026-12-23T10:25:57+00:00,s6m4-drill-5-r2,between the moves,nothing to do,,,0,,,,
 2026-12-23T10:29:09+00:00,s6m4-drill-8,before run-2,open: continues attempt 1,2020-09-16,T4,1,states/s6m4-drill-8-20200916-a1,,c1-ingest c2-evaluate c3-samples c4-chain-r12 c4-chain-r6 o1-base o2-prerank o4-dcn,T4
 2026-12-23T10:30:50+00:00,s6m4-drill-5-r2,after the moves,nothing to do,,,0,,,,
+2026-12-23T10:45:37+00:00,s6m4-drill-9b,before run-1,open: continues attempt 1,2020-09-23,K,1,states/s6m4-drill-9b-20200923-a1,2020-09-16-a1,c1-ingest c2-evaluate c3-samples c4-chain-r12 c4-chain-r6,S01 S02 S03 S04 S05
