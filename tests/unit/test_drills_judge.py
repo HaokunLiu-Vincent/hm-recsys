@@ -504,6 +504,11 @@ def test_drill_5_as_it_should_go_and_when_the_service_follows_late(
     assert measured(one, "load_failed").startswith("1 line(s) at ['2026-12-24T01:01:00'], 1 with")
     assert "4 questions before the write, 4 of them 503" in measured(one, "no_pointer")
     assert measured(one, "first_answer") == "55.0 s from the pointer's write to the first 200"
+    live = one.folder / "tables" / "live_service.csv"
+    assert measured(one, "live") == "2 readings (['before m4', 'after m4']), all equal"
+    change_rows(live, lambda row: {**row, "health": "ok" if row["when"] == "before m4" else "gone"})
+    assert not_passed(one) == ["live"]
+    assert measured(one, "live").endswith("2 distinct values")
     late = play(tmp_path / "late", "5", capsys, monkeypatch)
     late.copy(later=(POINTER,))
     started_late(late)
@@ -601,6 +606,7 @@ def test_drill_7_as_it_should_go_and_from_another_parent(
     one.table("state_digests.csv", DIGEST_COLUMNS,
               [digest_row("states/s6m3-smoke-20200923-a1", "later", {}, "x")])  # fmt: skip
     assert not_passed(one) == ["parents", "remade", "recorded_first", "untouched"]
+    assert measured(one, "untouched").endswith("2 distinct values")
 
 
 # ---------------------------------------------------------------- 8: a killed task

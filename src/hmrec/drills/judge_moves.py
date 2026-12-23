@@ -1,7 +1,7 @@
 """The judges of the drills that move the pointer (v2-s6-m4): 5 and 7."""
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 
 from hmrec.bucket_listing import ListedObject
@@ -45,6 +45,14 @@ def switch_times(rows: Sequence[dict[str, str]]) -> list[tuple[str, str]]:
 def moment(text: str) -> datetime:
     """A time with its zone."""
     return datetime.fromisoformat(text)
+
+
+def alike(values: Collection[object]) -> str:
+    """What the distinct values of several readings say: all equal, or how many there are.
+
+    Drill 7's committed table still words it "1 different" for one distinct value.
+    """
+    return "all equal" if len(values) == 1 else f"{len(values)} distinct values"
 
 
 def started_without_a_pointer(case: Case) -> dict[str, Outcome]:
@@ -127,7 +135,7 @@ def rollback_and_forward(case: Case) -> dict[str, Outcome]:
         "next_tick": Outcome(f"guard's answers at {[row['when'] for row in previews]}: "
                              f"{sorted(answers)}", len(previews) >= 3 and len(answers) == 1),
         "live": Outcome(f"{len(live)} readings ({[row['when'] for row in live]}), "
-                        f"{len(same)} different", len(live) >= 2 and len(same) == 1),
+                        f"{alike(same)}", len(live) >= 2 and len(same) == 1),
         "rate": Outcome(f"{(len(asked) - 1) / span:.2f} questions a second over {span:.0f} s",
                         None),
         "memory": Outcome(f"highest share of the service's memory, a minute: {max(shares):.3f}; "
@@ -196,6 +204,6 @@ def withdrawn_release(case: Case) -> dict[str, Outcome]:
                                   all(weeks == ["T4"] and first
                                       for weeks, first in recorded.values())),
         "untouched": Outcome(f"{len(digests)} listings of the smoke's K work state, "
-                             f"{len(same)} different", len(digests) >= 2 and len(same) == 1),
+                             f"{alike(same)}", len(digests) >= 2 and len(same) == 1),
         "lines": lines_row(case, ()),
     }  # fmt: skip
