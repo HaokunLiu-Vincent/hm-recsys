@@ -247,9 +247,9 @@ def test_the_committed_keep_set_holds_what_a_rollback_to_t4_reads() -> None:
 
 def test_an_image_is_kept_when_a_record_names_it_or_something_needs_it() -> None:
     lines = ["Listing items under project <project>", "",
-             f"made-up,{A},commit1,2026-12-02T00:00:00,10",
-             f"made-up-gpu,{B},commit2,2026-12-01T00:00:00,20",
-             f"made-up-serving,{C},,2026-12-03T00:00:00,30"]  # fmt: skip
+             f"made-up,{A},commit1,2026-12-02T00:00:00Z,10",
+             f"made-up-gpu,{B},commit2,2026-12-01T00:00:00Z,20",
+             f"made-up-serving,{C},,2026-12-03T00:00:00Z,30"]  # fmt: skip
     named = named_digests({"results/v2/jobs.csv": f"a,{A}\nb,{A}\n", "docs/x.md": f"{A} ran",
                            "results/v2_s6_m2/registry_images.csv": f"{B}\n{C}\n"})  # fmt: skip
     assert named == {A: ["docs/x.md", "results/v2/jobs.csv"]}
@@ -266,6 +266,9 @@ def test_an_image_is_kept_when_a_record_names_it_or_something_needs_it() -> None
         image_rows(parse_images(lines), named, {}, [NeededImages("commit9", "x")], NOW)
     with pytest.raises(ValueError, match="2 images listed, 1 digests"):
         parse_images([lines[2], lines[2]])
+    # The machine's local time, which gcloud prints by default, has no mark: it is refused.
+    with pytest.raises(ValueError, match="1 upload times are not marked as UTC"):
+        parse_images([lines[2], lines[3].replace("T00:00:00Z", "T11:00:00")])
 
 
 def _answers(folder: Path) -> Path:

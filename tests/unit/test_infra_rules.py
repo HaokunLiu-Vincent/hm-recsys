@@ -1771,3 +1771,5 @@ def test_the_image_listing_of_v2_deletes_nothing() -> None:
     listing = text[text.index("  v2-images-list)") : text.index("  v2-download-serving)")]
     assert "docker images list" in listing and "delete" not in listing
     assert listing.count("| v2_mask") == 1
+    # The upload times are UTC and say so; without this gcloud prints this machine's local time.
+    assert 'createTime.date("%Y-%m-%dT%H:%M:%SZ", tz=UTC)' in listing

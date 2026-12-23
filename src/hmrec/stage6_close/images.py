@@ -37,7 +37,8 @@ def parse_images(lines: Sequence[str]) -> list[dict[str, str]]:
     """The images of the listing; gcloud's own messages are skipped.
 
     Raises:
-        ValueError: If a digest is listed twice, or no image is listed.
+        ValueError: If a digest is listed twice, if no image is listed, or if an upload time is not
+            marked as UTC (gcloud prints the machine's local time unless it is told).
     """
     images = []
     for row in csv.reader(lines):
@@ -48,6 +49,9 @@ def parse_images(lines: Sequence[str]) -> list[dict[str, str]]:
     digests = [image["digest"] for image in images]
     if not images or len(set(digests)) != len(digests):
         raise ValueError(f"{len(images)} images listed, {len(set(digests))} digests")
+    local = [image["created_utc"] for image in images if not image["created_utc"].endswith("Z")]
+    if local:
+        raise ValueError(f"{len(local)} upload times are not marked as UTC, the first: {local[0]}")
     return images
 
 

@@ -2132,12 +2132,13 @@ print(json.dumps(spec, indent=2))' \
     ;;
   v2-images-list)
     # Read-only (docs/mlops_v2.md §13.4): every image of the four repositories, one line each:
-    # repository, digest, tags, upload time, size in bytes. Nothing is deleted here.
+    # repository, digest, tags, upload time in UTC (gcloud gives this machine's local time unless it
+    # is told), size in bytes. Nothing is deleted here.
     require_v2_pipeline
     for image in "$IMAGE_REPOSITORY" "${IMAGE_REPOSITORY}-gpu" "$SERVICE_IMAGE_REPOSITORY" \
       "${IMAGE_REPOSITORY}-serving-v2"; do
       g artifacts docker images list "$image" --include-tags \
-        --format 'csv[no-heading](package.basename(),version,tags,createTime,metadata.imageSizeBytes)' \
+        --format 'csv[no-heading](package.basename(),version,tags,createTime.date("%Y-%m-%dT%H:%M:%SZ", tz=UTC),metadata.imageSizeBytes)' \
         2>&1 | v2_mask
     done
     ;;
