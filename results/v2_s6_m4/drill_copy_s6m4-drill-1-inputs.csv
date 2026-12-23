@@ -1,0 +1,3 @@
+state,source,key,what,size_bytes,md5_base64,sha256
+states/s6m4-drill-1-inputs,this machine,data/processed/metadata.json,written,775,nurwuhIfLX1iclAgmABtSA==,da0a6023af36d02014a4df2feb7ee369bcb50745311bb9550b854cf3e4ec017c
+states/s6m4-drill-1-inputs,this machine,data/processed/transactions.parquet,written,168993581,RiPnGFQagciL2fBb2imwNQ==,5f568bd82344c8b684d9e792fae8b784e8fd1e257d9210b5c80198e3446f8274

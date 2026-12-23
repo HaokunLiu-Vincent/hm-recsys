@@ -22,12 +22,16 @@ DIGEST = "sha256:" + "a" * 64
 # Split: the publication tests refuse a bucket URL in any code file, a made-up one too.
 BUCKET = "gs://" + "made-up-bucket"
 FUNCTIONS = ("require_v2_state", "require_v2_drill_state", "v2_outside_folder", "require_digest",
-             "v2_service_flags", "v2_mask", "v2_limited", "v2_read_again",
+             "v2_service_flags", "v2_mask", "v2_limited", "v2_read_again", "v2_write_once",
              "v2_dry_run_once")  # fmt: skip
 NAMES = ("V2_STATES_FOLDER", "V2_SCRATCH_FOLDER", "V2_DRILL_PREFIX", "V2_SERVICE_STATE_MOUNT",
-         "V2_LISTING_LIMIT_SECONDS", "V2_COPY_LIMIT_SECONDS")  # fmt: skip
+         "V2_LISTING_LIMIT_SECONDS", "V2_COPY_LIMIT_SECONDS", "V2_UPLOAD_LIMIT_SECONDS",
+         "V2_UPLOAD_BYTES_A_SECOND")  # fmt: skip
+# gcloud's words for a write that the precondition refuses: the object exists.
+REFUSED = "ERROR: HTTPError 412: At least one of the pre-conditions you specified did not hold.\n"
 # gcloud, a state's listing and uv: each call adds a line to `calls`, its answer is a file. A call
-# that matches `fail` fails every time, one that matches `fail_once` the first time only.
+# that matches `fail` fails every time, with the words of `refusal`; one that matches `fail_once`
+# the first time only.
 STAND_INS = """
 sleep() { :; }
 PROJECT_ID=made-up-project EXPERIMENT_BUCKET=made-up-bucket V2_PROJECT_NUMBER=123456789012
@@ -46,7 +50,9 @@ g() {
     rm "$WORK/fail_once"
     return 1
   fi
-  [ ! -e "$WORK/fail" ] || ! grep -q -- "$(cat "$WORK/fail")" <<< " $* "
+  [ -e "$WORK/fail" ] && grep -q -- "$(cat "$WORK/fail")" <<< " $* " || return 0
+  cat "$WORK/refusal" 2>/dev/null
+  return 1
 }
 v2_state_listing() {
   echo "listing $1" >> "$WORK/calls"
@@ -74,14 +80,17 @@ def _names() -> str:
 
 
 def _command(
-    folder: Path, name: str, *arguments: str, cwd: Path = REPO
+    folder: Path, name: str, *arguments: str, cwd: Path = REPO, after: str = ""
 ) -> tuple[CompletedProcess[str], list[str]]:
-    """Run one command of infra/operate.sh with the stand-ins: its result and their calls."""
+    """Run one command of infra/operate.sh with the stand-ins: its result and their calls.
+
+    `after` is bash text that comes after the script's own functions, so it can replace one.
+    """
     text = (INFRA / "operate.sh").read_text(encoding="utf-8")
     block = text[text.index(f"\n  {name})\n") :]
     block = block[: block.index("\n    ;;\n") + 7]
     program = "".join(
-        ["set -euo pipefail\n", _names(), STAND_INS, *(_function(one) for one in FUNCTIONS),
+        ["set -euo pipefail\n", _names(), STAND_INS, *(_function(one) for one in FUNCTIONS), after,
          f"case {name} in{block}esac\n"]
     )  # fmt: skip
     (folder / "calls").write_text("", encoding="utf-8")
@@ -232,6 +241,7 @@ def test_a_put_writes_each_file_once_and_only_into_a_drill_state(tmp_path: Path)
     # An object that exists: gcloud refuses, and nothing is replaced. The command goes on, and the
     # comparison of every file with the listing decides: the same file, or an error.
     (tmp_path / "fail").write_text("current.json", encoding="utf-8")
+    (tmp_path / "refusal").write_text(REFUSED, encoding="utf-8")
     result, calls = _command(tmp_path, "v2-drill-put", f"{PREFIX}6", str(files))
     assert result.returncode == 0 and "not written by this call: current.json" in result.stdout
     assert sum("[cp]" in call for call in calls) == 2 and any(" written " in call for call in calls)
@@ -246,6 +256,36 @@ def test_a_put_writes_each_file_once_and_only_into_a_drill_state(tmp_path: Path)
     for folder in (str(REPO / "results"), "relative", str(tmp_path / "missing"), ""):
         result, calls = _command(tmp_path, "v2-drill-put", f"{PREFIX}6", folder)
         assert result.returncode != 0 and calls == [], folder
+
+
+def test_an_upload_that_fails_or_hangs_is_made_again(tmp_path: Path) -> None:
+    # v2-s6-m4: an upload of 775 bytes stood still for 16 minutes, after it had written its object.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    files = tmp_path / "files"
+    files.mkdir()
+    (files / "metadata.json").write_text("x", encoding="utf-8")
+    put = ("v2-drill-put", f"{PREFIX}1-inputs", str(files))
+    # A network error, once: the second try writes it.
+    (tmp_path / "fail_once").write_text("metadata.json", encoding="utf-8")
+    result, calls = _command(tmp_path, *put)
+    assert result.returncode == 0 and "not written by this call" not in result.stdout
+    assert sum("[cp]" in call for call in calls) == 2
+    assert result.stderr.count("the write did not end well (status 1; ") == 1
+    # Every time: four tries, then the comparison with the listing decides.
+    (tmp_path / "fail").write_text("metadata.json", encoding="utf-8")
+    result, calls = _command(tmp_path, *put)
+    assert sum("[cp]" in call for call in calls) == 4 and " written " in calls[-1] + calls[-2]
+    assert "not written by this call: metadata.json" in result.stdout
+    # The limit: 60 seconds, and one more for each 250,000 bytes. No parts outside the state, and no
+    # worker process that could wait for its parent.
+    (tmp_path / "fail").unlink()
+    (files / "metadata.json").write_bytes(b"x" * 1_000_000)
+    settings = ("PARALLEL_COMPOSITE_UPLOAD_ENABLED", "PROCESS_COUNT", "THREAD_COUNT")
+    seen = " ".join(["limit $1", *(f"$CLOUDSDK_STORAGE_{name}" for name in settings)])
+    result, _ = _command(tmp_path, *put, after=f'v2_limited() {{ echo "{seen}"; }}\n')
+    assert "limit 64 False 1 1" in result.stdout
 
 
 def test_one_object_is_copied_or_fetched_once(tmp_path: Path) -> None:
@@ -303,12 +343,15 @@ def test_no_drill_command_removes_or_replaces_an_object() -> None:
     drills = code[code.index("  v2-drill-copy)") : code.index("  v2-state-times)")]
     for write in ("storage rm", "storage mv", "delete", "v2_rest", "--no-check"):
         assert write not in drills, write
-    copies = [line.strip() for line in drills.splitlines() if "storage cp" in line]
-    assert [("--if-generation-match=0" in line) for line in copies] == [True, True, False]
+    # The only copy of its own is the fetch's; the two that write go through v2_write_once.
+    (fetched,) = [line.strip() for line in drills.splitlines() if "storage cp" in line]
+    assert fetched.endswith('/${key}" "$target" 2>&1 |')
+    (written,) = [line for line in _function("v2_write_once").splitlines() if "storage cp" in line]
+    assert "--if-generation-match=0" in written
     # Each command that writes asks for a drill state before anything else is read or written.
     for command in ("v2-drill-put", "v2-drill-object"):
         block = drills[drills.index(f"  {command})") :]
-        assert block.index("require_v2_drill_state") < block.index("g storage cp")
+        assert block.index("require_v2_drill_state") < block.index("v2_write_once")
 
 
 # ---------------------------------------------------------------- the two readings of part A

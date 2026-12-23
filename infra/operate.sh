@@ -312,6 +312,10 @@ V2_LISTING_LIMIT_SECONDS=120
 # One try of a drill's copy from one state into another may take this long (v2-s6-m4): 3 times the
 # copy of 7.66 GiB of v2-s6-m3, which took at most 110 s. The next try goes on with what is missing.
 V2_COPY_LIMIT_SECONDS=330
+# One try of an upload into a drill state may take this long, and a second more for each 250,000
+# bytes. On 2026-12-23 an upload of 775 bytes had written its object and stood still for 16 minutes.
+V2_UPLOAD_LIMIT_SECONDS=60
+V2_UPLOAD_BYTES_A_SECOND=250000
 # What a service is created from before the first deployment: Google's sample container.
 # It listens on the port and ignores the mounts; the deploy workflow replaces it.
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
@@ -620,12 +624,13 @@ v2_rest() {
 # the project's number itself wherever it stands as a number of its own, whatever its context (a
 # resource name, a Google service agent's address, the text of a task's error). Another number
 # stays, also a longer one that holds the same digits (a run's or a job's id). Nothing of an
-# answer is ever written into the repository.
+# answer is ever written into the repository. The bucket comes first, here and in every other mask
+# of this script: two names can share a part, and neither may be left half shown.
 v2_mask() {
   local number="${V2_PROJECT_NUMBER:?the mask needs the project number (require_v2_pipeline)}"
   # Applied twice: one pass skips the second of two numbers that share the character between them.
   local number_rule="s/(^|[^0-9])${number}([^0-9]|\$)/\\1<project number>\\2/g"
-  sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" \
+  sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g" \
     -e "$number_rule" -e "$number_rule"
 }
 
@@ -966,6 +971,32 @@ v2_read_again() {
   done
 }
 
+# Write one object ONCE: $1 seconds a try, $2 the source, $3 the target (v2-s6-m4). A try that fails
+# or hangs is made again, up to 3 times. A refusal because the object exists (412) is not: the
+# comparison that follows says whether that object is the right one. gcloud's lines are shown masked.
+# One process and one thread: gcloud then works without worker processes. Twice on 2026-12-23 such a
+# worker and its parent waited for each other, with no transfer open.
+# No composite upload (gcloud's default from 150 MiB): it writes parts outside the drill state for a
+# while, and the object it makes has no md5 to compare.
+v2_write_once() {
+  local again=0 status lines
+  lines="$(mktemp)"
+  export CLOUDSDK_STORAGE_PROCESS_COUNT=1 CLOUDSDK_STORAGE_THREAD_COUNT=1
+  export CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False
+  while true; do
+    status=0
+    v2_limited "$1" g storage cp --if-generation-match=0 "$2" "$3" >"$lines" 2>&1 || status=$?
+    sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g" "$lines"
+    if [ "$status" -eq 0 ] || [ "$again" -ge 3 ] || grep -q "HTTPError 412" "$lines"; then
+      rm -f "$lines"
+      return "$status"
+    fi
+    again=$((again + 1))
+    echo "the write did not end well (status ${status}; 124: its time limit); again ${again} of 3" >&2
+    sleep 5
+  done
+}
+
 # gcloud's dry run of a copy, one try, with its lines in the file $1 (v2-drill-copy).
 v2_dry_run_once() {
   local lines="$1"
@@ -977,7 +1008,7 @@ v2_dry_run_once() {
 # A file that is already there whole is not copied again; gcloud's own lines are shown masked.
 v2_copy_serving_form() {
   g storage cp --no-clobber "${1}/*" "${2}/" 2>&1 |
-    sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g"
 }
 
 command="${1:-}"
@@ -1893,7 +1924,7 @@ print(json.dumps(spec, indent=2))' \
           if ! v2_read_again v2_dry_run_once "${workdir}/dry_run.txt" "${flags[@]}" "$from" "$to"; then
             echo "the dry run of ${target} failed; its last lines:"
             tail -5 "${workdir}/dry_run.txt" |
-              sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+              sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g"
             exit 1
           fi
           # "Would copy <source url>#<generation> to <target url>": the key without the generation.
@@ -1927,8 +1958,10 @@ print(json.dumps(spec, indent=2))' \
       exit 1
     fi
     while IFS= read -r key <&3; do
-      g storage cp --if-generation-match=0 "${folder}/${key}" "gs://${EXPERIMENT_BUCKET}/${1}/${key}" 2>&1 |
-        sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" || echo "not written by this call: ${key}"
+      bytes="$(wc -c <"${folder}/${key}")"
+      v2_write_once $((V2_UPLOAD_LIMIT_SECONDS + bytes / V2_UPLOAD_BYTES_A_SECOND)) \
+        "${folder}/${key}" "gs://${EXPERIMENT_BUCKET}/${1}/${key}" ||
+        echo "not written by this call: ${key}"
     done 3<<< "$files"
     v2_state_listing "$1" | uv run python scripts/v2_drill.py written "$1" --folder "$folder"
     ;;
@@ -1942,9 +1975,8 @@ print(json.dumps(spec, indent=2))' \
     key="${3:?give the key inside the drill state}"
     source_state="$(printf '%s' "$object" | cut -d/ -f1-2)"
     require_v2_state "$source_state"
-    g storage cp --if-generation-match=0 "gs://${EXPERIMENT_BUCKET}/${object}" \
-      "gs://${EXPERIMENT_BUCKET}/${2}/${key}" 2>&1 | sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" ||
-      echo "not written by this call: ${key}"
+    v2_write_once "$V2_LISTING_LIMIT_SECONDS" "gs://${EXPERIMENT_BUCKET}/${object}" \
+      "gs://${EXPERIMENT_BUCKET}/${2}/${key}" || echo "not written by this call: ${key}"
     workdir="$(mktemp -d)"
     trap 'rm -rf "$workdir"' EXIT
     v2_state_listing "$source_state" > "${workdir}/source.csv"
@@ -2011,7 +2043,7 @@ print(json.dumps(spec, indent=2))' \
     v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}" "$V2_SERVICE_PIPELINE_STATE" \
       "$SERVICE_MAX_INSTANCES"
     g run deploy "$V2_SERVICE_NAME" "${V2_SERVICE_FLAGS[@]}" 2>&1 | sed -E \
-      -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+      -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g"
     ;;
   v2-create-drill-service)
     # v2-s6-m4: the drill service, or the same service on another drill state (a new revision).
@@ -2022,7 +2054,7 @@ print(json.dumps(spec, indent=2))' \
     note="$(uv run python scripts/v2_drill.py note "$2")"
     v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}" "$2" 1 "$note"
     g run deploy "$V2_DRILL_SERVICE_NAME" "${V2_SERVICE_FLAGS[@]}" 2>&1 | sed -E \
-      -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+      -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g"
     ;;
   v2-service-url)
     v2_service_address | sed -E -e "s/${PROJECT_ID}/<project>/g"

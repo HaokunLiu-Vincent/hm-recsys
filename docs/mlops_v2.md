@@ -832,7 +832,7 @@ bash infra/operate.sh v2-logs <custom job>
 bash infra/operate.sh v2-download-records <state>
 ```
 
-The first names the incident and the job or run whose entry opened it. The third lists the run's tasks and which of them failed, the fourth every alert line of 2 days with all its fields, the fifth all lines of one task, whose last ones hold the error. The last copies the state's small records to `artifacts/v2_cloud/`: every try of every task is a file of `results/tasks/`, every release check a row of `results/release_checks.csv`, every signal a row of `results/monitoring.csv`.
+The first names the incident and the job or run whose entry opened it. The third lists the run's tasks and which of them failed, the fourth every alert line of 2 days with all its fields, the fifth all lines of one task, whose last ones hold the error. The last copies the state's small records to `artifacts/v2_cloud/`: every try of every task is a file of `results/tasks/`, every release check a row of `results/release_checks.csv`, every signal a row of `results/monitoring.csv`. **An incident's times can be old**: a line that comes within about a minute of its incident's closing opens that incident again instead of a new one (Google's page [Alerts for metric-based alerting policies](https://docs.cloud.google.com/monitoring/alerts/incidents-events); seen in drill 5, 48 s after the closing). The line's own time says when it happened.
 
 **The operations.**
 

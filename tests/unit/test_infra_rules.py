@@ -848,9 +848,15 @@ def test_the_uploads_of_v2_add_their_inputs_below_their_own_folders() -> None:
         return
     code = "\n".join(_code_lines(INFRA / "operate.sh"))
     v2 = _v2_commands(code)
-    # The drill commands of v2-s6-m4 write below their own prefix, once (test_drills_commands.py).
+    # The drill commands of v2-s6-m4 write below their own prefix, once (test_drills_commands.py):
+    # their two writes go through v2_write_once, which creates an object and never replaces one, and
+    # nothing else uses it. Their one other copy reads small files of a state (v2-drill-fetch).
     drills = v2[v2.index("  v2-drill-copy)") : v2.index("  v2-state-times)")]
-    assert drills.count("storage cp") == 3 and drills.count("--if-generation-match=0") == 2
+    assert drills.count("v2_write_once ") == code.count("v2_write_once ") == 2
+    helper = code[code.index("v2_write_once() {") :]
+    helper = helper[: helper.index("\n}\n")]
+    assert helper.count("storage") == helper.count("storage cp --if-generation-match=0 ") == 1
+    assert drills.count("storage cp") == 1 and "--if-generation-match" not in drills
     v2 = v2.replace(drills, "")
     copies = [line.strip() for line in v2.splitlines() if "storage cp" in line]
     uploads = [line for line in copies if line.split()[-1].startswith('"gs://')]
@@ -1657,6 +1663,24 @@ def test_the_mask_of_operate_sh_hides_the_project_number_wherever_it_stands() ->
     assert result.stdout.count("6957781667297624064") == 2
     assert "job 9123456789012000000 " in result.stdout
     assert "123456789012" not in result.stdout.replace("9123456789012000000", "")
+
+
+def test_every_mask_replaces_the_bucket_before_the_project() -> None:
+    # v2-s6-m4: two names can share a part. In this order neither is left half shown, whatever they
+    # have in common. Made-up names only.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    environment = {**os.environ, **MASK_ENVIRONMENT, "EXPERIMENT_BUCKET": "made-up-project-more"}
+    result = subprocess.run(
+        ["bash", "-c", _mask_function() + "v2_mask"], capture_output=True, text=True, check=True,
+        input="made-up-project-more/states and made-up-project.iam", env=environment,
+    )  # fmt: skip
+    assert result.stdout == "<v2 bucket>/states and <project>.iam"
+    text = (INFRA / "operate.sh").read_text(encoding="utf-8")
+    project, bucket = "s/${PROJECT_ID}/<project>/g", "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    assert text.count(f'-e "{bucket}" -e "{project}"') == 6
+    assert f'-e "{project}" -e "{bucket}"' not in text
 
 
 def test_the_mask_shows_nothing_without_the_project_number() -> None:

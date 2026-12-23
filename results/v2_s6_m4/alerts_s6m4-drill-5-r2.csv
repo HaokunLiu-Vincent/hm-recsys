@@ -1,0 +1,2 @@
+drill,state,kind,line_at_utc,note,job_id,run,unit,anchor,attempt,signal,value,message,policy,incident,incident_opened_at_utc,seconds_between,incident_closed_at_utc
+5,s6m4-drill-5-r2,prediction_set_load_failed,2026-12-23T10:18:47.696598Z,provoked on purpose - drill of v2-s6-m4 - not a real failure,(the drill service),,,,,,,a release could not be loaded,hmrec: the service could not load a prediction set,none,,,
