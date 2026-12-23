@@ -1,0 +1,29 @@
+{
+  "displayName": "hmrec: a score source of v2 is outside its limits",
+  "documentation": {
+    "content": "The update of a score source (R6 or R12), or the distribution of a score column, is outside its fixed limits (configs/v2/score_source_limits.yaml). It blocks nothing: the release was published or refused by its checks alone. A person decides what to do.\n\nThe log entry that opened this incident holds the details (fields of jsonPayload). Pipeline run: ${log.extracted_label.run}. Note of the entry, if it has one: ${log.extracted_label.note}\n\nRunbook: docs/mlops_v2.md of the repository, section 12.7. No alert changes a configuration.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "a log entry with jsonPayload.hmrec_alert=\"score_source_flag\"",
+      "conditionMatchedLog": {
+        "filter": "jsonPayload.hmrec_alert=\"score_source_flag\"",
+        "labelExtractors": {
+          "run": "EXTRACT(jsonPayload.run)",
+          "note": "EXTRACT(jsonPayload.note)"
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "300s"
+    },
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "made-up-channel"
+  ]
+}

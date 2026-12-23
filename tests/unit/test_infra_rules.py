@@ -440,13 +440,93 @@ def test_setup_has_one_alert_policy_for_each_kind_of_alert_line() -> None:
     assert 'ALERT_POLICY_PREFIX="hmrec: "' in text and 'ALERT_POLICY_PREFIX="hmrec: "' in teardown
 
 
-# The policies of v2-s6-m4, as the script builds them: its own text runs with a stand-in for
-# `alert_policy` (which would call gcloud), so what is checked is the file each policy is made from.
-V2_POLICY_STAND_INS = """
+# The policies as the script builds them: its own text runs with a stand-in for `alert_policy`
+# (which would call gcloud), so what is checked is the file each policy is made from.
+POLICY_STAND_INS = """
 set -euo pipefail
 ALERT_POLICY_PREFIX="hmrec: " CHANNEL=made-up-channel POLICY_DIR="$WORK"
 alert_policy() { printf '%s\\t%s\\n' "$1" "$(basename "$2" .json)"; }
 """
+# What the user's first run of 2026-12-23 sent for the four policies it created: written by the
+# script of commit e9c775d, the one that ran, with the stand-in's channel for the private one.
+FIRST_RUN_POLICIES = REPO / "tests" / "fixtures" / "alert_policies"
+
+
+def _built_policies(folder: Path) -> dict[str, str]:
+    """Build every alert policy's file into `folder`, sending nothing: file name -> policy name."""
+    text = (INFRA / "setup.sh").read_text(encoding="utf-8")
+    block = text[text.index("log_alert_policy() {") : text.index('rm -r "$POLICY_DIR"')]
+    built = subprocess.run(
+        ["bash", "-c", POLICY_STAND_INS + block], capture_output=True, text=True, check=False,
+        env={**os.environ, "WORK": str(folder)},
+    )  # fmt: skip
+    assert built.returncode == 0, built.stderr
+    return dict(line.split("\t")[::-1] for line in built.stdout.splitlines())
+
+
+def test_both_names_of_every_alert_policy_have_at_most_100_characters(tmp_path: Path) -> None:
+    # Cloud Monitoring refused a condition's name of 116 characters on 2026-12-23.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    names = _built_policies(tmp_path)
+    assert sorted(names) == sorted(
+        (*ALERT_KINDS, "failed_execution", *TICK_ALERT_KINDS, "failed_run")
+    )
+    text = (INFRA / "setup.sh").read_text(encoding="utf-8")
+    assert f"alert policies exist ({len(names)} expected)" in text
+    for kind, name in names.items():
+        policy = json.loads((tmp_path / f"{kind}.json").read_text(encoding="utf-8"))
+        (condition,) = policy["conditions"]
+        assert policy["displayName"] == name and 0 < len(name) <= 100, name
+        assert 0 < len(condition["displayName"]) <= 100, condition["displayName"]
+
+
+def test_the_policies_the_first_run_created_are_still_built_as_they_were_sent(
+    tmp_path: Path,
+) -> None:
+    # A policy that exists is left as it is, so the script has to go on describing these four.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    _built_policies(tmp_path)
+    sent = sorted(path.name for path in FIRST_RUN_POLICIES.iterdir())
+    assert sent == sorted(f"{kind}.json" for kind in TICK_ALERT_KINDS)
+    for name in sent:
+        assert (tmp_path / name).read_bytes() == (FIRST_RUN_POLICIES / name).read_bytes(), name
+
+
+@pytest.mark.parametrize(
+    ("policy", "condition", "stops"),
+    [(100, 100, ""), (101, 20, "policy"), (20, 101, "condition")],
+)
+def test_the_script_stops_before_any_call_when_a_name_is_too_long(
+    tmp_path: Path, policy: int, condition: int, stops: str
+) -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = (INFRA / "setup.sh").read_text(encoding="utf-8")
+    block = text[text.index("ALERT_NAME_LIMIT=") : text.index("# A policy that opens an incident")]
+    names = {"displayName": "p" * policy, "conditions": [{"displayName": "c" * condition}]}
+    (tmp_path / "policy.json").write_text(json.dumps(names), encoding="utf-8")
+    program = (
+        'set -euo pipefail\nPROJECT_ID=made-up\nrun() { "$@"; }\n'
+        'gcloud() { echo "$3" >> "$WORK/calls"; }\n'
+        f'{block}\nalert_policy {"p" * policy} "$WORK/policy.json"\necho went on\n'
+    )
+    done = subprocess.run(
+        ["bash", "-c", program], capture_output=True, text=True, check=False,
+        env={**os.environ, "WORK": str(tmp_path)},
+    )  # fmt: skip
+    if not stops:
+        # Not over the limit: the policy is looked for, not found, and created.
+        assert done.returncode == 0 and done.stdout.endswith("went on\n"), done.stderr
+        assert (tmp_path / "calls").read_text(encoding="utf-8").split() == ["list", "create"]
+        return
+    assert done.returncode == 1 and not (tmp_path / "calls").exists()
+    assert f"the name of the {stops} has 101 characters, and at most 100 are taken" in done.stdout
+    assert "nothing was sent" in done.stdout and "went on" not in done.stdout
 
 
 def test_setup_has_a_policy_for_each_kind_of_v2s_tick_and_one_for_a_failed_run(
@@ -456,14 +536,8 @@ def test_setup_has_a_policy_for_each_kind_of_v2s_tick_and_one_for_a_failed_run(
         assert not INFRA.exists()
         return
     text = (INFRA / "setup.sh").read_text(encoding="utf-8")
-    block = text[text.index("v2_alert_policy() {") : text.index('rm -r "$POLICY_DIR"')]
-    built = subprocess.run(
-        ["bash", "-c", V2_POLICY_STAND_INS + block], capture_output=True, text=True, check=False,
-        env={**os.environ, "WORK": str(tmp_path)},
-    )  # fmt: skip
-    assert built.returncode == 0, built.stderr
-    names = dict(line.split("\t")[::-1] for line in built.stdout.splitlines())
-    assert sorted(names) == sorted((*TICK_ALERT_KINDS, "failed_run"))
+    built = _built_policies(tmp_path)
+    names = {kind: built[kind] for kind in (*TICK_ALERT_KINDS, "failed_run")}
     # Every display name is new and starts with the prefix teardown.sh looks for.
     old_titles = re.findall(r'^log_alert_policy \w+ "([^"]+)"', text, flags=re.MULTILINE)
     assert all(name.startswith("hmrec: ") for name in names.values())
@@ -499,8 +573,6 @@ def test_setup_has_a_policy_for_each_kind_of_v2s_tick_and_one_for_a_failed_run(
         else:
             assert matched["filter"] == f'jsonPayload.{ALERT_FIELD}="{kind}"'
             assert matched["labelExtractors"]["run"] == "EXTRACT(jsonPayload.run)"
-    # The script's own count: every policy it creates, the metric policy included.
-    assert f"alert policies exist ({len(old_titles) + 1 + len(names)} expected)" in text
     # teardown removes the services of v2 too (its policies go by the prefix, tested above).
     teardown = (INFRA / "teardown.sh").read_text(encoding="utf-8")
     assert '"${SERVICE_NAME}-v2" "${SERVICE_NAME}-v2-drill"' in teardown

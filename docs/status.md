@@ -8,7 +8,8 @@
 **v2-s6-m4: the alert policies, the nine drills, the close of stage 6** (the user's task of 2026-12-23; branch `v2-s6-m4-drills`; `docs/proposal.md` §5.22, `docs/mlops_v2.md` §15). Its cap is 6 USD computed.
 
 - **Phase 1 is approved** (2026-12-23, no cloud job): the proposal of five alert policies, the runbook, the drills' plan and tooling, the scan's rule, the tooling of the lists and the bill. The user's five answers and the advisor's four corrections were made before any row ran (`docs/decisions.md`, 2026-12-23, "v2-s6-m4: phase 1 approved").
-- **Phase 2** (the drills) starts after the user's word that `infra/setup.sh` has run.
+- **The first run of `infra/setup.sh`** (2026-12-23) created four of the five policies and was refused the fifth, the failed run's: the name of its condition was longer than the 100 characters the API takes. The fix is a second small proposal (`docs/decisions.md`, 2026-12-23, "v2-s6-m4: infra/setup.sh stopped at its tenth policy").
+- **Phase 2** (the drills) starts after the user's word that the second run ended with ten policies.
 
 ## Done
 
@@ -224,7 +225,7 @@
 
 ## Waits for the user
 
-- **v2-s6-m4** (above): `infra/setup.sh` (five alert policies; read by the advisor and agreed as written) is run by the user. Later in m4, an export of the bill: grouped by SKU, from 2026-12-17, made at least one full day after the last drill ended.
+- **v2-s6-m4** (above): the advisor reads the fix of `infra/setup.sh`, and the user runs the script a second time. Later in m4, an export of the bill: grouped by SKU, from 2026-12-17, made at least one full day after the last drill ended.
 - **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22): T4's shard intermediates (3,852 files, 83.63 GiB, about 1.67 USD a month), the old states and the images below. Until then m3 and m4 only list.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of the days of m0 to m3**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).

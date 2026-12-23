@@ -399,11 +399,35 @@ if [ -z "$CHANNEL" ]; then
   exit 1
 fi
 
+# Cloud Monitoring takes at most 100 characters for the name of a policy's condition: it refused
+# one of 116 on 2026-12-23 ("`display_name` must not be more than 100 characters"). Google's
+# reference gives no limit for it, and 512 for a policy's own name. Both are held to 100 here.
+ALERT_NAME_LIMIT=100
+# Compare both names in a policy's file with the limit; say which one is too long.
+alert_names_fit() {
+  python3 - "$1" "$ALERT_NAME_LIMIT" <<'PY'
+import json, sys
+path, limit = sys.argv[1], int(sys.argv[2])
+with open(path, encoding="utf-8") as file:
+    policy = json.load(file)
+names = [("policy", policy["displayName"])]
+names += [("condition", condition["displayName"]) for condition in policy["conditions"]]
+too_long = [(what, name) for what, name in names if len(name) > limit]
+for what, name in too_long:
+    print(f"the name of the {what} has {len(name)} characters, and at most {limit} are taken: {name}")
+sys.exit(1 if too_long else 0)
+PY
+}
 # Create one alert policy unless a policy with its display name exists. A policy that
 # exists is left as it is: to change one, delete it in the console and run this again.
+# Its names are checked before the first call: all ten policies pass through here.
 alert_policy() {
   local name="$1" file="$2"
   local existing
+  if ! alert_names_fit "$file"; then
+    echo "alert policy ${name}: nothing was sent. Shorten the name in this script; setup stops here."
+    exit 1
+  fi
   existing="$(gcloud monitoring policies list --project "$PROJECT_ID" \
     --filter "displayName=\"${name}\"" --format 'value(name)')"
   if [ -n "$existing" ]; then
@@ -505,11 +529,12 @@ alert_policy "$FAILED_EXECUTION_NAME" "${POLICY_DIR}/failed_execution.json"
 # Cloud Monitoring keeps an incident for each combination of these values, so two runs are
 # two incidents and the lines of one run are one.
 v2_alert_policy() {
-  local file="$1" title="$2" filter="$3" run_field="$4" meaning="$5"
+  local file="$1" title="$2" condition="$3" filter="$4" run_field="$5" meaning="$6"
   local name="${ALERT_POLICY_PREFIX}${title}"
-  python3 - "$name" "$filter" "$run_field" "$meaning" "$CHANNEL" > "${POLICY_DIR}/${file}.json" <<'PY'
+  python3 - "$name" "$condition" "$filter" "$run_field" "$meaning" "$CHANNEL" \
+    > "${POLICY_DIR}/${file}.json" <<'PY'
 import json, sys
-name, log_filter, run_field, meaning, channel = sys.argv[1:6]
+name, condition, log_filter, run_field, meaning, channel = sys.argv[1:7]
 documentation = (
     meaning + "\n\n"
     "The log entry that opened this incident holds the details (fields of jsonPayload). "
@@ -524,7 +549,7 @@ policy = {
     "combiner": "OR",
     "conditions": [
         {
-            "displayName": "a log entry with " + log_filter,
+            "displayName": condition,
             "conditionMatchedLog": {
                 "filter": log_filter,
                 "labelExtractors": {
@@ -541,9 +566,11 @@ print(json.dumps(policy, indent=2))
 PY
   alert_policy "$name" "${POLICY_DIR}/${file}.json"
 }
-# The four kinds only v2's tick writes (hmrec.tick_v2.alerts), by the same fixed field.
+# The four kinds only v2's tick writes (hmrec.tick_v2.alerts), by the same fixed field. These
+# four exist since the first run of 2026-12-23: what is built here stays what was sent then.
 v2_line_policy() {
-  v2_alert_policy "$1" "$2" "jsonPayload.hmrec_alert=\"$1\"" run "$3"
+  local filter="jsonPayload.hmrec_alert=\"$1\""
+  v2_alert_policy "$1" "$2" "a log entry with ${filter}" "$filter" run "$3"
 }
 v2_line_policy release_degraded "v2 published a release without DCNv2" \
   "A tick of v2 could not train or score DCNv2, so its release serves the LightGBM arm alone (state degraded). The service answers from it. The next tick trains DCNv2 again."
@@ -559,6 +586,7 @@ v2_line_policy score_source_flag "a score source of v2 is outside its limits" \
 # failed runs until 2026-12-22), and this one is written once a run. A run that a person
 # cancelled ends in another state, so it does not match.
 v2_alert_policy failed_run "a pipeline run of v2 failed" \
+  "the last entry of a pipeline run that failed" \
   'resource.type="aiplatform.googleapis.com/PipelineJob" AND jsonPayload.state="PIPELINE_STATE_FAILED"' \
   pipelineJobDisplayName \
   "A pipeline run of v2 ended as failed: a task failed, a check stopped the tick, or the platform stopped a task at its time limit. What was finished stays finished: a new run of the same tick goes on from there once the cause is known."
