@@ -4,7 +4,8 @@
       process): m4 runs on the laptop and computes from small tables;
     - the package imports only the standard library, its own modules, hmrec.config and
       hmrec.csv_records: no label door, no metric, no stage's package;
-    - no other code imports the package, except its script.
+    - no other code imports the package, except its script and, from v2-s6-m4 on, the close of
+      stage 6 (hmrec.stage6_close and its script), which reads and compares the bill with it.
 
 A newly written module of the package must be added to MODULES.
 """
@@ -21,6 +22,8 @@ PACKAGE = SRC / "stage5_close"
 MODULES = ("__init__.py", "settings.py", "records.py", "position.py", "billing.py", "compare.py",
            "storage.py")  # fmt: skip
 SCRIPT = REPO / "scripts" / "v2_stage5_close.py"
+STAGE6 = SRC / "stage6_close"
+STAGE6_SCRIPT = REPO / "scripts" / "v2_stage6_close.py"
 ALLOWED = ("hmrec.config", "hmrec.csv_records", "hmrec.stage5_close")
 
 
@@ -45,8 +48,8 @@ def test_the_package_imports_only_the_config_the_csv_records_and_itself() -> Non
                 assert any(uses({module}, allowed) for allowed in ALLOWED), (name, module)
 
 
-def test_only_the_script_imports_the_package() -> None:
+def test_only_the_script_and_the_close_of_stage_6_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
-        if PACKAGE in path.parents or path == SCRIPT:
+        if {PACKAGE, STAGE6} & set(path.parents) or path in (SCRIPT, STAGE6_SCRIPT):
             continue
         assert not uses(imported_modules(path), "hmrec.stage5_close"), path

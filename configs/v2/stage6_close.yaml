@@ -1,0 +1,247 @@
+# Stage 6, v2-s6-m4: the lists of what the cloud holds, a proposed keep set, and what the bill of
+# stage 6's days needs (docs/mlops_v2.md §13; the user's task of 2026-12-23, parts C and D). Read by
+# hmrec.stage6_close (scripts/v2_stage6_close.py), on the laptop. NOTHING IS DELETED: the user
+# decides everything once, at the end of the project (the user's decision 3 of 2026-12-22).
+#
+# No project id, billing account id, bucket name or address is written here or into a table of m4.
+
+milestone: v2-s6-m4
+
+storage:
+  usd_per_gib_month: 0.020
+  price_source: "infra/README.md: Standard storage in us-central1, 0.020 USD per GiB-month (read on 2026-11-22)"
+
+# ------------------------------------------------------------------------- THE FOLDERS OF THE BUCKET
+# Every state below states/ and scratch/, and every other top folder. A folder the bucket has and
+# this list does not (or the other way round) stops the script. "read_by" is what reads it NOW: a
+# finished milestone that once read it is no reader.
+folders:
+  - names: [inputs]
+    what: "the inputs every job of v2 reads: v1's processed tables, the bootstrap of v1's pipeline, the category codes, R6's v1 chain models, the article departments"
+    read_by: "every v2 job, a tick's c1-ingest, the BigQuery tables"
+    lost: "nothing can run; the processed tables can be uploaded again from the laptop's DVC data"
+  - names: [pipelines]
+    what: "the pipeline root: what Vertex AI wrote for each run (task outputs of a few bytes)"
+    read_by: "nothing of the project; Vertex AI's console shows a run's outputs from it"
+    lost: "nothing a record points into"
+  - names: [states/bench-c4h16-t16, states/bench-c4h16-t8]
+    what: "v2-s1-m0's benchmark ticks of v1's pipeline on c4-highcpu-16, with 16 and with 8 threads"
+    read_by: "nothing; one BigQuery table (bench_v1_features) points at the first"
+    lost: "the timed outputs; the timings and checks are in results/v2_s1_m0/"
+  - names: [states/s1m1-v1-baseline]
+    what: "v1's baseline V1-V4 on v2's runtime (v2-s1-m1, part A)"
+    read_by: "nothing"
+    lost: "v1's V-week files on this runtime; their records are in results/v2_s1_m1/"
+  - names: [states/s1m1-v1-after-v4]
+    what: "the copy of v1's baseline after V4, continued by v1's ticks T1-T4 and the close of T4 (v2-s5-m1)"
+    read_by: "nothing"
+    lost: "v1's T-week files, the comparison of the final test; their tables are in results/v2_s5_m1/"
+  - names: [states/s1m1-d-recall]
+    what: "v1's six channels on D1-D4 at the maximum cutoffs (v2-s1-m1, parts B and C)"
+    read_by: "nothing"
+    lost: "nothing of its own: s2m0-recall began as its copy, checked file by file"
+  - names: [states/s2m0-recall]
+    what: "stage 2's state: every channel's searched configurations on D1-D4, and the kept models of v2's R6 and R12"
+    read_by: "the recall lock names R6's and R12's base and start checkpoints in it"
+    lost: "the checkpoints both chains began from; the tables of the search stay in results/v2_s2_m*/"
+  - names: [states/s2m3-candidates]
+    what: "the frozen candidates of D1-D4, F1-F4 and V1-V4 at the locked quotas, with R6's chain over D4-V3 and R5's factors"
+    read_by: "nothing new; it is what stages 3 to 5 read"
+    lost: "stages 3 and 4 could not be made again from their inputs; the tables stay in results/"
+  - names: [states/s3m0-prerank]
+    what: "stage 3's pre-ranking tables of F1-F4, the training samples of D1-D4 and F1-F4, and the sources m0 added"
+    read_by: "nothing new"
+    lost: "the inputs of the pre-ranker's search and of V4's rehearsal (F4's samples)"
+  - names: [states/s3m1-search]
+    what: "the pre-ranker's search and lock: every run's models and kept scores, and the top-300 panels of F1-F4"
+    read_by: "the pre-ranker lock names its four models in it"
+    lost: "the locked pre-ranker of F1-F4 and the panels stage 4 trained on"
+  - names: [states/s4m0-ranking]
+    what: "stage 4's inputs: R12's chain over F4-V3, V1-V4's pre-ranking tables, panels, the ranker's wide tables and samples"
+    read_by: "a bootstrap built again (V4's samples and wide table)"
+    lost: "a new pipeline state could not start at T4; the bootstraps that exist hold their own copies"
+  - names: [states/s4m1-lgb]
+    what: "the search of the LightGBM ranker: every run's models, the kept scores of the reference and of S2-f1"
+    read_by: "the rank lock names S2-f1's four models in it"
+    lost: "the locked LightGBM arm of V1-V4"
+  - names: [states/s4m2-dcn]
+    what: "DCNv2's phase A and search: every candidate's models, vocabularies and kept scores"
+    read_by: "the rank lock names C's four models in it"
+    lost: "the locked DCNv2 arm of V1-V4"
+  - names: [states/s4m3-final]
+    what: "the arms side by side: the added runs, the lock's check, the served Top-12 of V1-V4"
+    read_by: "nothing"
+    lost: "the files of the lock's check; its sums are in results/v2_s4_m3/"
+  - names: [states/s5m0-test]
+    what: "stage 5's rehearsal on V4 and the frozen path of T1-T4: chains, candidates, tables, models, and the frozen predictions"
+    read_by: "a bootstrap built again (T1-T3's samples and wide tables, the chains), the T4 comparisons"
+    lost: "the only frozen predictions of the final test"
+  - names: [states/s5m1-eval]
+    what: "the one evaluation of T1-T4 (its result table, its verdicts, the access row)"
+    read_by: "stage 5's gate: the table's existence refuses a second evaluation"
+    lost: "the gate would open again"
+  - names: [states/s5m2-kaggle]
+    what: "the Kaggle week: K's models, the 18 shards' tables, scores and Top-12s, and the two submitted files"
+    read_by: "the K comparisons of stage 6"
+    lost: "what the two submitted files were made from, and the files themselves"
+  - names: [states/s5m3-depth]
+    what: "the depth-1,500 follow-up: tables, samples, models and scores of V1-V4 and T1-T4"
+    read_by: "m3's door to T's labels: its values table refuses a second evaluation"
+    lost: "the follow-up's files (its readings are in results/v2_s5_m3/); without results/ the door would open again"
+  - names: [states/s5m3-depth-control, states/s5m3-depth-control-2]
+    what: "the follow-up's control check at depth 800: the first attempt (incomplete), and the one that passed"
+    read_by: "nothing"
+    lost: "the control's files; it passed bit for bit, recorded in results/v2_s5_m3/"
+  - names: [scratch/smoke]
+    what: "two empty objects of the smoke test of v2-s1-m0"
+    read_by: "nothing"
+    lost: "nothing"
+  - names: [scratch/s6m1-probe]
+    what: "the probe of the C4 quota (v2-s6-m1): four small tasks' records"
+    read_by: "nothing"
+    lost: "nothing: its records are in results/v2_s6_m1/"
+  - names: [states/s6m1-rehearsal, states/s6m1-rehearsal-boot, states/s6m1-rehearsal-20200916-a2, states/s6m1-rehearsal-20200916-a3, states/s6m1-rehearsal-20200923-a1, states/s6m1-rehearsal-20200923-a2]
+    what: "m1's rehearsal in buyers mode: the pipeline state, its bootstrap, the work states of every attempt (attempt 1 of T4 wrote nothing)"
+    read_by: "nothing"
+    lost: "the rehearsal's files; its records are in results/v2_s6_m1/"
+  - names: [states/s6m2-pipeline]
+    what: "THE PIPELINE'S STATE: the pointer, the two full-customer releases with their serving forms, the attempts, the records"
+    read_by: "the live service of v2 (mounted read-only)"
+    lost: "the service has nothing to answer from"
+  - names: [states/s6m2-pipeline-boot]
+    what: "the pipeline's bootstrap: V4-T3's samples and wide tables, the chains up to T3"
+    read_by: "a next tick (T2's and T3's samples and wide tables)"
+    lost: "the training window of the next two ticks; it can be built again from s4m0-ranking and s5m0-test"
+  - names: [states/s6m2-pipeline-20200916-a1]
+    what: "the work state of the full-customer T4 tick: 18 shards"
+    read_by: "a rollback to the T4 release (the files its manifest names); the week itself is closed, and its shard folders are what the retention command lists"
+    lost: "T4's tables cannot be read again; without the 618 files its release names, a rollback to T4 is refused"
+  - names: [states/s6m2-pipeline-20200923-a1]
+    what: "the work state of the full-customer K tick: 18 shards, the chains' updates on T4, T4's samples"
+    read_by: "a move of the pointer to the K release (the files its manifest names); a next tick would close K from it and continue the chains, but the data hold no week after K's anchor"
+    lost: "the pipeline could not go on; K would have to be made again from T4's work state"
+  - names: [states/s6m2-pipeline-check]
+    what: "the check of the closed week: T4's tables and samples made again in buyers mode"
+    read_by: "nothing"
+    lost: "nothing: the check's tables are in results/v2_s6_m2/"
+  - names: [states/s6m2-smoke, states/s6m2-smoke-boot, states/s6m2-smoke-20200916-a1, states/s6m2-smoke-20200923-a1, states/s6m2-smoke-check]
+    what: "m2's smoke: T4's 68,984 buyers in 5 shards, both ticks, its bootstrap and its check"
+    read_by: "nothing: m3's smoke replaced it"
+    lost: "nothing of its own; its records are in results/v2_s6_m2/"
+  - names: [states/s6m3-releases, states/s6m3-history, states/s6m3-r12]
+    what: "m3's small states: m2's releases read with m3's code, the signals of the kept weeks, the comparisons of R12's repeats"
+    read_by: "nothing"
+    lost: "nothing: their tables are in results/v2_s6_m3/"
+  - names: [states/s6m3-move]
+    what: "the move of T4's buyers out of the 18 kept shards, timed at full size"
+    read_by: "nothing"
+    lost: "nothing: the time and the comparison are in results/v2_s6_m3/"
+  - names: [states/s6m3-r12-kept, states/s6m3-r12-today1, states/s6m3-r12-today2, states/s6m3-r12-today3, states/s6m3-r12-det1, states/s6m3-r12-det2]
+    what: "V4 made again with R12's update repeated: the control, three updates as before, two under the deterministic setting"
+    read_by: "nothing"
+    lost: "the repeats' checkpoints; the values are in results/v2_s6_m3/"
+  - names: [states/s6m3-smoke, states/s6m3-smoke-boot, states/s6m3-smoke-20200916-a1, states/s6m3-smoke-20200923-a1, states/s6m3-smoke-check, states/s6m3-smoke2, states/s6m3-smoke2-boot, states/s6m3-smoke2-20200923-a1]
+    what: "m3's smoke from the final images: both ticks, its check, and the copy on which the K week was trained a second time"
+    read_by: "m4's drills are copies of it; a tick with the current code could start from it"
+    lost: "the only state the current code can continue (68,984 customers)"
+  - prefix: states/s6m4-drill-
+    what: "a drill of m4: a copy of a smoke state, or drill 5's of the pipeline's state, and what the drill's run wrote"
+    read_by: "a drill service, scaled to zero, for drills 2 and 5"
+    lost: "the drill's files; its evidence is in results/v2_s6_m4/"
+
+# ------------------------------------------------------------------------- THE PROPOSED KEEP SET
+# For the end of the project. The first five purposes are the task's, the sixth is the advisor's
+# correction (2026-12-23), the last two are m4's additions. A part may hold "*" (any text). An
+# object that two parts hold is counted once. A row with manifest_of holds the files that the
+# manifest of that release names (rollback, below), and nothing else of its folder.
+keep:
+  - purpose: "what the live service reads"
+    folder: states/s6m2-pipeline
+    why: "the pointer, both releases' manifests and serving forms, and the pipeline's records"
+  - purpose: "what a rollback's check reads"
+    folder: states/s6m2-pipeline-20200916-a1
+    manifest_of: 2020-09-16-a1
+    why: "a rollback reads every file that its target's manifest names and compares its sha256 (hmrec.tick_v2.pointer.changed_files): without the T4 release's three models and two served orders it is refused. The K release's files lie in the next row"
+  - purpose: "what a next tick would start from"
+    folder: states/s6m2-pipeline-20200923-a1
+    parts: [chains, search/K, search/T4, recall/K, recall/T4, prerank/T4, ranking/T4, prerank_search/m0-models, final_test/lgb_model, final_test/dcn_model, "final_test/top12-*", inputs, results]
+    why: "the chains and models that made K's release, T4's samples and wide table, K's lists; K's 18 shards are outside the set (below)"
+  - purpose: "what a next tick would start from"
+    folder: states/s6m2-pipeline-boot
+    parts: [bootstrap.json, prerank/T2, prerank/T3, ranking/T2, ranking/T3]
+    why: "T2 and T3 of its training window"
+  - purpose: "the frozen predictions of T"
+    folder: states/s5m0-test
+    parts: ["final_test/top12-*", results]
+    why: "the five orders of T1-T4 that the one evaluation read, named with their sha256"
+  - purpose: "what the two Kaggle files were made from"
+    folder: states/s5m2-kaggle
+    parts: [submission, final_test/top12-blend, final_test/top12-lightgbm, chains, search/K, recall/K, prerank_search/m0-models, final_test/lgb_model, final_test/dcn_model, results]
+    why: "the two files, the Top-12s they were written from, and K's models"
+  - purpose: "the inputs"
+    folder: inputs
+    why: "every job of v2 reads them"
+  - purpose: "m4's addition: what closes a door to T's labels"
+    folder: states/s5m1-eval
+    why: "final_eval_t.csv makes stage 5's gate refuse a second evaluation"
+  - purpose: "m4's addition: what closes a door to T's labels"
+    folder: states/s5m3-depth
+    parts: [results]
+    why: "depth_values_eval-T.csv makes m3's door refuse a second evaluation"
+  - purpose: "m4's addition: the models the three locks name"
+    folder: states/s2m0-recall
+    parts: [search/D1/r6v2_model, search/D4/r6v2_model, search/D1/r12_model, search/D4/r12_model]
+    why: "the base and the start of R6's and R12's chains"
+  - purpose: "m4's addition: the models the three locks name"
+    folder: states/s3m1-search
+    parts: [prerank_search/m2-depth800-A]
+    why: "the locked pre-ranker"
+  - purpose: "m4's addition: the models the three locks name"
+    folder: states/s4m1-lgb
+    parts: [ranking_search/S2-f1]
+    why: "the locked LightGBM arm"
+  - purpose: "m4's addition: the models the three locks name"
+    folder: states/s4m2-dcn
+    parts: [ranking_dcn_search/C-combined-seed42]
+    why: "the locked DCNv2 arm"
+
+# Outside the set, on rows of their own with their size: the user decides them at the end.
+outside:
+  - purpose: "K's 18 shards"
+    folder: states/s6m2-pipeline-20200923-a1
+    parts: ["recall/S*", "search/S*", "prerank/S*", "prerank_search/m0-panels", "ranking/S*"]
+    why: "only the close of K would read them (K's buyers' rows), and no tick can follow K: the data end on 2020-09-22"
+
+# The releases a rollback can name, and the committed copies of their manifests (a folder below
+# results/). Every file they name, and each release's own folder, must lie in the keep set: the
+# script stops if one does not, and writes what it found (rollback_files.csv).
+rollback:
+  state: states/s6m2-pipeline
+  records: v2_s6_m2/state_records/s6m2-pipeline
+  releases: [2020-09-16-a1, 2020-09-23-a1]
+
+# ------------------------------------------------------------------------- THE IMAGES
+# The rule proposed in docs/mlops_v2.md §13.4: keep every image a committed record names, and every
+# image that runs. These commits' images are needed for a reason of their own.
+images:
+  - commit: 3420be341a4cb1057e83581abd613967f8bf6c00
+    why: "image-v2-s6-m2-1: the live service, and the only code that can continue the pipeline's state"
+  - commit: 44fdb3e063c2637d640b02f7d9c024dd970d3be7
+    why: "image-v2-s6-m3-2: the current code of the tick; every drill ran from it"
+
+# ------------------------------------------------------------------------- THE BILL
+# What stage 6 adds to stage 5's settings of the bill (configs/v2/stage5_close.yaml: the currency,
+# the rate's machine, the SKUs, the categories). The rules below come after stage 5's; a SKU that
+# no rule matches stops the script, and its rule is added then (a category describes, it decides
+# nothing).
+billing:
+  # Stage 5's last job ended on 2026-12-16; stage 6's first started on 2026-12-17 at 09:26 UTC,
+  # 01:26 Pacific time. So a report from this day on holds jobs of stage 6 only.
+  first_day: 2026-12-17
+  run_fee_category: pipeline run fees
+  categories:
+    - {name: pipeline run fees, service: "Vertex AI", sku_contains: "Pipeline"}
+    - {name: services, service: "Cloud Run", sku_contains: ""}
+    - {name: analysis, service: "BigQuery", sku_contains: ""}
+    - {name: monitoring, service: "Cloud Monitoring", sku_contains: ""}
+  milestones: [v2_s6_m0, v2_s6_m1, v2_s6_m2, v2_s6_m3, v2_s6_m4]
