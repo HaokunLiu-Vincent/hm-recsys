@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and §9 sets the computed costs against the bill. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2, the two full-customer ticks, the releases and the service (v2-s6-m2) in §10.3, and the tick's fixes, its monitoring and R12's reproducibility (v2-s6-m3) in §10.4. The compute and cost of every milestone are in §9, with the bill and the bucket's states. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and §9 sets its computed costs against the bill. **Stage 6 is closed** (§10.6) but for the bill of its days, which waits for the user's export. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2, the two full-customer ticks, the releases and the service (v2-s6-m2) in §10.3, the tick's fixes, its monitoring and R12's reproducibility (v2-s6-m3) in §10.4, the alert policies and the nine drills (v2-s6-m4) in §10.5, and the close of stage 6 in §10.6. The compute and cost of every milestone are in §9, with the bill and the bucket's states. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 
 ---
 
@@ -78,6 +78,14 @@ Its fourth milestone, m3 (§10.4), fixed what the full-size ticks had shown, gav
 - **The four retrieval scores that feed both rankers are monitored**: their update, their distribution, their strength a week late, their share of the gain. The limits were computed once from the kept weeks, by a formula fixed before any history was read. The smoke raised one flag, on a column that was right: its customers had all just bought. On customers who were not chosen by a purchase the same measure is 0.0001 against a limit of 0.1.
 - **Two gaps that m1 and m2 could not show are closed**: their ticks had applied no history rule, and a failed DCNv2 would have stopped the shards instead of degrading the release.
 - **The cost**: 89 custom jobs, 3.88 USD computed (6.02 USD counting each job from its creation) of m3's cap of 9. v2: 736 jobs and 82.19 USD computed of its budget of 100 (§9).
+
+Its fifth milestone, m4 (§10.5), gave every kind of alert a policy and made nine things go wrong on purpose. Each drill ran on a state of its own, by m3's unchanged code, and was judged by rows committed before it ran.
+- **Every drill passed every one of its rows.** A release whose parts do not agree is refused by the check made for it, and the service stays on the release before. Without DCNv2, every customer gets the LightGBM list. A killed or a stopped task is resumed without computing a finished unit again. A rollback and a roll forward between two releases of 1,371,980 customers failed none of 485 requests. A withdrawn week's chains, made again, came back equal in every tensor.
+- **One limit was found.** The monitoring sees a stale checkpoint of R12 only from four weekly updates back on; one, two or three updates behind lie inside its limits, and the release's checks compare records, not models. The file itself names the week it was trained on, and no check reads it yet; that check is designed, not built.
+- **Every kind of alert opened its incident**, 10 to 52 s after its line. Ten policies exist.
+- **The cost**: 123 custom jobs, 2.40 USD computed (4.63 USD counting each job from its creation) of m4's cap of 6. v2: 859 jobs and 84.59 USD computed of its budget of 100 (§9).
+
+**Stage 6 is closed** (§10.6): 478 jobs and 19.44 USD of its cap of 26. The locked system runs as a weekly pipeline that publishes releases, checks them, degrades, resumes and rolls back; two weeks of it were published for every customer, and v2's service answers from the later one.
 
 ## 2. Stage 0: documents
 
@@ -4103,7 +4111,9 @@ Written before any result of v2; the section grows with the results.
 - **What R12's update noise does was measured on V4 only** (v2-s6-m3, §10.4): one validation week, three updates as before, with every other model held. V4's labels chose stage 4's models, so these values measure noise and are no new estimate of the system.
 - **The limits of the score sources' signals rest on buyers-mode weeks** (§10.4): each kept week has its own buyers, while the pipeline scores the same customers every week, so the history's PSI also holds the change of customers. The 4 deviations, the 1,000 articles, the 20 neighbours and the ten bins have no source. The history drifts with the season, so a drift that goes on can raise a flag without a broken update.
 - **T4's strength is judged against V1–V4** (§10.4), four weeks that are not next to it, because no label of T1–T3 is read. The user accepted it.
-- **That a broken update is caught has not been shown yet** (§10.4). The only flag so far came from who the smoke's customers are, not from a broken source. m4's drill 9 puts a wrong checkpoint in front of the signals.
+- **A stale update is caught only when it is old enough** (v2-s6-m4, §10.5). Drill 9b served a checkpoint of R12 that was four weekly updates old, under records that all named it. Every check passed, the release was published, and 99.7% of the served lists were other ones; only the update's signals told it. A checkpoint one, two or three updates behind lies inside both limits of the update's signals, so it would be served without a word. The file itself names the week it was trained on, and no check reads it; that check is designed, not built (`docs/mlops_v2.md` §16.2).
+- **The drills show the mechanisms, at small size and with failures made on purpose** (v2-s6-m4, §10.5). Only the rollback ran on releases of every customer. No machine was lost, no DCNv2 failed by itself, and the low recall of drill 6 is a made-up history.
+- **m3's fixes have not run in a full-customer tick** (§10.6): the two ticks for 1,371,980 customers ran with m2's code, and the user decided not to run them again. The one fix that depends on size was timed at full size as a job of its own.
 
 ## 9. Compute and cost
 
@@ -4155,6 +4165,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s6-m2** | **647** | **25.304** | **72.240** | **78.3079** | | | |
 | v2-s6-m3: the tick's fixes, the score sources' monitoring, R12's reproducibility | 89 (69 pipeline tasks in 3 runs, 20 batch jobs) | 1.091 | 3.677 | 3.8829 (0.09 of it the runs' fees) | 4.25 realistic, 6.66 worst (`job_plan.csv`; cap 9) | 0.58–0.91 | 5.13 h (2026-12-22) |
 | **all, to v2-s6-m3** | **736** | **26.395** | **75.917** | **82.1907** | | | |
+| v2-s6-m4: the alert policies, the nine drills, the lists, the close of stage 6 | 123 (107 pipeline tasks in 9 runs, 16 batch jobs) | 0.538 | 2.146 | 2.4005 (0.27 of it the runs' fees) | 2.49 realistic, 3.68 worst (`job_plan.csv`; cap 6) | 0.65–0.97 | 4.20 h (2026-12-23) |
+| **all, to v2-s6-m4 (stage 6 closed)** | **859** | **26.932** | **78.062** | **84.5913** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -4249,6 +4261,13 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | the score sources' signals of 14 kept weeks: vectors, neighbour lists, PSI, strength, gains | v2-s6-m3, `c4-highcpu-16` | the vectors 101.5 s, the tables 506.0 s; the job 663 s, process peak 2.03 GB | 0.1441 |
 | a closed full-customer week's buyers moved out of its 18 shards: 79.14 GB read once, eight files at a time | v2-s6-m3, `c4-highcpu-16` | 421.2 s (187.9 MB/s), true peak 5.04 GB; the job 513 s | 0.1115 |
 | two full-customer releases read as a rollback reads them (618 files each, 1,371,980 customers) | v2-s6-m3 | 67.4 and 66.5 s; the job 151 s | 0.0328 |
+| a rollback of a full-customer release, as a person's command: its 618 files checked and its serving form loaded | v2-s6-m4, drill 5, six jobs on `c4-highcpu-16` | the job 61–91 s; the service followed 5.4–44.5 s after the pointer moved | 0.0133–0.0198 |
+| one release refused by a check, and one published, for 68,984 customers (`o8-publish` alone) | v2-s6-m4, drills 3, 4, 9a and the check of `tick_cost` | 60–61 s refused, 91 s published | 0.0130–0.0133, 0.0198 |
+| a withdrawn week's two chains made again (`tick-chains`: four tasks) | v2-s6-m4, drill 7 | 7.3 min | 0.1032 with the run's fee |
+| two chain checkpoints compared with the originals: every tensor, 76,222 R6 lists, two dot products over 22,866,600 pairs | v2-s6-m4, drill 7 | the job 151 s | 0.0328 |
+| the open half of a K tick for 68,984 customers after a copied close half, without and with DCNv2 | v2-s6-m4, drills 2 and 9b | 30.8 and 40.3 min | 0.4710 and 0.6724 with the run's fee |
+| sixteen kept R12 checkpoints compared by the vectors of 1,000 probe articles | v2-s6-m4, drill 9b's scan | the job 121 s | 0.0263 |
+| the end of a K tick again, with one of five shards left to finish: 15 tasks, 10 of them skipped by their records | v2-s6-m4, drill 2's second form | 14.3 min | 0.0801 with the run's fee |
 
 **Table 4: what was learned about speed.**
 
@@ -4282,6 +4301,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | A table appended row by row through the bucket's mount costs about a second a row | Every append uploads the whole object again. A listing of 3,852 files had written 288 rows when it was stopped after 280 s; with its table in one write, the whole job took 31 s. 207 monitoring rows take about 3 of `o8-publish`'s 6 minutes | §10.3 |
 | A mounted bucket gives more to several readers | The move of `c3-samples` read 79.14 GB in 421.2 s with eight readers and each file once (187.9 MB/s). m2's read every file twice, one at a time, and took 3,574 s | `results/v2_s6_m3/state_records/s6m3-move/`, `move_rates_m2_k.csv`, §10.4 |
 | torch's deterministic algorithms cost R12's update little on the T4 | Its training took 18.7 s against 17.5 s, the mean of three as before (1.07 times). The job's first update, one of the three, was its slowest as a whole (38.0 s against 23.5 and 24.1 s; why was not measured) | `results/v2_s6_m3/state_records/s6m3-r12/`, §10.4 |
+| A task alone, as a job of its own, costs little more than its own work | v2-s6-m4 made a refusal or a publish in 60–91 s and 0.0130–0.0198 USD, because only `o8-publish` ran, on a copy of a finished attempt. A whole K tick of the smoke cost 0.8143 USD with its run's fee | `results/v2_s6_m4/jobs.csv`, `results/v2_s6_m3/jobs.csv`, §10.5 |
+| Waits for a machine are not in the cost, but they are in the time | m4's jobs waited 79 s (median) for a C4 machine and 163 s for a T4, from their creation to their start; the longest wait was 668 s | `results/v2_s6_m4/jobs.csv` (derived) |
 
 **Table 5: the computed costs against the bill** (v2-s5-m4; `results/v2_s5_m4/billing_compare.csv`, `billing_hours.csv`, `billing_rate.csv`, `billing_skus.csv`, written by `scripts/v2_stage5_close.py billing`). The bill is the billing report of the project, grouped by SKU, from 2026-12-01 to 2026-12-17, the day the user exported it. It was read where it lies, outside the repository, and only aggregated rows were written. **The billing account's currency is the Australian dollar** (the user's answer of 2026-12-17; the export writes only "$"). The rate is derived from the export alone: the billed cost of `n1-standard-8`'s core and RAM SKUs over its machine hours, against its list price, gives **1.506433 AUD per USD**. The computed USD of a category is its hours × the list price of `configs/v2/cloud.yaml`.
 
@@ -4355,7 +4376,7 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
   - Each one's milestone has its tables in `results/`, so deleting a state would remove models and intermediate files, not a record.
   - The only v2 command that deletes names a state under `scratch/` (AGENTS.md §13), so deleting a state under `states/` would need the user's word and a command of its own.
 
-**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** v2-s3-m0: 15 jobs, 0.344 GPU hours and 1.309 CPU hours (derived: 1,237 s and 4,711 s), 1.3124 USD computed of its cap of 5; stage 3 so far 1.3124 of its cap of 20 USD. **v2 to the end of v2-s3-m0: 126 jobs, 8.358 GPU hours and 20.528 CPU hours, 23.0793 USD of the budget of 100 USD (23.1%, derived).** v2-s3-m1: 32 jobs, 4.770 GPU hours and 7.579 CPU hours, 9.9349 USD of its cap of 27. v2-s3-m2: 3 jobs, 0.537 CPU hours (derived: 1,934 s), 0.4204 USD of its cap of 2. **Stage 3 (v2-s3-m0 to m2): 50 jobs, 5.114 GPU hours and 9.425 CPU hours, 11.6677 USD of its cap of 30. v2 to the end of stage 3: 161 jobs, 13.128 GPU hours and 28.644 CPU hours, 33.4346 USD of the budget of 100 USD (33.4%, derived).** v2-s4-m0: 20 jobs, 0.034 GPU hours and 1.630 CPU hours (derived: 121 s and 5,868 s), 1.3037 USD of its cap of 6; stage 4 so far 1.3037 of its cap of 30. **v2 to the end of v2-s4-m0: 181 jobs, 13.162 GPU hours and 30.274 CPU hours, 34.7383 USD of the budget of 100 USD (34.7%, derived).** v2-s4-m1: 20 jobs, 12.903 CPU hours (derived: 46,451 s), 10.0964 USD of its cap of 15; stage 4 so far 11.4001 of its cap of 30 (derived). **v2 to the end of v2-s4-m1: 201 jobs, 13.162 GPU hours and 43.177 CPU hours, 44.8347 USD of the budget of 100 USD (44.8%, derived).** v2-s4-m2's phase A: 9 jobs, 1.427 GPU hours and 0.261 CPU hours (derived: 5,138 s and 940 s), 1.4025 USD of its cap of 8; stage 4 so far 12.8026 of its cap of 30 (derived). **v2 to the end of v2-s4-m2's phase A: 210 jobs, 14.589 GPU hours and 43.438 CPU hours, 46.2372 USD of the budget of 100 USD (46.2%, derived).** v2-s4-m2's phase B: 18 jobs, 3.464 GPU hours and 0.160 CPU hours (derived: 12,470 s and 576 s), 3.0331 USD of its cap of 11; m2 in all 27 jobs and 4.4356 USD; stage 4 so far 15.8357 of its cap of 30 (derived). **v2 to the end of v2-s4-m2: 228 jobs, 18.053 GPU hours and 43.598 CPU hours, 49.2703 USD of the budget of 100 USD (49.3%, derived).** v2-s4-m3: 17 jobs, 2.017 GPU hours and 2.243 CPU hours (derived: 7,260 s and 8,074 s), 3.4479 USD of its cap of 7. **Stage 4 (v2-s4-m0 to m3): 84 jobs, 6.942 GPU hours and 17.197 CPU hours, 19.2836 USD of its cap of 30 (64.3%, derived). v2 to the end of stage 4: 245 jobs, 20.070 GPU hours and 45.841 CPU hours, 52.7182 USD of the budget of 100 USD (52.7%, derived).** v2-s5-m0: 37 jobs, 0.806 GPU hours and 2.480 CPU hours (derived: 2,902 s and 8,927 s), 2.6171 USD of its cap of 8; stage 5 so far 2.6171 of its cap of 20. **v2 to the end of v2-s5-m0: 282 jobs, 20.876 GPU hours and 48.321 CPU hours, 55.3352 USD of the budget of 100 USD (55.3%, derived).** v2-s5-m1: 6 jobs, 1.236 CPU hours (derived: 4,450 s), 0.9672 USD of its cap of 3; stage 5 so far 3.5843 of its cap of 20 (derived). **v2 to the end of v2-s5-m1: 288 jobs, 20.876 GPU hours and 49.557 CPU hours, 56.3024 USD of the budget of 100 USD (56.3%, derived).** v2-s5-m2: 50 jobs, 1.258 GPU hours and 4.326 CPU hours (derived: 4,527 s and 15,575 s), 4.4410 USD of its cap of 10; stage 5 so far 93 jobs and 8.0253 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m2: 338 jobs, 22.133 GPU hours and 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (60.7%, derived from every `jobs.csv`).** v2-s5-m3: 43 jobs, 5.628 CPU hours (derived: 20,261 s), 4.4038 USD of its cap of 10; stage 5 so far 136 jobs and 12.4291 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m3: 381 jobs, 22.133 GPU hours and 59.512 CPU hours, 65.1472 USD of the budget of 100 USD (65.1%, derived from every `jobs.csv`).** The bucket at rest holds 188,561,290,570 bytes (`v2-bucket-size` on 2026-12-10, after v2-s5-m1: `inputs/` 2,539,357,104, `states/` 186,021,933,466, `scratch/` 0). The states grew by 12,044,921,523 bytes since v2-s5-m0: v1's ticks T1–T4 took `states/s1m1-v1-after-v4` from 337 files and 11,643,283,976 bytes to 804 objects and 23,688,189,615 bytes, and `states/s5m1-eval` holds 8 objects and 15,884 bytes (`v2-state-size`). That is about 3.51 USD a month (derived: 175.61 GiB × 0.020 USD). After v2-s5-m2, `states/` holds 286,540,967,915 bytes and `scratch/` 0 (`v2-bucket-size` on 2026-12-14): the states grew by exactly m2's state, `states/s5m2-kaggle` (7,776 objects, 100,519,034,449 bytes, `v2-state-size`), most of it the 18 shards' candidates, tables and wide tables. m2 wrote nothing below `inputs/`, so with its 2,539,357,104 bytes of 2026-12-10 the bucket holds 289,080,325,019 bytes, about 5.38 USD a month (derived: 269.23 GiB × 0.020 USD). v2-s5-m3 wrote three states (`v2-state-size` on 2026-12-17): `states/s5m3-depth` 1,856 objects and 63,397,900,927 bytes, `states/s5m3-depth-control-2` 147 objects and 4,538,794,088 bytes, and `states/s5m3-depth-control`, the first control attempt, 28 objects and 164,021,358 bytes. Nothing else was written, so the bucket holds about 357,181,041,392 bytes (derived: the total of 2026-12-14 plus m3's three states; `v2-bucket-size` was not run again), about 6.65 USD a month (derived: 332.65 GiB × 0.020 USD). v2-s5-m4 ran no cloud job. It measured the bucket to the end on 2026-12-17: `states/` 354,641,684,288 bytes, `scratch/` 0 and `inputs/` 2,539,357,104, so exactly the figure derived after m3 (Table 6). **Stage 5 (v2-s5-m0 to m4): 136 jobs, 2.064 GPU hours and 13.670 CPU hours, 12.4291 USD of its cap of 20 (62.1%, derived). v2 to the end of stage 5: 381 jobs, 22.133 GPU hours and 59.512 CPU hours, 65.1472 USD computed of the budget of 100 USD (65.1%, derived from every `jobs.csv`).** The bill of the same period is 99.12 AUD before the export's savings, 65.80 USD at the rate the export gives; it holds no row for the T4 (Table 5). v2-s6-m0: 30 jobs, 0.3336 USD of its cap of 1.5. v2-s6-m1: 57 jobs, 1.1176 USD of its cap of 3. v2-s6-m2: 179 jobs, 2.910 GPU hours and 11.612 CPU hours (derived: 10,476 s and 41,805 s), 11.7094 USD of its cap of 16; stage 6 so far 266 jobs and 13.1606 USD of its cap of 20 (derived). **v2 to the end of v2-s6-m2: 647 jobs, 25.304 GPU hours and 72.240 CPU hours, 78.3079 USD of the budget of 100 USD (78.3%, derived from every `jobs.csv`).** m1's and m2's states add 13,989,176,637 and 228,353,706,717 bytes (`v2-state-size`), so the bucket holds about 558 GiB, about 11.17 USD a month (derived). v2-s6-m3: 89 jobs, 1.091 GPU hours and 3.677 CPU hours (derived: 3,927 s and 13,237 s), 3.8829 USD of its cap of 9; stage 6 so far 355 jobs and 17.0435 USD of its cap of 26 (derived). **v2 to the end of v2-s6-m3: 736 jobs, 26.395 GPU hours and 75.917 CPU hours, 82.1907 USD of the budget of 100 USD (82.2%, derived from every `jobs.csv`).** m3's states add 75,817,617,257 bytes (`v2-state-size`), so the bucket holds about 629 GiB, about 12.58 USD a month (derived).
+**The budget.** The computed cost of v2 to the end of v2-s2-m2 was 15.4978 USD (15.5%, derived), over 89 jobs: 7.905 GPU hours and 11.325 CPU hours. v2-s2-m3: 22 jobs, 0.109 GPU hours and 7.894 CPU hours (derived: 394 s and 28,420 s), 6.2691 USD computed. Stage 2 (v2-s2-m0 to m3): 91 jobs, 19.1505 USD. **v2 to the end of v2-s2-m3: 111 jobs, 8.014 GPU hours and 19.219 CPU hours, 21.7669 USD of the budget of 100 USD (21.8%, derived).** v2-s3-m0: 15 jobs, 0.344 GPU hours and 1.309 CPU hours (derived: 1,237 s and 4,711 s), 1.3124 USD computed of its cap of 5; stage 3 so far 1.3124 of its cap of 20 USD. **v2 to the end of v2-s3-m0: 126 jobs, 8.358 GPU hours and 20.528 CPU hours, 23.0793 USD of the budget of 100 USD (23.1%, derived).** v2-s3-m1: 32 jobs, 4.770 GPU hours and 7.579 CPU hours, 9.9349 USD of its cap of 27. v2-s3-m2: 3 jobs, 0.537 CPU hours (derived: 1,934 s), 0.4204 USD of its cap of 2. **Stage 3 (v2-s3-m0 to m2): 50 jobs, 5.114 GPU hours and 9.425 CPU hours, 11.6677 USD of its cap of 30. v2 to the end of stage 3: 161 jobs, 13.128 GPU hours and 28.644 CPU hours, 33.4346 USD of the budget of 100 USD (33.4%, derived).** v2-s4-m0: 20 jobs, 0.034 GPU hours and 1.630 CPU hours (derived: 121 s and 5,868 s), 1.3037 USD of its cap of 6; stage 4 so far 1.3037 of its cap of 30. **v2 to the end of v2-s4-m0: 181 jobs, 13.162 GPU hours and 30.274 CPU hours, 34.7383 USD of the budget of 100 USD (34.7%, derived).** v2-s4-m1: 20 jobs, 12.903 CPU hours (derived: 46,451 s), 10.0964 USD of its cap of 15; stage 4 so far 11.4001 of its cap of 30 (derived). **v2 to the end of v2-s4-m1: 201 jobs, 13.162 GPU hours and 43.177 CPU hours, 44.8347 USD of the budget of 100 USD (44.8%, derived).** v2-s4-m2's phase A: 9 jobs, 1.427 GPU hours and 0.261 CPU hours (derived: 5,138 s and 940 s), 1.4025 USD of its cap of 8; stage 4 so far 12.8026 of its cap of 30 (derived). **v2 to the end of v2-s4-m2's phase A: 210 jobs, 14.589 GPU hours and 43.438 CPU hours, 46.2372 USD of the budget of 100 USD (46.2%, derived).** v2-s4-m2's phase B: 18 jobs, 3.464 GPU hours and 0.160 CPU hours (derived: 12,470 s and 576 s), 3.0331 USD of its cap of 11; m2 in all 27 jobs and 4.4356 USD; stage 4 so far 15.8357 of its cap of 30 (derived). **v2 to the end of v2-s4-m2: 228 jobs, 18.053 GPU hours and 43.598 CPU hours, 49.2703 USD of the budget of 100 USD (49.3%, derived).** v2-s4-m3: 17 jobs, 2.017 GPU hours and 2.243 CPU hours (derived: 7,260 s and 8,074 s), 3.4479 USD of its cap of 7. **Stage 4 (v2-s4-m0 to m3): 84 jobs, 6.942 GPU hours and 17.197 CPU hours, 19.2836 USD of its cap of 30 (64.3%, derived). v2 to the end of stage 4: 245 jobs, 20.070 GPU hours and 45.841 CPU hours, 52.7182 USD of the budget of 100 USD (52.7%, derived).** v2-s5-m0: 37 jobs, 0.806 GPU hours and 2.480 CPU hours (derived: 2,902 s and 8,927 s), 2.6171 USD of its cap of 8; stage 5 so far 2.6171 of its cap of 20. **v2 to the end of v2-s5-m0: 282 jobs, 20.876 GPU hours and 48.321 CPU hours, 55.3352 USD of the budget of 100 USD (55.3%, derived).** v2-s5-m1: 6 jobs, 1.236 CPU hours (derived: 4,450 s), 0.9672 USD of its cap of 3; stage 5 so far 3.5843 of its cap of 20 (derived). **v2 to the end of v2-s5-m1: 288 jobs, 20.876 GPU hours and 49.557 CPU hours, 56.3024 USD of the budget of 100 USD (56.3%, derived).** v2-s5-m2: 50 jobs, 1.258 GPU hours and 4.326 CPU hours (derived: 4,527 s and 15,575 s), 4.4410 USD of its cap of 10; stage 5 so far 93 jobs and 8.0253 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m2: 338 jobs, 22.133 GPU hours and 53.884 CPU hours, 60.7434 USD of the budget of 100 USD (60.7%, derived from every `jobs.csv`).** v2-s5-m3: 43 jobs, 5.628 CPU hours (derived: 20,261 s), 4.4038 USD of its cap of 10; stage 5 so far 136 jobs and 12.4291 USD of its cap of 20 (derived). **v2 to the end of v2-s5-m3: 381 jobs, 22.133 GPU hours and 59.512 CPU hours, 65.1472 USD of the budget of 100 USD (65.1%, derived from every `jobs.csv`).** The bucket at rest holds 188,561,290,570 bytes (`v2-bucket-size` on 2026-12-10, after v2-s5-m1: `inputs/` 2,539,357,104, `states/` 186,021,933,466, `scratch/` 0). The states grew by 12,044,921,523 bytes since v2-s5-m0: v1's ticks T1–T4 took `states/s1m1-v1-after-v4` from 337 files and 11,643,283,976 bytes to 804 objects and 23,688,189,615 bytes, and `states/s5m1-eval` holds 8 objects and 15,884 bytes (`v2-state-size`). That is about 3.51 USD a month (derived: 175.61 GiB × 0.020 USD). After v2-s5-m2, `states/` holds 286,540,967,915 bytes and `scratch/` 0 (`v2-bucket-size` on 2026-12-14): the states grew by exactly m2's state, `states/s5m2-kaggle` (7,776 objects, 100,519,034,449 bytes, `v2-state-size`), most of it the 18 shards' candidates, tables and wide tables. m2 wrote nothing below `inputs/`, so with its 2,539,357,104 bytes of 2026-12-10 the bucket holds 289,080,325,019 bytes, about 5.38 USD a month (derived: 269.23 GiB × 0.020 USD). v2-s5-m3 wrote three states (`v2-state-size` on 2026-12-17): `states/s5m3-depth` 1,856 objects and 63,397,900,927 bytes, `states/s5m3-depth-control-2` 147 objects and 4,538,794,088 bytes, and `states/s5m3-depth-control`, the first control attempt, 28 objects and 164,021,358 bytes. Nothing else was written, so the bucket holds about 357,181,041,392 bytes (derived: the total of 2026-12-14 plus m3's three states; `v2-bucket-size` was not run again), about 6.65 USD a month (derived: 332.65 GiB × 0.020 USD). v2-s5-m4 ran no cloud job. It measured the bucket to the end on 2026-12-17: `states/` 354,641,684,288 bytes, `scratch/` 0 and `inputs/` 2,539,357,104, so exactly the figure derived after m3 (Table 6). **Stage 5 (v2-s5-m0 to m4): 136 jobs, 2.064 GPU hours and 13.670 CPU hours, 12.4291 USD of its cap of 20 (62.1%, derived). v2 to the end of stage 5: 381 jobs, 22.133 GPU hours and 59.512 CPU hours, 65.1472 USD computed of the budget of 100 USD (65.1%, derived from every `jobs.csv`).** The bill of the same period is 99.12 AUD before the export's savings, 65.80 USD at the rate the export gives; it holds no row for the T4 (Table 5). v2-s6-m0: 30 jobs, 0.3336 USD of its cap of 1.5. v2-s6-m1: 57 jobs, 1.1176 USD of its cap of 3. v2-s6-m2: 179 jobs, 2.910 GPU hours and 11.612 CPU hours (derived: 10,476 s and 41,805 s), 11.7094 USD of its cap of 16; stage 6 so far 266 jobs and 13.1606 USD of its cap of 20 (derived). **v2 to the end of v2-s6-m2: 647 jobs, 25.304 GPU hours and 72.240 CPU hours, 78.3079 USD of the budget of 100 USD (78.3%, derived from every `jobs.csv`).** m1's and m2's states add 13,989,176,637 and 228,353,706,717 bytes (`v2-state-size`), so the bucket holds about 558 GiB, about 11.17 USD a month (derived). v2-s6-m3: 89 jobs, 1.091 GPU hours and 3.677 CPU hours (derived: 3,927 s and 13,237 s), 3.8829 USD of its cap of 9; stage 6 so far 355 jobs and 17.0435 USD of its cap of 26 (derived). **v2 to the end of v2-s6-m3: 736 jobs, 26.395 GPU hours and 75.917 CPU hours, 82.1907 USD of the budget of 100 USD (82.2%, derived from every `jobs.csv`).** m3's states add 75,817,617,257 bytes (`v2-state-size`), so the bucket holds about 629 GiB, about 12.58 USD a month (derived). v2-s6-m4: 123 jobs, 0.538 GPU hours and 2.146 CPU hours, 2.4005 USD of its cap of 6; stage 6 in all 478 jobs and 19.4440 USD of its cap of 26 (derived). **v2 to the end of stage 6: 859 jobs, 26.932 GPU hours and 78.062 CPU hours, 84.5913 USD computed of the budget of 100 USD (84.6%, derived from every `jobs.csv`).** With m4's states the bucket holds 676.42 GiB, about 13.53 USD a month, measured state by state on 2026-12-23 (`results/v2_s6_m4/bucket_states.csv`).
 
 ## 10. Stage 6: MLOps for v2
 
@@ -5056,3 +5077,273 @@ At rest that is about 1.41 USD a month (derived: × 0.020 USD per GiB-month). No
 - **What R12's noise does was measured on one week** (V4), with one model made again and every other held.
 - **Why two gcloud commands stood still on 2026-12-22** is not explained; they now have a time limit.
 - **Limits calibrated on full-customer weeks** are designed and not built: the pipeline has two such weeks, and the rule needs eight.
+
+### 10.5 v2-s6-m4: the alert policies, the nine drills, the lists
+
+m4 made nine things go wrong on purpose and looked at what the tick, the release checks, the service and the alerts do about them. Phase 1 was approved on 2026-12-23 with five answers and four corrections, made before any row ran (`docs/decisions.md`, "v2-s6-m4: phase 1 approved"). **m4 changed no code of the tick**: every pipeline run and every command of the tick ran from m3's final images (`image-v2-s6-m3-2`, `44fdb3e`). Two jobs of drill 9b, the scan and the agreement, ran from an image of m4's own (`image-v2-s6-m4-1`, `49bface`). No label set was read, nothing was deleted, and the live service was touched only by its check.
+
+**The alert policies.** Ten exist, each with the one email channel (`results/v2_s6_m4/policies_2026-12-23.csv`): the five of v1's stage 3, and five new ones, for `release_degraded`, `publish_refused`, `tick_cost`, `score_source_flag` and a failed pipeline run. The user ran `infra/setup.sh` twice. The first run made four of the five; the API refused the fifth, because its condition's name had 116 characters and Cloud Monitoring takes at most 100. The script now gives that condition a short name and measures both names of a policy before it calls the API (`docs/decisions.md`, "v2-s6-m4: infra/setup.sh stopped at its tenth policy").
+
+**The drills.** Each ran in a state of its own, and its rows were committed before its run (`configs/v2/drills.yaml`; `docs/mlops_v2.md` §15). **Every drill passed every one of its rows**, drill 5 on its third try and drill 2's second form on its second. Drills 2, 3, 4, 6, 7 and 9 ran on copies of m3's smoke (68,984 customers), drills 1 and 8 in buyers mode on T4, drill 5 on a copy of the pipeline's state with its two releases for 1,371,980 customers.
+
+**Table 16: the drills** (`acceptance_<state>.csv`). "Rows" are the judged rows that passed; a reported row has no rule.
+
+| Drill | Provoked | Expected | Seen | Rows |
+|---|---|---|---|---|
+| 1 | The new week's purchases are cut after its second day | `c1-ingest` refuses the week and keeps nothing; the next run continues the attempt with the real inputs | 81,887 purchase lines, 0.306 of the four weeks' mean, and none on the last day: refused, nothing kept. The second run wrote the smoke's file and was cancelled, as planned | 7 of 7; 1 reported |
+| 2 | DCNv2's training fails at its start | A degraded release: LightGBM alone for every customer, published, and named as such by the service | 14 checks passed, the one of the ranker with the lock's alternative; all five shards serve the LightGBM arm's lists, 15 files equal to the smoke's; the service answered `lightgbm` to all 105 questions | 9 of 9 |
+| 2, second form | One shard's DCNv2 fails after its scores | The same: never half a blend | Four shards had a finished blend and none of it was served: all five serve the LightGBM arm's lists, 15 files equal to the smoke's; 14 checks passed; the service answered `lightgbm` to all 105 questions | 9 of 9 |
+| 3 | One customer's served list has 11 articles | The check `rows` refuses the release and the pointer stays | Refused by `rows` alone; the pointer unchanged byte for byte; the next run would open attempt 2 | 8 of 8 |
+| 4 | One shard was scored with last week's pre-ranker | The check `models` refuses the release | Refused by `models` alone ("S03's panel") | 8 of 8 |
+| 5 | The pointer goes back to T4's release and forward to K's while questions go on | No question fails, every answer is the named release's list, the service follows within 120 s | 485 of 485 answers right; followed after 42.2 and 44.5 s | 11 of 11; 3 reported |
+| 6 | One channel's recall is low for the third week in a row (a made-up history) | One `quality_alert` line, and nothing else raised | 20.0% below the history's mean; one line; the 19 other labelled signals quiet | 7 of 7 |
+| 7 | K's release is withdrawn | The two chains are made again from T4's release and equal the withdrawn ones | 19 of 19 tensors of R6 and 18 of 18 of R12 equal | 8 of 8 |
+| 8 | A task is killed at a time limit of 3 minutes | The run fails and alerts; the next run does only what is missing | All three traces of the kill; 8 finished tasks skipped; 180 files equal stage 5 m0's | 6 of 6; 2 reported |
+| 9a | One shard's R12 vectors name another checkpoint than the release | The check `trace` refuses the release | Refused by `trace` alone ("S03's table", "S03's wide table") | 8 of 8 |
+| 9b | Every record names an R12 checkpoint that is four weekly updates old | Every check passes, the release is published, and a signal of R12 is flagged | All 14 checks passed, the trace with them, and the release was published. `item_cosine:r12` (0.9791) and `neighbour_overlap:r12` (0.8545) were flagged, at exactly the scan's values | 7 of 7; 1 reported |
+| the check of `tick_cost` | Two made-up tries of killed tasks | One `tick_cost` line; the release is published all the same | 1.9860 USD by the tick's own count, against a worst case of 1.4488; published | 4 of 4 |
+
+**What each drill showed**
+
+- **Drills 3, 4 and 9a: three wrong releases, each refused by the one check that is made for it.** The other twelve checks passed each time. The pointer stayed byte for byte, no manifest was written, 431 objects of the state were untouched, and the attempt was closed, so the next run opens attempt 2 from nothing. Each refusal wrote `publish_refused` and then `step_failed`.
+- **Drill 6: a signal that is low for the third week in a row alerts, once.** All 20 labelled values are the smoke's, and no label was read: the task found the week's values committed.
+- **The check of `tick_cost`**: a cost is reported and stops nothing. The release was published with its 14 checks passed.
+- **Drill 7: the chains recover from a withdrawn week.** After the withdrawal the pointer named T4's release, `guard` opened attempt 2, and `tick-chains` updated both chains again from the checkpoints of T4's release. The remade models equal the withdrawn ones in every tensor, in every one of 76,222 ordered R6 lists, and in both dot products over 22,866,600 pairs. The files differ in their metadata only, the training's measured seconds. The 46 files of the withdrawn release are unchanged. T4's purchases were read as update rows, recorded first.
+- **Drill 5: every part switches at once, and no request fails.** The service started on a state without a pointer. It wrote its line, answered 503 to all 24 questions, and answered 200 from 9.1 s after the pointer was written. Then the pointer went back to T4's release and forward to K's while questions went on: **all 485 were answered with HTTP 200 and with the list of the release the answer named.** The service followed the two moves after 42.2 and 44.5 s. The plan was at most 79.6 s (its poll period of 60 s and one load), the limit 120 s. The series reached 0.57 questions a second, about 34 a poll period (derived). `guard` answered "nothing to do" before, between and after the moves: a rollback does not change which week comes next. The service used at most 0.20 of its memory in this try and 0.33 in the second.
+  - **It took three tries, twice because of the drill's own set-up.** In the first, 2 of 452 questions never left the laptop, whose connection failed, and the row counts every question. The tool now asks an unsent question again and counts it: 9 times in the third try, while the platform's log and the service's own hold exactly 485 requests, none failed. In the second, all 355 answers were right, but its first line came 48 s after the first try's incident had closed, and Cloud Monitoring opened that incident again, so the try had none of its own. The third waited until no such incident had been open for ten minutes. In the first two tries the service followed after 18.6 and 15.4 s, and after 26.8 and 5.4 s.
+  - The third try's second move came 9 minutes after its first, not directly: the agent's helper script had misread the first job's id. The questions went on meanwhile.
+- **Drill 1: a week that arrives cut short is stopped at the door.** The new week held 81,887 purchase lines, 0.306 of the four weeks' mean, and none on its last day. `c1-ingest` refused it, kept no object of the week and wrote `input_check_failed` and `step_failed`; with the run's own entry three incidents opened, 19 to 26 s after the lines. With the real inputs the next run continued attempt 1 and wrote the smoke's file (31,548,013 rows, the same sha256). It was then cancelled, as planned. The cancellation met two chain tasks whose programs had not started: they wrote nothing, so a task that is stopped before it starts leaves only the platform's own record.
+- **Drill 8: a task killed at its time limit leaves traces, and the next run picks up behind it.** `o3-lgb` got a limit of 3 minutes and was cancelled after 197 s. **All three traces were there**: its own alert line, its own failed record (`killed`, 196.6 s), and the run's ERROR entry 2 min 20 s later, whose incident opened 13 s after it. In m2 a killed task had left nothing of its own (§10.3); the code that writes on the platform's stop signal is m3's, and this is its first run in the cloud. The second run skipped the 8 finished tasks by their records, did every other unit once and published the rehearsal release with its 12 checks passed. Its 180 files that a CPU computed equal stage 5 m0's T4 by sha256. DCNv2's scores are never bit-equal: none of 14 files is, 10 of the 14 files of its own Top-12 are, and all 14 of the blend's are.
+- **Drill 2: without DCNv2 every customer still gets a list.** `o4-dcn` was told to fail at its first step. The LightGBM arm trained, `o4-ready` let the five shards go on, and every shard wrote the LightGBM arm's lists: its 15 files equal the smoke's LightGBM arm by sha256. The release says `degraded` and names the LightGBM arm. It passed its 14 checks, the one of the ranker with the lock's alternative, and the drill service on it answered `ranker: lightgbm` to all 105 questions. The run itself ended FAILED, as the design says, 17 s after the release was published. So a degraded release sends two emails, one for the release and one for the run, and the run is not resumed: `guard`, asked on the state's records afterwards, answers "nothing to do" (`drill_preview.csv`; `docs/mlops_v2.md` §12.7).
+- **Drill 2's second form: one shard fails after DCNv2 trained.** `o6-dcn` of S03 failed after it had scored its panel, before it wrote a list. That shard then has no blend, and one release may not serve two rankers: `o7-decide` answered `lightgbm`, and the release was published as degraded with its 14 checks passed. **Four shards had a finished blend, and none of it was served**: all five serve the LightGBM arm's lists, 15 files equal to the smoke's by sha256, and the drill service answered `ranker: lightgbm` to all 105 questions. The run ended FAILED, 16 s after the release was published.
+  - **It took two tries, because of the drill's own set-up.** The first copy had left out S03's LightGBM order, which `o5-shard` had written before the copy was made. `o7-decide` answered `stop`, nothing was published, and the pointer stayed at T4's release: its answer for a shard without a LightGBM list, seen in m1 when an `o5-shard` had failed (§10.2).
+- **Drill 9b: a stale checkpoint that every record names.** The copied close half claimed the checkpoint chosen by the scan as the update of T4, in all of its records. The trace compares records with records, so it passed; all 14 checks did, and the release was published, a rehearsal like the smoke's. **Only the monitoring told it.** `item_cosine:r12` read 0.9791 (its limit 0.9824) and `neighbour_overlap:r12` 0.8545 (its limit 0.8796), exactly the scan's values. Each wrote its line, and the incident opened 22 s later. R12's two other signals stayed inside their limits: `update_loss:r12` because the record keeps the true update's loss (`docs/mlops_v2.md` §15.4), `psi:seq_dot` at 0.0539 against a limit of 0.1. The pre-ranker and S2-f1 equal the smoke's by sha256, because no training input had changed. **Nearly every list was another one**: of K's 68,984 customers, 99.34% got another Top-12 from the LightGBM arm, 99.87% from DCNv2 and 99.70% from the blend, with 10.3, 10.0 and 10.2 of 12 articles in common on average. In m3 a second training of the same week had changed no list of the LightGBM arm or the blend (§10.4). What the change does to the quality is not known, because K has no labels.
+  - The shares are derived. The job's table (`stale_agreement.csv`) and the drill's reported row count 137,968 customers, because the tool also read T4's lists, which lie in the same folder and which the copy holds unchanged (14 files an arm, equal to the smoke's by md5). Without those 68,984 customers, 68,529, 68,891 and 68,776 of 68,984 lists changed. The tool now reads the shards only.
+
+**The scan of drill 9b** (Table 17; `stale_scan.csv`; one job of m4's own image, no label). It asks how old a checkpoint must be before the two signals of an update see it: for each kept checkpoint older than the update of T4, the values the K tick would record if that checkpoint stood in the update's place. In brackets, how many standard deviations of the history a value lies beyond its limit. Row 0 is the control, the smoke's own update: all four values are what the smoke's K tick recorded.
+
+**Table 17: what the signals read for an old checkpoint**
+
+| Updates behind | The checkpoint predicts | `item_cosine:r12` | `neighbour_overlap:r12` | `item_cosine:r6` | `neighbour_overlap:r6` |
+|---|---|---|---|---|---|
+| 0 | K | 0.9965 | 0.9387 | 0.9834 | 0.7837 |
+| 1 | T4 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| 2 | T3 | 0.9960 | 0.9317 | 0.9799 | 0.7434 |
+| 3 | T2 | 0.9897 | 0.8932 | 0.9635 **(2.7)** | 0.6515 **(2.4)** |
+| 4 | T1 **(chosen)** | 0.9791 **(1.0)** | 0.8545 **(1.9)** | 0.9400 **(8.9)** | 0.5815 **(5.1)** |
+| 5 | V4 | 0.9645 **(5.4)** | 0.8254 **(4.1)** | 0.9125 **(16.1)** | 0.5218 **(7.4)** |
+| 6 | V3 | 0.9483 **(10.3)** | 0.8026 **(5.8)** | 0.8913 **(21.7)** | 0.4876 **(8.8)** |
+| 7 | V2 | 0.9438 **(11.6)** | 0.7928 **(6.5)** | 0.8836 **(23.7)** | 0.4749 **(9.3)** |
+| 8 | V1 | 0.9356 **(14.1)** | 0.7845 **(7.1)** | 0.8748 **(26.1)** | 0.4595 **(9.9)** |
+| 9 | F4 | 0.9235 **(17.8)** | 0.7738 **(7.9)** | 0.8590 **(30.3)** | 0.4498 **(10.2)** |
+| 10 | F3 | 0.9121 **(21.2)** | 0.7651 **(8.6)** | 0.8520 **(32.1)** | 0.4438 **(10.5)** |
+| 11 | F2 | 0.9004 **(24.7)** | 0.7580 **(9.1)** | 0.8403 **(35.2)** | 0.4425 **(10.5)** |
+| 12 | F1 | 0.8765 **(32.0)** | 0.7475 **(9.9)** | 0.8269 **(38.7)** | 0.4407 **(10.6)** |
+| 13 | D4 | 0.8532 **(39.0)** | 0.7427 **(10.3)** | 0.8142 **(42.0)** | 0.4407 **(10.6)** |
+| 14 | D3 | 0.8407 **(42.7)** | 0.7407 **(10.4)** | 0.7963 **(46.8)** | 0.4423 **(10.5)** |
+| 15 | D2 | 0.8173 **(49.8)** | 0.7323 **(11.0)** | 0.7871 **(49.2)** | 0.4381 **(10.7)** |
+| 16 | D1 | 0.7767 **(62.1)** | 0.7093 **(12.8)** | 0.7874 **(49.1)** | 0.4336 **(10.9)** |
+
+- **R12's two signals see a checkpoint from four weekly updates back on.** The limits: a flag below 0.9824 (`item_cosine:r12`) or below 0.8796 (`neighbour_overlap:r12`). Two and three updates behind, both values lie inside.
+- **One update behind is the parent itself**, and both read exactly 1. The limits have a lower side only, so a file that is the parent's own passes.
+- **R6's two signals see it one week earlier**, from three updates back on: R6 moves more from week to week.
+- **The committed rule chose the checkpoint that predicts T1**, the least stale one with a signal a standard deviation or more beyond its limit.
+
+**The alert lines and their incidents** (Table 18; `alerts_<state>.csv`). All nine kinds were provoked, and each opened its policy's incident at least once. The tenth policy watches the executions of v1's Cloud Run job, which no drill runs.
+
+**Table 18: every kind of alert, provoked**
+
+| Kind | Lines | Incidents opened | Seconds from the line to its incident | Where (UTC) |
+|---|---|---|---|---|
+| `step_failed` | 8 | 3 | 52, 26, 33 | 3 09:35:08; 4 09:43:18 (into an open incident); 9a 09:53:17 (into an open incident); 8 10:23:11 (into an open incident); 1 11:13:12; 2 11:34:46 (into an open incident); 2, second form, first try 12:59:47; 2, second form 13:32:13 (into an open incident) |
+| `input_check_failed` | 1 | 1 | 26 | 1 11:13:12 |
+| `quality_alert` | 1 | 1 | 13 | 6 09:33:52 |
+| `release_degraded` | 2 | 2 | 25, 27 | 2 11:58:01; 2, second form 13:34:30 |
+| `publish_refused` | 3 | 3 | 52, 10, 15 | 3 09:35:08; 4 09:43:18; 9a 09:53:17 |
+| `tick_cost` | 1 | 1 | 22 | the check of `tick_cost` 09:56:37 |
+| `score_source_flag` | 9 | 7 | 19, 34, 23, 31, 29, 22, 47 | 3 09:34:58; 4 09:43:07; 9a 09:53:09; the check of `tick_cost` 09:56:44; 2 11:57:44; 9b 12:44:26; 9b 12:44:26 (into an open incident); 9b 12:44:26 (into an open incident); 2, second form 13:34:10 |
+| `prediction_set_load_failed` | 3 | 2 | 20, 14 | 5, first try 09:42:54; 5, second try 10:18:47 (its closed incident opened again); 5, third try 11:05:15 |
+| a failed run (the run's own entry) | 5 | 5 | 13, 19, 20, 29, 27 | 8 10:25:31; 1 11:13:19; 2 11:58:18; 2, second form, first try 13:01:01; 2, second form 13:34:45 |
+| **all** | **33** | **25** | 10 to 52 | |
+
+- **More emails than incidents can have arrived.** A further line while its incident is open opens no second one, and may send another email, at most one in 5 minutes ([Google's page on the alerts of log policies](https://docs.cloud.google.com/monitoring/alerts/log-based-incidents)). Whether each email arrived is the user's to say.
+- The policies of m4 tell runs apart; the older ones take only the note from a line, so they hold one incident for all runs of a half hour.
+
+**Made again, resumed, superseded.** Drill 5 was made three times (above), and drill 2's second form twice: its first copy had left out one folder that `o7-decide` asks for (above). Every other drill passed on its first name. No run was resumed for a reason outside a drill, and no attempt was superseded.
+
+**The labels**: none was read, and stage 6's door stayed shut. T4's purchases were read twice, by the two chain updates of drill 7, each recorded first.
+
+**The live service** ran through m4 untouched. Before the first drill and after the last one its pointer has the same sha256 and its health route gives the same answer (`live_service.csv`). Its check ran once, after the drills: 105 questions, none failed (`service_check.csv`). 100 known customers got their list from the release's serving form and 5 unknown ids the fallback list, all from the blend. The first answer took 12.9 s, the others came at 0.85 a second.
+
+**Table 19: the plan against what ran** (`job_plan.csv`, `time_plan.csv`, `jobs.csv`; computed, start to end, with a run's fee of 0.03 USD). The planned minutes from start to finish hold the copies and the reading of the evidence; the actual ones run from a drill's first job to its last one's end, waits included (derived).
+
+| Drill | Jobs and runs, planned | actual | Job-minutes, planned | actual | Planned, USD (realistic / worst) | Computed, USD | From creation, USD | Minutes start to finish, planned | first job created to last ended |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 1 | 1 | 2 | 1 | 0.0261 / 0.0391 | 0.0133 | 0.1585 | 9 | 12 |
+| 4 | 1 | 1 | 2 | 1 | 0.0261 / 0.0391 | 0.0130 | 0.0350 | 9 | 3 |
+| 9a | 1 | 1 | 2 | 1 | 0.0261 / 0.0391 | 0.0133 | 0.0156 | 9 | 1 |
+| the check of `tick_cost` | 1 | 1 | 2 | 2 | 0.0261 / 0.0391 | 0.0198 | 0.0374 | 9 | 3 |
+| 6 | 1 | 1 | 2 | 1 | 0.0261 / 0.0391 | 0.0130 | 0.0213 | 9 | 2 |
+| 7 | 6 + 1 | 6 + 1 | 8 | 8 | 0.1400 / 0.1950 | 0.1425 | 0.2536 | 21 | 16 |
+| 5 (three tries) | 2 | 6 | 5 | 8 | 0.0652 / 0.0978 | 0.1050 | 0.1789 | 24 | 97 |
+| 1 | 8 + 2 | 7 + 2 | 5 | 3 | 0.1289 / 0.1633 | 0.0948 | 0.1515 | 19 | 12 |
+| 8 | 27 + 2 | 27 + 2 | 47 | 45 | 0.6823 / 0.9934 | 0.6618 | 1.1750 | 69 | 70 |
+| 2 | 18 + 1 | 18 + 1 | 37 | 34 | 0.5086 / 0.7478 | 0.4710 | 0.8234 | 46 | 31 |
+| 9b | 25 + 1 | 25 + 1 | 53 | 51 | 0.7342 / 1.1580 | 0.7054 | 1.2291 | 55 | 44 |
+| 2, second form (two tries) | 15 + 1 | 29 + 2 | 5 | 7 | 0.0969 / 0.1304 | 0.1477 | 0.5520 | 31 | 44 |
+| **m4** | **106 + 8** | **123 + 9** | **170** | **161** | **2.4866 / 3.6812** | **2.4005** | **4.6312** | **320** | **252** |
+
+m4 cost 2.4005 USD of its cap of 6, 0.97 of the realistic plan and 0.65 of the worst case (derived). Three tries did not pass, the first two of drill 5 and the first of drill 2's second form; they cost 0.1459 USD together (derived), and only these two drills went over their own worst case. Drill 3's twelve minutes are one job's wait of 668 s for a machine.
+
+**Table 20: the pipeline runs of the drills** (`runs.csv`, `jobs.csv`; all from m3's final images; every other job of m4 is a job of its own)
+
+| Drill | Run | Id | How it ended | From start to end | Tasks | USD, with the fee |
+|---|---|---|---|---|---|---|
+| 7 | chains | `1943454490778664960` | SUCCEEDED | 7.3 min | 4 tasks | 0.1032 |
+| 8 | run-1 | `3121145793336049664` | FAILED | 15.3 min | 11 tasks | 0.2094 |
+| 8 | run-2 | `2403051381981184` | SUCCEEDED | 41.4 min | 15 tasks | 0.3868 |
+| 1 | run-1 | `6788201789922476032` | FAILED | 1.5 min | 2 tasks | 0.0307 |
+| 1 | run-2 | `3772478889444507648` | CANCELLED | 5.2 min | 5 tasks | 0.0641 |
+| 2 | run-1 | `7679351566188412928` | FAILED | 30.8 min | 18 tasks | 0.4710 |
+| 9b | run-1 | `8959499760268476416` | SUCCEEDED | 40.3 min | 23 tasks | 0.6724 |
+| 2, second form, first try | run-1 | `7250383701681373184` | FAILED | 10.0 min | 14 tasks | 0.0675 |
+| 2, second form | run-1 | `9060830751884312576` | FAILED | 14.3 min | 15 tasks | 0.0801 |
+
+**What the drills wrote** (41 folders below `states/s6m4-drill-`, `bucket_states.csv`): 8,190 objects, 47.46 GiB, against 44.84 planned; about 0.95 USD a month at rest. The records of every drill are also in the repository, in `results/v2_s6_m4/`.
+
+**The lists** (measured on 2026-12-23; nothing was deleted):
+
+- **Every state** (`bucket_states.csv`): 98 folders, 676.42 GiB, about 13.53 USD a month, each with what it is, what reads it, and what is lost with it.
+- **A proposed keep set** (`keep_set.csv`, Table 21): 12.84 GiB, about 0.26 USD a month.
+- **What a rollback reads** (`rollback_files.csv`): every file that the manifests of the pipeline's two releases name is in the bucket and in the keep set.
+- **The images** (`registry_images.csv`): 120 (60 of the pipeline, 50 of its GPU build, 7 of v2's service, 3 of v1's). A committed record names 85 of them, two more run v1's job and v1's service now, and no record names the other 33.
+- **The rest** (`cloud_resources.csv`): 29 rows. Three Cloud Run services (v1's, v2's and the drill service, none with a minimum instance), v1's weekly job and its paused scheduler job, the ten alert policies, and 14 BigQuery tables over files of the v2 bucket. No schedule of a pipeline exists.
+
+**Table 21: the proposed keep set**
+
+| Purpose | Folder | Objects | GiB | USD a month |
+|---|---|---|---|---|
+| what the live service reads | `states/s6m2-pipeline` | 540 | 0.291 | 0.0058 |
+| what a rollback's check reads | `states/s6m2-pipeline-20200916-a1` | 618 | 0.062 | 0.0012 |
+| what a next tick would start from | `states/s6m2-pipeline-20200923-a1` | 2,342 | 4.946 | 0.0989 |
+| what a next tick would start from | `states/s6m2-pipeline-boot` | 110 | 3.551 | 0.0710 |
+| the frozen predictions of T | `states/s5m0-test` | 585 | 0.042 | 0.0008 |
+| what the two Kaggle files were made from | `states/s5m2-kaggle` | 982 | 1.025 | 0.0205 |
+| the inputs | `inputs` | 39 | 2.365 | 0.0473 |
+| m4's addition: what closes a door to T's labels | `states/s5m1-eval` | 8 | 0.000 | 0.0000 |
+| m4's addition: what closes a door to T's labels | `states/s5m3-depth` | 169 | 0.000 | 0.0000 |
+| m4's addition: the models the three locks name | `states/s2m0-recall` | 8 | 0.131 | 0.0026 |
+| m4's addition: the models the three locks name | `states/s3m1-search` | 13 | 0.001 | 0.0000 |
+| m4's addition: the models the three locks name | `states/s4m1-lgb` | 13 | 0.014 | 0.0003 |
+| m4's addition: the models the three locks name | `states/s4m2-dcn` | 79 | 0.413 | 0.0083 |
+| **in the set** | | **5,506** | **12.84** | **0.26** |
+| K's 18 shards | `states/s6m2-pipeline-20200923-a1` | 3,617 | 78.366 | 1.5673 |
+
+**The MLflow view leaves the drills out**: it reads the pipeline states that `configs/v2/tick.yaml` names, and a drill's attempts and releases are records of a drill, not of the pipeline (`docs/mlops_v2.md` §16.1). `make mlflow-check` found 0 differences over 78 runs and 2,810 metric values, the numbers of the end of m3.
+
+**Found on the way:**
+
+- **An upload from the laptop can stand still.** Twice gcloud's upload stopped with its worker process and its parent waiting for each other. A drill's file is now written by one process and one thread, with a time limit by its size and up to 3 more tries.
+- **`infra/operate.sh v2-log-entries` had ignored the span it was given** and returned the oldest 20 entries. It was corrected before the first drill's lines were read.
+- **A network error on the laptop ended two commands early.** The copies and uploads of a drill go on with what is missing, and an unsent question is asked again.
+- **The upload times in the list of images were the laptop's local time**, which is what gcloud prints unless it is told. The command now asks for UTC, and the reader refuses a time that is not marked as UTC. The column `created_utc` of m2's `registry_images.csv` holds local time, 11 hours ahead; the table is a record and stays as it is.
+- **A cancelled run tells nobody**: one entry with the severity INFO, and no policy reacts (drill 1).
+
+**Not done, or not certain:**
+
+- **The bill of stage 6's days** needs the user's export.
+- **Whether the emails arrived**: the incidents and their times are the records; the user confirms the emails.
+- **Why an upload stood still** is known only as far as gcloud's two processes waited for each other. m3's hang of a download (2026-12-22) may have been the same; that is not shown.
+
+### 10.6 Stage 6 closed
+
+Stage 6 ran from 2026-12-17 to 2026-12-23, the day of its last job. It turned the locked system into a weekly pipeline on Vertex AI Pipelines, ran it for every customer of two weeks, published both weeks as releases that a service answers from, and showed with nine drills what happens when a part fails. Nothing of the system changed: the three locks, the features and every model setting are stage 5's. One runtime setting did, by the user's decision: from m3's images on, R12's weekly update runs under torch's deterministic algorithms, so that two trainings of a week are equal (§10.4).
+
+**Table 22: what each milestone showed**
+
+| Milestone | What it showed |
+|---|---|
+| v2-s6-m0 (§10.1) | The design, with its rules fixed before any tick. The orchestrator's trial held all 12 points: custom jobs with named machines, a loop, a condition, a failure, a resume, a schedule, the logs, the costs, the quotas, the roles |
+| v2-s6-m1 (§10.2) | The tick as a pipeline, in buyers mode on T4: 17 of 17 items equal stage 5's by sha256, the AP@12 sums by a relative difference of 0.0. A failure injected inside the longest task was resumed without computing a finished step again |
+| v2-s6-m2 (§10.3) | Two ticks for all 1,371,980 customers, T4 and K, started by the scheduler; two published releases; the service of v2 answers from the later one. A full-customer tick costs 4.14 USD and takes 2 h 9 min. The K tick was cancelled at a time limit and finished by one resume |
+| v2-s6-m3 (§10.4) | The slow task fixed (79 GB moved in 421 s instead of an hour), the rankers' score sources monitored with limits fixed before the smoke, and R12's update made repeatable: a second training of the same week changed no list of 68,984 customers |
+| v2-s6-m4 (§10.5) | Ten alert policies, and nine drills that passed every committed row: a wrong release is refused, a missing arm is replaced for everyone, a killed task is resumed, a rollback fails no request, a withdrawn week's chains come back equal. One limit found: a stale checkpoint is seen only from four weekly updates back on |
+
+**Table 23: plan against actual, by milestone** (each milestone's `job_plan.csv`, written before its first job, and `jobs.csv`; computed, not the bill). Job-minutes are jobs × minutes a job in the plan, and the jobs' run times in the actual (derived).
+
+| Milestone | Jobs | Runs | Job-minutes, planned | Job-minutes, actual | Planned USD, realistic – worst | Actual USD | Against realistic | Cap, USD | From creation, USD | CPU s / GPU s | Wall clock |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| v2-s6-m0 | 30 | 5 | 39.0 | 14.1 | 0.6052–1.1205 | 0.3336 | 0.55 | 1.5 | 1.1496 | 834 / 10 | 5.68 h (12-17 to 12-17) |
+| v2-s6-m1 | 57 | 7 | 91.5 | 68.5 | 1.3289–1.9335 | 1.1176 | 0.84 | 3 | 2.5183 | 3,181 / 927 | 7.12 h (12-18 to 12-18) |
+| v2-s6-m2 | 179 | 6 | 892.0 | 871.3 | 11.9557–17.8585 | 11.7094 | 0.98 | 16 | 17.1503 | 41,805 / 10,476 | 82.30 h (12-18 to 12-22) |
+| v2-s6-m3 | 89 | 3 | 313.9 | 286.1 | 4.2540–6.6610 | 3.8829 | 0.91 | 9 | 6.0179 | 13,237 / 3,927 | 5.13 h (12-22 to 12-22) |
+| v2-s6-m4 | 123 | 9 | 170.1 | 161.0 | 2.4866–3.6812 | 2.4005 | 0.97 | 6 | 4.6312 | 7,725 / 1,936 | 4.20 h (12-23 to 12-23) |
+| **stage 6** | **478** | **30** | **1,506.5** | **1,401.0** | **20.6304–31.2547** | **19.4440** | **0.94** | **26** | **31.4674** | 66,782 / 17,276 | |
+
+Stage 6 cost 19.4440 USD computed, 0.75 of its cap of 26. m2, which ran the two ticks for every customer, is 60% of it (both derived). No milestone passed its realistic plan.
+
+**Table 24: every property, and where it was shown.** "Every customer" is a tick or a release for 1,371,980 customers (`states/s6m2-pipeline`), made by m2's code. "The smoke" is m2's or m3's code on the 68,984 buyers of T4 in 5 shards, the full-customer path at small size; a drill runs on a copy of m3's. "Buyers mode" is one shard with T4's buyers.
+
+| Property | Every customer | The smoke, or a drill on its copy | Buyers mode | A test only |
+|---|---|---|---|---|
+| A tick runs from its schedule to a published release | m2: T4; K (cancelled at a limit, then one resume) | m2's and m3's smoke | m1 (by hand) | |
+| Its values equal stage 5's records | m2: `full-t4`, `full-k` | m2's and m3's smoke | m1; drill 8 | |
+| The closed week's buyers get the same tables as a buyers-mode rebuild (the check of §7 there) | m2 | m2's and m3's smoke | | |
+| A failed task is resumed without computing a finished unit again | m2: the K tick | m2's smoke (one shard's task) | m1, drills 1 and 8 | |
+| A tick that stops at its input check keeps nothing of the week | | | drill 1 | |
+| An attempt that is given up is never used again (`--supersede`) | | | m1, three times | |
+| A task killed at its time limit leaves its traces | m2: killed with the code before the fix, no trace of its own | | drill 8 | |
+| `c3-samples` stays within its time limit | m3: timed as a job on the 18 kept shards, not in a tick | m3's smoke | | |
+| R12's update is repeatable, and no list changes | | m3: the K week trained twice; drill 7 | m3: V4, five updates | |
+| A release that fails a check is not published | | drills 3, 4 and 9a: `rows`, `models`, `trace` | | the other checks |
+| Every check of a release passes, the trace with them | m2: 13 checks (the trace is m3's) | m3's smoke; drills 2 and 9b, the check of `tick_cost`: 14 checks | drill 8: 12 checks | |
+| A release without DCNv2 serves LightGBM alone, for everyone | | drill 2 (every shard, and one shard of five) | | |
+| Rollback and roll forward while the service answers | drill 5, on a copy of the pipeline's state | | | |
+| A withdrawn week, and its chains made again | | drill 7 | | |
+| A closed week's labels are read through one door, each read recorded first | m2: the K tick | m2's and m3's smoke | m1 | the door's refusals |
+| The service answers with the lists of the release it names | m2, m3 and m4: the live service | drill 2 (LightGBM alone) | | |
+| The rules on last week's labels raise what they should | (not shown: no signal had 4 weeks of history) | drill 6 (a made-up history) | | |
+| The score sources' limits flag a wrong source | | drill 9b; m3's smoke flags `psi:icf_pair_score` because of who its customers are | the limits come from kept buyers-mode weeks | |
+| Every kind of alert opens its incident | drill 5 (`prediction_set_load_failed`) | drills 2, 3, 4, 6, 9a and 9b, the check of `tick_cost` | drills 1 and 8 | |
+| The retention command | m2: listed for T4's shards, nothing deleted | | | the deletion |
+| Closing a week whose release was degraded | | | | yes (gap 3 of `docs/mlops_v2.md` §10) |
+
+**The two full-customer ticks were not run again with m3's code** (the user's decision 7 of 2026-12-23). So m3's fixes have been shown on 68,984 customers, and the one that depends on size, `c3-samples`, as a job of its own on all 18 shards.
+
+**How the many models are managed as one, and what happens when their versions do not agree** (the user's question of 2026-12-15)
+
+A week is served by five trained parts, the updates of R6 and of R12, the pre-ranker, the LightGBM ranker and DCNv2, and by two fits, R5's factors and R4's neighbour lists. None of them has a "current version" of its own.
+
+1. **The unit is the release.** One tick makes all parts of a week from the same data and the same code. One manifest names them: each model file, the parent of each chain, the training weeks, the locks and configs, the two images and every shard's files, each by sha256. It is written once, after the checks. *Shown*: by every release that stage 6 made (m1's one, m2's four, m3's three, the drills' five), and by the three that drills 3, 4 and 9a refused.
+2. **The service reads one pointer, and the pointer names a release.** So a switch changes every part at once, forwards or backwards. *Shown*: drill 5, 485 of 485 answers from one release or the other, never a mixture.
+3. **A chain starts from a release, not from the newest file.** The parent of an update is the checkpoint of the latest release that is not withdrawn. *Shown*: drill 7, where the chains started again from T4's release and came out equal in every tensor.
+
+**When the versions do not agree:**
+
+| What does not agree | What happens | Shown by |
+|---|---|---|
+| A shard was scored by another pre-ranker than the release names | The release is refused, the service stays on the release before, a person is told | drill 4, check `models` |
+| A shard's features come from another checkpoint than the release names | The same | drill 9a, check `trace` |
+| A shard's file does not hold what it should | The same | drill 3, check `rows` |
+| Two attempts, or two versions of the code, would mix in one release | `guard` continues an attempt only with the commit and the images that opened it, and the check `one_tick` refuses a mixture | tests only: no drill mixed two |
+| DCNv2 is missing, for one shard or for all | The release serves LightGBM alone for every customer, never half of each, and every answer says so | drill 2 (every shard, and one shard of five) |
+| Every record agrees, but the checkpoint is an old one | **No check can see it, because the records are consistent.** The monitoring of the update sees it from four weekly updates back on, and the release is published all the same | drill 9b and its scan |
+| The checkpoint is one to three updates behind | **The two signals of the update do not see it.** The file names the week it was trained on, but no check reads it: designed, not built (`docs/mlops_v2.md` §16.2) | the scan |
+| A release turns out to be wrong after it was published | It is withdrawn whole, and its week is made again from the release before | drill 7 |
+
+So a disagreement that a record shows never reaches a customer. One that every record repeats can, for a week or more.
+
+**Designed, not built** (`docs/mlops_v2.md` §16.2): a check of the week that a checkpoint names itself, which would show a stale file of any age, and one that an update trained anything (its tensors against the parent's); making more than one missed week again; a weekly schedule in production; policies on the service's error rate and latency; the online experiments of v1's design.
+
+**What stage 6 has not shown**
+
+- **Two full-customer ticks with m3's code**, as said above.
+- **The close of a degraded week by the next tick**: it needs that week's labels, which m4 did not read. A test holds it.
+- **A refusal inside a pipeline run.** Drills 3, 4 and 9a ran the publishing task alone, as a job.
+- **A DCNv2 or a machine that fails by itself.** The failures were injected, and the killed task was stopped by its limit.
+- **Load.** The questions went one after another over one connection, to one instance; and two instances that see a new pointer at different moments were not tried.
+- **A real loss of quality.** Drill 6's history is made up, and K has no labels. How a stale checkpoint shows in the strength of `seq_dot` a week later was not seen either.
+- **A year of weeks.** The pipeline has run two. The limits of its monitoring come from 14 kept weeks.
+- **The bill.** The costs of this section are computed from run times and list prices. The bill of stage 6's days waits for the user's export (§9).
+
+**What stage 7 starts from**: the documents, with the reorganisation recorded on 2026-12-14, on the user's task. Open for the user: every deletion, decided once, with the lists and the keep set of §10.5; the check of the week a checkpoint names itself, which is a change of the tick's code; and an alert for a run that is cancelled, which is a change of `infra/setup.sh`.
