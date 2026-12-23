@@ -1,0 +1,16 @@
+key,size_bytes,md5_base64,crc32c_base64
+chains/r12/T4.json,481,3QYq28LEL71oB5aYObRrHQ==,qckI9Q==
+chains/r12/T4/T4.pt,35287029,ePZD2U+Yz/r9Qt/HuMme+w==,wlAQQA==
+chains/r6/T4.json,575,XTvokcDj1OAN2zxLIbvjMg==,CU3uHw==
+chains/r6/T4/T4.pt,35163437,lQ8OP9T6ya9Z87z2x8wF6Q==,BW/rqw==
+inputs/data/processed/metadata.json,775,nurwuhIfLX1iclAgmABtSA==,c30dNA==
+inputs/data/processed/transactions.parquet,171146409,z3OYDumhqP9JQYRV+RQ8pw==,RUGh5A==
+inputs/inputs.json,401,X3R8U22FsQ7Z3CWsJTkiXA==,cYpQpA==
+results/chain_r12.csv,843,MdbiZ8HnNHAJcNil20ZzHg==,G3MKpA==
+results/chain_r6.csv,847,bW8zPyPRQn7O9fVDa3xebA==,FvXfQw==
+results/final_test_checks_c4-chain-r12.csv,88,br9J1/JcnFnM5BIqB/K30Q==,gFx0DA==
+results/final_test_checks_c4-chain-r6.csv,87,OOXwxUNVza9yxMSL5r4F7A==,4Gc3Gw==
+results/final_test_files_c4-chain-r12.csv,161,wz3g0cpbj8Nq2lzA2nCO8g==,ClwCBw==
+results/final_test_files_c4-chain-r6.csv,158,LBOZRPA1VwMsJzrYZfh2uw==,DyR7/A==
+results/label_access_chain_r12.csv,256,YXEG38/kraSW7eMi3TPeMg==,qz+UGA==
+results/label_access_chain_r6.csv,255,MjBa9/Y9Z+REndSglZI/5Q==,BZldaw==

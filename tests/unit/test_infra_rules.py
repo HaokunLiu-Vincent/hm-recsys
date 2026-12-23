@@ -1283,9 +1283,10 @@ def _bash(functions: tuple[str, ...], program: str, **options: Any) -> Completed
 
 # A stand-in for gcloud (function g) and for curl. Each call of them adds a line to `calls`; the
 # n-th question is answered with the n-th status of `statuses`; what curl gets on its standard
-# input goes to `inputs`. The token is token-1, then token-2: the n-th that was read.
+# input goes to `inputs`. The token is token-1, then token-2: the n-th that was read. The status
+# 000 is a question that was sent and got no answer, `unsent` one whose connection failed before.
 ASK_STAND_INS = """
-REGION=here V2_SERVICE_NAME=made-up-v2 V2_ASK_LIMIT_SECONDS=9
+REGION=here V2_SERVICE_NAME=made-up-v2 V2_ASK_LIMIT_SECONDS=9 V2_UNSENT_LIMIT=3
 V2_SERVICE_PIPELINE_STATE=states/made-up V2_DRILL_SERVICE_NAME=made-up-v2-drill
 g() {
   echo "g $*" >> "$WORK/calls"
@@ -1297,10 +1298,11 @@ g() {
 curl() {
   echo "curl $*" >> "$WORK/calls"
   cat >> "$WORK/inputs"
-  local status
+  local status before=0.061434 sent=78
   status="$(sed -n "$(grep -c '^curl' "$WORK/calls")p" "$WORK/statuses")"
-  printf '{"line":\\n"two\\tparts"}\\n%s\\t0.125' "$status"
-  [ "$status" != 000 ]
+  [ "$status" != unsent ] || status=000 before=0.000000 sent=0
+  printf '{"line":\\n"two\\tparts"}\\n%s\\t0.125\\t%s\\t%s' "$status" "$before" "$sent"
+  [ "$status" != 000 ] || return 35
 }
 v2_ask_service "$(v2_named_service pipeline)"
 """
@@ -1344,6 +1346,30 @@ def test_a_series_of_questions_reads_the_address_and_the_token_once(tmp_path: Pa
         f'{status}\t0.125\t{{"line": "two parts"}}' for status in ("200", "503", "000")
     ]
     assert "token" not in result.stdout + result.stderr
+
+
+def test_a_question_that_was_not_sent_is_asked_again_and_that_is_said(tmp_path: Path) -> None:
+    # v2-s6-m4: 2 of the 452 questions of drill 5's first series got no answer, and neither the
+    # platform's log nor the service's held them: their connections failed on this machine's side.
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    result, calls, inputs = _ask(tmp_path, "200 unsent unsent 200 000 200", "/v2/a\n/v2/b\n/v2/c\n")
+    assert result.returncode == 0
+    asked = re.findall(r"example/v2/(\w)", inputs)
+    # b was not sent twice and then answered; c was sent and got no answer: it is not asked again.
+    assert asked == ["a", "b", "b", "b", "c"]
+    assert [line[:3] for line in result.stdout.splitlines()] == ["200", "200", "000"]
+    assert result.stderr.splitlines() == [
+        f"a question was not sent (curl ended with 35); asked again, {number} of 3"
+        for number in (1, 2)
+    ]
+    # Four times in a row: shown as a question without an answer. The next one counts anew.
+    result, calls, inputs = _ask(tmp_path, "unsent " * 5 + "200", "/v2/a\n/v2/b\n")
+    assert re.findall(r"example/v2/(\w)", inputs) == ["a", "a", "a", "a", "b", "b"]
+    assert [line[:3] for line in result.stdout.splitlines()] == ["000", "200"]
+    assert result.stderr.count("a question was not sent") == 4
+    assert sum(call.startswith("g ") for call in calls) == 2  # the address and one token
 
 
 def test_a_401_reads_one_new_token_and_a_403_stops(tmp_path: Path) -> None:

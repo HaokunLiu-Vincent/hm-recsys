@@ -1051,6 +1051,7 @@ The smoke has m2's customers and shards (T4's 68,984 buyers in 5 shards) and sta
 - **The evidence of an alert** is its line (kind, state, note, time) and its incident, read from the Monitoring API as the operator, with the seconds between the two. A line names no state, so its job does; a line of the drill service stands under "(the drill service)", because its name is private. The user confirms the emails at the end.
 - **No drill reads a label set**: stage 6's door refuses m4 and every drill state. Drill 7 reads T4's purchases for the two chains' updates, recorded first (`CHAIN_ROWS_PURPOSE`). The copies carry what m3's smoke made of T4's labels, and drill 9b's open half trains on T4's samples as every K tick does (the user's decision 4).
 - **A drill that shows a fault of the tick's own code stops m4** (the user's decision 3): it is reported, and nothing is changed.
+- **A question that never left the laptop is not the service's failure** (found in drill 5's first try, 2026-12-23). `infra/operate.sh v2-ask` asks a question again, up to 3 times, if its connection failed before a byte of it was sent, and says so each time. A question that was sent and got no answer is still shown as one without an answer. Beside drill 5's rows, which stay as they were committed, `reached_<state>.csv` counts what the platform's own request log and the service's own lines hold in the time of the series; the laptop writes neither.
 
 ### 15.2 The drills
 

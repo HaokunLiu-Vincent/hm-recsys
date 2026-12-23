@@ -387,6 +387,9 @@ def test_the_two_readings_write_nothing(command: str) -> None:
     assert "require_v2_pipeline" in block and block.rstrip().endswith("| v2_mask")
     for write in ("POST", "PATCH", "DELETE", "storage", "delete", "create", "submit"):
         assert write not in block, write
+    # Of a request only the status: its address holds a customer id.
+    assert "httpRequest.status)" in block or command != "v2-log-entries"
+    assert "httpRequest)" not in block and "requestUrl" not in block
 
 
 # ---------------------------------------------------------------- what a drill is judged from

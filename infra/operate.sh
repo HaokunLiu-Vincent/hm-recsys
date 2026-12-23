@@ -303,6 +303,8 @@ V2_SERVICE_STATE_MOUNT=/mnt/v2-pipeline-state
 # new instance starts within a minute); one try of the download of a serving form may take this
 # long (154.7 MB on 2026-12-22: 0.5 MB a second is enough).
 V2_ASK_LIMIT_SECONDS=90
+# How often one question is asked again because its connection failed before anything was sent.
+V2_UNSENT_LIMIT=3
 V2_DOWNLOAD_LIMIT_SECONDS=300
 # One try of the listing of a state (v2_state_listing) may take this long. On 2026-12-22 one hung
 # at the end of a copy; the same check of both states, run again, took 16 s for 276 objects.
@@ -843,9 +845,13 @@ v2_named_service() {
 # nor a customer id is on a command line, and the token is never printed, logged or written.
 # A 401 means that the token is no longer good: ONE new token is read and the question is asked
 # again; a second 401 stops the series. A 403 (the account may not call the service) stops it too.
+# A question that was NOT SENT, because its connection failed on the way from this machine (curl sent
+# no byte of it), is asked again up to V2_UNSENT_LIMIT times, and each time is said on standard error
+# (v2-s6-m4: 2 of the 452 questions of drill 5's first series; the service's log held neither).
 # Nothing else is asked again: a caller that counts failed answers sees every one of them.
 v2_ask_service() {
   local service="$1" url="" token="" path="" answer="" line="" body="" new_tokens=0
+  local status="" spent="" before="" sent="" ended=0 unsent=0
   url="$(v2_service_address "$service")" || return 1
   token="$(v2_identity_token "$url")" || return 1
   while IFS= read -r path; do
@@ -853,12 +859,15 @@ v2_ask_service() {
       echo "a question is a path below /v2/ (letters, digits, /, _ and -)" >&2
       return 1
     fi
+    unsent=0
     while true; do
+      ended=0
       answer="$(printf 'header = "Authorization: Bearer %s"\nurl = "%s%s"\n' "$token" "$url" "$path" |
         curl --silent --max-time "$V2_ASK_LIMIT_SECONDS" --config - \
-          --write-out '\n%{http_code}\t%{time_total}')" || true
+          --write-out '\n%{http_code}\t%{time_total}\t%{time_pretransfer}\t%{size_request}')" || ended=$?
       line="${answer##*$'\n'}"
-      case "${line%%$'\t'*}" in
+      IFS=$'\t' read -r status spent before sent <<<"$line"
+      case "$status" in
         401)
           if [ "$new_tokens" -ge 1 ]; then
             echo "the service answered 401 to a new token too: the check stops" >&2
@@ -872,12 +881,23 @@ v2_ask_service() {
           echo "the service answered 403: this account may not call it; the check stops" >&2
           return 1
           ;;
+        000)
+          # No byte of the question was sent and no transfer had begun: its connection failed on
+          # this machine's side of the way, and the service never saw it. It is asked again, and
+          # that is said. A question that WAS sent and got no answer is shown as it is.
+          if [ "$sent" = 0 ] && [ "$before" = 0.000000 ] && [ "$unsent" -lt "$V2_UNSENT_LIMIT" ]; then
+            unsent=$((unsent + 1))
+            echo "a question was not sent (curl ended with ${ended}); asked again, ${unsent} of ${V2_UNSENT_LIMIT}" >&2
+            continue
+          fi
+          break
+          ;;
         *) break ;;
       esac
     done
     body="${answer%$'\n'*}"
     body="${body//$'\n'/ }"
-    printf '%s\t%s\n' "${line:-$'000\t0'}" "${body//$'\t'/ }"
+    printf '%s\t%s\t%s\n' "${status:-000}" "${spent:-0}" "${body//$'\t'/ }"
   done
 }
 
@@ -2362,12 +2382,13 @@ for task in job.get("jobDetail", {}).get("taskDetails", []):
     log_filter="${1:?give a Cloud Logging filter, for example: jsonPayload.hmrec_alert:*}"
     limit="${3:-200}"
     # Whole entries that ONE filter matches, oldest first (v2-s6-m4): what a log policy of
-    # infra/setup.sh with this filter would have matched. Read-only and masked.
+    # infra/setup.sh with this filter would have matched. Read-only and masked. Of an HTTP request
+    # only the status is read, never its address: that of a service holds a customer id.
     # They are READ newest first and turned round here: gcloud's --freshness "works only with
     # DESC ordering", so read oldest first the time span had no effect, and the limit kept the
     # oldest entries of the whole log.
     g logging read "$log_filter" --freshness "${2:-30d}" --order desc --limit "$limit" \
-      --format 'json(timestamp,logName,resource,severity,labels,jsonPayload)' |
+      --format 'json(timestamp,logName,resource,severity,labels,jsonPayload,httpRequest.status)' |
       python3 -c 'import json, sys
 entries, limit = json.loads(sys.stdin.read() or "[]"), int(sys.argv[1])
 if len(entries) >= limit:

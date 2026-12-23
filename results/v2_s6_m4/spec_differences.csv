@@ -1,0 +1,21 @@
+drill,state,run_name,compared_with,values,difference,count,first_path
+7,s6m4-drill-7,chains,"the smoke's K tick, task by task",439,the names,16,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/milestone
+7,s6m4-drill-7,chains,"the smoke's K tick, task by task",439,the note,4,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/env/HMREC_ALERT_NOTE
+7,s6m4-drill-7,chains,"the smoke's K tick, task by task",439,the limit,0,
+7,s6m4-drill-7,chains,"the smoke's K tick, task by task",439,the inputs,0,
+7,s6m4-drill-7,chains,"the smoke's K tick, task by task",439,NOT KNOWN,0,
+1,s6m4-drill-1,run-1,the smoke's K tick,1898,the names,68,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/milestone
+1,s6m4-drill-1,run-1,the smoke's K tick,1898,the note,17,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/env/HMREC_ALERT_NOTE
+1,s6m4-drill-1,run-1,the smoke's K tick,1898,the limit,0,
+1,s6m4-drill-1,run-1,the smoke's K tick,1898,the inputs,17,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/env/HMREC_PIPELINE_INPUTS_ROOT
+1,s6m4-drill-1,run-1,the smoke's K tick,1898,NOT KNOWN,0,
+8,s6m4-drill-8,run-2,the smoke's K tick,1898,the names,68,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/milestone
+8,s6m4-drill-8,run-2,the smoke's K tick,1898,the note,17,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/env/HMREC_ALERT_NOTE
+8,s6m4-drill-8,run-2,the smoke's K tick,1898,the limit,0,
+8,s6m4-drill-8,run-2,the smoke's K tick,1898,the inputs,0,
+8,s6m4-drill-8,run-2,the smoke's K tick,1898,NOT KNOWN,0,
+8,s6m4-drill-8,run-1,the smoke's K tick,1898,the names,68,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/milestone
+8,s6m4-drill-8,run-1,the smoke's K tick,1898,the note,17,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/env/HMREC_ALERT_NOTE
+8,s6m4-drill-8,run-1,the smoke's K tick,1898,the limit,1,/components/comp-o3-lgb/inputDefinitions/parameters/timeout/defaultValue
+8,s6m4-drill-8,run-1,the smoke's K tick,1898,the inputs,0,
+8,s6m4-drill-8,run-1,the smoke's K tick,1898,NOT KNOWN,0,

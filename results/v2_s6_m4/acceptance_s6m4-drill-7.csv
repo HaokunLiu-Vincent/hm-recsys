@@ -1,0 +1,9 @@
+drill,state,row,rule,measured,passed
+7,s6m4-drill-7,withdrawn,"the K release is marked withdrawn with its reason, and the pointer names the T4 release","reason: ""drill 7 of v2-s6-m4: the chains' recovery after a withdrawn release""; the pointer names 2020-09-16-a1",yes
+7,s6m4-drill-7,attempt,"guard opened attempt 2 at K, on a work state of the drill's own","open: opened attempt 2, work state states/s6m4-drill-7-20200923-a2",yes
+7,s6m4-drill-7,only_chains,"c1-ingest and the two chains' tasks finished, and nothing else ran","the run SUCCEEDED, failed []; units: [('c1-ingest', 'done'), ('c4-chain-r12', 'done'), ('c4-chain-r6', 'done')]",yes
+7,s6m4-drill-7,parents,"each new checkpoint's parent is the checkpoint after T3, the T4 release's","{'r12': '47d221a85e83', 'r6': 'd9c10427ebd9'}; the 2020-09-16-a1 release's {'r12': '47d221a85e83', 'r6': 'd9c10427ebd9'}",yes
+7,s6m4-drill-7,remade,every rule of remade-chains holds,"5 judged rows, not passed: []",yes
+7,s6m4-drill-7,recorded_first,T4's purchases were recorded as update rows before each chain's checkpoint,"weeks read, recorded before the checkpoint: {'c4-chain-r12': (['T4'], True), 'c4-chain-r6': (['T4'], True)}",yes
+7,s6m4-drill-7,untouched,"the withdrawn release's files, and the smoke's K work state, are unchanged","2 listings of the smoke's K work state, 1 different",yes
+7,s6m4-drill-7,lines,no alert line was written,no line; with the note: 0 of 0,yes

@@ -1,0 +1,5 @@
+drill,state,row,rule,measured,passed
+cost,s6m4-drill-3-r2,cost,"the tick's cost so far, with the two made-up tries, is above the worst case of its plan, and its row raises tick_cost","1.9860 USD with the made-up tries of ['o3-lgb', 'o4-dcn'], the smoke's 0.7395, the worst case 1.4488; raised: alert tick_cost: above the worst 1.4488 USD",yes
+cost,s6m4-drill-3-r2,lines,one tick_cost line with the note (the smoke's own score_source_flag line may be there too),tick_cost at 2026-12-23T09:56:37; score_source_flag at 2026-12-23T09:56:44; with the note: 2 of 2,yes
+cost,s6m4-drill-3-r2,incidents,the policy of tick_cost opens an incident after its line,tick_cost: 22 s after its entry,yes
+cost,s6m4-drill-3-r2,published,"the rehearsal release is published with every check passed, and the pointer names it: the cost blocks nothing","2020-09-23-a1: rehearsal; 14 checks, failed: []; the pointer names it: True; tries of o8-publish: ['done']",yes

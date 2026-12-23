@@ -22,8 +22,8 @@ SRC = REPO / "src" / "hmrec"
 PACKAGE = SRC / "drills"
 MODULES = (
     "__init__.py", "case.py", "cloud.py", "copies.py", "evidence.py", "judge.py", "judge_moves.py",
-    "judge_publish.py", "judge_ticks.py", "preview.py", "scan.py", "settings.py", "spec.py",
-    "watch.py", "written.py",
+    "judge_publish.py", "judge_ticks.py", "preview.py", "reached.py", "scan.py", "settings.py",
+    "spec.py", "watch.py", "written.py",
 )  # fmt: skip
 SCRIPTS = {
     REPO / "scripts" / name for name in ("v2_drill.py", "v2_drill_results.py", "v2_drill_scan.py")

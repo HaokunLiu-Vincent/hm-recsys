@@ -1,0 +1,9 @@
+drill,state,row,rule,measured,passed
+4,s6m4-drill-4,refused_by,"the only check that failed is the one the drill provokes, in release_checks.csv and in refused.json","13 checks; failed: ['models'] (window ['T1', 'T2', 'T3', 'T4']; problems: [""S03's panel""]); refused.json: ['models']",yes
+4,s6m4-drill-4,pointer,"pointer/current.json is still the T4 release's, byte for byte","md5 KIebLqeCnnCtgXHevXqLGw== before, KIebLqeCnnCtgXHevXqLGw== after; it names 2020-09-16-a1",yes
+4,s6m4-drill-4,no_release,no manifest and no serving form of the release exists,objects below releases/2020-09-23-a1/: [],yes
+4,s6m4-drill-4,closed,"the attempt is closed, and guard's next answer is a new attempt at K",guard: open: opened attempt 2,yes
+4,s6m4-drill-4,failed_try,"o8-publish's try is recorded as failed, once, and no task record of it exists",tries: ['failed']; records of failed tries: 1; a task record: False,yes
+4,s6m4-drill-4,lines,"one publish_refused line, and after it one step_failed line, both with the note",score_source_flag at 2026-12-23T09:43:07; publish_refused at 2026-12-23T09:43:18; step_failed at 2026-12-23T09:43:18; with the note: 3 of 3,yes
+4,s6m4-drill-4,incidents,the policy of publish_refused opens an incident after its line,publish_refused: 10 s after its entry,yes
+4,s6m4-drill-4,untouched,"every other object of the copy is unchanged (size and md5), and none is gone","431 objects unchanged, 6 new; changed: []; appended to: ['results/monitoring.csv', 'results/release_checks.csv']",yes

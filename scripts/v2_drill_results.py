@@ -22,6 +22,10 @@ repository, and writes the tables of results/v2_s6_m4/ from which a drill is jud
                                               (v2-state-times): pointer_written_<state>.csv, once
     watch DRILL TRY --newest F --older F      drill 5's main series of questions, while the pointer
                                               moves twice; asks through infra/operate.sh v2-ask
+    reached DRILL TRY --platform F --service F --messages F
+                                              the series beside the requests that the platform's log
+                                              and the service's own lines hold in the same time
+                                              (v2-log-entries): reached_<state>.csv, written once
     judge DRILL TRY                           the drill's rows: acceptance_<state>.csv, written
                                               once; exit 1 if a row does not pass
 
@@ -44,7 +48,7 @@ from typing import Any
 from hmrec.bucket_listing import ListedObject, objects_below, write_listing_record
 from hmrec.cloud_costs import V2_JOB_COLUMNS
 from hmrec.csv_records import append_row, append_rows, read_rows
-from hmrec.drills.case import NO, POINTER, ROW_COLUMNS, Case, listing_name
+from hmrec.drills.case import NO, POINTER, ROW_COLUMNS, Case, listing_name, read_table
 from hmrec.drills.copies import COPY_RECORD_COLUMNS, WRITTEN
 from hmrec.drills.evidence import (
     ALERT_COLUMNS,
@@ -57,6 +61,7 @@ from hmrec.drills.evidence import (
 )
 from hmrec.drills.judge import judged_rows, table_name
 from hmrec.drills.judge_moves import DIGEST_COLUMNS, DIGESTS, digest_row
+from hmrec.drills.reached import REACHED_COLUMNS, reached_row
 from hmrec.drills.settings import STATES, Drill, DrillsSettings, drills_config_file, load_drills
 from hmrec.drills.spec import SPEC_COLUMNS, RunNames, spec_rows, unknown
 from hmrec.drills.watch import (
@@ -128,7 +133,7 @@ def parse_args() -> argparse.Namespace:
     files = {
         "spec": ("mine", "smoke"), "run": ("description",), "alerts": ("entries", "incidents"),
         "memory": ("points",), "watch": ("newest", "older"), "judge": (),
-        "opening": (), "pointer": ("times",),
+        "opening": (), "pointer": ("times",), "reached": ("platform", "service", "messages"),
         "listing": ("listing",), "digest": ("listing",), "live": ("pointer", "health"),
     }  # fmt: skip
     for name, options in files.items():
@@ -314,6 +319,15 @@ def pointer(now: Now) -> None:
     LOGGER.info("the pointer was written at %s", listed_pointer["written_at_utc"])
 
 
+def reached(now: Now) -> None:
+    """reached: the main series beside what the platform and the service logged."""
+    asked = read_table(now.tables / f"watch_{now.state}.csv")
+    messages = now.args.messages.read_text(encoding="utf-8")
+    row = reached_row(asked, saved(now.args.platform), saved(now.args.service), messages)
+    write_once(now.tables / f"reached_{now.state}.csv", REACHED_COLUMNS, [row])
+    LOGGER.info("%s", {name: row[name] for name in REACHED_COLUMNS[2:]})
+
+
 def form(folder: Path) -> Form:
     """A downloaded serving form, loaded with every check; the folder is named after its release."""
     serving = load_serving_set(folder)
@@ -356,6 +370,7 @@ def judge(now: Now) -> None:
 ACTIONS: dict[str, Callable[[Now], None]] = {
     "spec": spec, "listing": listing, "digest": digest, "run": run, "alerts": alerts,
     "live": live, "memory": memory, "opening": opening, "pointer": pointer, "watch": watch,
+    "reached": reached,
     "judge": judge,
 }  # fmt: skip
 
