@@ -1,0 +1,4 @@
+milestone,part,copied_gib,written_by_the_tooling_gib,written_by_the_runs_gib,total_gib,usd_per_month,basis
+v2-s6-m5,smoke,0.000,0.000,23.130,23.130,0.4626,"the four states of m3's smoke, listed on 2026-12-23: the bootstrap 7.663, the T4 tick's work state 5.471, the K tick's work state 9.980, the pipeline state 0.017"
+v2-s6-m5,drill 10,7.495,0.033,0.000,7.528,0.1506,"copied: copy_plan.csv; the tooling's one large object is the parent's checkpoint (35,286,837 bytes); the run writes records only"
+v2-s6-m5,all,7.495,0.033,23.130,30.658,0.6132,the sum; 0.020 USD per GiB-month (configs/v2/stage6_close.yaml)

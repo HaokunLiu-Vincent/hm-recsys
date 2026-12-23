@@ -1,0 +1,12 @@
+order,part,what,minutes,basis
+1,images,"the tag, three builds, and the commit that names their digests",18,m4's image workflow took 7.9 minutes; the commit and its ci about 10 (derived)
+2,smoke,the bootstrap,6,"waits: the medians of results/v2_s6_m3/jobs.csv, 96 s for a C4 and 176 s for a T4 machine; the job as in job_plan.csv"
+3,smoke,"the T4 tick, then the listing between the two ticks",43,"m3's smoke T4 tick 2,532 s from start to end (results/v2_s6_m3/jobs.csv)"
+4,smoke,the K tick,45,"m3's smoke K tick 2,728 s (results/v2_s6_m3/jobs.csv)"
+5,smoke,"the comparison, the records' download, the rows, the commit of the records",14,"waits: the medians of results/v2_s6_m3/jobs.csv, 96 s for a C4 and 176 s for a T4 machine; downloads, rows and the commit about 10 minutes (derived)"
+6,drill 10,"the copies, the made files, the preview",7,a check before each copy 24 s and 7.5 GiB copied in about 2 minutes (m4's time_plan.csv); the files and the preview about 3 minutes (derived)
+7,drill 10,the run up to its stop,9,"drill 9b's run reached the end of c4-chain-r12 after 7.3 minutes (results/v2_s6_m4/runs.csv); then c3 and c2, skipped, and the run's end"
+8,drill 10,the lone shard's job,3,"waits: the medians of results/v2_s6_m3/jobs.csv, 96 s for a C4 and 176 s for a T4 machine; the job as in job_plan.csv"
+9,drill 10,"the lines, the incidents, the records, the rows",10,an incident opened 10 to 52 s after its line in m4 (docs/final_report.md §10.5); the rest by hand (derived)
+10,close,"the live service's check, the lists",10,m4's time_plan.csv
+11,all,one after another: a run starts only while no other v2 job runs,165,the sum; the largest wait seen in m3 was 286 s

@@ -1,0 +1,7 @@
+scale,refused_by,what_ran_before,minutes_to_the_refusal,minutes_of_the_run,usd,basis
+"the smoke's customers (68,984)",c4-chain-r12 or c4-chain-r6,"the close half (guard, c1, c3, c2, both chains); no task of the open half",10,13,0.188,"m3's smoke K tick (results/v2_s6_m3/jobs.csv): c4-chain-r12 ended 9.7 minutes after the run's start and c2-evaluate, the last of the close half, 13.0; the tasks that do not wait for the chain go on (failure policy slow); the run's fee is in the USD"
+"the smoke's customers (68,984)",o5-shard,"the close half, o1, o2, o3, o4, o4-ready, and the start of every shard",24,30,0.435,"the same tick up to the first shard's start (23.9 minutes), then five shards refused at their start, four at a time (15 s each, derived), and o7-decide"
+"the smoke's customers (68,984)",o8-publish,the whole tick,45,45,0.814,"the same tick, whole"
+"every customer (1,371,980)",c4-chain-r12 or c4-chain-r6,"the close half (guard, c1, c3, c2, both chains); no task of the open half",9,18,0.245,"m2's K tick, its two runs (results/v2_s6_m2/jobs.csv), with c3-samples at m3's measured 421 + 147.2 s (configs/v2/tick.yaml, move_timing)"
+"every customer (1,371,980)",o5-shard,"the close half, o1, o2, o3, o4, o4-ready, and the start of every shard",39,50,0.543,"the same, and 20.2 minutes from the close half's end to the first shard's start in its second run; eighteen shards refused at their start, four at a time (derived)"
+"every customer (1,371,980)",o8-publish,the whole tick,148,148,4.217,"the same, whole"

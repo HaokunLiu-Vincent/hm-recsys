@@ -1,0 +1,4 @@
+drill,state,source,rule,objects,gib,objects_left_out,gib_left_out,written_by_the_tooling,sizes_from
+10,states/s6m5-drill-10,states/s6m5-smoke,after-close,82,0.008,170,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv weeks/2020-09-23/a1/c4-chain-r12/task.json,states/s6m3-smoke
+10,states/s6m5-drill-10-20200923-a1,states/s6m5-smoke-20200923-a1,after-close-work,174,1.965,628,8.015,chains/r12/T4.json results/chain_r12.csv results/final_test_files_c4-chain-r12.csv chains/r12/T4/T4.pt,states/s6m3-smoke-20200923-a1
+10,states/s6m5-drill-10-boot,states/s6m5-smoke-boot,boot-window,154,5.522,73,2.140,,states/s6m3-smoke-boot
