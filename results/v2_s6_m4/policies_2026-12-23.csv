@@ -1,0 +1,11 @@
+kind,name,state,created_at_utc,detail
+alert policy,hmrec: a tick stopped,enabled,2026-11-23T01:30:13.743377945Z,1 channel
+alert policy,hmrec: the input data check stopped a tick,enabled,2026-11-23T01:30:17.892245169Z,1 channel
+alert policy,hmrec: a quality flag in 3 consecutive weeks,enabled,2026-11-23T01:30:22.362335800Z,1 channel
+alert policy,hmrec: the service could not load a prediction set,enabled,2026-11-23T01:30:26.495207602Z,1 channel
+alert policy,hmrec: an execution of the pipeline job failed,enabled,2026-11-23T01:35:39.609337561Z,1 channel
+alert policy,hmrec: v2 published a release without DCNv2,enabled,2026-12-23T01:49:43.595613547Z,1 channel
+alert policy,hmrec: v2 refused to publish a release,enabled,2026-12-23T01:49:49.327946301Z,1 channel
+alert policy,hmrec: a tick of v2 cost more than its worst case,enabled,2026-12-23T01:49:55.051101403Z,1 channel
+alert policy,hmrec: a score source of v2 is outside its limits,enabled,2026-12-23T01:50:00.607904366Z,1 channel
+alert policy,hmrec: a pipeline run of v2 failed,enabled,2026-12-23T04:47:45.806797436Z,1 channel

@@ -182,9 +182,10 @@
 #     bash infra/operate.sh v2-pipeline-entries run|task <run or custom job>
 #                                                       whole log entries (resource, labels,
 #                                                       jsonPayload) of a run or a task, masked
-#     bash infra/operate.sh v2-log-entries <filter> [freshness] [limit]
-#                                                       whole log entries that one filter matches
-#                                                       (30d, 20), masked
+#     bash infra/operate.sh v2-log-entries <filter> [time span] [limit]
+#                                                       whole log entries that one filter matches,
+#                                                       oldest first: the newest 200 of the last 30d
+#                                                       unless given; masked
 #     bash infra/operate.sh v2-incidents [json] [n]     the incidents of the alert policies, newest
 #                                                       first: a CSV row each, or the API's answer
 #     bash infra/operate.sh v2-pipeline-quotas            Vertex AI's quotas that name pipelines,
@@ -2342,10 +2343,19 @@ for task in job.get("jobDetail", {}).get("taskDetails", []):
   v2-log-entries)
     require_v2_pipeline
     log_filter="${1:?give a Cloud Logging filter, for example: jsonPayload.hmrec_alert:*}"
+    limit="${3:-200}"
     # Whole entries that ONE filter matches, oldest first (v2-s6-m4): what a log policy of
     # infra/setup.sh with this filter would have matched. Read-only and masked.
-    g logging read "$log_filter" --freshness "${2:-30d}" --order asc --limit "${3:-20}" \
-      --format 'json(timestamp,logName,resource,severity,labels,jsonPayload)' | v2_mask
+    # They are READ newest first and turned round here: gcloud's --freshness "works only with
+    # DESC ordering", so read oldest first the time span had no effect, and the limit kept the
+    # oldest entries of the whole log.
+    g logging read "$log_filter" --freshness "${2:-30d}" --order desc --limit "$limit" \
+      --format 'json(timestamp,logName,resource,severity,labels,jsonPayload)' |
+      python3 -c 'import json, sys
+entries, limit = json.loads(sys.stdin.read() or "[]"), int(sys.argv[1])
+if len(entries) >= limit:
+    print(f"the limit of {limit} entries is reached: older ones may be missing", file=sys.stderr)
+print(json.dumps(entries[::-1], indent=2, ensure_ascii=False))' "$limit" | v2_mask
     ;;
   v2-incidents)
     require_v2_pipeline

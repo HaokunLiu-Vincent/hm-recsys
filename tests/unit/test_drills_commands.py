@@ -37,6 +37,7 @@ g() {
   printf 'g' >> "$WORK/calls"; printf ' [%s]' "$@" >> "$WORK/calls"; echo >> "$WORK/calls"
   case " $* " in *" --dry-run "*) cat "$WORK/dry_run" ;; esac
   case "$*" in "storage ls "*) cat "$WORK/ls_$(basename "$3")" || return 1 ;; esac
+  case "$*" in "logging read "*) cat "$WORK/log" 2>/dev/null || true ;; esac
   [ ! -e "$WORK/fail" ] || ! grep -q -- "$(cat "$WORK/fail")" <<< " $* "
 }
 v2_state_listing() {
@@ -310,6 +311,34 @@ def test_the_incidents_are_read_through_v2_rest_and_masked(tmp_path: Path) -> No
     whole, _ = _command(tmp_path, "v2-incidents", "json")
     assert "123456789012" not in whole.stdout and "made-up-project" not in whole.stdout
     assert "projects/<project number>/alertPolicies/1" in whole.stdout
+
+
+def test_log_entries_are_the_newest_of_their_time_span_and_come_oldest_first(
+    tmp_path: Path,
+) -> None:
+    # gcloud reads --freshness only with the newest first ("Works only with DESC ordering").
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    entries = [{"timestamp": f"2026-12-23T0{hour}:00:00Z", "logName": "projects/made-up-project/x"}
+               for hour in (3, 2, 1)]  # fmt: skip
+    (tmp_path / "log").write_text(json.dumps(entries), encoding="utf-8")
+    result, (call,) = _command(tmp_path, "v2-log-entries", "jsonPayload.hmrec_alert:*", "2d")
+    assert result.returncode == 0 and result.stderr == ""
+    assert "[jsonPayload.hmrec_alert:*] [--freshness] [2d] [--order] [desc] [--limit] [200]" in call
+    read = json.loads(result.stdout)
+    assert [entry["timestamp"][11:13] for entry in read] == ["01", "02", "03"]
+    assert "made-up-project" not in result.stdout
+    # A limit that is reached is said, because older entries of the span may be missing.
+    result, (call,) = _command(tmp_path, "v2-log-entries", "x", "1h", "3")
+    assert "[--freshness] [1h] [--order] [desc] [--limit] [3]" in call
+    assert "the limit of 3 entries is reached" in result.stderr
+    assert len(json.loads(result.stdout)) == 3
+    # Nothing matched: an empty list, whether gcloud prints one or nothing at all.
+    for nothing in ("[]\n", ""):
+        (tmp_path / "log").write_text(nothing, encoding="utf-8")
+        result, _ = _command(tmp_path, "v2-log-entries", "x")
+        assert (result.returncode, json.loads(result.stdout), result.stderr) == (0, [], "")
 
 
 @pytest.mark.parametrize("command", ["v2-log-entries", "v2-incidents"])
