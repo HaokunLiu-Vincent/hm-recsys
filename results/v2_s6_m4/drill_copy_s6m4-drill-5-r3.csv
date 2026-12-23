@@ -230,3 +230,4 @@ states/s6m4-drill-5-r3,states/s6m2-pipeline,results/acceptance_full-t4.csv,left 
 states/s6m4-drill-5-r3,states/s6m2-pipeline,results/acceptance_releases.csv,left out,704,XklgtyMVaB/V3OHRO8DvYQ==,542b280d12c41e1c146f5d150ef2ccfb875f2c45c8dab3a009c2cf0ac0cc9ea4
 states/s6m4-drill-5-r3,states/s6m2-pipeline,results/retention_2020-09-16.s6m2-pipeline-retention-t4-2-20261222t021529z-71734af5.csv,left out,470965,T2q/dpDNRPQv7eutcuCARQ==,4e02053649bd0c036876c6e0aba350f7875572849af640e17389353b695eb65c
 states/s6m4-drill-5-r3,states/s6m2-pipeline,results/retention_2020-09-16.s6m2-pipeline-retention-t4-20261221t154029z-6703d6a4.csv,left out,35119,nGINy43PDBiEwrYy/G8A6A==,a92bb2cd88e7914be0028e4e5b93559b32423b9297b728b881da05c61d4e7f30
+states/s6m4-drill-5-r3,this machine,pointer/current.json,written,247,KemVTaxNYM31ZlmFT/dq+g==,ccaf9677c366a4901fdca53081d6271dc87fa0cd2ad231de70224719bb25a472

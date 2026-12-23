@@ -1,0 +1,4 @@
+key,size_bytes,md5_base64,crc32c_base64
+inputs/data/processed/metadata.json,775,nurwuhIfLX1iclAgmABtSA==,c30dNA==
+inputs/data/processed/transactions.parquet,169837820,balIKVVVEYH3uAmR87ASMw==,w5N9dw==
+inputs/inputs.json,401,A+EvawnpbBDeOey6iZMxOA==,Wg6BPg==

@@ -1,0 +1,9 @@
+drill,state,row,rule,measured,passed
+8,s6m4-drill-8,killed,"the first run ends FAILED, and o3-lgb's job was ended by its time limit","the run FAILED; o3-lgb's job cancelled after 197 s, the limit 180 s",yes
+8,s6m4-drill-8,traces,"which of three traces appeared is reported: the task's own alert line, its own failed record, the run's ERROR entry",its own alert line: ['2026-12-23T10:23:11']; its own failed record: ['killed']; the run's ERROR entry: ['2026-12-23T10:25:31'],reported
+8,s6m4-drill-8,incident,the failed-run policy opens an incident after the run's entry,failed_run: 13 s after its entry,yes
+8,s6m4-drill-8,recorded,the state holds the killed try after the second run (by the task or by guard),"records: ['killed']; rows: ['killed', 'done']",yes
+8,s6m4-drill-8,resumed,"every task finished in the first run is skipped in the second, and every unit was done once","done in the first run: ['c1-ingest', 'c2-evaluate', 'c3-samples', 'c4-chain-r12', 'c4-chain-r6', 'o1-base', 'o2-prerank', 'o4-dcn']; skipped in the second: ['c1-ingest', 'c2-evaluate', 'c3-samples', 'c4-chain-r12', 'c4-chain-r6', 'o1-base', 'o2-prerank', 'o4-dcn']; not done exactly once: []",yes
+8,s6m4-drill-8,same_outputs,"every output a CPU computed equals stage 5 m0's T4, file by file (sha256)","16 folders, 180 files; different: []",yes
+8,s6m4-drill-8,dcnv2,C's scores and the Top-12s of the DCNv2 arm and the blend are reported against stage 5 m0's,final_test/dcn_scores: 0 of 14 files equal; final_test/top12-dcnv2: 10 of 14 files equal; final_test/top12-blend: 14 of 14 files equal,reported
+8,s6m4-drill-8,released,the rehearsal release is published with every check passed,"2020-09-16-a1: rehearsal; 12 checks, failed: []; the pointer names it: True",yes

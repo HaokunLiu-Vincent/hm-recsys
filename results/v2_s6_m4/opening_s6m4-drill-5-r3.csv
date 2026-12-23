@@ -1,0 +1,32 @@
+position,asked_at_utc,route,http_status,request_seconds,said
+0,2026-12-23T11:06:12.530+00:00,/v2/health,503,1.246,no release is loaded
+1,2026-12-23T11:06:27.974+00:00,/v2/recommendations/,503,1.369,no release is loaded
+2,2026-12-23T11:06:29.377+00:00,/v2/health,503,1.444,no release is loaded
+3,2026-12-23T11:06:30.852+00:00,/v2/recommendations/,503,1.285,no release is loaded
+4,2026-12-23T11:06:32.168+00:00,/v2/health,503,1.314,no release is loaded
+5,2026-12-23T11:06:33.509+00:00,/v2/recommendations/,503,1.537,no release is loaded
+6,2026-12-23T11:06:35.062+00:00,/v2/health,503,1.246,no release is loaded
+7,2026-12-23T11:06:36.343+00:00,/v2/recommendations/,503,1.270,no release is loaded
+8,2026-12-23T11:06:37.650+00:00,/v2/health,503,1.484,no release is loaded
+9,2026-12-23T11:06:39.154+00:00,/v2/recommendations/,503,3.316,no release is loaded
+10,2026-12-23T11:06:42.506+00:00,/v2/health,503,1.202,no release is loaded
+11,2026-12-23T11:06:43.738+00:00,/v2/recommendations/,503,4.380,no release is loaded
+12,2026-12-23T11:06:48.140+00:00,/v2/health,503,1.418,no release is loaded
+13,2026-12-23T11:06:49.581+00:00,/v2/recommendations/,503,2.774,no release is loaded
+14,2026-12-23T11:06:52.377+00:00,/v2/health,503,2.588,no release is loaded
+15,2026-12-23T11:06:54.985+00:00,/v2/recommendations/,503,1.786,no release is loaded
+16,2026-12-23T11:06:56.784+00:00,/v2/health,503,1.423,no release is loaded
+17,2026-12-23T11:06:58.225+00:00,/v2/recommendations/,503,1.796,no release is loaded
+18,2026-12-23T11:07:00.041+00:00,/v2/health,503,2.256,no release is loaded
+19,2026-12-23T11:07:02.321+00:00,/v2/recommendations/,503,3.827,no release is loaded
+20,2026-12-23T11:07:06.163+00:00,/v2/health,503,4.372,no release is loaded
+21,2026-12-23T11:07:10.554+00:00,/v2/recommendations/,503,1.328,no release is loaded
+22,2026-12-23T11:07:11.907+00:00,/v2/health,503,1.493,no release is loaded
+23,2026-12-23T11:07:13.420+00:00,/v2/recommendations/,503,2.463,no release is loaded
+24,2026-12-23T11:07:15.907+00:00,/v2/health,503,1.599,no release is loaded
+25,2026-12-23T11:07:17.520+00:00,/v2/recommendations/,503,1.394,no release is loaded
+26,2026-12-23T11:07:18.933+00:00,/v2/health,503,1.340,no release is loaded
+27,2026-12-23T11:07:20.304+00:00,/v2/recommendations/,503,1.384,no release is loaded
+28,2026-12-23T11:07:21.719+00:00,/v2/health,503,1.338,no release is loaded
+29,2026-12-23T11:07:23.072+00:00,/v2/recommendations/,200,1.347,2020-09-23-a1
+30,2026-12-23T11:07:24.445+00:00,/v2/health,200,1.400,2020-09-23-a1

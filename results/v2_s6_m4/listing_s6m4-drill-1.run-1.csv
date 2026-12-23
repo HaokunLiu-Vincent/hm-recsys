@@ -1,0 +1,10 @@
+key,size_bytes,md5_base64,crc32c_base64
+jobs/c1-ingest-n5506903936176488448.ended.json,137,ZTMp49RN/DXQogIDJlH43A==,VfZrBg==
+jobs/c1-ingest-n5506903936176488448.started.json,121,07zMlYySuKSGHkTqSBt+Iw==,VkhavQ==
+jobs/guard-n3849579273304145920.ended.json,133,yn1o5nAzGQsdOEH+tXQrIw==,AQQx9A==
+jobs/guard-n3849579273304145920.started.json,117,JRQPSMxHOVbmdUmIpsTl8Q==,hf7jUw==
+results/tasks/2020-09-16-a1.c1-ingest-n5506903936176488448.failed.csv,207,/ssxdgnv6dmD7M1j12gErw==,UDkwOw==
+results/ticks.csv,412,Q1g0eeqGA/lt40qIQ3ICHQ==,iLPHaA==
+weeks/2020-09-16/a1/.failed/c1-ingest.c1-ingest-n5506903936176488448.json,867,1sOgZDh+jc5HQSIg7QleYw==,FHB7Vg==
+weeks/2020-09-16/a1/.started/c1-ingest.c1-ingest-n5506903936176488448.json,561,1FnKDl0apHyONVc8yNmFWg==,m/hXeA==
+weeks/2020-09-16/a1/attempt.json,487,30C8Bf5cd7cbVnNOQvx5mQ==,uSVzNQ==

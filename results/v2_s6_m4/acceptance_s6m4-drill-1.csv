@@ -1,0 +1,9 @@
+drill,state,row,rule,measured,passed
+1,s6m4-drill-1,failed,"the first run ends FAILED, and only guard and c1-ingest ran","FAILED; ran: ['guard', 'c1-ingest']; c1-ingest FAILED",yes
+1,s6m4-drill-1,check,c1-ingest's failed record names the input check and both of its rules,"[""c1-ingest's input check failed: the new week holds 81887 lines, 0.306 of the 4 weeks' mean 267423.2, outside [0.5, 2.0]; the new week has no purchase on its first (41626) or last (0) day""]",yes
+1,s6m4-drill-1,lines,"the first run wrote one input_check_failed line, then one step_failed line, both with the note",input_check_failed at 2026-12-23T11:13:12; step_failed at 2026-12-23T11:13:12; with the note: 2 of 2,yes
+1,s6m4-drill-1,incidents,the policies of both kinds and the failed-run policy each open an incident after their entry,input_check_failed: 26 s after its entry; step_failed: 26 s after its entry; failed_run: 19 s after its entry,yes
+1,s6m4-drill-1,nothing_kept,the failed try left no output (no task record and no inputs record of the tick),after the first run: [],yes
+1,s6m4-drill-1,resumed,"the second run continues attempt 1, and c1-ingest runs again and finishes","guard: ['open: opened attempt 1', 'open: continues attempt 1']; tries of c1-ingest: ['failed', 'done']",yes
+1,s6m4-drill-1,same_inputs,"the lines c1-ingest then kept are the smoke's T4 file, by rows and sha256","31548013 rows, sha256 817753ba5a3d; the smoke's 31548013, 817753ba5a3d",yes
+1,s6m4-drill-1,cancelled,"what the cancelled run left (its state, its tasks, its lines) is reported",the run CANCELLED; guard SUCCEEDED; c1-ingest SUCCEEDED; c3-samples SUCCEEDED; c4-chain-r12 CANCELLED; c4-chain-r6 CANCELLED; entries after it started: [],reported
