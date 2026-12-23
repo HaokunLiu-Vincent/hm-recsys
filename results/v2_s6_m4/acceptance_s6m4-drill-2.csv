@@ -1,0 +1,10 @@
+drill,state,row,rule,measured,passed
+2,s6m4-drill-2,failed_run,"the run ends FAILED (its DCNv2 task failed), and the release is published all the same",the run FAILED; failed tasks: ['o4-dcn']; the release's manifest exists,yes
+2,s6m4-drill-2,decided,o7-decide's answer is lightgbm,o7-decide: lightgbm,yes
+2,s6m4-drill-2,released,"the release's state is degraded, its ranker lightgbm, and the pointer names it","2020-09-23-a1: state degraded, ranker lightgbm; the pointer names it and its manifest: True",yes
+2,s6m4-drill-2,checks,"every release check passed, the seventh (ranker) with the lock's alternative","14 checks, failed: []; ranker: served lightgbm; the lock: blend, alternative lightgbm",yes
+2,s6m4-drill-2,lists,"every shard's served list is the smoke's LightGBM arm at K, file by file (sha256)","5 folders, 15 files; different: []; the manifest names the served record of ['S01', 'S02', 'S03', 'S04', 'S05']",yes
+2,s6m4-drill-2,close_kept,no finished task of the copy ran again: the close half's five are skipped by their records,"5 units finished in the copy; skipped here: ['c1-ingest', 'c2-evaluate', 'c3-samples', 'c4-chain-r12', 'c4-chain-r6']; run again: {}",yes
+2,s6m4-drill-2,lines,"one release_degraded line and one step_failed line of the injected failure, with the note",step_failed at 2026-12-23T11:34:46; score_source_flag at 2026-12-23T11:57:44; release_degraded at 2026-12-23T11:58:01; with the note: 3 of 3,yes
+2,s6m4-drill-2,incidents,the policies of release_degraded and of a failed run each open an incident after their entry,release_degraded: 25 s after its entry; failed_run: 20 s after its entry,yes
+2,s6m4-drill-2,service,"the drill service answers with this release and ranker lightgbm, every list the serving form's","105 answers, not as expected: []",yes
