@@ -1,0 +1,8 @@
+drill,state,row,rule,measured,passed
+6,s6m4-drill-6,alert_row,the channel's row says that its flag was raised in 3 consecutive weeks,channel:r3_sibling: ['alert quality_alert: raised in 3 consecutive weeks; flag: -20.0% from the mean 0.0402389 (more than 10% below)'],yes
+6,s6m4-drill-6,only_one,no other labelled signal raised anything,20 labelled rows; others raised: [],yes
+6,s6m4-drill-6,same_values,"every labelled value is the smoke's, read from the committed table","20 values, 20 of the smoke; different: []",yes
+6,s6m4-drill-6,no_label,no label was read (the work state's label-access table is unchanged),4 label-access tables; changed or new: [],yes
+6,s6m4-drill-6,finished,c2-evaluate finished (an alert changes nothing),tries: ['done']; a task record: True,yes
+6,s6m4-drill-6,lines,"one quality_alert line with the note, and no other alert line",quality_alert at 2026-12-23T09:33:52; with the note: 1 of 1,yes
+6,s6m4-drill-6,incidents,the policy of quality_alert opens an incident after its line,quality_alert: 13 s after its entry,yes

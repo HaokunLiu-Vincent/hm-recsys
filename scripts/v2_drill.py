@@ -16,7 +16,7 @@ Called by hand:
                                      F/<state name>/, for infra/operate.sh v2-drill-put; 9b's
                                      checkpoint is read from the scan's table, and the command
                                      that copies its file is printed
-    inputs TRY --out F               drill 1's transactions file and the real metadata.json
+    inputs --out F                   drill 1's transactions file and the real metadata.json
     copy-plan --listings F           what every copy would take, from the listings saved with
                                      infra/operate.sh v2-bucket-listings: copy_plan.csv, once
     preview DRILL TRY --when TEXT    guard's answer on the drill's downloaded records; appended to
