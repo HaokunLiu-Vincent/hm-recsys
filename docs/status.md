@@ -1,12 +1,18 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-24, at the end of v2-s6-m4. v2-s6-m5 follows; the bill of stage 6 is read once, after it.
+> Last written: 2026-12-24, with phase 1 of v2-s6-m5 built. The bill of stage 6 is read once, after m5.
 
 ## Milestone in progress
 
-**v2-s6-m5 is next: a chain checkpoint is checked by what it says of itself** (the user's decision and task of 2026-12-24). It builds the two checks that `docs/mlops_v2.md` §16.2 designed: the week a checkpoint names itself, and that an update trained anything. Then stage 6 closes.
+**v2-s6-m5: a chain checkpoint is checked by what it says of itself** (the user's task and six decisions of 2026-12-24; `docs/proposal.md` §5.23), on branch `v2-s6-m5-chain-weeks`. It builds the two checks that m4 had designed. Then stage 6 closes.
 
+- **Phase 1 is built** (2026-12-24; no cloud job, no image) and waits for the advisor's review:
+  - the two checks (`docs/mlops_v2.md` §8.5): the week a checkpoint names itself, asked wherever a task opens the file, and an update that changed no tensor. A checkpoint that fails one of them stops the tick, and no release is made with it;
+  - stage 6's door, open for the K tick of m5's smoke only;
+  - the rows of the smoke and of drill 10, with their copies and judges (`configs/v2/drills_m5.yaml`; `docs/mlops_v2.md` §14.4, §15.7);
+  - the plan (`results/v2_s6_m5/`): 55 jobs and 3 runs, 1.64 USD realistic and 2.42 worst, against m5's cap of 4.
+- **Phase 2**, after the review: m3's smoke again from m5's images, drill 10, the live service's check, the lists, the report. It stops when only the bill is missing.
 - **v2-s6-m4 is done** and merged into `main` with no tag, by the user's decision of 2026-12-24: the policies, the drills, the live service's check, the lists, the documents (below).
 - **The bill of stage 6** is read once, after m5, from an export of the user's: grouped by SKU, from 2026-12-17, made at least one full day after m5's last job ended.
 
@@ -228,7 +234,7 @@
     - a withdrawn week's two chains, made again, are equal in every tensor (7);
     - a week cut after its second day is refused and nothing of it kept (1); a task killed at its limit leaves its line, its record and the run's entry, and the next run finishes the tick (8);
     - a signal that is low for the third week in a row alerts, once (6).
-  - **What the drills found**: a stale checkpoint of R12 is seen only from four weekly updates back on (9b); a cancelled run tells nobody. Neither was changed in m4. The first is what v2-s6-m5 closes; the second stays a stated limit (the user's decision of 2026-12-24).
+  - **What the drills found**: a stale checkpoint of R12 is seen only from four weekly updates back on (9b); a cancelled run tells nobody. Neither was changed in m4. The first is what v2-s6-m5 closes (above); the second stays a stated limit (the user's decision of 2026-12-24).
   - **The runbook** is `docs/mlops_v2.md` §12.7: one row per alert and per operation, with its commands and the drill that exercised it.
   - **The lists** (`results/v2_s6_m4/`): every state, image and cloud resource, and a proposed keep set of 12.84 GiB of the bucket's 676.42. Nothing was deleted.
   - **The emails**: the user checked them against the 25 incidents, policy by policy (2026-12-24): emails of all nine policies arrived, and the counts are in order.
@@ -240,6 +246,7 @@
 
 ## Waits for the user
 
+- **The advisor's review of m5's phase 1** (above).
 - **An export of the bill**, after v2-s6-m5 (above).
 - **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m4/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
