@@ -7,7 +7,9 @@ nothing is computed by new code, and every output is committed once by their cod
     c4-chain-*   the state's first tick: the bootstrap's checkpoint that predicts the tick's week,
                  copied into the work state at chains/<chain>/<week>/ with its record, each file
                  checked by sha256 (no update). A later tick: one locked update on the closed week
-                 from the previous release's checkpoint (hmrec.final_test.chains.run_t_chain)
+                 from the previous release's checkpoint (hmrec.final_test.chains.run_t_chain). Every
+                 checkpoint a step opens must name the week the tick expects of it
+                 (hmrec.tick_v2.chain_weeks, v2-s6-m5)
     candidates   one step of part C's week (hmrec.final_test.candidates.run_candidate_step); the
                  query list and R5's fit of a buyers-mode rehearsal are in place before (o1-base),
                  so those two steps skip
@@ -36,9 +38,11 @@ from hmrec.final_test.dcn import MODEL, MODEL_FILE, SCORES, lock_training, save_
 from hmrec.final_test.predictions import write_week
 from hmrec.final_test.records import blind_fields
 from hmrec.final_test.week import run_week_step
+from hmrec.frozen_candidates.steps import R6_VECTORS_STEP
 from hmrec.gpu_compute.device import torch_device
 from hmrec.logging_utils import get_logger
 from hmrec.preranking.search_job import LocalCopies, local_copies
+from hmrec.preranking.sources import R12_VECTORS
 from hmrec.r6_search.records import commit_folder, output_is_done, verified_folder
 from hmrec.ranking.context import RankingRun
 from hmrec.ranking.dcn_inputs import Layout, layout_of, model_inputs, prepare_training
@@ -48,9 +52,10 @@ from hmrec.ranking.dcn_score import Scored, score_panel
 from hmrec.ranking.dcn_train import ModelShape, Trained, train_seed
 from hmrec.ranking.search_inputs import Features, index_of
 from hmrec.ranking.wide import run_wide
+from hmrec.tick_v2.chain_weeks import require_checkpoint, require_own, require_parent
 from hmrec.tick_v2.monitoring import score_fields
 from hmrec.tick_v2.settings import file_sha256
-from hmrec.tick_v2.view import TickView
+from hmrec.tick_v2.view import TickView, chain_week
 from hmrec.union_search.parts import part_files
 
 LOGGER = get_logger("tick_v2.steps_torch")
@@ -67,12 +72,14 @@ def copy_bootstrap_checkpoint(view: TickView, chain: str) -> Path:
     reads the copy as it read the frozen file.
 
     Raises:
-        ValueError: If the checkpoint does not predict the tick's week, or a copy differs.
+        ValueError: If the checkpoint does not predict the tick's week, a copy differs, or the file
+            does not name the bootstrap's last week itself (CheckpointWeekError).
     """
     plan = view.settings.chains[chain]
     source, sha256, record = located(view, plan.start)
     if record.get("predicts") != view.tick.week:
         raise ValueError(f"{plan.start} predicts {record.get('predicts')}, not {view.tick.week}")
+    require_checkpoint(chain, source, chain_week(view, chain))
     folder = view.paths.state_root / "chains" / chain / source.parent.name
     record_file = folder.with_name(f"{folder.name}.json")
     if record_file.exists():
@@ -93,12 +100,20 @@ def chain_step(view: TickView, chain: str, first: bool, r12_deterministic: bool)
     """c4-chain-<chain>: the checkpoint that predicts the tick's week, in the work state.
 
     r12_deterministic: configs/v2/tick.yaml, r12_update.deterministic (v2-s6-m3).
+
+    Raises:
+        CheckpointWeekError: If the parent of the update, or the checkpoint in the work state (new,
+            copied, or left by an earlier try), names another week than it should.
     """
     if first:
-        return copy_bootstrap_checkpoint(view, chain)
-    run_t_chain(view, f"c4-chain-{chain}", chain, r12_deterministic)
-    week = view.settings.chains[chain].update_weeks[-1]
-    return verified_folder(view.paths.state_root / "chains" / chain / week) / f"{week}.pt"
+        file = copy_bootstrap_checkpoint(view, chain)
+    else:
+        require_parent(view, chain)
+        run_t_chain(view, f"c4-chain-{chain}", chain, r12_deterministic)
+        week = view.settings.chains[chain].update_weeks[-1]
+        file = verified_folder(view.paths.state_root / "chains" / chain / week) / f"{week}.pt"
+    require_own(view, chain)
+    return file
 
 
 # ---------------------------------------------------------------- o5-shard's torch steps
@@ -106,11 +121,15 @@ def chain_step(view: TickView, chain: str, first: bool, r12_deterministic: bool)
 
 def candidates_step(view: TickView, shard: str, step: str) -> None:
     """One step of the shard's candidates (part C's week), in THIS process."""
+    if step == R6_VECTORS_STEP:
+        require_own(view, "r6")
     run_candidate_step(view, shard, step)
 
 
 def week_step(view: TickView, shard: str, step: str) -> None:
     """One step of the shard's pre-ranking week (stage 4's V path), in THIS process."""
+    if step == R12_VECTORS:
+        require_own(view, "r12")
     run_week_step(view, shard, step)
 
 

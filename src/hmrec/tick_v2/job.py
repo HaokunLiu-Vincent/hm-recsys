@@ -30,12 +30,14 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from hmrec.data.folds import load_fold_manifest
 from hmrec.frozen_candidates.job import committed_stamp
 from hmrec.gpu_compute.settings import load_gpu_compute_settings
 from hmrec.logging_utils import get_logger
 from hmrec.paths import ProjectPaths, RecallDiagnosisPaths
 from hmrec.recall_diagnosis.context import V2Process, load_v2_process, new_run_id
 from hmrec.structured_logs import STEP_FAILED, emit_alert
+from hmrec.tick_v2.chain_weeks import require_finished
 from hmrec.tick_v2.guard import (
     CLOSE_ONLY,
     OPEN,
@@ -59,6 +61,7 @@ LOGGER = get_logger("tick_v2.job")
 # o5-shard's steps, kind by kind, each in its own process (torch: candidates, week, wide;
 # LightGBM: panel, lgb; plain: histograms, lgb_order).
 SHARD_KINDS = ("candidates", "week", "histograms", "panel", "wide", "lgb", "lgb_order")
+CHAIN_TASKS = {"c4-chain-r6": "r6", "c4-chain-r12": "r12"}
 
 
 @dataclass(frozen=True)
@@ -280,6 +283,7 @@ def unit_context(
 
 
 UnitWork = Callable[[], tuple[list[FileEntry], dict[str, Any]]]
+Recheck = Callable[[], None]
 
 
 def plan_fields(argument: str) -> dict[str, str | int]:
@@ -319,14 +323,15 @@ def run_task(
     with alert_on_failure(args):
         ready = ready_unit(project, environment, args, script)
     if ready is not None:
-        run_unit(*ready, time.perf_counter)
+        unit, work, recheck = ready
+        run_unit(unit, work, time.perf_counter, recheck)
     return 0
 
 
 def ready_unit(
     project: ProjectPaths, environment: Mapping[str, str], args: TaskArgs, script: Path
-) -> tuple[UnitContext, UnitWork] | None:
-    """The task's unit and its work, ready to run; None when there is no unit to run.
+) -> tuple[UnitContext, UnitWork, Recheck | None] | None:
+    """The task's unit, its work and what it checks before a skip; None when no unit is to run.
 
     guard, o4-ready and o7-decide are no units: they do their whole work here. A run that has
     nothing to do has no unit either.
@@ -346,7 +351,21 @@ def ready_unit(
         run_decide(context, args, plan, script)
         return None
     unit = unit_context(context, args, plan, environment)
-    return unit, task_work(context, args, plan, unit, script)
+    return unit, task_work(context, args, plan, unit, script), finished_check(context, args, plan)
+
+
+def finished_check(context: TaskContext, args: TaskArgs, plan: TickPlan) -> Recheck | None:
+    """What a task that was finished before still checks before it is skipped (v2-s6-m5).
+
+    A chain's task checks that its checkpoint names the week it should: the shards compute from that
+    file, whichever run wrote it (hmrec.tick_v2.chain_weeks). Every other task checks nothing.
+    """
+    chain = CHAIN_TASKS.get(args.task)
+    if chain is None:
+        return None
+    manifest = load_fold_manifest(context.project.fold_manifest_file)
+    tick = (context.bucket_root / plan.work_state, plan.week)
+    return lambda: require_finished(context.settings, manifest, tick, chain)
 
 
 def run_ready(context: TaskContext, args: TaskArgs, plan: TickPlan) -> None:

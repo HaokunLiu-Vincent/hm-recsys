@@ -4,7 +4,9 @@ A unit is a task, or a shard's task ("o5-shard-t4"). The project's state decides
 
     finished    its record weeks/<anchor>/a<n>/<unit>/task.json exists: the unit starts, records
                 "skipped" in a row of its own (results/tasks/) and ends, so a rerun never
-                computes it again
+                computes it again. A chain's task first checks that its checkpoint names the week it
+                should (hmrec.tick_v2.chain_weeks, v2-s6-m5); if it does not, the try fails like any
+                other, and the record task.json stays
     a run       the try's start record is written (.started/<unit>.<try>.json), then the unit's work
                 runs; its record is written LAST, once, naming the attempt, the commit, the two
                 image digests, the machine, the seconds and every file it committed (by key below
@@ -180,10 +182,27 @@ def write_start(context: UnitContext) -> None:
     )
 
 
+def check_before_skip(
+    context: UnitContext, recheck: Callable[[], None], clock: Callable[[], float]
+) -> None:
+    """What a unit that was finished before still checks (see run_unit).
+
+    Raises:
+        Exception: Whatever the check raised, after the try's failed record and its alert line.
+    """
+    started = clock()
+    try:
+        recheck()
+    except Exception as error:
+        failed_record(context, error, clock() - started)
+        raise
+
+
 def run_unit(
     context: UnitContext,
     work: Callable[[], tuple[list[FileEntry], dict[str, Any]]],
     clock: Callable[[], float],
+    recheck: Callable[[], None] | None = None,
 ) -> str:
     """Run the unit once (see the module docstring); its status.
 
@@ -191,15 +210,20 @@ def run_unit(
         context: The unit.
         work: Runs the unit's work; returns the files it committed and its facts.
         clock: A monotonic clock in seconds (time.perf_counter).
+        recheck: What the unit still checks when it was finished before, or None. It raises to
+            stop the tick.
 
     Raises:
-        Exception: Whatever the work raised, after its failed record and its alert line.
+        Exception: Whatever the work or the recheck raised, after its failed record and its alert
+            line.
     """
     plan = context.plan
     if plan.anchor is None:
         raise ValueError("a unit runs only inside a tick (guard found nothing to do)")
     record_file = context.state.task_file(plan.anchor, plan.attempt, context.unit)
     if record_file.exists():
+        if recheck is not None:
+            check_before_skip(context, recheck, clock)
         write_task_row(
             context.state.results,
             task_row(context, SKIPPED, 0.0, "finished before"),

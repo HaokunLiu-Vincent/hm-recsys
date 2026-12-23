@@ -34,6 +34,7 @@ from tick_v2_example import (
     SETTINGS,
     T4,
     bucket_root,
+    checkpoint_bytes,
     commit,
     finish_unit,
     pipeline_state,
@@ -44,6 +45,7 @@ from tick_v2_example import (
     write_shards_table,
 )
 
+from hmrec.csv_records import read_rows
 from hmrec.paths import RecallDiagnosisPaths
 from hmrec.r6_search.records import output_record
 from hmrec.ranking.trace import SOURCES, carried, record_sha256, source_folders, table_sources
@@ -51,6 +53,7 @@ from hmrec.serving_release import load_current
 from hmrec.tick_v2.close import order_rows
 from hmrec.tick_v2.guard import TickPlan, decide
 from hmrec.tick_v2.publish import PublishInputs, publish, read_pointer
+from hmrec.tick_v2.release import CHECK_COLUMNS
 from hmrec.tick_v2.settings import TickSettings, file_sha256, parse_tick_settings
 from hmrec.tick_v2.steps_plain import decide as decide_order
 from hmrec.tick_v2.steps_plain import lgb_alone_order
@@ -113,12 +116,20 @@ class Tick:
         return publish(inputs, self.view, {"flags": 0, "alerts": 0})
 
 
-def write_models(tick: Tick) -> None:
-    """The bootstrap's checkpoints and samples, their copies, R5's fit, the pre-ranker and S2-f1."""
+def write_models(tick: Tick, r12_names: str) -> None:
+    """The bootstrap's checkpoints and samples, their copies, R5's fit, the pre-ranker and S2-f1.
+
+    r12_names: The week R12's checkpoint names itself. Only "T3" is right; the copy refuses another,
+    so such a file is put in place by hand, with the same record.
+    """
     work, boot, window = tick.work, tick.boot, list(WINDOW)
-    for chain in ("r6", "r12"):
-        commit(boot.chain_model_dir(chain, "T3"), {"T3.pt": chain.encode()}, {"predicts": "T4"})
-        copy_bootstrap_checkpoint(tick.view, chain)
+    for chain, named in (("r6", "T3"), ("r12", r12_names)):
+        files = {"T3.pt": checkpoint_bytes(chain, named)}
+        commit(boot.chain_model_dir(chain, "T3"), files, {"predicts": "T4"})
+        if named == "T3":
+            copy_bootstrap_checkpoint(tick.view, chain)
+        else:
+            commit(work.chain_model_dir(chain, "T3"), files, {"predicts": "T4"})
     for week in WINDOW:
         commit(boot.prerank_output_dir(week, "samples"), any_part(week), {"fold": week})
         commit(boot.ranking_output_dir(week, "samples"), any_part(week), {"fold": week})
@@ -166,8 +177,11 @@ def write_dcnv2(tick: Tick, shards: tuple[str, ...]) -> None:
         commit(work.final_test_dir("top12-blend", shard), {PART: top_frame(lists, BASE)}, {})
 
 
-def made_tick(tmp_path: Path, with_dcnv2: tuple[str, ...]) -> Tick:
-    """The tick up to o7-decide; o6-dcn committed its outputs for the shards `with_dcnv2` only."""
+def made_tick(tmp_path: Path, with_dcnv2: tuple[str, ...], r12_names: str = "T3") -> Tick:
+    """The tick up to o7-decide; o6-dcn committed its outputs for the shards `with_dcnv2` only.
+
+    r12_names: The week R12's checkpoint names itself (write_models).
+    """
     settings, state = small_settings(), pipeline_state(tmp_path, PIPELINE)
     plan = decide(settings, PIPELINE, state, IDENTITY)
     work, boot = state_paths(tmp_path, plan.work_state), state_paths(tmp_path, f"{PIPELINE}-boot")
@@ -185,7 +199,7 @@ def made_tick(tmp_path: Path, with_dcnv2: tuple[str, ...]) -> Tick:
     write_processed(work, CUSTOMERS)
     write_queries(work, "T4", list(CUSTOMERS), BASE)
     write_shards_table(work, SHARDS, BASE)
-    write_models(tick)
+    write_models(tick, r12_names)
     for shard in SHARDS:
         write_shard(tick, shard)
     if with_dcnv2:
@@ -298,6 +312,24 @@ def test_a_wrong_output_refuses_the_release(
     assert read_pointer(state) is None and not state.release_dir("2020-09-16-a1").exists()
     assert (state.attempt_dir(T4, 1) / "refused.json").exists()
     assert decide(tick.settings, PIPELINE, state, IDENTITY).attempt == 2
+
+
+def test_a_checkpoint_that_names_another_week_refuses_a_release_whose_records_agree(
+    tmp_path: Path,
+) -> None:
+    # m4's drill 9b published such a release: an older checkpoint of R12 under the expected name,
+    # and every record made from it. Every check of a record passes here too; the file says T2.
+    tick = made_tick(tmp_path, (), r12_names="T2")
+    outcome = tick.publish("lightgbm")
+    assert not outcome["published"] and outcome["failed"] == ["chains"]
+    state = pipeline_state(tmp_path, PIPELINE)
+    rows = read_rows(state.results / "release_checks.csv", CHECK_COLUMNS)
+    (row,) = [row for row in rows if row["check"] == "chains"]
+    assert row["detail"].startswith(
+        "r6's file names T3, expected T3; r12's file names T2, expected T3; problems: "
+        '["r12\'s checkpoint chains/r12/T3/T3.pt names the week T2, and the tick expects T3"]'
+    )
+    assert read_pointer(state) is None
 
 
 def test_the_next_tick_evaluates_the_one_order_a_degraded_week_made(tmp_path: Path) -> None:

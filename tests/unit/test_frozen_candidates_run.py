@@ -217,6 +217,11 @@ def test_the_chains_the_week_and_the_check(run: FrozenRun) -> None:
         # its caller asks.
         r6_setting = "deterministic" if sys.platform == "linux" else "none"
         assert fitted["runtime"] == (r6_setting if chain == "r6" else "none")
+        # v2-s6-m5: and how many of the model's tensors the update changed.
+        changed = output_record(run.paths.chain_model_dir(chain, "D1"))["changed_tensors"]
+        model = torch.load(run.paths.chain_model_dir(chain, "D1") / "D1.pt", weights_only=True)
+        assert changed["total"] == len(model["state_dict"])
+        assert 0 < changed["differing"] <= changed["total"]
     checkpoint = torch.load(run.paths.chain_model_dir("r12", "D1") / "D1.pt", weights_only=True)
     assert checkpoint["metadata"]["fine_tune"] == fitted
     steps = week_steps(run.lock)
@@ -246,6 +251,54 @@ def test_the_chains_the_week_and_the_check(run: FrozenRun) -> None:
     chain_checks = pl.read_csv(run.paths.diagnosis_table_file("chain_check"))
     assert chain_checks["chain"].to_list() == ["r6", "r12"]
     assert (chain_checks["status"] == "ok").all()
+
+
+@pytest.mark.parametrize("chain", ["r6", "r12"])
+def test_an_update_that_trains_nothing_is_not_committed(
+    run: FrozenRun, monkeypatch: pytest.MonkeyPatch, chain: str
+) -> None:
+    # The locked update with an optimizer whose steps do nothing: every batch runs, and a loss is
+    # recorded. The file it saves is still another file than its parent's (its metadata name the new
+    # week), so only the tensors tell.
+    monkeypatch.setattr(torch.optim.Adam, "step", lambda *_: None)
+    with pytest.raises(chains.UntrainedUpdateError, match="trained nothing: all .* tensors equal"):
+        continue_chain(run, chain)
+    folder = run.paths.chain_model_dir(chain, "D1")
+    assert not folder.exists() and not folder.with_name("D1.json").exists()
+    assert not part_table_file(run.paths, "chain", chain).exists()
+    (saved,) = run.paths.chains_staging_dir(run.run_id).rglob("D1.pt")
+    parent = run.stage2.state_root / run.lock.chains[chain].start_file
+    assert file_sha256(saved) != file_sha256(parent)
+
+
+def test_tensors_are_compared_bit_for_bit(tmp_path: Path) -> None:
+    def saved(name: str, **tensors: torch.Tensor) -> Path:
+        torch.save({"state_dict": tensors, "metadata": {}}, tmp_path / name)
+        return tmp_path / name
+
+    weights, scale = torch.tensor([[1.0, float("nan")], [0.0, 2.0]]), torch.tensor(3.0)
+    parent = saved("parent.pt", weights=weights, scale=scale, ids=torch.arange(3))
+    # NaN equals NaN here (torch.equal says no), so a model of NaN is no change either.
+    with pytest.raises(chains.UntrainedUpdateError, match="all 3 tensors equal its parent's"):
+        chains.changed_tensors(
+            parent, saved("same.pt", weights=weights.clone(), scale=scale, ids=torch.arange(3))
+        )
+    # The smallest change of one value counts, and so does 0.0 that became -0.0.
+    nudged = torch.nextafter(scale, torch.tensor(4.0))
+    negative = torch.tensor([[1.0, float("nan")], [-0.0, 2.0]])
+    for name, tensors, differing in (
+        ("one.pt", {"weights": weights, "scale": nudged}, 1),
+        ("two.pt", {"weights": negative, "scale": nudged}, 2),
+    ):
+        file = saved(name, ids=torch.arange(3), **tensors)
+        assert chains.changed_tensors(parent, file) == {"differing": differing, "total": 3}
+    for name, tensors in (
+        ("names.pt", {"weights": weights, "scale": scale}),
+        ("shapes.pt", {"weights": weights.flatten(), "scale": scale, "ids": torch.arange(3)}),
+        ("types.pt", {"weights": weights.half(), "scale": scale, "ids": torch.arange(3)}),
+    ):
+        with pytest.raises(ValueError, match="the update's tensors are not those of its parent"):
+            chains.changed_tensors(parent, saved(name, **tensors))
 
 
 def test_r12s_update_runs_under_the_setting_its_caller_asks_for(

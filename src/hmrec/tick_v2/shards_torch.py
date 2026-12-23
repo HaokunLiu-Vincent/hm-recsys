@@ -20,8 +20,9 @@ import hmrec.kaggle; it computes no value of its own.
                  and stage 4's steps); no samples (no label)
     wide         stage 4's wide table of the shard's panel
 
-Each step is skipped if its output is committed. No label is read. This module loads torch and
-never lightgbm (AGENTS.md §5).
+A chain's checkpoint is opened only after it named the week it should (hmrec.tick_v2.chain_weeks,
+v2-s6-m5). Each step is skipped if its output is committed. No label is read. This module loads
+torch and never lightgbm (AGENTS.md §5).
 """
 
 import time
@@ -76,6 +77,7 @@ from hmrec.recall.twotower.data import items_to_device
 from hmrec.recall_diagnosis.records import read_week_queries
 from hmrec.recall_v2.sequential.infer import save_sequence_vectors
 from hmrec.recall_v2.sequential.infer import week_vectors as r12_week_vectors
+from hmrec.tick_v2.chain_weeks import require_own
 from hmrec.tick_v2.settings import file_sha256
 from hmrec.tick_v2.shards import (
     SHARD_COLUMNS,
@@ -263,6 +265,7 @@ def r6_vectors_step(view: TickView, shard: str) -> None:
         LOGGER.info("%s %s: recorded by an earlier run; skipped", shard, R6_VECTORS_STEP)
         return
     torch.set_num_threads(cview.base.num_threads)
+    require_own(view, "r6")
     file, sha256, _ = located(view, chain_location(view, "r6"))
     staged = staged_folder(cview, shard, R6_VECTORS_STEP)
     started = time.perf_counter()
@@ -334,6 +337,7 @@ def full_week_step(view: TickView, shard: str, step: str) -> None:
     torch.set_num_threads(view.base.num_threads)
     started = time.perf_counter()
     if step == "r12_vectors":
+        require_own(view, "r12")
         file, sha256, _ = located(view, chain_location(view, "r12"))
         result = r12_vectors_step(view, prerank, shard, (file, sha256))
     elif step == "r4_source":

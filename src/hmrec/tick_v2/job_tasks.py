@@ -27,8 +27,10 @@ from hmrec.paths import RecallDiagnosisPaths
 from hmrec.ranking.steps import V_STEPS
 from hmrec.recall_diagnosis.context import new_run_id, run_steps_in_processes
 from hmrec.structured_logs import INPUT_CHECK_FAILED, emit_alert
+from hmrec.tick_v2.chain_weeks import require_own
 from hmrec.tick_v2.guard import TickPlan
 from hmrec.tick_v2.job import (
+    CHAIN_TASKS,
     TaskArgs,
     TaskContext,
     environment_for_steps,
@@ -69,8 +71,8 @@ def run(
         return evaluate(context, view, unit)
     if task == "c3-samples":
         return samples(context, view)
-    if task in ("c4-chain-r6", "c4-chain-r12"):
-        return chain(context, view, task.removeprefix("c4-chain-"), plan)
+    if task in CHAIN_TASKS:
+        return chain(context, view, CHAIN_TASKS[task], plan)
     if task in ("o2-prerank", "o3-lgb"):
         return trained_lgb(context, view, task)
     if task == "o4-dcn":
@@ -412,9 +414,15 @@ def shard(
     unit: UnitContext,
     script: Path,
 ) -> Work:
-    """o5-shard: every step of the shard in its own process, kind by kind."""
+    """o5-shard: every step of the shard in its own process, kind by kind.
+
+    Both chains' checkpoints must name their week first (v2-s6-m5). The steps that open them check
+    again; they are processes of their own, and their messages do not reach this task's record.
+    """
     from hmrec.tick_v2.steps_plain import LGB_ALONE  # noqa: PLC0415
 
+    for name in CHAIN_TASKS.values():
+        require_own(view, name)
     folder = load_gpu_compute_settings(context.project.gpu_compute_config_file).local_inputs_folder
     environment = environment_for_steps(context, plan, folder, dict(os.environ))
     extra = ["--plan", plan_argument(plan), "--state", context.state_name]

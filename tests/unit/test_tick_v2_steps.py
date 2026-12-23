@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from tick_v2_example import commit
+from tick_v2_example import checkpoint_bytes, commit
 
 from hmrec.frozen_candidates.lock import load_recall_lock
 from hmrec.paths import get_paths
@@ -21,11 +21,16 @@ LOCK = load_recall_lock(get_paths().recall_lock_file)
 
 
 def view_of(tmp_path: Path, weeks: tuple[str, ...] = ()) -> Any:
-    """What the two functions read of a tick's view."""
-    chains = {name: SimpleNamespace(update_weeks=("T4",)) for name in ("r6", "r12")}
-    settings = SimpleNamespace(chains=chains, weeks_with_samples=lambda: ("T1", "T2", "T3"))
+    """What the two functions read of the K tick's view."""
+    chains = {name: SimpleNamespace(update_weeks=("T4",), start=f"prev/chains/{name}/T3/T3.pt")
+              for name in ("r6", "r12")}  # fmt: skip
+    settings = SimpleNamespace(chains=chains, weeks_with_samples=lambda: ("T1", "T2", "T3"),
+                               windows={"K": ("T1", "T2", "T3", "T4")})  # fmt: skip
+    previous = SimpleNamespace(state_root=tmp_path / "previous")
     return SimpleNamespace(
+        tick=SimpleNamespace(week="K"),
         settings=settings,
+        state=lambda name: {"prev": previous}[name],
         paths=SimpleNamespace(state_root=tmp_path),
         manifest=SimpleNamespace(names=weeks),
         m0=SimpleNamespace(stage3=SimpleNamespace(lock=LOCK)),
@@ -42,7 +47,11 @@ def test_a_chains_update_is_given_the_configs_setting(
         "run_t_chain",
         lambda view, run_id, chain, setting: calls.append((run_id, chain, setting)),
     )
-    commit(tmp_path / "chains" / "r12" / "T4", {"T4.pt": b"weights"}, {"week": "T4"})
+    # The parent and the new checkpoint, each naming its own week (hmrec.tick_v2.chain_weeks).
+    commit(tmp_path / "previous" / "chains" / "r12" / "T3",
+           {"T3.pt": checkpoint_bytes("r12", "T3")}, {"week": "T3"})  # fmt: skip
+    commit(tmp_path / "chains" / "r12" / "T4", {"T4.pt": checkpoint_bytes("r12", "T4")},
+           {"week": "T4"})  # fmt: skip
     context = SimpleNamespace(
         settings=SimpleNamespace(r12_deterministic=deterministic), bucket_root=tmp_path
     )

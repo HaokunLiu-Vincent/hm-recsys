@@ -7,6 +7,8 @@ run without a cloud run. Here:
     task.json and its row     task.run_unit
     refused.json              publish.refuse (o8-publish's refusal)
     a committed folder        hmrec.r6_search.records.commit_folder (the record <folder>.json last)
+    a chain's checkpoint      the chain's own saver (R6: twotower.train.save_checkpoint; R12:
+                              sequential.train.save_sequence_checkpoint) on a model of one layer
     a query list              hmrec.tick_v2.shards_torch.write_query_list, o1-base's own writer
                               (shards.query_list, part C's write_queries, generation_row and
                               record_step); only its runtime and commit are stand-ins
@@ -28,6 +30,7 @@ other_state_root find one another.
 """
 
 import itertools
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -149,6 +152,33 @@ def commit(
     commit_folder(staged, target, fields)
     staged.rmdir()
     return target
+
+
+def checkpoint_bytes(chain: str, week: str, weight: float = 0.0) -> bytes:
+    """A chain's checkpoint that names `week` itself, by the chain's own saver (torch side only).
+
+    Args:
+        chain: "r6" or "r12".
+        week: The week of the update that wrote it; "" for a base model, which names none.
+        weight: The value of every weight of its one layer.
+    """
+    import torch  # noqa: PLC0415 (the torch side)
+
+    from hmrec.recall.twotower.train import save_checkpoint  # noqa: PLC0415
+    from hmrec.recall_v2.sequential.train import save_sequence_checkpoint  # noqa: PLC0415
+
+    model = torch.nn.Linear(2, 2)
+    torch.nn.init.constant_(model.weight, weight)
+    torch.nn.init.constant_(model.bias, weight)
+    field = {"r6": "fold", "r12": "trained_week"}[chain]
+    metadata = {"chain": chain, "model_identity": {}, **({field: week} if week else {})}
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / f"{week or 'base'}.pt"
+        if chain == "r6":
+            save_checkpoint(cast(Any, model), file, metadata)
+        else:
+            save_sequence_checkpoint(cast(Any, model), file, metadata)
+        return file.read_bytes()
 
 
 def write_queries(

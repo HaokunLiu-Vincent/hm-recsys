@@ -17,7 +17,9 @@ continued from the model that predicts D4 trains the same way as one run from th
 
 Every update's record says how it ended ("fine_tune", v2-s6-m3, part C1): its epochs, steps and
 seconds, the mean loss of its last epoch and torch's runtime setting. R12's loss was only in a log
-line before.
+line before. It also says how many of the model's tensors differ from the parent's
+("changed_tensors", v2-s6-m5): an update that changed none trained nothing, and it stops before
+its model is committed (docs/mlops_v2.md §8.5).
 
 Each week's model is committed as chains/{chain}/{week}/ with its record (the parent model's
 sha256, the week, the week it predicts), and a row of chain_{chain}.csv. A job that is started
@@ -84,6 +86,11 @@ CHAIN_COLUMNS = (
 Update = Callable[[str, Path], dict[str, Any]]
 FINE_TUNE = "fine_tune"
 FINE_TUNE_KEYS = ("epochs", "steps", "seconds", "mean_train_loss", "runtime")
+CHANGED_TENSORS = "changed_tensors"
+
+
+class UntrainedUpdateError(ValueError):
+    """A weekly update whose model equals its parent's in every tensor."""
 
 
 @dataclass(frozen=True)
@@ -145,6 +152,47 @@ def chain_row(
     }  # fmt: skip
 
 
+def tensor_bytes(tensor: torch.Tensor) -> torch.Tensor:
+    """A tensor's values as one row of bytes, so that NaN equals NaN and 0.0 is not -0.0."""
+    return tensor.contiguous().flatten().view(torch.uint8)
+
+
+def changed_tensors(parent_file: Path, model_file: Path) -> dict[str, int]:
+    """How many tensors of an update's model differ from its parent's, bit for bit (v2-s6-m5).
+
+    The files' sha256 cannot say it: the metadata of a checkpoint hold the week and the measured
+    seconds, so an update that trained nothing still writes another file. Both files are read on
+    the CPU (about 35 MB each); the parent's is the one the update started from.
+
+    Args:
+        parent_file: The checkpoint the update started from.
+        model_file: The checkpoint it saved.
+
+    Returns:
+        {"differing": the tensors that differ, "total": the model's tensors}.
+
+    Raises:
+        ValueError: If the two files do not hold tensors of the same names, types and shapes.
+        UntrainedUpdateError: If no tensor differs.
+    """
+    parent, model = (
+        torch.load(file, map_location="cpu", weights_only=True)["state_dict"]
+        for file in (parent_file, model_file)
+    )
+    forms = [{name: (value.dtype, value.shape) for name, value in state.items()}
+             for state in (parent, model)]  # fmt: skip
+    if forms[0] != forms[1]:
+        raise ValueError(f"{model_file.name}: the update's tensors are not those of its parent")
+    differing = [name for name, value in model.items()
+                 if not torch.equal(tensor_bytes(value), tensor_bytes(parent[name]))]  # fmt: skip
+    if not differing:
+        raise UntrainedUpdateError(
+            f"the update that wrote {model_file.name} trained nothing: all {len(model)} tensors "
+            "equal its parent's, bit for bit; the checkpoint is not committed"
+        )
+    return {"differing": len(differing), "total": len(model)}
+
+
 def run_weeks(
     run: FrozenRun, chain: str, start: ChainStart, update: Update, fields: dict[str, Any]
 ) -> None:
@@ -156,26 +204,31 @@ def run_weeks(
         start: Where the chain resumes.
         update: Trains the model on one week and saves it to the given file.
         fields: What every record says besides the week (e.g. the alarm users of R6).
+
+    Raises:
+        UntrainedUpdateError: If an update changed no tensor; its model is not committed.
     """
-    parent = start.sha256
+    parent, parent_file = start.sha256, start.model_file
     for week in start.weeks:
         record_read(run, chain, week)
         reset_gpu_peak(torch.device(run.device))
         staged = run.paths.chains_staging_dir(run.run_id) / f"{chain}-{week}"
         staged.mkdir(parents=True, exist_ok=False)
         fit = update(week, staged / model_name(week))
+        changed = changed_tensors(parent_file, staged / model_name(week))
         predicts = predicted_week(run.manifest, week)
         record = commit_folder(staged, run.paths.chain_model_dir(chain, week), {
-            **fields, "chain": chain, "week": week, "predicts": predicts,
-            "parent_sha256": parent, FINE_TUNE: fit[FINE_TUNE], "run_id": run.run_id,
+            **fields, "chain": chain, "week": week, "predicts": predicts, "parent_sha256": parent,
+            FINE_TUNE: fit[FINE_TUNE], CHANGED_TENSORS: changed, "run_id": run.run_id,
         })  # fmt: skip
         sha256 = str(record["files"][model_name(week)])
         row = chain_row(run, chain, (week, predicts), (parent, sha256), fit)
         append_row(part_table_file(run.paths, CHAIN_TABLE, chain), CHAIN_COLUMNS, row)
         LOGGER.info(
-            "%s: updated on %s (predicts %s), %.1f s", chain, week, predicts, fit["seconds"]
-        )
-        parent = sha256
+            "%s: updated on %s (predicts %s), %.1f s, %d of %d tensors changed",
+            chain, week, predicts, fit["seconds"], changed["differing"], changed["total"],
+        )  # fmt: skip
+        parent, parent_file = sha256, run.paths.chain_model_dir(chain, week) / model_name(week)
 
 
 # ---------------------------------------------------------------- R6

@@ -27,6 +27,7 @@ from hmrec.csv_records import append_row, append_rows
 from hmrec.r6_search.records import output_record, verified_folder
 from hmrec.ranking.steps import MODELS_RUN
 from hmrec.tick_v2.alerts import PUBLISH_REFUSED, RELEASE_DEGRADED, emit_tick_alert
+from hmrec.tick_v2.chain_weeks import named_week, says_week, week_problem
 from hmrec.tick_v2.guard import REFUSED_FILE, RunIdentity, TickPlan, previous_release
 from hmrec.tick_v2.layout import DCN_MODEL_DIR, LGB_MODEL_DIR, PipelineState, release_id
 from hmrec.tick_v2.publish_full import (
@@ -108,11 +109,18 @@ def chain_checkpoint(view: TickView, chain: str) -> tuple[Path, dict[str, Any]]:
 def check_chains(view: TickView) -> Check:
     """Each checkpoint predicts the tick's week, and its parent is the previous release's.
 
-    On the state's first tick, the checkpoint is the bootstrap's own file.
+    On the state's first tick, the checkpoint is the bootstrap's own file. The row says which week
+    each FILE names itself, and passes only if that is the expected one (v2-s6-m5): the file is
+    asked, not its record, so a record written for another file changes nothing here.
     """
-    problems = []
+    named, problems = [], []
     for chain in CHAINS:
         file, record = chain_checkpoint(view, chain)
+        expected = chain_week(view, chain)
+        named.append(says_week(chain, named_week(chain, file), expected))
+        problem = week_problem(chain, file, expected)
+        if problem:
+            problems.append(problem)
         if record.get("predicts") != view.tick.week:
             problems.append(f"{chain} predicts {record.get('predicts')}")
         start = view.settings.chains[chain].start
@@ -123,7 +131,7 @@ def check_chains(view: TickView) -> Check:
             problems.append(f"{chain} is not the bootstrap's checkpoint")
         if source_state == PREV and record.get("parent_sha256") != source_sha:
             problems.append(f"{chain}'s parent is not the previous release's checkpoint")
-    return Check("chains", not problems, f"problems: {problems}")
+    return Check("chains", not problems, f"{'; '.join(named)}; problems: {problems}")
 
 
 def check_r5(view: TickView, mode: str) -> Check:
