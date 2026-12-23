@@ -1,14 +1,14 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-23, after the drills and the lists of v2-s6-m4; only the bill of stage 6 is missing.
+> Last written: 2026-12-24, at the end of v2-s6-m4. v2-s6-m5 follows; the bill of stage 6 is read once, after it.
 
 ## Milestone in progress
 
-**v2-s6-m4: the alert policies, the nine drills, the close of stage 6** (the user's task of 2026-12-23; branch `v2-s6-m4-drills`; `docs/proposal.md` §5.22, `docs/mlops_v2.md` §15).
+**v2-s6-m5 is next: a chain checkpoint is checked by what it says of itself** (the user's decision and task of 2026-12-24). It builds the two checks that `docs/mlops_v2.md` §16.2 designed: the week a checkpoint names itself, and that an update trained anything. Then stage 6 closes.
 
-- **Done**: the policies, the drills, the live service's check, the lists, the documents (below).
-- **Missing**: the bill of stage 6, from the user's export, made at least one full day after the last drill ended; and the user's word on the drills' emails. Then the branch is merged into `main`, with no tag.
+- **v2-s6-m4 is done** and merged into `main` with no tag, by the user's decision of 2026-12-24: the policies, the drills, the live service's check, the lists, the documents (below).
+- **The bill of stage 6** is read once, after m5, from an export of the user's: grouped by SKU, from 2026-12-17, made at least one full day after m5's last job ended.
 
 ## Done
 
@@ -228,9 +228,11 @@
     - a withdrawn week's two chains, made again, are equal in every tensor (7);
     - a week cut after its second day is refused and nothing of it kept (1); a task killed at its limit leaves its line, its record and the run's entry, and the next run finishes the tick (8);
     - a signal that is low for the third week in a row alerts, once (6).
-  - **What the drills found**: a stale checkpoint of R12 is seen only from four weekly updates back on (9b); a cancelled run tells nobody. Neither was changed.
+  - **What the drills found**: a stale checkpoint of R12 is seen only from four weekly updates back on (9b); a cancelled run tells nobody. Neither was changed in m4. The first is what v2-s6-m5 closes; the second stays a stated limit (the user's decision of 2026-12-24).
   - **The runbook** is `docs/mlops_v2.md` §12.7: one row per alert and per operation, with its commands and the drill that exercised it.
   - **The lists** (`results/v2_s6_m4/`): every state, image and cloud resource, and a proposed keep set of 12.84 GiB of the bucket's 676.42. Nothing was deleted.
+  - **The emails**: the user checked them against the 25 incidents, policy by policy (2026-12-24): emails of all nine policies arrived, and the counts are in order.
+  - **The records of the drills** that the judges read are in `results/v2_s6_m4/state_records/`.
   - **Labels**: none was read. Drill 7 read T4's purchases for the two chains' updates, recorded first.
   - **Cost**: 123 custom jobs in and beside 9 pipeline runs, 2.4005 USD computed, 4.6312 USD counting each job from its creation, of m4's cap of 6; the plan was 2.4866 realistic and 3.6812 worst. **Stage 6: 478 jobs, 19.4440 USD of its cap of 26.**
 
@@ -238,11 +240,10 @@
 
 ## Waits for the user
 
-- **v2-s6-m4** (above): whether the drills' emails arrived, and an export of the bill: grouped by SKU, from 2026-12-17, made at least one full day after the last drill ended.
-- **Two changes that the drills suggest**, neither made: a check of the week that a chain's checkpoint names itself, which is a change of the tick's code (`docs/mlops_v2.md` §16.2); and an alert for a cancelled run, a change of `infra/setup.sh` (§12.6 there).
+- **An export of the bill**, after v2-s6-m5 (above).
 - **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m4/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
-- **The bill of the days of m0 to m3**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
+- **The bill of stage 6's days**, in the same export: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
 - **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. They belong to the same decision.
 - **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides at the end of the project whether any is deleted.
 - **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.

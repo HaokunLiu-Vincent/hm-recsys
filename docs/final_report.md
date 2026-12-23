@@ -85,7 +85,7 @@ Its fifth milestone, m4 (§10.5), gave every kind of alert a policy and made nin
 - **Every kind of alert opened its incident**, 10 to 52 s after its line. Ten policies exist.
 - **The cost**: 123 custom jobs, 2.40 USD computed (4.63 USD counting each job from its creation) of m4's cap of 6. v2: 859 jobs and 84.59 USD computed of its budget of 100 (§9).
 
-**Stage 6 is closed** (§10.6): 478 jobs and 19.44 USD of its cap of 26. The locked system runs as a weekly pipeline that publishes releases, checks them, degrades, resumes and rolls back; two weeks of it were published for every customer, and v2's service answers from the later one.
+**Stage 6 is closed but for one small milestone, v2-s6-m5** (§10.6), which makes a tick stop when a chain's checkpoint names another week than it should: 478 jobs and 19.44 USD of its cap of 26 so far. The locked system runs as a weekly pipeline that publishes releases, checks them, degrades, resumes and rolls back; two weeks of it were published for every customer, and v2's service answers from the later one.
 
 ## 2. Stage 0: documents
 
@@ -5166,7 +5166,7 @@ m4 made nine things go wrong on purpose and looked at what the tick, the release
 | a failed run (the run's own entry) | 5 | 5 | 13, 19, 20, 29, 27 | 8 10:25:31; 1 11:13:19; 2 11:58:18; 2, second form, first try 13:01:01; 2, second form 13:34:45 |
 | **all** | **33** | **25** | 10 to 52 | |
 
-- **More emails than incidents can have arrived.** A further line while its incident is open opens no second one, and may send another email, at most one in 5 minutes ([Google's page on the alerts of log policies](https://docs.cloud.google.com/monitoring/alerts/log-based-incidents)). Whether each email arrived is the user's to say.
+- **More emails than incidents can have arrived.** A further line while its incident is open opens no second one, and may send another email, at most one in 5 minutes ([Google's page on the alerts of log policies](https://docs.cloud.google.com/monitoring/alerts/log-based-incidents)). **The user checked the alert emails against the 25 incidents, policy by policy** (their word of 2026-12-24): emails of all nine policies arrived, and the counts are in order.
 - The policies of m4 tell runs apart; the older ones take only the note from a line, so they hold one incident for all runs of a half hour.
 
 **Made again, resumed, superseded.** Drill 5 was made three times (above), and drill 2's second form twice: its first copy had left out one folder that `o7-decide` asks for (above). Every other drill passed on its first name. No run was resumed for a reason outside a drill, and no attempt was superseded.
@@ -5209,7 +5209,7 @@ m4 cost 2.4005 USD of its cap of 6, 0.97 of the realistic plan and 0.65 of the w
 | 2, second form, first try | run-1 | `7250383701681373184` | FAILED | 10.0 min | 14 tasks | 0.0675 |
 | 2, second form | run-1 | `9060830751884312576` | FAILED | 14.3 min | 15 tasks | 0.0801 |
 
-**What the drills wrote** (41 folders below `states/s6m4-drill-`, `bucket_states.csv`): 8,190 objects, 47.46 GiB, against 44.84 planned; about 0.95 USD a month at rest. The records of every drill are also in the repository, in `results/v2_s6_m4/`.
+**What the drills wrote** (41 folders below `states/s6m4-drill-`, `bucket_states.csv`): 8,190 objects, 47.46 GiB, against 44.84 planned; about 0.95 USD a month at rest. What the judges read of them is in the repository, unchanged: `results/v2_s6_m4/state_records/<state>/` holds each state's tables, its task records and failed tries, its pointer, and each release's `manifest.json`, `refused.json` or `withdrawn.json` (1,954 files). There are the 19 of 19 and 18 of 18 tensors, the 76,222 lists and the 22,866,600 pairs of drill 7 (`s6m4-drill-7/results/acceptance_remade-chains.csv`), the checks of every drill's release (`release_checks.csv`) and drill 9b's signals (`monitoring.csv`). Nothing was left out for the publication rules. Every judge, run again on these copies, gives the verdicts of its committed table.
 
 **The lists** (measured on 2026-12-23; nothing was deleted):
 
@@ -5251,13 +5251,16 @@ m4 cost 2.4005 USD of its cap of 6, 0.97 of the realistic plan and 0.65 of the w
 
 **Not done, or not certain:**
 
-- **The bill of stage 6's days** needs the user's export.
-- **Whether the emails arrived**: the incidents and their times are the records; the user confirms the emails.
+- **The bill of stage 6's days** is read once, after v2-s6-m5 (the user's decision of 2026-12-24).
 - **Why an upload stood still** is known only as far as gcloud's two processes waited for each other. m3's hang of a download (2026-12-22) may have been the same; that is not shown.
+
+**What follows from it.** On 2026-12-24 the advisor accepted m4's phase 2 as reported, after computing this section's numbers again from the tables. The user then decided that the two checks of `docs/mlops_v2.md` §16.2 are built now, as a small milestone of their own, **v2-s6-m5**, before stage 6 closes. The second finding, the cancelled run that tells nobody, stays a stated limit.
 
 ### 10.6 Stage 6 closed
 
-Stage 6 ran from 2026-12-17 to 2026-12-23, the day of its last job. It turned the locked system into a weekly pipeline on Vertex AI Pipelines, ran it for every customer of two weeks, published both weeks as releases that a service answers from, and showed with nine drills what happens when a part fails. Nothing of the system changed: the three locks, the features and every model setting are stage 5's. One runtime setting did, by the user's decision: from m3's images on, R12's weekly update runs under torch's deterministic algorithms, so that two trainings of a week are equal (§10.4).
+**v2-s6-m5 follows** (the user's decision of 2026-12-24): it builds the two checks of a chain's checkpoint that this section lists as designed and not built, and brings this section up to date. The bill is read once, after it. What stands here is stage 6 up to m4.
+
+Stage 6 ran from 2026-12-17 to 2026-12-23, the day of m4's last job. It turned the locked system into a weekly pipeline on Vertex AI Pipelines, ran it for every customer of two weeks, published both weeks as releases that a service answers from, and showed with nine drills what happens when a part fails. Nothing of the system changed: the three locks, the features and every model setting are stage 5's. One runtime setting did, by the user's decision: from m3's images on, R12's weekly update runs under torch's deterministic algorithms, so that two trainings of a week are equal (§10.4).
 
 **Table 22: what each milestone showed**
 
@@ -5344,6 +5347,6 @@ So a disagreement that a record shows never reaches a customer. One that every r
 - **Load.** The questions went one after another over one connection, to one instance; and two instances that see a new pointer at different moments were not tried.
 - **A real loss of quality.** Drill 6's history is made up, and K has no labels. How a stale checkpoint shows in the strength of `seq_dot` a week later was not seen either.
 - **A year of weeks.** The pipeline has run two. The limits of its monitoring come from 14 kept weeks.
-- **The bill.** The costs of this section are computed from run times and list prices. The bill of stage 6's days waits for the user's export (§9).
+- **The bill.** The costs of this section are computed from run times and list prices. The bill of stage 6's days is read once, after v2-s6-m5 (§9).
 
-**What stage 7 starts from**: the documents, with the reorganisation recorded on 2026-12-14, on the user's task. Open for the user: every deletion, decided once, with the lists and the keep set of §10.5; the check of the week a checkpoint names itself, which is a change of the tick's code; and an alert for a run that is cancelled, which is a change of `infra/setup.sh`.
+**What stage 7 starts from**: the documents, with the reorganisation recorded on 2026-12-14, on the user's task. Open for the user: every deletion, decided once, with the lists and the keep set of §10.5; and an alert for a run that is cancelled, which is a change of `infra/setup.sh`. The check of the week a checkpoint names itself was open too; the user decided on 2026-12-24 that v2-s6-m5 builds it.

@@ -1338,7 +1338,8 @@ The user's task and seven decisions of 2026-12-23 (`docs/decisions.md`, the entr
   - **What was found**: the monitoring sees a stale checkpoint of R12 only from four weekly updates back on, and a run that is cancelled tells nobody. Neither was changed: the first needs a change of the tick's code, the second one of `infra/setup.sh`.
   - **The lists**: every state, image and cloud resource, and a proposed keep set of 12.84 GiB of the bucket's 676.42. Nothing was deleted.
   - **The cost**: 123 custom jobs in and beside 9 pipeline runs, 2.4005 USD computed of the cap of 6.
-  - **Still open**: the bill, from the user's export, made at least one full day after the last drill ended.
+  - **The emails**: the user checked them against the 25 incidents, policy by policy, on 2026-12-24; emails of all nine policies arrived.
+  - **m5 follows** (the user's decision of 2026-12-24): the check of the week a checkpoint names itself, and the check that an update trained anything, are built in a small milestone of their own, v2-s6-m5. **The bill of stage 6 is read once, after m5**, and m4 is merged without it.
 - **Stops**: a drill that shows a fault of the tick's own code (the user decides between a fix and a recorded known fault); a drill's third remake; the cap; a refusal that needs a grant; a policy that does not open its incident.
 
 ## 6. What is not decided yet
@@ -1361,10 +1362,9 @@ Decided on 2026-12-06 and moved to their rules in §5.7: the list of cheap featu
 - Done on 2026-12-22: m3 (§5.21). Decided by its rule and moved to `docs/mlops_v2.md` §12.5: R12's update runs under torch's deterministic algorithms in later ticks. Measured and moved to §4.4 there: the time limit of `c3-samples`.
 - Decided on 2026-12-23 (the user's decisions of m4's start) and moved to §5.22 and `docs/mlops_v2.md` §15: m4's cap (6 USD), the drills with the advisor's changes, what stops m4, one reading of the bill, and that the two full-customer ticks are not run again with m3's code. Answered the same day at the review of its phase 1 and moved to the same places: how the two kinds of alert without a drill are provoked, the order of a drill's three names, when the bill is exported, and the proposed keep set without K's 18 shards.
 - Done on 2026-12-23: m4's drills, the lists and the close of stage 6 but for the bill (§5.22; `docs/final_report.md` §10.5, §10.6).
+- Decided on 2026-12-24 (the user's decision on m4's first finding): **a chain's new checkpoint is checked for the week it names itself, and for having trained anything**, in a small milestone v2-s6-m5 before stage 6 closes. The second finding stays as it is: a cancelled run gets no alert of its own. The bill is read once, after m5.
 - Not decided yet:
   - **what is deleted at the end of the project**, decided once: `results/v2_s6_m4/bucket_states.csv` lists every state with its size, its readers and what is lost with it, `keep_set.csv` a proposed set to keep, `registry_images.csv` the images;
-  - **whether a chain's new checkpoint is checked for the week it names itself, and for having trained anything** (`docs/mlops_v2.md` §16.2), a change of the tick's code;
-  - **whether a cancelled run gets an alert of its own** (`docs/mlops_v2.md` §12.6), a change of `infra/setup.sh`;
   - **the T4's charge**: it has no row in the billing export of 2026-12-17;
   - **m1's states and the probe's scratch state**: `states/s6m1-rehearsal`, its bootstrap `states/s6m1-rehearsal-boot` and its work states, and `scratch/s6m1-probe`, are kept (`docs/status.md`); the user decides when any is deleted.
 - The machine type of a stage. `c4-highcpu-16` is the provisional choice (the user's, 2026-12-02, §7.4); it is reviewed when a stage's workload is known.
