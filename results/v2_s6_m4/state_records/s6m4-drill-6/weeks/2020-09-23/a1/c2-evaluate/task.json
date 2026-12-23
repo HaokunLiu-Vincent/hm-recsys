@@ -1,0 +1,47 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 4798,
+      "key": "states/s6m4-drill-6-20200923-a1/results/tick_values.csv",
+      "sha256": "ffa8ad52ffd267692d32acd34afd652c915d983736ce7efda9c98f5efa4667ab"
+    }
+  ],
+  "finished_at_utc": "2026-12-23T09:33:52+00:00",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "rows": 67,
+  "run": "drill-6",
+  "seconds": 35.46888558599999,
+  "signals": [
+    "stage:union_recall_800",
+    "stage:panel_recall_300",
+    "order:blend",
+    "order:lightgbm",
+    "order:dcnv2",
+    "order:prerank",
+    "order:rrf",
+    "channel:r1_popularity",
+    "channel:r2_repurchase",
+    "channel:r3_sibling",
+    "channel:r5_wals",
+    "channel:r6_twotower",
+    "channel:r7_coldstart",
+    "hit_value:blend",
+    "served_beats_rrf",
+    "blend_beats_lightgbm",
+    "strength:tt_dot",
+    "strength:seq_dot",
+    "strength:wals_dot",
+    "strength:icf_pair_score"
+  ],
+  "status": "done",
+  "threads": "all",
+  "try": "c2-evaluate-1",
+  "unit": "c2-evaluate",
+  "week": "K",
+  "work_state": "states/s6m4-drill-6-20200923-a1"
+}

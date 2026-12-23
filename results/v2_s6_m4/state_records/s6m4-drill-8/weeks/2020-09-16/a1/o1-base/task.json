@@ -1,0 +1,61 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 402858,
+      "key": "states/s6m4-drill-8-20200916-a1/recall/T4/queries.parquet",
+      "sha256": "c49269a96184eb1ec2db705b1602f1b7548f8c859779ef298a80e9ce4f951eca"
+    },
+    {
+      "bytes": 984,
+      "key": "states/s6m4-drill-8-20200916-a1/recall/T4/queries.json",
+      "sha256": "aa540d6e67ef0acd8724e2766844a963a14cec6f23d64e340838fe477b8dc783"
+    },
+    {
+      "bytes": 203368,
+      "key": "states/s6m4-drill-8-20200916-a1/search/T4/r5_factors/item_article_idx.npy",
+      "sha256": "81f3574c11c7d5ee5ed4e7238d65e1fa0d0e001cc4d6a86f93f05b3804e6d35a"
+    },
+    {
+      "bytes": 26014848,
+      "key": "states/s6m4-drill-8-20200916-a1/search/T4/r5_factors/item_vectors.npy",
+      "sha256": "38e74a1d201a36a636f39523c7c8986021af530843bd4ed875ae54524ab58656"
+    },
+    {
+      "bytes": 227856,
+      "key": "states/s6m4-drill-8-20200916-a1/search/T4/r5_factors/user_customer_idx.npy",
+      "sha256": "0ae74924db23e482efedbf50a661bbefb27efd96887c9d7aaa8e1a329ed7ce3f"
+    },
+    {
+      "bytes": 29149312,
+      "key": "states/s6m4-drill-8-20200916-a1/search/T4/r5_factors/user_vectors.npy",
+      "sha256": "8b2958ba646078f0be043a3bd050518f9f60ae57f3dcb991f6ed760ae8a64a17"
+    },
+    {
+      "bytes": 120,
+      "key": "states/s6m4-drill-8-20200916-a1/search/T4/r5_factors/vectors.json",
+      "sha256": "17ff6d4526f23aba78e90ded42def9ff7c85b46134273af9b2e562533f7ab142"
+    },
+    {
+      "bytes": 668,
+      "key": "states/s6m4-drill-8-20200916-a1/search/T4/r5_factors.json",
+      "sha256": "34ed979382aae51df4d6096dff495d666dfe086b1c8a3fdc95225100eafa6739"
+    }
+  ],
+  "finished_at_utc": "2026-12-23T10:21:23+00:00",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "queries": "frozen",
+  "r5_source": "frozen",
+  "run": "3121145793336049664",
+  "seconds": 7.464930869,
+  "status": "done",
+  "threads": "all",
+  "try": "o1-base-3236553265386618880",
+  "unit": "o1-base",
+  "week": "T4",
+  "work_state": "states/s6m4-drill-8-20200916-a1"
+}

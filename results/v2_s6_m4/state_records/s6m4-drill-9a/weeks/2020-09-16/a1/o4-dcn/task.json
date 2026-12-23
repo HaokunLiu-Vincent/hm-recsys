@@ -1,0 +1,35 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 476200,
+      "key": "states/s6m3-smoke-20200916-a1/final_test/dcn_model/T4/model.pt",
+      "sha256": "7b9b11bf1c6a1329995de1c82c814169cf3b96db23c14ff78453f11d35d3ab66"
+    },
+    {
+      "bytes": 325,
+      "key": "states/s6m3-smoke-20200916-a1/final_test/dcn_model/T4.json",
+      "sha256": "fcc473b3791a5941bca88e496691cd9bec71d38f493e53de9b1db12a8befe976"
+    }
+  ],
+  "finished_at_utc": "2026-12-22T10:20:20+00:00",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "machine_type": "n1-standard-8",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "run": "6219877423664594944",
+  "seconds": 296.77300141300003,
+  "status": "done",
+  "threads": "all",
+  "try": "o4-dcn-n6622081405625040896",
+  "unit": "o4-dcn",
+  "week": "T4",
+  "window": [
+    "V4",
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "work_state": "states/s6m3-smoke-20200916-a1"
+}

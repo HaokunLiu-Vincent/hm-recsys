@@ -1,0 +1,20 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "error": "the release 2020-09-23-a1 was refused: ['trace']",
+  "error_type": "RuntimeError",
+  "failed_at_utc": "2026-12-23T09:53:17+00:00",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "injected": false,
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "run": "drill-9a",
+  "seconds": 46.16932066499999,
+  "status": "failed",
+  "threads": "all",
+  "try": "o8-publish-1",
+  "unit": "o8-publish",
+  "week": "K",
+  "work_state": "states/s6m4-drill-9a-20200923-a1"
+}

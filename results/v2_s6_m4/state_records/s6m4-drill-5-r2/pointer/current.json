@@ -1,0 +1,8 @@
+{
+  "by": "rollback",
+  "manifest_sha256": "02fb344c1ed277d476435626d634277a70c3940c4c22e21b96ffa0b7155f33b3",
+  "moved_at_utc": "2026-12-23T10:27:57+00:00",
+  "release": "2020-09-23-a1",
+  "run": "s6m4-drill-5-r2-forward-20261223t102558z-366874e4",
+  "state": "published"
+}

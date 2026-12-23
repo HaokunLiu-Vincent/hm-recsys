@@ -1,0 +1,12 @@
+{
+  "anchor": "2020-09-16",
+  "metadata_sha256": "da0a6023af36d02014a4df2feb7ee369bcb50745311bb9550b854cf3e4ec017c",
+  "run": "3772478889444507648",
+  "transactions": {
+    "bytes": 169837820,
+    "key": "data/processed/transactions.parquet",
+    "rows": 31548013,
+    "sha256": "817753ba5a3d58adb3228a22a331fb76137181b2fe5ec4aa9b38d9e97db10ba0"
+  },
+  "written_at_utc": "2026-12-23T11:22:40+00:00"
+}

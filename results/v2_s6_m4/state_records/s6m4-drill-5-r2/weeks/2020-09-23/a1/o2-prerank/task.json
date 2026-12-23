@@ -1,0 +1,35 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 376474,
+      "key": "states/s6m2-pipeline-20200923-a1/prerank_search/m0-models/K/model.txt",
+      "sha256": "bd7a94d66237cc66717b8d036ec36d1fd973955f7335f81c44bc8c53f7c8efcb"
+    },
+    {
+      "bytes": 621,
+      "key": "states/s6m2-pipeline-20200923-a1/prerank_search/m0-models/K.json",
+      "sha256": "eff62010ddb14ed1b239e62eef4e49fbbce94bdcd332bee21bc45c47d4f0db69"
+    }
+  ],
+  "finished_at_utc": "2026-12-19T16:01:17+00:00",
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00",
+  "gpu_digest": "sha256:b1d4a99052439d89ed041c9c0e9a01e06ca4088b98006a06689501b2b9d8e161",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:5141b373b250f3a22c4f7974d1fa8ce241f786d000578718db037a862a8b5234",
+  "run": "4308504002124840960",
+  "seconds": 67.848146352,
+  "status": "done",
+  "threads": "all",
+  "try": "o2-prerank-3119129821586653184",
+  "unit": "o2-prerank",
+  "week": "K",
+  "window": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "work_state": "states/s6m2-pipeline-20200923-a1"
+}

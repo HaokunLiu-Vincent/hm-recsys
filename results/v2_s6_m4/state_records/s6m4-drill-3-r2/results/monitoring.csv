@@ -1,0 +1,427 @@
+recorded_at_utc,anchor,week,mode,layer,signal,value,history_weeks,mean,raised,source
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,queries,68984.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,served_distinct_articles,12311.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,lightgbm_score_mean,-0.7084100899265547,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,dcnv2_score_mean,-4.294383510274971,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,arms_agreement,10.387669604545982,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,candidates_per_query_800,769.3116954656152,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,rows_per_query:r1_popularity,100.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,rows_per_query:r2_repurchase,24.47695117708454,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,rows_per_query:r3_sibling,35.790850052186016,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,rows_per_query:r5_wals,82.52928215238316,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,rows_per_query:r6_twotower,1350.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,rows_per_query:r7_coldstart,100.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:pop_rank,0.7877373497236074,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:pop_rank,46.22366280597102,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:rep_rank,0.9754370095481077,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:rep_rank,13.370861005319316,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:sib_rank,0.9642495844447021,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:sib_rank,15.1149890114643,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:wals_rank,0.8913611368819823,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:wals_rank,40.41397489573247,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:tt_rank,0.015810429471568285,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:tt_rank,244.44797530439905,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:pop_score,0.7877373497236074,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:pop_score,28.261081121492992,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:rep_score,0.9754370095481077,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:rep_score,0.31151346798547996,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:sib_score,0.9642495844447021,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:sib_score,31.723275195796717,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:n_channels,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:n_channels,1.5444909447601376,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:best_rank,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:best_rank,132.26425219374542,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:rrf_score,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:rrf_score,0.011379368794900315,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:tt_dot,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:tt_dot,0.41683648582226357,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:wals_dot,0.1747099327380262,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:wals_dot,0.10517509938473726,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:pop_bucket_score,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:pop_bucket_score,11.441802085269263,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:img_sim_hist,0.08448649928485832,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:img_sim_hist,0.8958647409509876,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:txt_sim_hist,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:txt_sim_hist,0.6550527409834831,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:tt_sim_max_hist,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:tt_sim_max_hist,0.7631454374222792,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:tt_sim_top5_hist,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:tt_sim_top5_hist,0.6903967955440762,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_cnt_1w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_cnt_1w,152.42781669179325,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_cnt_prev_1w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_cnt_prev_1w,133.92086251884496,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_cnt_4w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_cnt_4w,509.2503802814179,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_uniq_buyers_4w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_uniq_buyers_4w,441.83143347249603,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_days_since_first_sale,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_days_since_first_sale,170.75268521202983,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_days_since_last_sale,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_days_since_last_sale,1.0750748482739958,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_price_mean_4w,3.4742355715334955e-05,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_price_mean_4w,0.03496039367342573,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_online_share_4w,3.4742355715334955e-05,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_online_share_4w,0.7104793756809484,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_buyer_age_mean_4w,3.5080598399628896e-05,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_buyer_age_mean_4w,34.875857766260495,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_repurchase_ratio_52w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_repurchase_ratio_52w,0.037613899898733205,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_discount_ratio,0.0014198944682825003,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_discount_ratio,1.0016913373035798,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:product_type_no,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:product_type_no,58.64045986508949,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:product_group_name,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:product_group_name,8.51325558583633,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:garment_group_no,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:garment_group_no,7.427117930727898,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:index_group_no,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:index_group_no,1.5881965866481116,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:section_no,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:section_no,20.75134330666048,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:colour_group_code,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:colour_group_code,16.684763230120993,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:age,0.004232865592021338,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:age,35.78011995574448,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_cnt_4w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_cnt_4w,2.6812594224747768,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_cnt_52w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_cnt_52w,30.535515481850865,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_days_since_last_purchase,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_days_since_last_purchase,69.21383965180092,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_price_mean_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_price_mean_52w,0.028841679460969116,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_online_share_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_online_share_52w,0.6433094099801437,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_uniq_items_52w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_uniq_items_52w,25.90561579496695,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:user_purchase_days_52w,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:user_purchase_days_52w,9.138727820943988,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_cnt_item,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_cnt_item,0.033040656770652134,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_days_since_item,0.9737256948471144,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_days_since_item,121.37710757845488,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_cnt_pcode,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_cnt_pcode,0.13171769299161157,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_days_since_pcode,0.924749652093239,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_days_since_pcode,133.10388160180207,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_share_ptype_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_share_ptype_52w,0.09688608475644822,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_share_garment_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_share_garment_52w,0.13324102853375544,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_share_index_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_share_index_52w,0.5530498854459304,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_share_colour_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_share_colour_52w,0.18432509179572484,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_price_ratio,0.11148087479222235,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_price_ratio,1.2967712266165397,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_age_gap,0.00426731802543585,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_age_gap,11.405441233820575,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_decay_ptype,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_decay_ptype,0.31914310935613954,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_decay_garment,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_decay_garment,0.42138639239347064,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_decay_section,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_decay_section,0.5190274247937511,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_decay_colour,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_decay_colour,0.5252883150298422,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_days_since_ptype,0.3665625362402876,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_days_since_ptype,183.42684117120035,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_days_since_section,0.2716054930611929,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_days_since_section,148.34277931866683,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_share_section_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_share_section_52w,0.16042001041897616,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_share_pgroup_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_share_pgroup_52w,0.3281834310441573,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_lift_ptype_52w,0.11144613243650701,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_lift_ptype_52w,2.1707802802290685,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_channel_gap,0.11148087479222235,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_channel_gap,0.2914064286695591,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:ui_attr_match_cnt,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:ui_attr_match_cnt,4.772287369372779,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:r7_rank,0.8209135451698945,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:r7_rank,33.20017484074113,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:r7_score,0.8209135451698945,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:r7_score,0.4074683336838715,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:item_momentum_3d,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:item_momentum_3d,4.784787702002715,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:icf_pair_score,0.6547139433298542,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:icf_pair_score,0.014702184532996388,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:seq_dot,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:seq_dot,0.4493232398774335,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:prerank_score,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:prerank_score,-0.15606240693661255,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:prerank_rank,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:prerank_rank,150.5,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:r8_pair_score,0.11309371255170281,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:r8_pair_score,0.0009806326465605355,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_missing_rate:r10_pair_score,0.6470789361784375,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,wide_mean:r10_pair_score,0.000997617436106963,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,popularity_share,0.5032012254049248,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,new_article_share,0.3896120839614983,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,no_history_share,0.08077235300939348,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:c1-ingest,0.9933333333333334,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:c3-samples,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:c2-evaluate,0.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:c4-chain-r12,0.59,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:c4-chain-r6,0.5950000000000001,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o2-prerank,1.1216666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o1-base,1.7833333333333334,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o4-dcn,4.946666666666667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o3-lgb,8.405,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o5-shard-s01,4.136666666666667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o5-shard-s02,4.0,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o5-shard-s03,3.9699999999999998,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o6-dcn-s03,1.35,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o5-shard-s04,4.221666666666667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o6-dcn-s01,1.3066666666666669,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o6-dcn-s02,1.255,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o6-dcn-s04,1.16,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o5-shard-s05,4.085,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,minutes:o6-dcn-s05,1.1133333333333333,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,cost,tick_usd_so_far,0.6289983054166667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,broken_vectors:r6,0.0,14,0.0,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,item_cosine:r6,0.983752525831942,14,0.988909138223644,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,neighbour_overlap:r6,0.777,14,0.8169678571428571,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,broken_vectors:r12,0.0,14,0.0,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,item_cosine:r12,0.9963647318556494,14,0.9956495586993331,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,neighbour_overlap:r12,0.9328999999999998,14,0.9329249999999998,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,item_norm:r5,0.2625176502085059,14,0.28046776255156786,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,neighbour_overlap:r5,0.6213426853707416,14,0.6468337461434045,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,neighbour_overlap:r4,0.8339679358717434,14,0.892841055621756,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,psi:tt_dot,0.00576930028909901,10,0.020662619753339207,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,psi:seq_dot,0.04254301020739632,10,0.01104619506271856,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,psi:wals_dot,0.00014703318850500937,10,0.0004838792943415349,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,psi:icf_pair_score,0.00048024572445852113,10,0.0016211592359437368,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:prerank:icf_pair_score,0.016978682218067136,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:prerank:seq_dot,0.09470748746248707,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:prerank:tt_dot,0.0004954773476569485,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:prerank:wals_dot,0.0039024110002579375,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:lightgbm:icf_pair_score,0.01067818241244957,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:lightgbm:seq_dot,0.06586477416972226,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:lightgbm:tt_dot,0.0017300427509003328,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T10:46:43+00:00,2020-09-16,T4,full-customer,same week,gain:lightgbm:wals_dot,0.005453058048999986,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,stage:union_recall_800,0.5100704207958965,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,stage:panel_recall_300,0.39248855004606203,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,order:blend,0.04440912303707641,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,order:lightgbm,0.04395559332848339,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,order:dcnv2,0.0434443486478195,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,order:prerank,0.04002765264565992,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,order:rrf,0.028224718829500475,3,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,channel:r1_popularity,0.12788593816927749,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,channel:r2_repurchase,0.04680325584880387,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,channel:r3_sibling,0.03219114271169049,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,channel:r5_wals,0.09782003813450639,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,channel:r6_twotower,0.6123666168710066,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,channel:r7_coldstart,0.09727805839203219,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,hit_value:blend,729.2548946193419,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,served_beats_rrf,0.01618440420757594,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,blend_beats_lightgbm,0.00045352970859302566,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,strength:tt_dot,0.3446272559988033,4,0.284746298094734,nothing,configs/v2/score_sources.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,strength:seq_dot,0.34798856123162863,4,0.28918278104267936,nothing,configs/v2/score_sources.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,strength:wals_dot,0.25992351498194627,4,0.2419458781150833,nothing,configs/v2/score_sources.yaml
+2026-12-22T11:16:32+00:00,2020-09-23,K,buyers,one week late,strength:icf_pair_score,0.24497496692863355,4,0.23224651780636774,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,queries,68984.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,served_distinct_articles,17197.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,lightgbm_score_mean,-0.8054414241727276,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,dcnv2_score_mean,-4.216497257701508,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,arms_agreement,10.65116548764931,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,candidates_per_query_800,771.5026962773976,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,rows_per_query:r1_popularity,100.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,rows_per_query:r2_repurchase,26.962208628087673,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,rows_per_query:r3_sibling,41.57830801345239,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,rows_per_query:r5_wals,100.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,rows_per_query:r6_twotower,1350.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,rows_per_query:r7_coldstart,100.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:pop_rank,0.8019966465653872,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:pop_rank,45.54604110237915,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:rep_rank,0.9681932042212688,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:rep_rank,12.417391317558124,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:sib_rank,0.9484105493061193,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:sib_rank,15.460401965430748,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:wals_rank,0.8142193358846496,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:wals_rank,42.03375496258812,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:tt_rank,0.02192010707796977,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:tt_rank,234.17572880626437,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:pop_score,0.8019966465653872,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:pop_score,28.342650361494762,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:rep_score,0.9681932042212688,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:rep_score,0.4999854658069585,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:sib_score,0.9484105493061193,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:sib_score,47.45193160851667,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:n_channels,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:n_channels,1.6122453032587267,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:best_rank,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:best_rank,111.38047668058293,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:rrf_score,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:rrf_score,0.012361510043260854,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:tt_dot,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:tt_dot,0.4336342371697902,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:wals_dot,3.6240287602922417e-06,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:wals_dot,0.15219771645362384,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:pop_bucket_score,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:pop_bucket_score,11.020608160062865,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:img_sim_hist,0.0034286694499207544,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:img_sim_hist,0.8959767433076441,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:txt_sim_hist,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:txt_sim_hist,0.653989198833608,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:tt_sim_max_hist,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:tt_sim_max_hist,0.774350786460618,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:tt_sim_top5_hist,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:tt_sim_top5_hist,0.6950543463844957,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_cnt_1w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_cnt_1w,135.4979499110905,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_cnt_prev_1w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_cnt_prev_1w,128.5590689145309,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_cnt_4w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_cnt_4w,484.277361513781,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_uniq_buyers_4w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_uniq_buyers_4w,419.9498573099076,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_days_since_first_sale,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_days_since_first_sale,146.76406219799762,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_days_since_last_sale,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_days_since_last_sale,1.0927379295682091,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_price_mean_4w,2.5368201322045692e-05,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_price_mean_4w,0.03671633607649242,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_online_share_4w,2.5368201322045692e-05,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_online_share_4w,0.7048646960355682,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_buyer_age_mean_4w,2.6431249758398084e-05,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_buyer_age_mean_4w,35.15956397430966,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_repurchase_ratio_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_repurchase_ratio_52w,0.03731875828131843,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_discount_ratio,0.0021368239978352467,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_discount_ratio,1.004097598812977,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:product_type_no,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:product_type_no,57.87834865089489,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:product_group_name,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:product_group_name,8.332833700568248,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:garment_group_no,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:garment_group_no,7.387902025590475,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:index_group_no,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:index_group_no,1.5602960106691406,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:section_no,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:section_no,20.400972399396963,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:colour_group_code,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:colour_group_code,16.710651938613786,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:age,0.004232865592021338,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:age,35.78011995574448,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_cnt_4w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_cnt_4w,5.5422271831149255,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_cnt_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_cnt_52w,33.55017105415749,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_days_since_last_purchase,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_days_since_last_purchase,3.920706250724806,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_price_mean_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_price_mean_52w,0.030141846350787583,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_online_share_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_online_share_52w,0.6395285681302417,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_uniq_items_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_uniq_items_52w,28.50173953380494,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:user_purchase_days_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:user_purchase_days_52w,10.109271715180332,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_cnt_item,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_cnt_item,0.041229318875874596,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_days_since_item,0.9666365630677645,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_days_since_item,90.25117928114902,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_cnt_pcode,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_cnt_pcode,0.16264665236383316,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_days_since_pcode,0.9037331845065523,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_days_since_pcode,92.77268339841015,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_share_ptype_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_share_ptype_52w,0.10867818699263028,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_share_garment_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_share_garment_52w,0.14801012650814188,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_share_index_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_share_index_52w,0.5661586255192435,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_share_colour_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_share_colour_52w,0.1887813248995861,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_price_ratio,2.5368201322045692e-05,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_price_ratio,1.2980215674814943,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_age_gap,0.004258620356411148,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_age_gap,11.473238311745526,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_decay_ptype,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_decay_ptype,0.6726469762768778,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_decay_garment,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_decay_garment,0.8927672794159,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_decay_section,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_decay_section,1.075208620787379,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_decay_colour,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_decay_colour,1.0467154949136275,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_days_since_ptype,0.29367819591016275,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_days_since_ptype,130.3610472700784,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_days_since_section,0.18635572499903358,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_days_since_section,94.59043737247626,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_share_section_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_share_section_52w,0.1818964765819901,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_share_pgroup_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_share_pgroup_52w,0.35015177867939,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_lift_ptype_52w,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_lift_ptype_52w,3.063739455486987,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_channel_gap,2.5368201322045692e-05,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_channel_gap,0.29160009622611455,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:ui_attr_match_cnt,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:ui_attr_match_cnt,4.833351598438285,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:r7_rank,0.8330148536858788,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:r7_rank,31.604280467192606,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:r7_score,0.8330148536858788,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:r7_score,0.42151820306731086,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:item_momentum_3d,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:item_momentum_3d,4.6937188574294355,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:icf_pair_score,0.5486944798793923,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:icf_pair_score,0.025621101595081783,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:seq_dot,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:seq_dot,0.45526217272861175,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:prerank_score,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:prerank_score,-0.18400546479050453,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:prerank_rank,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:prerank_rank,150.5,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:r8_pair_score,0.0026547218678727434,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:r8_pair_score,0.0011943462245675599,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_missing_rate:r10_pair_score,0.5243751208009587,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,wide_mean:r10_pair_score,0.0012438384326890347,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,popularity_share,0.313872298890564,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,new_article_share,0.354943416830956,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,no_history_share,0.0,1,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:c1-ingest,1.085,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:c4-chain-r12,1.3533333333333333,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:c4-chain-r6,1.7766666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:c3-samples,5.319999999999999,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:c2-evaluate,1.3866666666666667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o2-prerank,1.1716666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o1-base,1.665,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o4-dcn,4.786666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o3-lgb,8.471666666666668,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o5-shard-s02,4.226666666666667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o5-shard-s04,3.841666666666667,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o5-shard-s05,4.151666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o5-shard-s03,4.153333333333333,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o6-dcn-s02,1.2233333333333334,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o6-dcn-s04,1.2933333333333332,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o6-dcn-s05,1.2466666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o6-dcn-s03,1.115,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o5-shard-s01,4.066666666666666,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,minutes:o6-dcn-s01,1.0583333333333333,0,nan,nothing,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,cost,tick_usd_so_far,1.985966031777778,0,nan,alert tick_cost: above the worst 1.4488 USD,configs/v2/tick_monitoring.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,update_loss:r6,5.121939678396254,14,5.251127077296991,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,update_loss:r12,6.152198659522235,14,6.204868686466908,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,broken_vectors:r6,0.0,14,0.0,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,item_cosine:r6,0.9834179925617988,14,0.988909138223644,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,neighbour_overlap:r6,0.7837000000000001,14,0.8169678571428571,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,broken_vectors:r12,0.0,14,0.0,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,item_cosine:r12,0.9964941138000434,14,0.9956495586993331,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,neighbour_overlap:r12,0.9387000000000001,14,0.9329249999999998,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,item_norm:r5,0.2658441496418864,14,0.28046776255156786,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,neighbour_overlap:r5,0.6457831325301205,14,0.6468337461434045,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,neighbour_overlap:r4,0.8567307692307692,14,0.892841055621756,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,psi:tt_dot,0.036071814908037805,10,0.020662619753339207,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,psi:seq_dot,0.0029753472030744745,10,0.01104619506271856,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,psi:wals_dot,0.054417996517369484,10,0.0004838792943415349,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,psi:icf_pair_score,0.20531303291730746,10,0.0016211592359437368,alert score_source_flag: flag: above 0.1 (mean 0.00162116),configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:prerank:icf_pair_score,0.014239075723597958,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:prerank:seq_dot,0.11161038625841276,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:prerank:tt_dot,0.000474678366058115,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:prerank:wals_dot,0.003735352982991499,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:lightgbm:icf_pair_score,0.010063570433176109,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:lightgbm:seq_dot,0.07033105788921558,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:lightgbm:tt_dot,0.0015715802676519253,0,nan,nothing,configs/v2/score_sources.yaml
+2026-12-23T09:57:17+00:00,2020-09-23,K,full-customer,same week,gain:lightgbm:wals_dot,0.005405917434430705,0,nan,nothing,configs/v2/score_sources.yaml

@@ -1,0 +1,8 @@
+{
+  "by": "o8-publish",
+  "manifest_sha256": "a8d2ad045997094e2ad5df68f2c10777ca8c9f597c0832ad05e881f49ec10009",
+  "moved_at_utc": "2026-12-23T09:57:16+00:00",
+  "release": "2020-09-23-a1",
+  "run": "drill-3-r2",
+  "state": "rehearsal"
+}

@@ -1,0 +1,41 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 3727719,
+      "key": "states/s6m3-smoke-20200916-a1/final_test/lgb_model/T4/model.txt",
+      "sha256": "fd47d220b43c312f5aa085ada94d1c332f90183210ccfb087597a13b6ea00b79"
+    },
+    {
+      "bytes": 2167,
+      "key": "states/s6m3-smoke-20200916-a1/final_test/lgb_model/T4.json",
+      "sha256": "28f0cdebf23fc380b9ecfe64d378b0f7395e3bb1ff3b25c98a4b697fc86b88e7"
+    }
+  ],
+  "finished_at_utc": "2026-12-22T10:25:04+00:00",
+  "gain_shares": {
+    "icf_pair_score": 0.01067818241244957,
+    "seq_dot": 0.06586477416972226,
+    "tt_dot": 0.0017300427509003328,
+    "wals_dot": 0.005453058048999986
+  },
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "run": "6219877423664594944",
+  "seconds": 504.29424533300005,
+  "status": "done",
+  "threads": "all",
+  "try": "o3-lgb-2601290631229734912",
+  "unit": "o3-lgb",
+  "week": "T4",
+  "window": [
+    "V4",
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "work_state": "states/s6m3-smoke-20200916-a1"
+}

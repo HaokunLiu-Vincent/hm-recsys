@@ -1,0 +1,35 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 476200,
+      "key": "states/s6m4-drill-9b-20200923-a1/final_test/dcn_model/K/model.pt",
+      "sha256": "faf1f43f2738081724510ef403f2017eb82e22b4fa26be6637ea53802a0afcbb"
+    },
+    {
+      "bytes": 315,
+      "key": "states/s6m4-drill-9b-20200923-a1/final_test/dcn_model/K.json",
+      "sha256": "635d815d1364cfcf6e47c1211021e386996945c0e0c747141a908848a42cac81"
+    }
+  ],
+  "finished_at_utc": "2026-12-23T12:17:27+00:00",
+  "git_commit": "44fdb3e063c2637d640b02f7d9c024dd970d3be7",
+  "gpu_digest": "sha256:71f572c52ae68b74a5a6ee3ea81ea7e89e7b7d4c0ccac22c188ce6589815816b",
+  "machine_type": "n1-standard-8",
+  "pipeline_digest": "sha256:f6b0dcff9db9cfb90bc6cb9f3baf6261bf42b61dee82e3872d2493103f35d81a",
+  "run": "8959499760268476416",
+  "seconds": 308.33752372000004,
+  "status": "done",
+  "threads": "all",
+  "try": "o4-dcn-3360331886395129856",
+  "unit": "o4-dcn",
+  "week": "K",
+  "window": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "work_state": "states/s6m4-drill-9b-20200923-a1"
+}

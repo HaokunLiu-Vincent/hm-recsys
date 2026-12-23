@@ -1,0 +1,8 @@
+{
+  "by": "rollback",
+  "manifest_sha256": "a04a0a78620a0da2ec268539522e434fb3eea34b416eb13102365c2854d950e2",
+  "moved_at_utc": "2026-12-23T09:43:43+00:00",
+  "release": "2020-09-16-a1",
+  "run": "s6m4-drill-7-withdraw-20261223t094124z-a4999772",
+  "state": "rehearsal"
+}

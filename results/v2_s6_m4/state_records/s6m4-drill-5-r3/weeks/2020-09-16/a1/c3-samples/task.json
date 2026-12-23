@@ -1,0 +1,19 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "closed": "nothing to close: the state's first tick starts from the bootstrap",
+  "files": [],
+  "finished_at_utc": "2026-12-19T03:31:17+00:00",
+  "git_commit": "3420be341a4cb1057e83581abd613967f8bf6c00",
+  "gpu_digest": "sha256:b1d4a99052439d89ed041c9c0e9a01e06ca4088b98006a06689501b2b9d8e161",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:5141b373b250f3a22c4f7974d1fa8ce241f786d000578718db037a862a8b5234",
+  "run": "2931950628521377792",
+  "seconds": 6.1370000139504555e-06,
+  "status": "done",
+  "threads": "all",
+  "try": "c3-samples-1047790652345024512",
+  "unit": "c3-samples",
+  "week": "T4",
+  "work_state": "states/s6m2-pipeline-20200916-a1"
+}
