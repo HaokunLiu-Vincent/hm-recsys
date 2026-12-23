@@ -1,0 +1,29 @@
+drill,state,source,rule,objects,gib,objects_left_out,gib_left_out,written_by_the_tooling,sizes_from
+1,states/s6m4-drill-1-boot,states/s6m4-drill-8-boot,boot-first-tasks,13,0.118,201,7.319,,states/s6m1-rehearsal-boot
+2,states/s6m4-drill-2,states/s6m3-smoke,after-close,83,0.008,169,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv,states/s6m3-smoke
+2,states/s6m4-drill-2-20200923-a1,states/s6m3-smoke-20200923-a1,after-close-work,178,1.997,624,7.982,,states/s6m3-smoke-20200923-a1
+2,states/s6m4-drill-2-boot,states/s6m3-smoke-boot,boot-window,154,5.522,73,2.140,,states/s6m3-smoke-boot
+2b,states/s6m4-drill-2-r2,states/s6m3-smoke,before-one-shard,122,0.008,130,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv,states/s6m3-smoke
+2b,states/s6m4-drill-2-r2-20200923-a1,states/s6m3-smoke-20200923-a1,one-shard-work,458,1.397,344,8.583,,states/s6m3-smoke-20200923-a1
+2b,states/s6m4-drill-2-r2-boot,states/s6m3-smoke-boot,boot-samples,103,0.594,124,7.069,,states/s6m3-smoke-boot
+3,states/s6m4-drill-3,states/s6m3-smoke,before-publish,125,0.008,127,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv,states/s6m3-smoke
+3,states/s6m4-drill-3-20200923-a1,states/s6m3-smoke-20200923-a1,publish-work,301,0.483,501,9.497,final_test/top12-blend/S03/part-00000.parquet final_test/top12-blend/S03.json,states/s6m3-smoke-20200923-a1
+3,states/s6m4-drill-3-boot,states/s6m3-smoke-boot,boot-record,1,0.000,226,7.663,,states/s6m3-smoke-boot
+4,states/s6m4-drill-4,states/s6m3-smoke,before-publish,125,0.008,127,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv,states/s6m3-smoke
+4,states/s6m4-drill-4-20200923-a1,states/s6m3-smoke-20200923-a1,publish-work,302,0.483,500,9.497,prerank_search/m0-panels/S03.json,states/s6m3-smoke-20200923-a1
+4,states/s6m4-drill-4-boot,states/s6m3-smoke-boot,boot-record,1,0.000,226,7.663,,states/s6m3-smoke-boot
+cost,states/s6m4-drill-3-r2,states/s6m3-smoke,before-publish,125,0.008,127,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv results/tasks/2020-09-23-a1.o3-lgb-1.killed.csv results/tasks/2020-09-23-a1.o4-dcn-2.killed.csv,states/s6m3-smoke
+cost,states/s6m4-drill-3-r2-20200923-a1,states/s6m3-smoke-20200923-a1,publish-work-passes,346,0.667,456,9.313,,states/s6m3-smoke-20200923-a1
+cost,states/s6m4-drill-3-r2-boot,states/s6m3-smoke-boot,boot-samples,103,0.594,124,7.069,,states/s6m3-smoke-boot
+5,states/s6m4-drill-5,states/s6m2-pipeline,whole-state,203,0.290,230,0.001,pointer/current.json,states/s6m2-pipeline
+6,states/s6m4-drill-6,states/s6m3-smoke,before-evaluate,122,0.008,130,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv,states/s6m3-smoke
+6,states/s6m4-drill-6-20200923-a1,states/s6m3-smoke-20200923-a1,publish-work,303,0.483,499,9.497,,states/s6m3-smoke-20200923-a1
+6,states/s6m4-drill-6-boot,states/s6m3-smoke-boot,boot-record,1,0.000,226,7.663,,states/s6m3-smoke-boot
+7,states/s6m4-drill-7,states/s6m3-smoke,whole-state,137,0.017,115,0.000,,states/s6m3-smoke
+7,states/s6m4-drill-7-boot,states/s6m3-smoke-boot,boot-record,1,0.000,226,7.663,,states/s6m3-smoke-boot
+9a,states/s6m4-drill-9a,states/s6m3-smoke,before-publish,125,0.008,127,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv,states/s6m3-smoke
+9a,states/s6m4-drill-9a-20200923-a1,states/s6m3-smoke-20200923-a1,publish-work,300,0.483,502,9.497,prerank/S03/r12_vectors.json prerank/S03/table.json ranking/S03/wide.json,states/s6m3-smoke-20200923-a1
+9a,states/s6m4-drill-9a-boot,states/s6m3-smoke-boot,boot-record,1,0.000,226,7.663,,states/s6m3-smoke-boot
+9b,states/s6m4-drill-9b,states/s6m3-smoke,after-close,82,0.008,170,0.008,pointer/current.json results/monitoring.csv results/pointer_moves.csv results/release_checks.csv weeks/2020-09-23/a1/c4-chain-r12/task.json,states/s6m3-smoke
+9b,states/s6m4-drill-9b-20200923-a1,states/s6m3-smoke-20200923-a1,after-close-work,174,1.965,628,8.015,chains/r12/T4.json results/chain_r12.csv results/final_test_files_c4-chain-r12.csv chains/r12/T4/T4.pt,states/s6m3-smoke-20200923-a1
+9b,states/s6m4-drill-9b-boot,states/s6m3-smoke-boot,boot-window,154,5.522,73,2.140,,states/s6m3-smoke-boot

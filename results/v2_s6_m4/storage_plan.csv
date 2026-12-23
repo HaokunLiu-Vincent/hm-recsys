@@ -1,0 +1,14 @@
+milestone,drill,copied_gib,written_by_the_tooling_gib,written_by_the_runs_gib,total_gib,usd_per_month,basis
+v2-s6-m4,3,0.491,0.000,0.000,0.491,0.0098,copied: copy_plan.csv; the job is refused: it writes records only
+v2-s6-m4,4,0.491,0.000,0.000,0.491,0.0098,copied: copy_plan.csv; as drill 3
+v2-s6-m4,9a,0.491,0.000,0.000,0.491,0.0098,copied: copy_plan.csv; as drill 3
+v2-s6-m4,cost (the tick_cost check),1.269,0.000,0.008,1.277,0.0255,"copied: copy_plan.csv; the release, the listing of states/s6m3-smoke-20200923-a1 (2026-12-22)"
+v2-s6-m4,6,0.491,0.000,0.000,0.491,0.0098,copied: copy_plan.csv; one task writes records only
+v2-s6-m4,7,0.017,0.000,0.225,0.242,0.0048,"copied: copy_plan.csv; the two checkpoints and the kept purchase lines, the listing of states/s6m3-smoke-20200923-a1 (2026-12-22)"
+v2-s6-m4,5,0.290,0.000,0.000,0.290,0.0058,copied: copy_plan.csv; two moves write rows and the pointer
+v2-s6-m4,1,0.118,0.157,0.159,0.435,0.0087,"copied: copy_plan.csv; the doctored file, made on this machine and measured there; the purchase lines c1-ingest keeps, the listing of states/s6m3-smoke-20200923-a1 (2026-12-22)"
+v2-s6-m4,8,0.000,0.000,12.515,12.515,0.2503,"copied: copy_plan.csv; the bootstrap (states/s6m3-smoke-boot and T4's query list and R5 factors) and m1's T4 work state (states/s6m1-rehearsal-20200916-a3), listed on 2026-12-22"
+v2-s6-m4,2,7.527,0.000,5.467,12.994,0.2599,"copied: copy_plan.csv; the open half without DCNv2's files, and the release, the listing of states/s6m3-smoke-20200923-a1 (2026-12-22)"
+v2-s6-m4,9b,7.495,0.033,5.568,13.096,0.2619,"copied: copy_plan.csv; the open half and the release, the listing of states/s6m3-smoke-20200923-a1 (2026-12-22); the stale checkpoint is one object more"
+v2-s6-m4,2b,1.999,0.000,0.029,2.028,0.0406,"copied: copy_plan.csv; shard S03's lists and the release, the listing of states/s6m3-smoke-20200923-a1 (2026-12-22)"
+v2-s6-m4,all,20.679,0.190,23.971,44.841,0.8968,the sum; 0.020 USD per GiB-month (configs/v2/stage6_close.yaml)

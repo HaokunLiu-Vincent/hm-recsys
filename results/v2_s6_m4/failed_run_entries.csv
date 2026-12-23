@@ -1,0 +1,10 @@
+entry_at_utc,run_id,severity,state,field,value,read_by_evidence_as_run
+2026-12-17T09:34:52Z,4798305645973471232,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m0-trial-hand-fail,s6m0-trial-hand-fail
+2026-12-17T10:23:58Z,6957781667297624064,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m0-trial-hand-fail,s6m0-trial-hand-fail
+2026-12-17T12:41:13Z,3518579664358473728,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m0-trial-hand-fail,s6m0-trial-hand-fail
+2026-12-18T04:47:42Z,4387281811231735808,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m1-t4-run1,s6m1-t4-run1
+2026-12-18T06:06:53Z,5315023334470057984,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m1-t4-a2-run1,s6m1-t4-a2-run1
+2026-12-18T09:30:16Z,9132668443596685312,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m1-t4-a3-run1,s6m1-t4-a3-run1
+2026-12-18T10:31:43Z,1468104827765522432,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m1-k-close-run1,s6m1-k-close-run1
+2026-12-18T16:58:28Z,tick-20261218082300484,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m2-smoke-t4,s6m2-smoke-t4
+2026-12-19T06:57:35Z,tick-20261218215100613,ERROR,PIPELINE_STATE_FAILED,jsonPayload.pipelineJobDisplayName,s6m2-pipeline-k,s6m2-pipeline-k

@@ -1,11 +1,14 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-22, at the end of v2-s6-m3.
+> Last written: 2026-12-22, at the end of v2-s6-m3; the milestone in progress on 2026-12-23.
 
 ## Milestone in progress
 
-None. **v2-s6-m3 is finished** (2026-12-22; `docs/final_report.md` §10.4). **v2-s6-m4** (the alert policies, the nine drills, the close of stage 6) starts on the user's task; what it needs is at the end of §10.4. Its cap is 4 USD computed.
+**v2-s6-m4: the alert policies, the nine drills, the close of stage 6** (the user's task of 2026-12-23; branch `v2-s6-m4-drills`; `docs/proposal.md` §5.22, `docs/mlops_v2.md` §15). Its cap is 6 USD computed.
+
+- **Phase 1 is approved** (2026-12-23, no cloud job): the proposal of five alert policies, the runbook, the drills' plan and tooling, the scan's rule, the tooling of the lists and the bill. The user's five answers and the advisor's four corrections were made before any row ran (`docs/decisions.md`, 2026-12-23, "v2-s6-m4: phase 1 approved").
+- **Phase 2** (the drills) starts after the user's word that `infra/setup.sh` has run.
 
 ## Done
 
@@ -221,7 +224,7 @@ None. **v2-s6-m3 is finished** (2026-12-22; `docs/final_report.md` §10.4). **v2
 
 ## Waits for the user
 
-- **v2-s6-m4** (above): the alert policies need a second proposal of `infra/setup.sh`, which the user runs.
+- **v2-s6-m4** (above): `infra/setup.sh` (five alert policies; read by the advisor and agreed as written) is run by the user. Later in m4, an export of the bill: grouped by SKU, from 2026-12-17, made at least one full day after the last drill ended.
 - **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22): T4's shard intermediates (3,852 files, 83.63 GiB, about 1.67 USD a month), the old states and the images below. Until then m3 and m4 only list.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of the days of m0 to m3**: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
@@ -269,7 +272,7 @@ None. **v2-s6-m3 is finished** (2026-12-22; `docs/final_report.md` §10.4). **v2
   - **m3's states** (`v2-state-size`, 2026-12-22; 75,817,617,257 bytes in all, about 1.41 USD a month): `states/s6m3-releases/`, m2's two releases read with m3's code (6 objects, 893 bytes); `states/s6m3-move/`, part F: the buyers' view moved at full size (278 objects, 4,376,875,719 bytes); `states/s6m3-history/`, part D: the signals of the kept weeks (17 objects, 42,937 bytes); `states/s6m3-r12/`, part C3: the control, the comparisons, decision 4 (87 objects, 52,001 bytes); `states/s6m3-r12-kept/`, C3: V4 with the kept checkpoint (the control) (236 objects, 4,544,301,283 bytes); `states/s6m3-r12-today1/`, C3: V4 with the update made again as before, 1 (241 objects, 4,544,382,576 bytes); `states/s6m3-r12-today2/`, the same, 2 (241 objects, 4,544,413,109 bytes); `states/s6m3-r12-today3/`, the same, 3 (241 objects, 4,544,388,846 bytes); `states/s6m3-r12-det1/`, C3: V4 with the update made under the setting (241 objects, 4,544,376,238 bytes); `states/s6m3-r12-det2/`, C3: the second update under the setting (its checkpoint only) (12 objects, 35,288,602 bytes); `states/s6m3-smoke/`, the smoke's pipeline state: two rehearsal releases, records, tables (309 objects, 17,973,514 bytes); `states/s6m3-smoke-boot/`, its bootstrap (261 objects, 8,227,781,231 bytes); `states/s6m3-smoke-20200916-a1/`, the work state of its T4 tick (926 objects, 5,874,316,794 bytes); `states/s6m3-smoke-20200923-a1/`, the work state of its K tick (1,242 objects, 10,715,617,409 bytes); `states/s6m3-smoke-check/`, its check of §7 (276 objects, 4,886,428,061 bytes); `states/s6m3-smoke2/`, the copy of the smoke's state (C4) (262 objects, 17,918,069 bytes); `states/s6m3-smoke2-boot/`, the copy's bootstrap (227 objects, 8,227,781,231 bytes); `states/s6m3-smoke2-20200923-a1/`, the work state of the copy's K tick (1,242 objects, 10,715,678,744 bytes);
   - `pipelines/`: the pipeline root of the trial's, m1's, m2's and m3's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`, `configs/v2/tick.yaml`, `configs/v2/quota_probe.yaml`); what Vertex AI wrote there is not measured.
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, `image-v2-s6-m2-1` to `-4` (from m2 on also the service image of v2), `image-v2-s6-m3-1` and `-2` (`-2` is what m4 runs), and the pipeline image of `image-v2-s1-m2-2`, in the image repository.
-- **The BigQuery dataset**: four external tables (`transactions`, `articles`, `customers`, `bench_v1_features`), and eight of m2's read-only checks (`s6m2_check7_t4_*`, `s6m2_k_top12_blend`, `s6m2_k_r1_s01`).
+- **The BigQuery dataset**: 14 external tables: `transactions`, `articles`, `customers` and `bench_v1_features`, eight of m2's read-only checks (`s6m2_check7_t4_*`, `s6m2_k_top12_blend`, `s6m2_k_r1_s01`), and two of m3's (`s6m3_table_t4_s01`, `s6m3_table_k_s01`).
 - **The service of v2** (Cloud Run, private, no minimum instance, so it costs nothing at rest): serving since 2026-12-22 from `image-v2-s6-m2-1`'s service image, by its digest. It mounts `states/s6m2-pipeline` read-only and answers from the release the pointer names, now `2020-09-23-a1`. A call without a token is refused. v1's demo is unchanged.
 - **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent and the service's runtime account with two read-only bindings on the v2 bucket, the objects and the folder names below `states/s6` (`infra/setup.sh` section 11). **No pipeline schedule exists**: the trial's, m2's four and m3's two were deleted after their runs.
 - **No job is running.** The computed cost of v2 so far: 736 jobs, 82.1907 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
