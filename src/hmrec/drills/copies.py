@@ -266,6 +266,27 @@ def written_rows(target: str, source: str, written: Mapping[str, bytes]) -> list
     return rows
 
 
+def unrecorded(
+    rows: Sequence[dict[str, str]], recorded: Iterable[Mapping[str, str]]
+) -> list[dict[str, str]]:
+    """The rows of written objects that a state's record does not hold yet.
+
+    An upload that a network error interrupted is run again, and then compares every file again.
+
+    Args:
+        rows: Rows of COPY_RECORD_COLUMNS, of written objects.
+        recorded: The rows of the state's record.
+
+    Raises:
+        ValueError: If the record holds another object under one of the keys: a key is written once.
+    """
+    known = {row["key"]: row for row in recorded if row["what"] == WRITTEN}
+    other = sorted(row["key"] for row in rows if known.get(row["key"], row) != row)
+    if other:
+        raise ValueError(f"the record holds another object under {other}; a key is written once")
+    return [row for row in rows if row["key"] not in known]
+
+
 def record_row(target: str, source: str, key: str, what: str, size: int) -> dict[str, str]:
     """A row of COPY_RECORD_COLUMNS without its hashes."""
     return {"state": target, "source": source, "key": key, "what": what, "size_bytes": str(size),

@@ -24,6 +24,7 @@ from hmrec.drills.copies import (
     recorded_sha256,
     sizes,
     split_listing,
+    unrecorded,
     without_sha256,
     written_rows,
 )
@@ -268,6 +269,16 @@ def test_the_smokes_own_records_name_the_serving_form_and_the_query_lists() -> N
     assert folder_sha256(f"{queries}.json", content, listed_queries) == {
         f"{queries}.parquet": named_by_the_task
     }
+
+
+def test_an_upload_that_is_run_again_records_each_object_once() -> None:
+    left_out = {**written_rows("states/t", "states/s", {"a": b"1"})[0], "what": "left out"}
+    first = written_rows("states/t", "this machine", {"a": b"new", "b": b"2"})
+    assert unrecorded(first, [left_out]) == first
+    assert unrecorded(first, [left_out, first[0]]) == [first[1]]
+    assert unrecorded(first, [left_out, *first]) == []
+    with pytest.raises(ValueError, match=r"another object under \['a'\]"):
+        unrecorded(written_rows("states/t", "this machine", {"a": b"other"}), [left_out, *first])
 
 
 def test_the_record_of_a_copy_lists_what_was_left_out_and_what_was_written() -> None:

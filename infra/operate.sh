@@ -307,6 +307,9 @@ V2_DOWNLOAD_LIMIT_SECONDS=300
 # One try of the listing of a state (v2_state_listing) may take this long. On 2026-12-22 one hung
 # at the end of a copy; the same check of both states, run again, took 16 s for 276 objects.
 V2_LISTING_LIMIT_SECONDS=120
+# One try of a drill's copy from one state into another may take this long (v2-s6-m4): 3 times the
+# copy of 7.66 GiB of v2-s6-m3, which took at most 110 s. The next try goes on with what is missing.
+V2_COPY_LIMIT_SECONDS=330
 # What a service is created from before the first deployment: Google's sample container.
 # It listens on the port and ignores the mounts; the deploy workflow replaces it.
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
@@ -926,8 +929,9 @@ v2_limited() {
   return "$status"
 }
 
-# The rule for a read that is not v2_rest's (which hands it to curl): after an error, or at its
-# time limit, it is tried again up to 3 times, 5 seconds later.
+# The rule for a read that is not v2_rest's (which hands it to curl), and for a copy that never
+# replaces an object: after an error, or at its time limit, it is tried again up to 3 times, 5
+# seconds later.
 v2_read_again() {
   local again=0 status=0
   while true; do
@@ -937,9 +941,16 @@ v2_read_again() {
       return "$status"
     fi
     again=$((again + 1))
-    echo "the read did not end well (status ${status}; 124: its time limit); again ${again} of 3" >&2
+    echo "the read or copy did not end well (status ${status}; 124: its time limit); again ${again} of 3" >&2
     sleep 5
   done
+}
+
+# gcloud's dry run of a copy, one try, with its lines in the file $1 (v2-drill-copy).
+v2_dry_run_once() {
+  local lines="$1"
+  shift
+  v2_limited "$V2_LISTING_LIMIT_SECONDS" g storage rsync "$@" --dry-run >"$lines" 2>&1
 }
 
 # Copy the files of a release's serving form ($1, a gs:// folder) into a folder of this machine.
@@ -1859,7 +1870,7 @@ print(json.dumps(spec, indent=2))' \
         fi
         from="gs://${EXPERIMENT_BUCKET}/${source}" to="gs://${EXPERIMENT_BUCKET}/${target}"
         if [ "$pass" = "check" ]; then
-          if ! g storage rsync "${flags[@]}" --dry-run "$from" "$to" > "${workdir}/dry_run.txt" 2>&1; then
+          if ! v2_read_again v2_dry_run_once "${workdir}/dry_run.txt" "${flags[@]}" "$from" "$to"; then
             echo "the dry run of ${target} failed; its last lines:"
             tail -5 "${workdir}/dry_run.txt" |
               sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
@@ -1872,7 +1883,9 @@ print(json.dumps(spec, indent=2))' \
             --source-listing "${workdir}/source.csv" --keys "${workdir}/keys.txt"
           continue
         fi
-        g storage rsync "${flags[@]}" "$from" "$to"
+        # A copy that a network error ends early is made again: --no-clobber leaves every object
+        # that is there as it is, so it goes on with the missing ones. Then all are compared.
+        v2_read_again v2_limited "$V2_COPY_LIMIT_SECONDS" g storage rsync "${flags[@]}" "$from" "$to"
         v2_state_listing "$target" > "${workdir}/target.csv"
         uv run python scripts/v2_drill.py check-copy "$drill" "$target" \
           --source-listing "${workdir}/source.csv" --target-listing "${workdir}/target.csv"
@@ -1883,6 +1896,8 @@ print(json.dumps(spec, indent=2))' \
     # v2-s6-m4: write the files below a folder of this machine into a drill state, each to the same
     # key, each ONCE (--if-generation-match=0: refused if the object exists). The folder is
     # outside the repository. Then every written object is compared with its file and recorded.
+    # A refusal or a network error does not end the command: the comparison decides. So after an
+    # interruption it is simply run again; what is there and the same stays, and nothing is replaced.
     require_v2
     require_v2_drill_state "${1:-}"
     folder="$(v2_outside_folder "${2:-}")"
@@ -1893,13 +1908,14 @@ print(json.dumps(spec, indent=2))' \
     fi
     while IFS= read -r key <&3; do
       g storage cp --if-generation-match=0 "${folder}/${key}" "gs://${EXPERIMENT_BUCKET}/${1}/${key}" 2>&1 |
-        sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+        sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" || echo "not written by this call: ${key}"
     done 3<<< "$files"
     v2_state_listing "$1" | uv run python scripts/v2_drill.py written "$1" --folder "$folder"
     ;;
   v2-drill-object)
     # v2-s6-m4, drill 9b: one object of a frozen state copied to one key of a drill state, ONCE.
-    # The checkpoint the scan's rule chose stands where the week's update should be.
+    # The checkpoint the scan's rule chose stands where the week's update should be. It can be run
+    # again after a network error, like v2-drill-put.
     require_v2
     object="${1:?give the object to copy, states/<state>/<key>}"
     require_v2_drill_state "${2:-}"
@@ -1907,7 +1923,8 @@ print(json.dumps(spec, indent=2))' \
     source_state="$(printf '%s' "$object" | cut -d/ -f1-2)"
     require_v2_state "$source_state"
     g storage cp --if-generation-match=0 "gs://${EXPERIMENT_BUCKET}/${object}" \
-      "gs://${EXPERIMENT_BUCKET}/${2}/${key}" 2>&1 | sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+      "gs://${EXPERIMENT_BUCKET}/${2}/${key}" 2>&1 | sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" ||
+      echo "not written by this call: ${key}"
     workdir="$(mktemp -d)"
     trap 'rm -rf "$workdir"' EXIT
     v2_state_listing "$source_state" > "${workdir}/source.csv"

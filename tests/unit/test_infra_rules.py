@@ -908,17 +908,21 @@ def test_a_state_is_copied_only_into_a_new_state_root_and_then_checked() -> None
         return
     v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
     syncs = [line.strip() for line in v2.splitlines() if "storage rsync" in line]
-    # The copy of the inputs (v2-s1-m0), the copy of a state, the copy of a drill (v2-s6-m4: its
-    # dry run and the copy itself, test_drills_commands.py), and the download of a state's small
-    # records to the laptop (v2-download-records).
+    # The copy of the inputs (v2-s1-m0), the copy of a state, the copy of a drill (v2-s6-m4,
+    # test_drills_commands.py), and the download of a state's small records to the laptop
+    # (v2-download-records).
     assert syncs == [
         'g storage rsync --recursive "gs://${BUCKET}/${INPUTS_PREFIX}" \\',
         "g storage rsync --recursive --no-clobber \\",
-        'if ! g storage rsync "${flags[@]}" --dry-run "$from" "$to" > "${workdir}/dry_run.txt" '
-        "2>&1; then",
-        'g storage rsync "${flags[@]}" "$from" "$to"',
+        'v2_read_again v2_limited "$V2_COPY_LIMIT_SECONDS" g storage rsync "${flags[@]}" '
+        '"$from" "$to"',
         "g storage rsync --recursive \\",
     ]
+    # The script's functions, above its commands, hold one: a drill's dry run, which copies nothing.
+    code = "\n".join(_code_lines(INFRA / "operate.sh"))
+    functions = code[: code.index('case "$command" in')]
+    (dry_run,) = [line for line in functions.splitlines() if "storage rsync" in line]
+    assert "--dry-run" in dry_run and dry_run in _function("v2_dry_run_once")
     copy = v2[v2.index("  v2-copy-state)") : v2.index("  v2-check-state-copy)")]
     assert 'require_v2_state "${V2_STATES_FOLDER}/${source_name}"' in copy
     assert 'require_v2_state "${V2_STATES_FOLDER}/${target_name}"' in copy
@@ -1452,7 +1456,7 @@ def test_a_read_that_fails_is_tried_again_up_to_three_times() -> None:
     for good, status, tries in ((1, 0, 1), (3, 0, 3), (4, 0, 4), (9, 124, 4)):
         result = _bash(("v2_read_again",), f"good={good}{program}v2_read_again read_it")
         assert (result.returncode, len(result.stdout.splitlines())) == (status, tries)
-        assert result.stderr.count("the read did not end well") == tries - 1
+        assert result.stderr.count("the read or copy did not end well") == tries - 1
 
 
 # A stand-in for gcloud's listing. "hangs": the first try writes one line and does not end; the

@@ -3666,3 +3666,9 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
 - **`infra/operate.sh v2-log-entries` is corrected**, as the entry before this one announced. It reads the entries newest first, which is the only order in which gcloud keeps to a time span, and turns them round, so they still come oldest first. It returns the newest 200 (it was the oldest 20), and says on standard error when that limit is reached. A test runs the command with a stand-in for gcloud. On the real log, 2 days now give the two lines of m3's smoke; before, they gave lines of 2026-11-23 too.
 - Three other commands of the script have the same flaw and are not changed: `service-logs` and `alert-lines` are v1's, and `v2-service-logs` is read with a text that only few lines hold. The commands that read one job's or one run's lines are not touched by it: the job or the run is their span.
 - **m4's own image**: the tag `image-v2-s6-m4-1` on `49bface`, whose ci passed. It runs the scan and the agreement of drill 9b and nothing else.
+
+## 2026-12-23 v2-s6-m4: the drill commands go on after a network error (before any drill ran)
+
+- **Why**: this machine's connection to Google failed in bursts: 7 of 45 handshakes measured in 20 minutes ended without an answer, and the others took 0.6 to 12 seconds. The check of drill 3's copy failed on one, with nothing copied. A copy that breaks halfway would cost one of a drill's three names, because a copy never goes into a state that holds an object.
+- **What**: `v2-drill-copy` makes its dry run and its copy again after an error, up to 3 times, by the rule of the reads. `v2-drill-put` and `v2-drill-object` can be run again.
+- **What they may do does not change**: gcloud leaves an object that exists as it is (`--no-clobber`, or a precondition that refuses it), every object is compared with its source at the end, and only then is it recorded, once. Tests run the commands with a stand-in for gcloud that fails.

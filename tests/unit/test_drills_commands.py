@@ -22,10 +22,14 @@ DIGEST = "sha256:" + "a" * 64
 # Split: the publication tests refuse a bucket URL in any code file, a made-up one too.
 BUCKET = "gs://" + "made-up-bucket"
 FUNCTIONS = ("require_v2_state", "require_v2_drill_state", "v2_outside_folder", "require_digest",
-             "v2_service_flags", "v2_mask")  # fmt: skip
-NAMES = ("V2_STATES_FOLDER", "V2_SCRATCH_FOLDER", "V2_DRILL_PREFIX", "V2_SERVICE_STATE_MOUNT")
-# gcloud, a state's listing and uv: each call adds a line to `calls`, its answer is a file.
+             "v2_service_flags", "v2_mask", "v2_limited", "v2_read_again",
+             "v2_dry_run_once")  # fmt: skip
+NAMES = ("V2_STATES_FOLDER", "V2_SCRATCH_FOLDER", "V2_DRILL_PREFIX", "V2_SERVICE_STATE_MOUNT",
+         "V2_LISTING_LIMIT_SECONDS", "V2_COPY_LIMIT_SECONDS")  # fmt: skip
+# gcloud, a state's listing and uv: each call adds a line to `calls`, its answer is a file. A call
+# that matches `fail` fails every time, one that matches `fail_once` the first time only.
 STAND_INS = """
+sleep() { :; }
 PROJECT_ID=made-up-project EXPERIMENT_BUCKET=made-up-bucket V2_PROJECT_NUMBER=123456789012
 REGION=here IMAGE_REPOSITORY=repo/image V2_SERVICE_NAME=made-up-v2 IMAGE_UID=7
 SERVICE_NAME=made-up JOB_NAME=made-up-weekly BQ_DATASET=made_up_dataset
@@ -38,6 +42,10 @@ g() {
   case " $* " in *" --dry-run "*) cat "$WORK/dry_run" ;; esac
   case "$*" in "storage ls "*) cat "$WORK/ls_$(basename "$3")" || return 1 ;; esac
   case "$*" in "logging read "*) cat "$WORK/log" 2>/dev/null || true ;; esac
+  if [ -e "$WORK/fail_once" ] && grep -q -- "$(cat "$WORK/fail_once")" <<< " $* "; then
+    rm "$WORK/fail_once"
+    return 1
+  fi
   [ ! -e "$WORK/fail" ] || ! grep -q -- "$(cat "$WORK/fail")" <<< " $* "
 }
 v2_state_listing() {
@@ -53,6 +61,7 @@ uv() {
     *" note "*) echo "provoked on purpose" ;;
     *" resource-rows "*) cat "$WORK/rows" ;;
     *" rule-check "*) cat "${@: -1}" > "$WORK/keys"; [ ! -e "$WORK/rule_fails" ] || return 1 ;;
+    *" written "*) [ ! -e "$WORK/written_fails" ] || return 1 ;;
   esac
 }
 """
@@ -118,6 +127,26 @@ def test_a_copy_goes_into_new_drill_states_only_and_is_then_checked(tmp_path: Pa
     )
     assert "--exclude" not in second and second.endswith(f"[{BUCKET}/{PREFIX}3-boot]")
     assert f"check-copy 3 {PREFIX}3-boot --source-listing" in calls[-1]
+
+
+def test_a_copy_that_a_network_error_ends_goes_on_with_what_is_missing(tmp_path: Path) -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    _copies(tmp_path)
+    for broken in ("--dry-run", "states/source-boot "):
+        (tmp_path / "fail_once").write_text(broken, encoding="utf-8")
+        result, calls = _command(tmp_path, "v2-drill-copy", "3", "1")
+        assert result.returncode == 0, result.stderr
+        assert result.stderr.count("did not end well") == 1 and "again 1 of 3" in result.stderr
+        # The same command again, which leaves every object that is there as it is.
+        syncs = [call for call in calls if "rsync" in call]
+        assert len(syncs) == 5 and all("[--no-clobber]" in call for call in syncs)
+        assert sum("check-copy" in call for call in calls) == 2
+    # It gives up after the third repeat, and the copy is neither checked nor recorded.
+    (tmp_path / "fail").write_text("--no-clobber .*states/source ", encoding="utf-8")
+    result, calls = _command(tmp_path, "v2-drill-copy", "3", "1")
+    assert result.returncode != 0 and not any("check-copy" in call for call in calls)
 
 
 def test_nothing_is_copied_when_the_check_of_one_copy_fails(tmp_path: Path) -> None:
@@ -200,10 +229,16 @@ def test_a_put_writes_each_file_once_and_only_into_a_drill_state(tmp_path: Path)
     listed, recorded = sorted(calls[-2:])
     assert listed == f"listing {PREFIX}6"
     assert recorded.startswith(f"uv run python scripts/v2_drill.py written {PREFIX}6")
-    # An object that exists: gcloud refuses, and the command stops there, recording nothing.
+    # An object that exists: gcloud refuses, and nothing is replaced. The command goes on, and the
+    # comparison of every file with the listing decides: the same file, or an error.
     (tmp_path / "fail").write_text("current.json", encoding="utf-8")
     result, calls = _command(tmp_path, "v2-drill-put", f"{PREFIX}6", str(files))
-    assert result.returncode != 0 and len(calls) == 1
+    assert result.returncode == 0 and "not written by this call: current.json" in result.stdout
+    assert sum("[cp]" in call for call in calls) == 2 and any(" written " in call for call in calls)
+    (tmp_path / "written_fails").write_text("", encoding="utf-8")
+    result, _ = _command(tmp_path, "v2-drill-put", f"{PREFIX}6", str(files))
+    assert result.returncode != 0
+    (tmp_path / "written_fails").unlink()
     (tmp_path / "fail").unlink()
     for state in ("states/s6m2-pipeline", "states/s6m3-smoke", PREFIX, "scratch/s6m4-drill-1", ""):
         result, calls = _command(tmp_path, "v2-drill-put", state, str(files))

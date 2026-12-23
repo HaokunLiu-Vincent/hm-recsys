@@ -51,6 +51,7 @@ from hmrec.drills.copies import (
     recorded_sha256,
     sizes,
     split_listing,
+    unrecorded,
     without_sha256,
     written_rows,
 )
@@ -230,7 +231,9 @@ def record_written(args: argparse.Namespace, paths: ProjectPaths, settings: Dril
             row["size_bytes"], row["md5_base64"]):  # fmt: skip
             problems.append(f"{row['key']} is not the uploaded file")
     fail_on(problems, "the upload")
-    append_rows(record_file(paths, settings, args.state), COPY_RECORD_COLUMNS, rows)
+    record = record_file(paths, settings, args.state)
+    append_rows(record, COPY_RECORD_COLUMNS,
+                unrecorded(rows, read_rows(record, COPY_RECORD_COLUMNS)))  # fmt: skip
     LOGGER.info("%d objects written once into %s", len(rows), args.state)
 
 
@@ -241,8 +244,10 @@ def record_object(args: argparse.Namespace, paths: ProjectPaths, settings: Drill
     target = listing(args.target_listing, args.state)[args.key]
     fail_on([] if source == target else [f"{args.key} differs from {args.object}"], "the object")
     (sha256,) = [one.sha256 for one in settings.scan.checkpoints if one.file == args.object]
-    append_rows(record_file(paths, settings, args.state), COPY_RECORD_COLUMNS,
-                [object_row(args.state, args.object, args.key, target, sha256)])  # fmt: skip
+    record = record_file(paths, settings, args.state)
+    rows = [object_row(args.state, args.object, args.key, target, sha256)]
+    append_rows(record, COPY_RECORD_COLUMNS,
+                unrecorded(rows, read_rows(record, COPY_RECORD_COLUMNS)))  # fmt: skip
 
 
 def scans_choice(paths: ProjectPaths, settings: DrillsSettings) -> Chosen:
