@@ -14,6 +14,7 @@ commit), each in one write; a part with its record is not run again. This module
 torch nor lightgbm.
 """
 
+import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -67,6 +68,9 @@ PART_COLUMNS = ("part", "seconds", "process_max_rss_gb", *RUNTIME_COLUMNS, *DEVI
                 "git_commit", "run_id", "finished_at_utc")  # fmt: skip
 CPU = "cpu"
 READERS = 8  # files read at once from the mount, as the tick reads a shard's parts
+# A shard's name. The folder of an arm's Top-12s in a K tick's work state also holds the lists of
+# the week it closed (T4), which a copied attempt shares with the smoke.
+SHARD = re.compile(r"S\d{2}")
 
 
 @dataclass(frozen=True)
@@ -215,12 +219,16 @@ def agreement_rows(
 def run_agreement(job: CloudJob, drill_state: str) -> None:
     """stale_agreement.csv: the drill's K release against the smoke's, per arm.
 
+    Only the shards are compared: the closed week's lists, in the same folder, would count its
+    customers a second time, and always as unchanged.
+
     Raises:
         ValueError: If the state is no drill's.
     """
     if not is_drill_state(f"{STATES}/{drill_state}"):
         raise ValueError(f"{drill_state} is no drill state")
     folder = job.folder(f"{STATES}/{job.settings.control.k_work}/final_test/top12-lightgbm")
-    shards = tuple(sorted(path.stem for path in folder.glob("*.json")))
+    names = sorted(path.stem for path in folder.glob("*.json"))
+    shards = tuple(name for name in names if SHARD.fullmatch(name))
     rows = agreement_rows(job, drill_state, shards)
     append_rows(job.results / AGREEMENT_TABLE, AGREEMENT_COLUMNS, rows)

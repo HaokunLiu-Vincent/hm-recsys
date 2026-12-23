@@ -287,7 +287,7 @@ def test_the_agreement_counts_the_customers_with_another_list(tmp_path: Path) ->
                 for rank, article in enumerate(articles, start=1)]  # fmt: skip
         frame = pl.DataFrame(rows, orient="row", schema={
             "query_id": pl.Int32, "rank": pl.Int16, "article_idx": pl.Int32})  # fmt: skip
-        frame = frame.with_columns(pl.col("query_id") + (100 if shard == "S02" else 0))
+        frame = frame.with_columns(pl.col("query_id") + {"S01": 0, "S02": 100, "T4": 200}[shard])
         commit(bucket / state / "final_test" / f"top12-{arm}" / shard,
                {"part-00000.parquet": frame}, {"week": shard})  # fmt: skip
 
@@ -299,12 +299,18 @@ def test_the_agreement_counts_the_customers_with_another_list(tmp_path: Path) ->
             changed = arm == "blend" and shard == "S02"
             second = (20, 22) if changed else ((21, 20) if shard == "S01" else (20, 21))
             lists("s6m4-drill-9b-20200923-a1", arm, shard, second)
+        # The lists of the week that the K tick closed lie in the same folder, and the copy took
+        # them from the smoke. They are no shard of K, so they are not counted.
+        for state in (smoke, "s6m4-drill-9b-20200923-a1"):
+            lists(state, arm, "T4", (20, 21))
     rows = {row["arm"]: row for row in agreement_rows(one, "s6m4-drill-9b", ("S01", "S02"))}
     assert (rows["blend"]["customers"], rows["blend"]["changed"]) == ("4", "2")
     assert (rows["lightgbm"]["changed"], rows["lightgbm"]["share"]) == ("1", "0.25")
     assert (rows["lightgbm"]["same_sets"], rows["blend"]["same_sets"]) == ("4", "3")
     cloud.run_agreement(one, "s6m4-drill-9b")
-    assert [row["arm"] for row in rows_of(one.results / "stale_agreement.csv")] == list(cloud.ARMS)
+    written = rows_of(one.results / "stale_agreement.csv")
+    assert [row["arm"] for row in written] == list(cloud.ARMS)
+    assert written == list(rows.values())  # four customers, not the six of all three folders
     with pytest.raises(ValueError, match="no drill state"):
         cloud.run_agreement(one, "s6m3-smoke2")
 
