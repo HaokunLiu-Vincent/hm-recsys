@@ -135,8 +135,12 @@
 #     bash infra/operate.sh v2-state-size <states|scratch>/<name>   objects and bytes of a state
 #     bash infra/operate.sh v2-state-list <states|scratch>/<name>   every object of a state (CSV)
 #     bash infra/operate.sh v2-state-times <states|scratch>/<name>  the same with the time each was written
+#     bash infra/operate.sh v2-state-objects <states|scratch>/<name>   name, size, md5 and crc32c of
+#                                                       every object (no header); nothing for a
+#                                                       state without an object
 #     bash infra/operate.sh v2-download-records <states|scratch>/<name>   its SMALL records to
 #                                                       artifacts/v2_cloud/<states|scratch>/<name>/
+#                                                       (of a drill state, its failed tries too)
 #     bash infra/operate.sh v2-download-submission <blend|lightgbm> <folder>   one of v2-s5-m2's
 #                                                       two Kaggle files, to an absolute folder
 #                                                       OUTSIDE the repository (never replaced)
@@ -165,6 +169,10 @@
 #     bash infra/operate.sh v2-pipeline-describe <run> [json]   its state, times and tasks
 #     bash infra/operate.sh v2-pipeline-wait <run>      wait until a run ended
 #     bash infra/operate.sh v2-pipeline-list [milestone]   the pipeline runs (of one milestone)
+#     bash infra/operate.sh v2-pipeline-compile <the options of v2-pipeline-submit>
+#                                                       the compiled spec of that run, masked;
+#                                                       nothing is sent
+#     bash infra/operate.sh v2-pipeline-spec <run>      the compiled spec a run was made from, masked
 #     bash infra/operate.sh v2-pipeline-cancel <run>    cancel a run
 #     bash infra/operate.sh v2-pipeline-jobs <run>      EVERY custom job created while the run
 #                                                       lasted, ours or not, with machine and times
@@ -174,6 +182,11 @@
 #     bash infra/operate.sh v2-pipeline-entries run|task <run or custom job>
 #                                                       whole log entries (resource, labels,
 #                                                       jsonPayload) of a run or a task, masked
+#     bash infra/operate.sh v2-log-entries <filter> [freshness] [limit]
+#                                                       whole log entries that one filter matches
+#                                                       (30d, 20), masked
+#     bash infra/operate.sh v2-incidents [json] [n]     the incidents of the alert policies, newest
+#                                                       first: a CSV row each, or the API's answer
 #     bash infra/operate.sh v2-pipeline-quotas            Vertex AI's quotas that name pipelines,
 #                                                       C4 or T4 training, as Service Usage holds them
 #     bash infra/operate.sh v2-schedule-create <UTC time> <the options of v2-pipeline-submit>
@@ -186,13 +199,35 @@
 #                                                       digest of the image <image>-serving-v2
 #     bash infra/operate.sh v2-service-url              its address
 #     bash infra/operate.sh v2-call <path>              one GET with an identity token of the operator
-#     bash infra/operate.sh v2-ask pipeline             a series of questions: a path a line in, a
+#     bash infra/operate.sh v2-ask pipeline|drill       a series of questions: a path a line in, a
 #                                                       line an answer out (status, seconds, body);
 #                                                       the address and the token are read once
-#     bash infra/operate.sh v2-service-logs [text]      its log lines (optionally those with a text)
+#     bash infra/operate.sh v2-service-logs [text] [pipeline|drill]   its log lines (optionally those
+#                                                       with a text)
 #     bash infra/operate.sh v2-images-list              the images of the four repositories (sizes)
+#     bash infra/operate.sh v2-bucket-listings <folder>   every object (name, size) of the v2 bucket,
+#                                                       a file per state or top folder, to a
+#                                                       folder OUTSIDE the repository
+#     bash infra/operate.sh v2-cloud-resources          the services, jobs, schedules, alert
+#                                                       policies and BigQuery tables, a CSV row each
 #     bash infra/operate.sh v2-download-serving <state> <release> <folder>   a release's serving
 #                                                       form, to a folder OUTSIDE the repository
+#
+# The drills of stage 6 (v2-s6-m4, docs/mlops_v2.md §15; configs/v2/drills.yaml). They can write
+# ONLY below states/s6m4-drill-, never into a state that holds an object, and replace and delete
+# nothing. Every alert line of a drill carries its note.
+#     bash infra/operate.sh v2-drill-copy <drill> <1|2|3> [check]   the drill's copies, by their
+#                                                       rules, each compared with its rule and
+#                                                       recorded; with "check" a dry run only
+#     bash infra/operate.sh v2-drill-put states/s6m4-drill-<...> <folder>   the drill's own files
+#                                                       (scripts/v2_drill.py make), each written once
+#     bash infra/operate.sh v2-drill-object states/<state>/<key> states/s6m4-drill-<...> <key>
+#                                                       one object of another state, once
+#     bash infra/operate.sh v2-drill-fetch states/<state> <key> <folder>   one object to a folder
+#                                                       OUTSIDE the repository
+#     bash infra/operate.sh v2-create-drill-service sha256:<digest> states/s6m4-drill-<...>
+#                                                       the drill service: one instance, the state
+#                                                       mounted read-only (v2-ask drill)
 #
 # `execute` takes the arguments of the container, a script first, for example
 #     bash infra/operate.sh execute scripts/m13_volume_check.py --megabytes 1024 --hash-inputs
@@ -258,6 +293,9 @@ SERVICE_PORT=8080
 # service is not touched.
 V2_SERVICE_NAME="${SERVICE_NAME}-v2"
 V2_SERVICE_PIPELINE_STATE=states/s6m2-pipeline
+# The drill service of v2-s6-m4 (docs/mlops_v2.md §15, drills 2 and 5): the same image and flags, a
+# DRILL state mounted read-only, one instance, and the drills' note in its alert lines.
+V2_DRILL_SERVICE_NAME="${V2_SERVICE_NAME}-drill"
 V2_SERVICE_STATE_MOUNT=/mnt/v2-pipeline-state
 # The check of the service's answers from this machine (v2-s6-m3, docs/mlops_v2.md §11, §14.2). One
 # question may take this long (the service itself answered in 3.2 ms at most in v2-s6-m2, and a
@@ -293,6 +331,9 @@ V2_INPUTS_FOLDER=inputs
 V2_R6_CHAIN_FOLDER=v1_r6_chain
 V2_DEPARTMENTS_FOLDER=v2_article_departments
 V2_STATES_FOLDER=states
+# Every state a drill may write lies below this prefix (configs/v2/tick.yaml, drills). The drill
+# commands below copy INTO it and write into it, once; they replace and delete no object.
+V2_DRILL_PREFIX="${V2_STATES_FOLDER}/s6m4-drill-"
 V2_SCRATCH_FOLDER=scratch
 # v2-s6-m0: the pipeline root of Vertex AI Pipelines, gs://<v2 bucket>/pipelines/<state name>/
 # (docs/mlops_v2.md §6.5). Only the pipeline account writes there (infra/setup.sh, section 11).
@@ -419,6 +460,34 @@ require_v2() {
 }
 
 # Stop unless "$1" is <states|scratch>/<name>: a v2 state root below the v2 bucket.
+require_v2_drill_state() {
+  require_v2_state "${1:-}"
+  case "$1" in
+    "${V2_DRILL_PREFIX}"?*) ;;
+    *)
+      echo "refused: a drill writes only below ${V2_DRILL_PREFIX}, not to ${1}"
+      exit 1
+      ;;
+  esac
+}
+# An absolute path of an existing folder OUTSIDE the repository, as the real path it is: what a
+# drill fetches or uploads (parts of predictions, a transactions file) never enters the repository.
+v2_outside_folder() {
+  local folder repository
+  if [ -z "${1:-}" ] || [ "${1#/}" = "$1" ] || [ ! -d "$1" ]; then
+    echo "give the absolute path of an existing folder outside the repository" >&2
+    return 1
+  fi
+  folder="$(cd "$1" && pwd -P)"
+  repository="$(pwd -P)"
+  case "${folder}/" in
+    "${repository}/"*)
+      echo "refused: ${folder} is inside the repository" >&2
+      return 1
+      ;;
+  esac
+  printf '%s\n' "$folder"
+}
 require_v2_state() {
   if ! printf '%s' "${1:-}" | grep -Eq "^(${V2_STATES_FOLDER}|${V2_SCRATCH_FOLDER})/[a-z0-9][a-z0-9-]{0,40}$"; then
     echo "give the state as ${V2_STATES_FOLDER}/<name> or ${V2_SCRATCH_FOLDER}/<name> (a-z, 0-9, -)"
@@ -721,8 +790,10 @@ service_url() {
 }
 
 # The flags that define the service of v2; create and update use the same ones (§11).
+# $1 the image, $2 the state it serves, $3 its most instances, $4 the note of its alert lines
+# (a drill's; "" for the service itself, whose environment then has no such variable).
 v2_service_flags() {
-  local image="$1"
+  local image="$1" state="$2" instances="$3" note="${4:-}"
   : "${V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME:?}"
   V2_SERVICE_FLAGS=(
     --region "$REGION"
@@ -731,15 +802,15 @@ v2_service_flags() {
     # Authenticated calls only: nothing is public (docs/v1/mlops.md §9, docs/mlops_v2.md §11).
     --no-allow-unauthenticated
     --cpu "$SERVICE_CPU" --memory "$SERVICE_MEMORY"
-    --min-instances 0 --max-instances "$SERVICE_MAX_INSTANCES"
+    --min-instances 0 --max-instances "$instances"
     --port "$SERVICE_PORT"
     --execution-environment gen2
     --cpu-boost
-    # The pipeline state of m2, READ-ONLY: the service can change nothing of it.
+    # The pipeline state it serves, READ-ONLY: the service can change nothing of it.
     --add-volume "$(printf 'name=state,type=cloud-storage,bucket=%s,readonly=true,mount-options=only-dir=%s;uid=%s;gid=%s' \
-      "$EXPERIMENT_BUCKET" "$V2_SERVICE_PIPELINE_STATE" "$IMAGE_UID" "$IMAGE_UID")"
+      "$EXPERIMENT_BUCKET" "$state" "$IMAGE_UID" "$IMAGE_UID")"
     --add-volume-mount "volume=state,mount-path=${V2_SERVICE_STATE_MOUNT}"
-    --set-env-vars "HMREC_V2_SERVICE_STATE_ROOT=${V2_SERVICE_STATE_MOUNT},HMREC_V2_SERVICE_POLL_SECONDS=${SERVICE_POLL_SECONDS}"
+    --set-env-vars "HMREC_V2_SERVICE_STATE_ROOT=${V2_SERVICE_STATE_MOUNT},HMREC_V2_SERVICE_POLL_SECONDS=${SERVICE_POLL_SECONDS}${note:+,HMREC_ALERT_NOTE=${note}}"
   )
 }
 
@@ -748,12 +819,13 @@ v2_service_address() {
   g run services describe "${1:-$V2_SERVICE_NAME}" --region "$REGION" --format 'value(status.url)'
 }
 
-# The name of the service a check asks. The drill service of v2-s6-m4 is added here with it.
+# The name of the service a check asks: the pipeline's, or the drills' (v2-s6-m4).
 v2_named_service() {
   case "${1:-}" in
     pipeline) printf '%s\n' "$V2_SERVICE_NAME" ;;
+    drill) printf '%s\n' "$V2_DRILL_SERVICE_NAME" ;;
     *)
-      echo "name the service to ask: pipeline (the service of ${V2_SERVICE_PIPELINE_STATE})" >&2
+      echo "name the service: pipeline (the service of ${V2_SERVICE_PIPELINE_STATE}) or drill" >&2
       return 1
       ;;
   esac
@@ -820,14 +892,20 @@ v2_identity_token() {
 # is the command's, or 124 at the limit.
 v2_limited() {
   # One second more, because the shell counts whole seconds: the limit is never cut short.
-  local ends=$((SECONDS + $1 + 1)) group="" status=0 waited=0
+  local ends=$((SECONDS + $1 + 1)) group="" stopped="" status=0 waited=0
   shift
+  # A stop that comes before the group is known is only noted here, and acted on right below.
+  trap 'stopped=yes' INT TERM HUP
   set -m # job control on: a background job gets a process group of its own
   "$@" </dev/null &
   group=$!
   set +m
   # A stop of this script ends the group too: it no longer belongs to the script's own group.
   trap 'kill -TERM -- "-'"$group"'" 2>/dev/null || true; exit 130' INT TERM HUP
+  if [ -n "$stopped" ]; then
+    kill -TERM -- "-${group}" 2>/dev/null || true
+    exit 130
+  fi
   while kill -0 "$group" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then
       kill -TERM -- "-${group}" 2>/dev/null || true
@@ -1077,7 +1155,10 @@ print(max(values) if values else "no data")'
     aligner="${2:?give the aligner, e.g. ALIGN_PERCENTILE_99 or ALIGN_MAX}"
     start="${3:?give the start, e.g. 2026-11-23T09:00:00Z}"
     end="${4:?give the end, e.g. 2026-11-23T09:20:00Z}"
-    service="${5:-$SERVICE_NAME}"
+    case "${5:-}" in
+      pipeline | drill) service="$(v2_named_service "$5")" ;; # a service of v2 (v2-s6-m4)
+      *) service="${5:-$SERVICE_NAME}" ;;
+    esac
     # One value per minute and time series of the metric, with the series' labels.
     printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
       curl --silent --fail --get --config - \
@@ -1578,6 +1659,12 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
       echo "${running_of_type} jobs of ${machine} have not ended; at most ${max_jobs} run at once (configs/v2/runtime.yaml)"
       exit 1
     fi
+    # An alert line of a job on a DRILL state says that it is a drill's (v2-s6-m4). A run's tasks
+    # get the same note from their spec (orchestration/drills.py).
+    alert_note=""
+    case "$state" in
+      "${V2_DRILL_PREFIX}"*) alert_note="$(uv run python scripts/v2_drill.py note "$state")" ;;
+    esac
     config_file="$(mktemp)"
     # The job: ONE machine of the named type, the pipeline image from its digest, the
     # container's command, and the environment of a v2 process (docs/proposal.md §7):
@@ -1596,8 +1683,8 @@ print(":".join(str(folder) for folder in driver.library_folders))')"
     # by which the NVIDIA container runtime gives a container the GPUs and the driver's
     # compute and utility (nvidia-smi) libraries.
     python3 -c 'import json, sys
-image, machine, threads, seconds, account, inputs, state, digest, accelerator, count, job_key, driver_library_path, milestone = sys.argv[1:14]
-command = sys.argv[14:]
+image, machine, threads, seconds, account, inputs, state, digest, accelerator, count, job_key, driver_library_path, milestone, note = sys.argv[1:15]
+command = sys.argv[15:]
 environment = {
     "HMREC_PIPELINE_INPUTS_ROOT": inputs,
     "HMREC_PIPELINE_STATE_ROOT": state,
@@ -1607,6 +1694,8 @@ environment = {
     "HMREC_V2_JOB_KEY": job_key,
     "HMREC_V2_MILESTONE": milestone,
 }
+if note:
+    environment["HMREC_ALERT_NOTE"] = note
 machine_spec = {"machineType": machine}
 if accelerator != "none":
     machine_spec.update({"acceleratorType": accelerator, "acceleratorCount": int(count)})
@@ -1639,7 +1728,7 @@ spec = {
 print(json.dumps(spec, indent=2))' \
       "$image" "$machine" "$threads" "$((minutes * 60))" \
       "$V2_RUNTIME_SA" "${V2_MOUNT}/${V2_INPUTS_FOLDER}" "${V2_MOUNT}/${state}" "$digest" \
-      "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$milestone" "$@" > "$config_file"
+      "$accelerator_type" "$accelerator_count" "$job_key" "$driver_library_path" "$milestone" "$alert_note" "$@" > "$config_file"
     g ai custom-jobs create --region "$REGION" --display-name "$name" \
       --config "$config_file" --service-account "$V2_RUNTIME_SA" \
       --labels "milestone=${milestone},state=${state_name},folder=${folder},machine=${machine},threads=${threads}${part_label:+,part=${part_label}}" \
@@ -1713,6 +1802,134 @@ print(json.dumps(spec, indent=2))' \
       awk -v prefix="gs://${EXPERIMENT_BUCKET}/${1}/" '$1 ~ /^[0-9]+$/ {
         name = $NF; sub(prefix, "", name); printf "%s,%d\n", name, $1 }' | sort
     ;;
+  v2-state-objects)
+    # name, size, md5 and crc32c of every object of a state: what a comparison of two states reads.
+    require_v2
+    require_v2_state "${1:-}"
+    v2_state_listing "$1"
+    ;;
+  v2-drill-copy)
+    # v2-s6-m4: the copied states of one drill (configs/v2/drills.yaml, copies), bucket to bucket.
+    # A source is only read. A target must be empty, lies below ${V2_DRILL_PREFIX}, and gets no
+    # object that its rule leaves out; no object is replaced. Each copy is then compared with what
+    # its rule says, file by file, and recorded (results/v2_s6_m4/drill_copy_<state>.csv).
+    # Nothing is copied before every copy of the drill passed its check: gcloud's own dry run is
+    # compared with the rule (does gcloud read the pattern as this repository does?), and every
+    # object left out must have its sha256 in the source's downloaded records. The word "check"
+    # makes the check alone: it writes nothing.
+    require_v2
+    drill="${1:?give the drill, e.g. 3}"
+    number="${2:?give which of the three names of the drill it takes: 1, 2 or 3}"
+    mode="${3:-copy}"
+    case "$mode" in copy | check) ;; *) echo "the third word is check, or nothing"; exit 1 ;; esac
+    copies="$(uv run python scripts/v2_drill.py copies "$drill" "$number")"
+    if [ -z "$copies" ]; then
+      echo "drill ${drill} copies no state"
+      exit 0
+    fi
+    while IFS=$'\t' read -r source target pattern <&3; do
+      require_v2_state "$source"
+      require_v2_drill_state "$target"
+      if [ -n "$(v2_state_listing "$target")" ]; then
+        echo "${target} exists; a copy never goes into an existing state"
+        exit 1
+      fi
+    done 3<<< "$copies"
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    # gcloud names the temporary listing of an rsync after its SOURCE alone, so two copies of one
+    # source at the same time would use one file and could copy the wrong objects. A folder of its
+    # own for each command keeps them apart.
+    mkdir "${workdir}/rsync"
+    export CLOUDSDK_STORAGE_RSYNC_FILES_DIRECTORY="${workdir}/rsync"
+    # Every copy of the drill is checked before the first object is copied; "check" ends there.
+    for pass in check copy; do
+      [ "$pass" = "check" ] || [ "$mode" = "copy" ] || continue
+      while IFS=$'\t' read -r source target pattern <&3; do
+        v2_state_listing "$source" > "${workdir}/source.csv"
+        if [ ! -s "${workdir}/source.csv" ]; then
+          echo "${source} holds no object yet"
+          [ "$mode" = "check" ] && continue
+          exit 1
+        fi
+        flags=(--recursive --no-clobber)
+        if [ -n "$pattern" ]; then
+          flags+=(--exclude "$pattern")
+        fi
+        from="gs://${EXPERIMENT_BUCKET}/${source}" to="gs://${EXPERIMENT_BUCKET}/${target}"
+        if [ "$pass" = "check" ]; then
+          if ! g storage rsync "${flags[@]}" --dry-run "$from" "$to" > "${workdir}/dry_run.txt" 2>&1; then
+            echo "the dry run of ${target} failed; its last lines:"
+            tail -5 "${workdir}/dry_run.txt" |
+              sed -E -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+            exit 1
+          fi
+          # "Would copy <source url>#<generation> to <target url>": the key without the generation.
+          sed -n "s|^Would copy ${from}/\\(.*\\) to ${to}/.*|\\1|p" "${workdir}/dry_run.txt" |
+            sed -E 's/#[0-9]+$//' > "${workdir}/keys.txt"
+          uv run python scripts/v2_drill.py rule-check "$drill" "$target" \
+            --source-listing "${workdir}/source.csv" --keys "${workdir}/keys.txt"
+          continue
+        fi
+        g storage rsync "${flags[@]}" "$from" "$to"
+        v2_state_listing "$target" > "${workdir}/target.csv"
+        uv run python scripts/v2_drill.py check-copy "$drill" "$target" \
+          --source-listing "${workdir}/source.csv" --target-listing "${workdir}/target.csv"
+      done 3<<< "$copies"
+    done
+    ;;
+  v2-drill-put)
+    # v2-s6-m4: write the files below a folder of this machine into a drill state, each to the same
+    # key, each ONCE (--if-generation-match=0: refused if the object exists). The folder is
+    # outside the repository. Then every written object is compared with its file and recorded.
+    require_v2
+    require_v2_drill_state "${1:-}"
+    folder="$(v2_outside_folder "${2:-}")"
+    files="$(cd "$folder" && find . -type f | sed 's|^\./||' | sort)"
+    if [ -z "$files" ]; then
+      echo "the folder holds no file"
+      exit 1
+    fi
+    while IFS= read -r key <&3; do
+      g storage cp --if-generation-match=0 "${folder}/${key}" "gs://${EXPERIMENT_BUCKET}/${1}/${key}" 2>&1 |
+        sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    done 3<<< "$files"
+    v2_state_listing "$1" | uv run python scripts/v2_drill.py written "$1" --folder "$folder"
+    ;;
+  v2-drill-object)
+    # v2-s6-m4, drill 9b: one object of a frozen state copied to one key of a drill state, ONCE.
+    # The checkpoint the scan's rule chose stands where the week's update should be.
+    require_v2
+    object="${1:?give the object to copy, states/<state>/<key>}"
+    require_v2_drill_state "${2:-}"
+    key="${3:?give the key inside the drill state}"
+    source_state="$(printf '%s' "$object" | cut -d/ -f1-2)"
+    require_v2_state "$source_state"
+    g storage cp --if-generation-match=0 "gs://${EXPERIMENT_BUCKET}/${object}" \
+      "gs://${EXPERIMENT_BUCKET}/${2}/${key}" 2>&1 | sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    v2_state_listing "$source_state" > "${workdir}/source.csv"
+    v2_state_listing "$2" > "${workdir}/target.csv"
+    uv run python scripts/v2_drill.py object "$2" --key "$key" --object "$object" \
+      --source-listing "${workdir}/source.csv" --target-listing "${workdir}/target.csv"
+    ;;
+  v2-drill-fetch)
+    # v2-s6-m4: one object of a stage-6 state to <folder>/<state name>/<key>, outside the
+    # repository (drill 3 doctors one Top-12 part). A file that exists is never replaced.
+    require_v2
+    require_v2_state "${1:-}"
+    key="${2:?give the key inside the state}"
+    folder="$(v2_outside_folder "${3:-}")"
+    target="${folder}/${1#*/}/${key}"
+    if [ -e "$target" ]; then
+      echo "the file exists; nothing is replaced"
+      exit 1
+    fi
+    mkdir -p "$(dirname "$target")"
+    g storage cp "gs://${EXPERIMENT_BUCKET}/${1}/${key}" "$target" 2>&1 |
+      sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    ;;
   v2-state-times)
     require_v2
     require_v2_state "${1:-}"
@@ -1736,10 +1953,15 @@ print(json.dumps(spec, indent=2))' \
     # The folder submission/ (v2-s5-m2's two Kaggle files, CSVs of 1,371,980 rows) is never
     # downloaded: the user's rule is that the two files never enter the repository, and this
     # command writes into its artifacts/. Their records are the tables of results/.
+    # A drill's failed tries are its evidence, so they are downloaded for a drill state only.
+    failed='|.*/\.failed/.*'
+    case "$1" in
+      "${V2_DRILL_PREFIX}"*) failed="" ;;
+    esac
     target="artifacts/v2_cloud/${1}"
     mkdir -p "$target"
     g storage rsync --recursive \
-      --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|.*/\.failed/.*|^\.volume-check/.*|^submission/.*' \
+      --exclude '.*\.parquet$|.*\.npy$|.*\.pt$|.*\.bin$|.*\.txt$|.*\.log$|.*/\.staging/.*|^\.volume-check/.*|^submission/.*'"$failed" \
       "gs://${EXPERIMENT_BUCKET}/${1}" "$target"
     echo "records of ${1} are in ${target}"
     ;;
@@ -1748,8 +1970,20 @@ print(json.dumps(spec, indent=2))' \
     # it, or changes it if it exists. The image is the image workflow's <image>-serving-v2.
     require_v2
     require_digest "${1:-}"
-    v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}"
+    v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}" "$V2_SERVICE_PIPELINE_STATE" \
+      "$SERVICE_MAX_INSTANCES"
     g run deploy "$V2_SERVICE_NAME" "${V2_SERVICE_FLAGS[@]}" 2>&1 | sed -E \
+      -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
+    ;;
+  v2-create-drill-service)
+    # v2-s6-m4: the drill service, or the same service on another drill state (a new revision).
+    # ONE instance, so that a series of questions sees one pointer at a time (drill 5).
+    require_v2
+    require_digest "${1:-}"
+    require_v2_drill_state "${2:-}"
+    note="$(uv run python scripts/v2_drill.py note "$2")"
+    v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}" "$2" 1 "$note"
+    g run deploy "$V2_DRILL_SERVICE_NAME" "${V2_SERVICE_FLAGS[@]}" 2>&1 | sed -E \
       -e "s/${PROJECT_ID}/<project>/g" -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g"
     ;;
   v2-service-url)
@@ -1770,13 +2004,61 @@ print(json.dumps(spec, indent=2))' \
     v2_ask_service "$service"
     ;;
   v2-service-logs)
-    filter="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${V2_SERVICE_NAME}\""
+    service="$(v2_named_service "${2:-pipeline}")"
+    filter="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${service}\""
     if [ -n "${1:-}" ]; then
       filter="${filter} AND \"${1}\""
     fi
     require_v2_pipeline
     g logging read "$filter" --freshness 7d --order asc --limit 2000 \
       --format 'value(timestamp,jsonPayload,textPayload)' 2>&1 | v2_mask
+    ;;
+  v2-bucket-listings)
+    # Read-only (v2-s6-m4, the list of the bucket's states): the objects of every state below
+    # states/ and scratch/ and of every other top folder, one file each, ten listings at a time
+    # (`v2-bucket-size` sums whole folders and took over 6 minutes on 2026-12-23). folders.txt holds
+    # every folder the bucket has, so a state that nobody described shows. A listing that failed
+    # leaves no file, and the command says so.
+    require_v2
+    folder="$(v2_outside_folder "${1:-}")"
+    # scratch/ may be empty, which gcloud answers with an error; the other two never are.
+    for parent in "" "${V2_STATES_FOLDER}/" "${V2_SCRATCH_FOLDER}/"; do
+      g storage ls "gs://${EXPERIMENT_BUCKET}/${parent}" 2>/dev/null ||
+        [ "$parent" = "${V2_SCRATCH_FOLDER}/" ]
+    done | sed -nE 's#^gs://[^/]+/(.+)/$#\1#p' |
+      grep -Evx "${V2_STATES_FOLDER}|${V2_SCRATCH_FOLDER}" | sort -u >"${folder}/folders.txt"
+    [ -s "${folder}/folders.txt" ] || { echo "the bucket's folders could not be read"; exit 1; }
+    while IFS= read -r name; do
+      while [ "$(jobs -rp | wc -l)" -ge 10 ]; do sleep 0.2; done
+      listing="${folder}/${name//\//_}.csv"
+      (v2_state_listing "$name" >"${listing}.part" && mv "${listing}.part" "$listing") &
+    done <"${folder}/folders.txt"
+    wait
+    missing="$(while IFS= read -r name; do
+      [ -e "${folder}/${name//\//_}.csv" ] || echo "$name"
+    done <"${folder}/folders.txt")"
+    if [ -n "$missing" ]; then
+      echo "not listed: $(echo $missing)"
+      exit 1
+    fi
+    echo "$(wc -l <"${folder}/folders.txt" | tr -d ' ') folders listed"
+    ;;
+  v2-cloud-resources)
+    # Read-only (v2-s6-m4): what exists beside the bucket and the images, a CSV row each: the
+    # services and jobs of Cloud Run by their role, v1's scheduler job, the alert policies, the
+    # schedules of the pipelines, the BigQuery tables. Masked; nothing is changed.
+    require_v2_pipeline
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    g run services list --region "$REGION" --format json >"${workdir}/services" 2>/dev/null
+    g run jobs list --region "$REGION" --format json >"${workdir}/jobs" 2>/dev/null
+    g scheduler jobs list --location "$REGION" --format json >"${workdir}/scheduler" 2>/dev/null
+    v2_rest GET "https://monitoring.googleapis.com/v3/projects/${PROJECT_ID}/alertPolicies?pageSize=100" >"${workdir}/policies"
+    v2_rest GET schedules >"${workdir}/schedules"
+    v2_rest GET "https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT_ID}/datasets/${BQ_DATASET}/tables?maxResults=200" >"${workdir}/tables"
+    V1_SERVICE="$SERVICE_NAME" V2_SERVICE="$V2_SERVICE_NAME" \
+      V2_DRILL_SERVICE="$V2_DRILL_SERVICE_NAME" V1_JOB="$JOB_NAME" \
+      uv run --quiet python scripts/v2_stage6_close.py resource-rows "$workdir" | v2_mask
     ;;
   v2-images-list)
     # Read-only (docs/mlops_v2.md §13.4): every image of the four repositories, one line each:
@@ -1906,6 +2188,25 @@ print(json.dumps(spec, indent=2))' \
     else
       v2_rest GET "pipelineJobs/${run}" | v2_pipeline_summary | v2_mask
     fi
+    ;;
+  v2-pipeline-spec)
+    # The compiled spec a run was made from, for a comparison with a spec compiled here.
+    require_v2_pipeline
+    run="$(v2_job_id "${1:?give the pipeline run (its id or resource name)}")"
+    v2_rest GET "pipelineJobs/${run}" | python3 -c 'import json, sys
+print(json.dumps(json.loads(sys.stdin.read(), strict=False)["pipelineSpec"], indent=1, sort_keys=True))' |
+      v2_mask
+    ;;
+  v2-pipeline-compile)
+    # v2-s6-m4: the spec v2-pipeline-submit would send with the same options, masked. Nothing is
+    # sent. A drill compares it with the spec of m3's smoke before its run is paid for.
+    require_v2_pipeline
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    v2_pipeline_body "${workdir}/body.json" "" "$@" >&2
+    python3 -c 'import json, sys
+print(json.dumps(json.load(open(sys.argv[1]))["pipelineSpec"], indent=1, sort_keys=True))' \
+      "${workdir}/body.json" | v2_mask
     ;;
   v2-pipeline-wait)
     require_v2_pipeline
@@ -2037,6 +2338,32 @@ for task in job.get("jobDetail", {}).get("taskDetails", []):
     esac
     g logging read "$filter" --freshness 30d --order asc --limit 20 \
       --format 'json(logName,resource,severity,labels,jsonPayload)' | v2_mask
+    ;;
+  v2-log-entries)
+    require_v2_pipeline
+    log_filter="${1:?give a Cloud Logging filter, for example: jsonPayload.hmrec_alert:*}"
+    # Whole entries that ONE filter matches, oldest first (v2-s6-m4): what a log policy of
+    # infra/setup.sh with this filter would have matched. Read-only and masked.
+    g logging read "$log_filter" --freshness "${2:-30d}" --order asc --limit "${3:-20}" \
+      --format 'json(timestamp,logName,resource,severity,labels,jsonPayload)' | v2_mask
+    ;;
+  v2-incidents)
+    require_v2_pipeline
+    # The incidents the alert policies opened, newest first (v2-s6-m4), read from the Monitoring
+    # API as the operator (roles/monitoring.viewer): a CSV row each, with the note and the run the
+    # policy took from the log line. With "json" the API's whole answer. Read-only and masked.
+    v2_rest GET "https://monitoring.googleapis.com/v3/projects/${PROJECT_ID}/alerts?orderBy=open_time%20desc&pageSize=${2:-50}" |
+      if [ "${1:-}" = "json" ]; then cat; else
+        python3 -c 'import csv, json, sys
+writer = csv.writer(sys.stdout, lineterminator="\n")
+writer.writerow(["policy", "opened_at_utc", "closed_at_utc", "state", "resource", "note", "run"])
+for alert in json.load(sys.stdin, strict=False).get("alerts", []):
+    labels = alert.get("log", {}).get("extractedLabels", {})
+    writer.writerow([alert.get("policy", {}).get("displayName", ""), alert.get("openTime", ""),
+                     alert.get("closeTime", ""), alert.get("state", ""),
+                     alert.get("resource", {}).get("type", ""), labels.get("note", ""),
+                     labels.get("run", "")])'
+      fi | v2_mask
     ;;
   v2-pipeline-quotas)
     require_v2_pipeline

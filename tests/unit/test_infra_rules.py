@@ -37,12 +37,14 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Any
 
+import pytest
 import yaml
 
 from hmrec.git_state import IMAGE_COMMIT_VARIABLE
 from hmrec.recall_diagnosis.r6_models import CHAIN_INPUTS_PREFIX
 from hmrec.recall_v2.inputs import DEPARTMENTS_FOLDER
 from hmrec.structured_logs import ALERT_FIELD, ALERT_KINDS
+from hmrec.tick_v2.alerts import TICK_ALERT_KINDS
 from hmrec.v2_runtime import load_v2_runtime_config
 
 REPO = Path(__file__).resolve().parents[2]
@@ -438,6 +440,72 @@ def test_setup_has_one_alert_policy_for_each_kind_of_alert_line() -> None:
     assert 'ALERT_POLICY_PREFIX="hmrec: "' in text and 'ALERT_POLICY_PREFIX="hmrec: "' in teardown
 
 
+# The policies of v2-s6-m4, as the script builds them: its own text runs with a stand-in for
+# `alert_policy` (which would call gcloud), so what is checked is the file each policy is made from.
+V2_POLICY_STAND_INS = """
+set -euo pipefail
+ALERT_POLICY_PREFIX="hmrec: " CHANNEL=made-up-channel POLICY_DIR="$WORK"
+alert_policy() { printf '%s\\t%s\\n' "$1" "$(basename "$2" .json)"; }
+"""
+
+
+def test_setup_has_a_policy_for_each_kind_of_v2s_tick_and_one_for_a_failed_run(
+    tmp_path: Path,
+) -> None:
+    if _in_image():
+        assert not INFRA.exists()
+        return
+    text = (INFRA / "setup.sh").read_text(encoding="utf-8")
+    block = text[text.index("v2_alert_policy() {") : text.index('rm -r "$POLICY_DIR"')]
+    built = subprocess.run(
+        ["bash", "-c", V2_POLICY_STAND_INS + block], capture_output=True, text=True, check=False,
+        env={**os.environ, "WORK": str(tmp_path)},
+    )  # fmt: skip
+    assert built.returncode == 0, built.stderr
+    names = dict(line.split("\t")[::-1] for line in built.stdout.splitlines())
+    assert sorted(names) == sorted((*TICK_ALERT_KINDS, "failed_run"))
+    # Every display name is new and starts with the prefix teardown.sh looks for.
+    old_titles = re.findall(r'^log_alert_policy \w+ "([^"]+)"', text, flags=re.MULTILINE)
+    assert all(name.startswith("hmrec: ") for name in names.values())
+    assert not set(names.values()) & {f"hmrec: {title}" for title in old_titles}
+    design = (REPO / "docs" / "mlops_v2.md").read_text(encoding="utf-8")
+    assert re.search(r"^### 12\.7 The runbook", design, flags=re.MULTILINE)
+    for kind, name in names.items():
+        policy = json.loads((tmp_path / f"{kind}.json").read_text(encoding="utf-8"))
+        assert policy["displayName"] == name and policy["notificationChannels"] == [
+            "made-up-channel"
+        ]
+        # The form of the older log policies: one condition, 5 minutes, closed after 30 minutes.
+        assert policy["alertStrategy"] == {
+            "notificationRateLimit": {"period": "300s"},
+            "autoClose": "1800s",
+        }
+        (condition,) = policy["conditions"]
+        matched = condition["conditionMatchedLog"]
+        content = policy["documentation"]["content"]
+        assert "docs/mlops_v2.md of the repository, section 12.7" in content
+        assert "${log.extracted_label.run}" in content and "${log.extracted_label.note}" in content
+        assert len(content) < 8192  # Cloud Monitoring's limit
+        assert matched["labelExtractors"]["note"] == "EXTRACT(jsonPayload.note)"
+        if kind == "failed_run":
+            # The run's own last entry, by its state: a failed task's entry has no such state.
+            assert matched["filter"] == (
+                'resource.type="aiplatform.googleapis.com/PipelineJob" AND '
+                'jsonPayload.state="PIPELINE_STATE_FAILED"'
+            )
+            assert (
+                matched["labelExtractors"]["run"] == "EXTRACT(jsonPayload.pipelineJobDisplayName)"
+            )
+        else:
+            assert matched["filter"] == f'jsonPayload.{ALERT_FIELD}="{kind}"'
+            assert matched["labelExtractors"]["run"] == "EXTRACT(jsonPayload.run)"
+    # The script's own count: every policy it creates, the metric policy included.
+    assert f"alert policies exist ({len(old_titles) + 1 + len(names)} expected)" in text
+    # teardown removes the services of v2 too (its policies go by the prefix, tested above).
+    teardown = (INFRA / "teardown.sh").read_text(encoding="utf-8")
+    assert '"${SERVICE_NAME}-v2" "${SERVICE_NAME}-v2-drill"' in teardown
+
+
 def test_the_deploy_workflow_has_least_permissions_pinned_actions_and_no_project_name() -> None:
     if _in_image():
         assert not DEPLOY_WORKFLOW.exists()
@@ -708,6 +776,10 @@ def test_the_uploads_of_v2_add_their_inputs_below_their_own_folders() -> None:
         return
     code = "\n".join(_code_lines(INFRA / "operate.sh"))
     v2 = _v2_commands(code)
+    # The drill commands of v2-s6-m4 write below their own prefix, once (test_drills_commands.py).
+    drills = v2[v2.index("  v2-drill-copy)") : v2.index("  v2-state-times)")]
+    assert drills.count("storage cp") == 3 and drills.count("--if-generation-match=0") == 2
+    v2 = v2.replace(drills, "")
     copies = [line.strip() for line in v2.splitlines() if "storage cp" in line]
     uploads = [line for line in copies if line.split()[-1].startswith('"gs://')]
     assert (
@@ -764,11 +836,15 @@ def test_a_state_is_copied_only_into_a_new_state_root_and_then_checked() -> None
         return
     v2 = _v2_commands("\n".join(_code_lines(INFRA / "operate.sh")))
     syncs = [line.strip() for line in v2.splitlines() if "storage rsync" in line]
-    # The copy of the inputs (v2-s1-m0), the copy of a state, and the download of a
-    # state's small records to the laptop (v2-download-records).
+    # The copy of the inputs (v2-s1-m0), the copy of a state, the copy of a drill (v2-s6-m4: its
+    # dry run and the copy itself, test_drills_commands.py), and the download of a state's small
+    # records to the laptop (v2-download-records).
     assert syncs == [
         'g storage rsync --recursive "gs://${BUCKET}/${INPUTS_PREFIX}" \\',
         "g storage rsync --recursive --no-clobber \\",
+        'if ! g storage rsync "${flags[@]}" --dry-run "$from" "$to" > "${workdir}/dry_run.txt" '
+        "2>&1; then",
+        'g storage rsync "${flags[@]}" "$from" "$to"',
         "g storage rsync --recursive \\",
     ]
     copy = v2[v2.index("  v2-copy-state)") : v2.index("  v2-check-state-copy)")]
@@ -842,7 +918,7 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     common = ["16", "3600", "runtime@example", "/gcs/b/inputs", "/gcs/b/scratch/x", "sha256:0"]
     key = "s1m2-x-20261203t000000z-0a1b2c3d"
     cpu = _submit_spec(
-        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", key, "none", "v2-s5-m0"]
+        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", key, "none", "v2-s5-m0", ""]
         + ["python", "a.py"]
     )
     pool = cpu["workerPoolSpecs"][0]
@@ -853,6 +929,16 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     assert cpu_environment["HMREC_V2_JOB_KEY"] == key
     # v2-s5-m0: every job carries its milestone (the gate of stage 5's evaluation reads it).
     assert cpu_environment["HMREC_V2_MILESTONE"] == "v2-s5-m0"
+    # v2-s6-m4: only a job on a drill state has the note of a drill's alert lines.
+    assert "HMREC_ALERT_NOTE" not in cpu_environment
+    drill = _submit_spec(
+        ["repo/image@sha256:0", "c4-highcpu-16", *common, "none", "0", key, "none", "v2-s6-m4"]
+        + ["provoked on purpose", "python", "a.py"]
+    )
+    environment = {item["name"]: item["value"]
+                   for item in drill["workerPoolSpecs"][0]["containerSpec"]["env"]}  # fmt: skip
+    assert environment == {**cpu_environment, "HMREC_V2_MILESTONE": "v2-s6-m4",
+                           "HMREC_ALERT_NOTE": "provoked on purpose"}  # fmt: skip
     gpu_only = (
         "HMREC_V2_DEVICE",
         "CUBLAS_WORKSPACE_CONFIG",
@@ -871,6 +957,7 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
             key,
             "/usr/local/nvidia/lib64:/usr/local/nvidia/lib",
             "v2-s5-m0",
+            "",
             "python",
             "a.py",
         ]
@@ -923,6 +1010,7 @@ def test_a_gpu_job_runs_the_gpu_image_with_its_accelerator_and_the_cuda_device()
     assert 'if [ -z "$part_label" ]; then' in submit
     assert 'if [ -z "$running_part" ] || [ "$running_part" = "$part_label" ]; then' in submit
     assert "${part_label:+,part=${part_label}}" in submit
+    assert '"${V2_DRILL_PREFIX}"*) alert_note="$(uv run python scripts/v2_drill.py note' in submit
     # The driver's folders come from configs/v2/gpu_compute.yaml; the key is new per job.
     assert "driver.library_folders" in submit and 'job_key="${name}-$(date -u' in submit
 
@@ -1122,7 +1210,7 @@ def _bash(functions: tuple[str, ...], program: str, **options: Any) -> Completed
 # input goes to `inputs`. The token is token-1, then token-2: the n-th that was read.
 ASK_STAND_INS = """
 REGION=here V2_SERVICE_NAME=made-up-v2 V2_ASK_LIMIT_SECONDS=9
-V2_SERVICE_PIPELINE_STATE=states/made-up
+V2_SERVICE_PIPELINE_STATE=states/made-up V2_DRILL_SERVICE_NAME=made-up-v2-drill
 g() {
   echo "g $*" >> "$WORK/calls"
   case "$1" in
@@ -1215,10 +1303,13 @@ def test_a_question_is_a_path_of_the_service_and_the_service_is_named(tmp_path: 
         result, calls, _ = _ask(tmp_path, "200", wrong + "\n")
         assert result.returncode != 0 and "a question is a path" in result.stderr
         assert not any(call.startswith("curl") for call in calls)
-    named = _bash(
-        ("v2_named_service",), ASK_STAND_INS.split("\ng() {")[0] + "\nv2_named_service drill"
-    )
-    assert named.returncode != 0 and "name the service to ask" in named.stderr
+    names = ASK_STAND_INS.split("\ng() {")[0] + "\nv2_named_service "
+    for wrong in ("", "v1", "made-up-v2"):
+        named = _bash(("v2_named_service",), names + f"'{wrong}'")
+        assert named.returncode != 0 and "name the service" in named.stderr
+    # v2-s6-m4: the drill service is another service than the pipeline's.
+    services = [_bash(("v2_named_service",), names + word).stdout for word in ("pipeline", "drill")]
+    assert services == ["made-up-v2\n", "made-up-v2-drill\n"]
     # The command itself names the service before anything is read.
     text = "\n".join(_code_lines(INFRA / "operate.sh"))
     block = text[text.index("  v2-ask)") : text.index("  v2-service-logs)")]
@@ -1252,14 +1343,21 @@ def test_a_limited_command_is_ended_with_everything_it_started() -> None:
         assert (result.returncode, result.stdout) == (status, "done\n")
 
 
-def test_a_stop_of_the_script_ends_the_limited_command_too() -> None:
+@pytest.mark.parametrize("at_once", [False, True])
+def test_a_stop_of_the_script_ends_the_limited_command_too(at_once: bool) -> None:
     # The command has a process group of its own, so a stop of the script must reach it.
     if _in_image():
         assert not INFRA.exists()
         return
     marker = f"sleep {800000 + os.getpid()}"
+    limited = _function("v2_limited")
+    if at_once:
+        # The script is held between the command's start and the trap that ends its group: a stop
+        # in that moment once ended the script alone, and the command ran on.
+        assert limited.count("  group=$!\n") == 1
+        limited = limited.replace("  group=$!\n", "  group=$!\n  command sleep 0.4\n")
     program = f"work() {{ echo up; {marker}; }}\nv2_limited 60 work"
-    source = f"set -euo pipefail\n{_function('v2_limited')}{program}"
+    source = f"set -euo pipefail\n{limited}{program}"
     with subprocess.Popen(["bash", "-c", source], stdout=subprocess.PIPE, text=True) as script:
         assert script.stdout is not None and script.stdout.readline() == "up\n"
         script.terminate()
@@ -1517,9 +1615,9 @@ def test_the_service_of_v2_is_private_and_reads_the_pipeline_state_only() -> Non
     text = "\n".join(_code_lines(INFRA / "operate.sh"))
     flags = text[text.index("v2_service_flags() {") : text.index("v2_service_address() {")]
     assert "--no-allow-unauthenticated" in flags
-    assert "--min-instances 0" in flags and '--max-instances "$SERVICE_MAX_INSTANCES"' in flags
+    assert "--min-instances 0" in flags and '--max-instances "$instances"' in flags
     assert flags.count("--add-volume ") == 1 and "readonly=true" in flags
-    assert '"$EXPERIMENT_BUCKET" "$V2_SERVICE_PIPELINE_STATE"' in flags
+    assert '"$EXPERIMENT_BUCKET" "$state"' in flags
     assert "V2_SERVICE_RUNTIME_SERVICE_ACCOUNT_NAME" in flags
     # The pipeline state it mounts is the config's pipeline state of m2.
     state = re.search(r"^V2_SERVICE_PIPELINE_STATE=(\S+)$", text, flags=re.MULTILINE)
@@ -1527,8 +1625,14 @@ def test_the_service_of_v2_is_private_and_reads_the_pipeline_state_only() -> Non
     assert state is not None
     assert state.group(1) == f"{tick['state_folder']}/{tick['states']['pipeline']['name']}"
     # It is deployed from the image workflow's image by its digest; v1's service is untouched.
-    create = text[text.index("  v2-create-service)") : text.index("  v2-service-url)")]
-    assert 'require_digest "${1:-}"' in create and '"${IMAGE_REPOSITORY}-serving-v2@${1}"' in create
+    # The flags are its state, its instances and no note (the drill service: test_drills_commands).
+    create = text[text.index("  v2-create-service)") : text.index("  v2-create-drill-service)")]
+    assert 'require_digest "${1:-}"' in create
+    assert (
+        '    v2_service_flags "${IMAGE_REPOSITORY}-serving-v2@${1}" '
+        '"$V2_SERVICE_PIPELINE_STATE" \\\n'
+        '      "$SERVICE_MAX_INSTANCES"\n'
+    ) in create
     assert '"$V2_SERVICE_NAME"' in create and '"$SERVICE_NAME"' not in create
 
 

@@ -29,6 +29,10 @@
 #   9. (M14) alerting: ONE email notification channel (ALERT_EMAIL of infra/.env) and
 #      five alert policies: one for each kind of alert line the pipeline and the service
 #      write (hmrec.structured_logs), and one for a failed execution of the job.
+#      (v2-s6-m4, docs/mlops_v2.md §12.6; A PROPOSAL the advisor reads and the user runs)
+#      Five policies more, in the same form and to the same channel: one for each alert
+#      kind that only v2's tick writes (hmrec.tick_v2.alerts), and one for a pipeline run
+#      of v2 that ended as failed. No new role, account, API or name in infra/.env.
 #  10. (v2-s1-m0, docs/proposal.md §7) v2: the APIs Vertex AI, BigQuery, Dataform and
 #      Compute Engine (only those not enabled yet); the private bucket of v2; ONE
 #      BigQuery dataset; the RUNTIME service account of v2 jobs (objects of the v2
@@ -351,7 +355,7 @@ run gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" --project "
 run gcloud iam service-accounts add-iam-policy-binding "$SERVICE_RUNTIME_SA" --project "$PROJECT_ID" \
   --member "serviceAccount:${DEPLOYER_SA}" --role roles/iam.serviceAccountUser --format=none
 
-section "9. Alerting: one email channel and five alert policies (M14)"
+section "9. Alerting: one email channel and ten alert policies (M14; five of them v2-s6-m4)"
 # The Monitoring API is called with the owner's own token (curl): this version of gcloud
 # has no released command for notification channels. The token is given to curl on its
 # standard input, so it is not in a command line and not printed. The quota project
@@ -491,6 +495,73 @@ policy = {
 print(json.dumps(policy, indent=2))
 PY
 alert_policy "$FAILED_EXECUTION_NAME" "${POLICY_DIR}/failed_execution.json"
+# v2-s6-m4 (a proposal until the user runs it): five policies for the ticks of v2
+# (docs/mlops_v2.md §12.6). The four log policies above already match v2's lines of their
+# kinds (a v2 step_failed line opened an incident on 2026-12-18), so they are not repeated.
+#
+# One policy on a log entry: at most one notification in 5 minutes, and an incident closes
+# itself after 30 minutes, as above. Two values are taken from the entry and shown in the
+# email: `run` (which pipeline run) and `note` (a drill says so in it; empty otherwise).
+# Cloud Monitoring keeps an incident for each combination of these values, so two runs are
+# two incidents and the lines of one run are one.
+v2_alert_policy() {
+  local file="$1" title="$2" filter="$3" run_field="$4" meaning="$5"
+  local name="${ALERT_POLICY_PREFIX}${title}"
+  python3 - "$name" "$filter" "$run_field" "$meaning" "$CHANNEL" > "${POLICY_DIR}/${file}.json" <<'PY'
+import json, sys
+name, log_filter, run_field, meaning, channel = sys.argv[1:6]
+documentation = (
+    meaning + "\n\n"
+    "The log entry that opened this incident holds the details (fields of jsonPayload). "
+    "Pipeline run: ${log.extracted_label.run}. "
+    "Note of the entry, if it has one: ${log.extracted_label.note}\n\n"
+    "Runbook: docs/mlops_v2.md of the repository, section 12.7. "
+    "No alert changes a configuration."
+)
+policy = {
+    "displayName": name,
+    "documentation": {"content": documentation, "mimeType": "text/markdown"},
+    "combiner": "OR",
+    "conditions": [
+        {
+            "displayName": "a log entry with " + log_filter,
+            "conditionMatchedLog": {
+                "filter": log_filter,
+                "labelExtractors": {
+                    "run": "EXTRACT(jsonPayload." + run_field + ")",
+                    "note": "EXTRACT(jsonPayload.note)",
+                },
+            },
+        }
+    ],
+    "alertStrategy": {"notificationRateLimit": {"period": "300s"}, "autoClose": "1800s"},
+    "notificationChannels": [channel],
+}
+print(json.dumps(policy, indent=2))
+PY
+  alert_policy "$name" "${POLICY_DIR}/${file}.json"
+}
+# The four kinds only v2's tick writes (hmrec.tick_v2.alerts), by the same fixed field.
+v2_line_policy() {
+  v2_alert_policy "$1" "$2" "jsonPayload.hmrec_alert=\"$1\"" run "$3"
+}
+v2_line_policy release_degraded "v2 published a release without DCNv2" \
+  "A tick of v2 could not train or score DCNv2, so its release serves the LightGBM arm alone (state degraded). The service answers from it. The next tick trains DCNv2 again."
+v2_line_policy publish_refused "v2 refused to publish a release" \
+  "A release of v2 failed one of its checks, so it was not published: the pointer did not move and the service goes on with the release it has. The attempt is closed; release_checks.csv of the state names the check that failed."
+v2_line_policy tick_cost "a tick of v2 cost more than its worst case" \
+  "The computed cost of a full-customer tick of v2 is above the worst case of its plan (configs/v2/tick.yaml). It is computed from run times and list prices; it is not the bill. The tick went on."
+v2_line_policy score_source_flag "a score source of v2 is outside its limits" \
+  "The update of a score source (R6 or R12), or the distribution of a score column, is outside its fixed limits (configs/v2/score_source_limits.yaml). It blocks nothing: the release was published or refused by its checks alone. A person decides what to do."
+# The run's OWN last entry, written by Vertex AI Pipelines and not by a task: it is there also
+# when a task was killed before it could write a line. The state is matched, not the severity:
+# every failed task and every group around it writes an ERROR entry too (40 entries for 9
+# failed runs until 2026-12-22), and this one is written once a run. A run that a person
+# cancelled ends in another state, so it does not match.
+v2_alert_policy failed_run "a pipeline run of v2 failed" \
+  'resource.type="aiplatform.googleapis.com/PipelineJob" AND jsonPayload.state="PIPELINE_STATE_FAILED"' \
+  pipelineJobDisplayName \
+  "A pipeline run of v2 ended as failed: a task failed, a check stopped the tick, or the platform stopped a task at its time limit. What was finished stays finished: a new run of the same tick goes on from there once the cause is known."
 rm -r "$POLICY_DIR"
 N_POLICIES="$(gcloud monitoring policies list --project "$PROJECT_ID" \
   --filter "displayName:\"${ALERT_POLICY_PREFIX}\"" --format 'value(name)' | wc -l | tr -d ' ')"
@@ -753,7 +824,7 @@ cat <<EOF
 setup finished: APIs enabled; repository, 7 service accounts and 4 custom roles in all
 (stage 3: 4 accounts and 1 role; v2's jobs: 1 and 1; stage 6: 2 and 2),
 workload identity pool and provider exist; the operator's and the deployer's roles are
-in place; 1 email notification channel and ${N_POLICIES} alert policies exist (5 expected).
+in place; 1 email notification channel and ${N_POLICIES} alert policies exist (10 expected).
 v2 (v2-s1-m0): the bucket of v2, the dataset ${BQ_DATASET}, the runtime account of v2 jobs
 and the custom role ${V2_JOB_OPERATOR_ROLE} exist; the operator's v2 roles are in place.
 stage 6 (v2-s6-m0): the pipeline account, the runtime account of v2's service and the custom

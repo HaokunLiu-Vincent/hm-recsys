@@ -8,7 +8,7 @@ same scripts also set up and operate the environment of v2 (section 8; `docs/pro
 | File | Who runs it | What it does |
 |---|---|---|
 | `env.example` | — | The names the scripts need, with placeholders. Copy it to `infra/.env` |
-| `setup.sh` | **The owner of the project**, once (and again after M14 and v2-s1-m0) | Enables APIs, creates the image repository, four service accounts, one custom role and Workload Identity Federation, gives the operator and the deployer their roles, and creates the email notification channel and five alert policies. From v2-s1-m0 also the v2 bucket, the dataset, the runtime account of v2 jobs and the operator's v2 roles (section 8) |
+| `setup.sh` | **The owner of the project**, once (and again after M14, v2-s1-m0 and each later proposal, the last in v2-s6-m4) | Enables APIs, creates the image repository, four service accounts, one custom role and Workload Identity Federation, gives the operator and the deployer their roles, and creates the email notification channel and ten alert policies (five of M14, five of v2-s6-m4). From v2-s1-m0 also the v2 bucket, the dataset, the runtime account of v2 jobs and the operator's v2 roles (section 8) |
 | `operate.sh` | The operator (a person or a coding agent, by impersonation) | Uploads the inputs, creates and updates the job, starts and watches executions, creates the paused scheduler job; creates, updates and calls the recommendation service; moves the `current` pointer. From v2-s1-m0 the `v2-*` commands (section 8) |
 | `teardown.sh` | **The owner of the project**, at the end | Removes everything `setup.sh` and `operate.sh` created; keeps the bucket, the DVC data and the v2 bucket with its objects |
 
@@ -37,6 +37,8 @@ deleted):
 | Images: five of the pipeline (635 to 640 MB each) and two of the service (70 MB each), 3.33 GB as the sum | kept | at most 0.28 USD (0.10 USD per GB-month above the first 0.5 GB, if no layer were shared) |
 | One email notification channel, five alert policies, the billing budget | enabled | nothing |
 | Five service accounts, one custom role, a workload identity pool and provider | kept | nothing |
+
+(v2-s6-m4 adds five alert policies of v2 to the five above, on the same channel.)
 
 **At most about 1 USD a month**, computed from these sizes and the list prices read on
 2026-11-22; the bill was not read. A request to the service starts an instance for some
@@ -108,8 +110,8 @@ bash infra/setup.sh
 
 It prints every command before it runs it and ends with `setup finished` and the three
 values of step 3. It can be run again at any time: a thing that exists is left alone.
-After M14 the last lines say `1 email notification channel and 5 alert policies exist
-(5 expected)`.
+The last lines say `1 email notification channel and 10 alert policies exist (10 expected)`:
+the five of M14 and the five of v2-s6-m4.
 
 **What exists afterwards, and who may do what:**
 
@@ -241,7 +243,9 @@ bash infra/operate.sh service-logs hmrec_alert      # the service's alert lines
   (`ALERT_EMAIL`) and five policies: four match the alert lines of the pipeline and the
   service (`jsonPayload.hmrec_alert` = `step_failed`, `input_check_failed`,
   `quality_alert`, `prediction_set_load_failed`), one a failed execution of a job. The
-  operator creates no channel and no policy.
+  operator creates no channel and no policy. The tick and the service of v2 write the same
+  four kinds, so the same policies match them; five more policies are v2's own (section 8,
+  "Stage 6").
 
 **Alert drills** (`docs/v1/mlops.md` §10.1). A drill never runs in the replay's state: it
 has a job, a service and a prefix of the bucket of their own (`<job>-drill`,
@@ -674,8 +678,35 @@ bash infra/operate.sh v2-submit --digest sha256:<gpu digest> --machine n1-standa
 bash infra/operate.sh v2-submit --digest sha256:<cpu digest> --machine c4-highcpu-16 --threads all --timeout-minutes <limit> --state states/s4m2-dcn --milestone v2-s4-m2 --name s4m2-blends --part blends -- python scripts/v2_rank_dcn_search.py --run blends
 ```
 
+**Stage 6: the weekly tick, its releases and its service** (`docs/mlops_v2.md`). The commands are
+listed at the top of `operate.sh`. **What to do when an alert's email arrives, and how to resume,
+supersede, roll back or withdraw, is the runbook: `docs/mlops_v2.md` §12.7.**
+
+- **Runs**: `v2-pipeline-submit` (`tick`, `tick-chains`), `v2-pipeline-describe`, `-wait`, `-logs`,
+  `-lines`, `-cancel`; `v2-schedule-create`, `-list`, `-delete`. Every run is compiled from
+  committed code in a folder outside the repository.
+- **The service of v2**: `v2-create-service`, `v2-ask pipeline`, `v2-download-serving`,
+  `v2-service-logs`.
+- **Alerts**: `v2-log-entries` and `v2-incidents` read the entries and the incidents. `setup.sh`
+  (section 9 of the script) holds the five policies of v2-s6-m4: `release_degraded`,
+  `publish_refused`, `tick_cost`, `score_source_flag`, and a failed pipeline run. They need no new
+  name in `infra/.env`, no role and no API.
+- **The drills of v2-s6-m4** (`docs/mlops_v2.md` §15, `configs/v2/drills.yaml`): `v2-drill-copy`,
+  `v2-drill-put`, `v2-drill-object`, `v2-drill-fetch` and `v2-create-drill-service` write only
+  below `states/s6m4-drill-`, never replace an object and delete nothing. A drill's service is a
+  service of its own (`<service>-v2-drill`), scaled to zero.
+- **What exists** (read-only): `v2-bucket-listings` (every object of every state, to a folder
+  outside the repository), `v2-images-list`, `v2-cloud-resources`.
+
+```bash
+bash infra/operate.sh v2-incidents
+bash infra/operate.sh v2-log-entries 'jsonPayload.hmrec_alert:*' 2d
+bash infra/operate.sh v2-pipeline-describe <run>
+```
+
 **`teardown.sh`** cancels every custom job that has not ended and removes the dataset, the
-runtime account of v2 jobs, the custom role and the operator's v2 bindings. It keeps the
+runtime account of v2 jobs, the custom role, the operator's v2 bindings, and the two services of
+v2 (the pipeline's and the drills'). It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
 
 ## What costs money at rest
@@ -685,7 +716,7 @@ v2 bucket and all its objects; delete them by hand when nothing of them is neede
 | Cloud Run job (no execution running) | nothing |
 | Cloud Scheduler job, paused or not | nothing (the first three jobs of a billing account are free) |
 | Cloud Run service with minimum instances 0 (M14) | nothing while no request arrives |
-| Notification channel, alert policies | nothing |
+| Notification channel, alert policies (M14's five, v2-s6-m4's five) | nothing (Google will charge for alerting "no sooner than September 1, 2027": the Observability pricing page, read on 2026-12-23) |
 | Service accounts, the custom role, Workload Identity Federation | nothing |
 | Images in Artifact Registry | storage, about 0.10 USD per GB and month above the first 0.5 GB |
 | Objects in the bucket | storage, about 0.02 USD per GB and month (Standard, `us-central1`) |

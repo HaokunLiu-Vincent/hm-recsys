@@ -9,7 +9,8 @@
 #
 # WHAT IT REMOVES
 #   - the Cloud Scheduler job, the Cloud Run jobs (with their executions) and the Cloud
-#     Run services (the recommendation service; a job or a service of a drill, if one is left);
+#     Run services (the recommendation services of v1 and of v2; a job or a service of a
+#     drill, if one is left);
 #   - the Artifact Registry repository with every image in it;
 #   - the runtime, scheduler, deployer and service-runtime accounts and their role bindings;
 #   - the custom role, the workload identity provider and pool;
@@ -101,7 +102,8 @@ attempt gcloud scheduler jobs delete "$SCHEDULER_JOB_NAME" --project "$PROJECT_I
 for job in "$JOB_NAME" "${JOB_NAME}-drill"; do
   attempt gcloud run jobs delete "$job" --project "$PROJECT_ID" --region "$REGION" --quiet
 done
-for service in "$SERVICE_NAME" "${SERVICE_NAME}-drill"; do
+# "-v2" and "-v2-drill": the service of v2 and the drill service of v2-s6-m4.
+for service in "$SERVICE_NAME" "${SERVICE_NAME}-drill" "${SERVICE_NAME}-v2" "${SERVICE_NAME}-v2-drill"; do
   attempt gcloud run services delete "$service" --project "$PROJECT_ID" --region "$REGION" --quiet
 done
 

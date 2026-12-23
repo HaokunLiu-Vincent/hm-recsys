@@ -408,7 +408,9 @@ bash infra/operate.sh incidents                                 # the incidents 
   `infra/operate.sh update-job` / `update-service` and the earlier digest.
 - Alerts are log lines with the field `hmrec_alert` (`step_failed`, `input_check_failed`,
   `quality_alert`, `prediction_set_load_failed`); `infra/setup.sh` creates the email channel
-  (`ALERT_EMAIL` of `infra/.env`) and the policies. No alert changes a configuration.
+  (`ALERT_EMAIL` of `infra/.env`) and the policies. No alert changes a configuration. The tick and the
+  service of v2 write these kinds and four more; what each means and what to do is the runbook,
+  `docs/mlops_v2.md` §12.7.
 - Measured: `results/m14_serving/` (`scripts/m14_probe_service.py`).
 
 **Versioning and run tracking (stage 3, `docs/v1/mlops.md` §7).** DVC and MLflow are not runtime
