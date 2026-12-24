@@ -1,20 +1,14 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-24, with phase 1 of v2-s6-m5 built. The bill of stage 6 is read once, after m5.
+> Last written: 2026-12-24, at the end of v2-s6-m5's phase 2. Only the bill of stage 6 is missing.
 
 ## Milestone in progress
 
-**v2-s6-m5: a chain checkpoint is checked by what it says of itself** (the user's task and six decisions of 2026-12-24; `docs/proposal.md` §5.23), on branch `v2-s6-m5-chain-weeks`. It builds the two checks that m4 had designed. Then stage 6 closes.
+**v2-s6-m5 waits for one thing, the bill of stage 6.** Everything else of it is done (below), on branch `v2-s6-m5-chain-weeks`.
 
-- **Phase 1 was approved on 2026-12-24** as built (no cloud job, no image):
-  - the two checks (`docs/mlops_v2.md` §8.5): the week a checkpoint names itself, asked wherever a task opens the file, and an update that changed no tensor. A checkpoint that fails one of them stops the tick, and no release is made with it;
-  - stage 6's door, open for the K tick of m5's smoke only;
-  - the rows of the smoke and of drill 10, with their copies and judges (`configs/v2/drills_m5.yaml`; `docs/mlops_v2.md` §14.4, §15.7);
-  - the plan (`results/v2_s6_m5/`): 55 jobs and 3 runs, 1.64 USD realistic and 2.42 worst, against m5's cap of 4.
-- **Phase 2 is running**: m3's smoke again from m5's images, drill 10, the live service's check, the lists, the report. It stops when only the bill is missing.
-- **v2-s6-m4 is done** and merged into `main` with no tag, by the user's decision of 2026-12-24: the policies, the drills, the live service's check, the lists, the documents (below).
-- **The bill of stage 6** is read once, after m5, from an export of the user's: grouped by SKU, from 2026-12-17, made at least one full day after m5's last job ended.
+- **The bill** is read once, from an export of the user's: grouped by SKU, from 2026-12-17 to 2026-12-23 (Pacific time, the day of m5's last job), made at least one full day after that job ended (2026-12-24 03:56 UTC).
+- Then the bill's table goes into `docs/final_report.md` §9, and the branch is merged into `main` with no tag. With that stage 6 is closed.
 
 ## Done
 
@@ -234,26 +228,34 @@
     - a withdrawn week's two chains, made again, are equal in every tensor (7);
     - a week cut after its second day is refused and nothing of it kept (1); a task killed at its limit leaves its line, its record and the run's entry, and the next run finishes the tick (8);
     - a signal that is low for the third week in a row alerts, once (6).
-  - **What the drills found**: a stale checkpoint of R12 is seen only from four weekly updates back on (9b); a cancelled run tells nobody. Neither was changed in m4. The first is what v2-s6-m5 closes (above); the second stays a stated limit (the user's decision of 2026-12-24).
+  - **What the drills found**: a stale checkpoint of R12 is seen only from four weekly updates back on (9b); a cancelled run tells nobody. Neither was changed in m4. The first is what v2-s6-m5 closed (below); the second stays a stated limit (the user's decision of 2026-12-24).
   - **The runbook** is `docs/mlops_v2.md` §12.7: one row per alert and per operation, with its commands and the drill that exercised it.
   - **The lists** (`results/v2_s6_m4/`): every state, image and cloud resource, and a proposed keep set of 12.84 GiB of the bucket's 676.42. Nothing was deleted.
   - **The emails**: the user checked them against the 25 incidents, policy by policy (2026-12-24): emails of all nine policies arrived, and the counts are in order.
   - **The records of the drills** that the judges read are in `results/v2_s6_m4/state_records/`.
   - **Labels**: none was read. Drill 7 read T4's purchases for the two chains' updates, recorded first.
   - **Cost**: 123 custom jobs in and beside 9 pipeline runs, 2.4005 USD computed, 4.6312 USD counting each job from its creation, of m4's cap of 6; the plan was 2.4866 realistic and 3.6812 worst. **Stage 6: 478 jobs, 19.4440 USD of its cap of 26.**
+  - Merged into `main` on 2026-12-24 (fast-forward, no tag), without the bill.
+- v2-s6-m5: a chain's checkpoint is checked by what it says of itself (`docs/final_report.md` §10.7; `docs/decisions.md`, the entries of v2-s6-m5 of 2026-12-24), on branch `v2-s6-m5-chain-weeks`.
+  - **Two checks** (`docs/mlops_v2.md` §8.5): every task that opens a chain's checkpoint asks the file which week it was trained on, and an update that changed no tensor is not committed. A checkpoint that fails one of them stops the tick, and no release is made with it.
+  - **The smoke from m5's images equals m3's**: two ticks for 68,984 customers, both releases with 14 checks of 14; every tensor of both chains' updates and every file that a CPU makes are equal to m3's; DCNv2, trained on a GPU, differs as it does between m3's own two runs. The new check of an update's tensors costs about a second.
+  - **Drill 10**: the parent's file under the update's name, the one file that no signal sees, stopped the K tick 7.1 minutes after its start, for 0.0385 USD. Nothing was computed from it, nothing was published, and both policies opened their incidents. Every row passed on the first try.
+  - **Labels**: the K tick of the smoke read T4's as m3's did, each read recorded first. Nothing else read one.
+  - **Not shown**: a full-customer tick by m5's images; a wrong file of R6, a wrong parent, a wrong file of the bootstrap and an update that trained nothing are shown by tests only.
+  - **Cost**: 55 custom jobs in and beside 3 pipeline runs, 1.5755 USD computed, 2.7603 USD counting each job from its creation, of m5's cap of 4; the plan was 1.6425 realistic and 2.4188 worst. **Stage 6: 533 jobs, 21.0196 USD of its cap of 26.**
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and since v2-s5-m4 the bill against them. To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 859 jobs and 84.5913 USD.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and since v2-s5-m4 the bill against them. To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD.
 
 ## Waits for the user
 
-- **An export of the bill**, after v2-s6-m5 (above).
-- **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m4/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
+- **An export of the bill** (above).
+- **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m5/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of stage 6's days**, in the same export: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
 - **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. They belong to the same decision.
 - **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides at the end of the project whether any is deleted.
 - **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
-- **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. It held 105 images on 2026-12-19, 194,212,025,640 bytes listed; committed records name 76 of them (`results/v2_s6_m2/registry_images.csv`, `docs/mlops_v2.md` §13.4).
+- **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. It held 123 images on 2026-12-24, 219,679,494,053 bytes listed (layers that images share are counted once for each); the list proposes to keep 90, and no record names the other 33 (`results/v2_s6_m5/registry_images.csv`, `docs/mlops_v2.md` §13.4, §13.5).
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
 
@@ -293,16 +295,17 @@
   - **m2's states** (`v2-state-size`, 2026-12-21 UTC; 228,353,706,717 bytes in all, about 4.25 USD a month): `states/s6m2-pipeline/`, the pipeline's state, which the service of v2 mounts (536 objects, 311,482,164 bytes); its bootstrap `-boot` (7,929,533,613 bytes); the work states `-20200916-a1` (T4, 7,096 objects, 90,650,032,020 bytes) and `-20200923-a1` (K, 7,422 objects, 95,152,383,395 bytes); the check's `-check` (4,886,424,935 bytes); and the same five of `states/s6m2-smoke` (29,423,850,590 bytes);
   - **m3's states** (`v2-state-size`, 2026-12-22; 75,817,617,257 bytes in all, about 1.41 USD a month): `states/s6m3-releases/`, m2's two releases read with m3's code (6 objects, 893 bytes); `states/s6m3-move/`, part F: the buyers' view moved at full size (278 objects, 4,376,875,719 bytes); `states/s6m3-history/`, part D: the signals of the kept weeks (17 objects, 42,937 bytes); `states/s6m3-r12/`, part C3: the control, the comparisons, decision 4 (87 objects, 52,001 bytes); `states/s6m3-r12-kept/`, C3: V4 with the kept checkpoint (the control) (236 objects, 4,544,301,283 bytes); `states/s6m3-r12-today1/`, C3: V4 with the update made again as before, 1 (241 objects, 4,544,382,576 bytes); `states/s6m3-r12-today2/`, the same, 2 (241 objects, 4,544,413,109 bytes); `states/s6m3-r12-today3/`, the same, 3 (241 objects, 4,544,388,846 bytes); `states/s6m3-r12-det1/`, C3: V4 with the update made under the setting (241 objects, 4,544,376,238 bytes); `states/s6m3-r12-det2/`, C3: the second update under the setting (its checkpoint only) (12 objects, 35,288,602 bytes); `states/s6m3-smoke/`, the smoke's pipeline state: two rehearsal releases, records, tables (309 objects, 17,973,514 bytes); `states/s6m3-smoke-boot/`, its bootstrap (261 objects, 8,227,781,231 bytes); `states/s6m3-smoke-20200916-a1/`, the work state of its T4 tick (926 objects, 5,874,316,794 bytes); `states/s6m3-smoke-20200923-a1/`, the work state of its K tick (1,242 objects, 10,715,617,409 bytes); `states/s6m3-smoke-check/`, its check of §7 (276 objects, 4,886,428,061 bytes); `states/s6m3-smoke2/`, the copy of the smoke's state (C4) (262 objects, 17,918,069 bytes); `states/s6m3-smoke2-boot/`, the copy's bootstrap (227 objects, 8,227,781,231 bytes); `states/s6m3-smoke2-20200923-a1/`, the work state of the copy's K tick (1,242 objects, 10,715,678,744 bytes);
   - **m4's drill states**, `states/s6m4-drill-<n>` with their bootstraps and work states: 41 folders, 8,190 objects, 50,960,455,052 bytes in all, about 0.95 USD a month (`results/v2_s6_m4/bucket_states.csv`, one row a folder);
-  - `pipelines/`: the pipeline root of the trial's, m1's, m2's, m3's and m4's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`, `configs/v2/tick.yaml`, `configs/v2/quota_probe.yaml`); what Vertex AI wrote there is not measured.
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, `image-v2-s6-m2-1` to `-4` (from m2 on also the service image of v2), `image-v2-s6-m3-1` and `-2` (`-2` ran m4's drills), `image-v2-s6-m4-1` (drill 9b's scan and agreement), and the pipeline image of `image-v2-s1-m2-2`, in the image repository.
+  - **m5's states**: `states/s6m5-smoke` with its bootstrap and its two work states (23.13 GiB), and `states/s6m5-drill-10` with its work state and its bootstrap (7.53 GiB), about 0.61 USD a month in all (`results/v2_s6_m5/bucket_states.csv`);
+  - `pipelines/`: the pipeline root of the trial's, m1's, m2's, m3's, m4's and m5's runs, one folder per state (`configs/v2/orchestrator_trial.yaml`, `configs/v2/tick.yaml`, `configs/v2/quota_probe.yaml`); what Vertex AI wrote there is not measured.
+- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, `image-v2-s6-m2-1` to `-4` (from m2 on also the service image of v2), `image-v2-s6-m3-1` and `-2` (`-2` ran m4's drills), `image-v2-s6-m4-1` (drill 9b's scan and agreement), `image-v2-s6-m5-1` (the smoke with the two checks, drill 10), and the pipeline image of `image-v2-s1-m2-2`, in the image repository.
 - **The BigQuery dataset**: 14 external tables: `transactions`, `articles`, `customers` and `bench_v1_features`, eight of m2's read-only checks (`s6m2_check7_t4_*`, `s6m2_k_top12_blend`, `s6m2_k_r1_s01`), and two of m3's (`s6m3_table_t4_s01`, `s6m3_table_k_s01`).
 - **The service of v2** (Cloud Run, private, no minimum instance, so it costs nothing at rest): serving since 2026-12-22 from `image-v2-s6-m2-1`'s service image, by its digest. It mounts `states/s6m2-pipeline` read-only and answers from the release the pointer names, now `2020-09-23-a1`. A call without a token is refused. v1's demo is unchanged.
 - **The drill service of v2** (Cloud Run, private, no minimum instance), from m3's service image. It mounts the state of the last drill that used it, `states/s6m4-drill-2-r3`, and stays, scaled to zero, until the user decides at the end of the project.
 - **Alert policies**: ten, each with the one email channel (`results/v2_s6_m4/policies_2026-12-23.csv`).
-- **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent and the service's runtime account with two read-only bindings on the v2 bucket, the objects and the folder names below `states/s6` (`infra/setup.sh` section 11). **No pipeline schedule exists**: the trial's, m2's four and m3's two were deleted after their runs, and m4 made none.
-- **No job is running.** The computed cost of v2 so far: 859 jobs, 84.5913 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent and the service's runtime account with two read-only bindings on the v2 bucket, the objects and the folder names below `states/s6` (`infra/setup.sh` section 11). **No pipeline schedule exists**: the trial's, m2's four and m3's two were deleted after their runs, and m4 and m5 made none.
+- **No job is running.** The computed cost of v2 so far: 914 jobs, 86.1668 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
 - **At rest**:
-  - **the bucket's storage**, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, measured on 2026-12-17) × 0.020 USD per GiB-month (the price in `infra/README.md`). Of it, 95.17 GiB are still read (a lock or K's path), 93.62 GiB are `states/s5m2-kaggle`, which stage 6 starts from, and 141.50 GiB nothing reads any more. With stage 6's states the bucket holds 676.42 GiB, about 13.53 USD a month (measured on 2026-12-23, `results/v2_s6_m4/bucket_states.csv`);
+  - **the bucket's storage**, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, measured on 2026-12-17) × 0.020 USD per GiB-month (the price in `infra/README.md`). Of it, 95.17 GiB are still read (a lock or K's path), 93.62 GiB are `states/s5m2-kaggle`, which stage 6 starts from, and 141.50 GiB nothing reads any more. With stage 6's states the bucket holds 707.08 GiB, about 14.14 USD a month (measured on 2026-12-24, `results/v2_s6_m5/bucket_states.csv`);
   - **the images** in Artifact Registry, billed 0.0986 USD per GiB-month (derived from the billing export, `docs/final_report.md` §9): 34.48 GiB-months from 2026-12-01 to 2026-12-17;
   - the tables, the account and the custom role cost nothing.
 
