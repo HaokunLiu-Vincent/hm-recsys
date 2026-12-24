@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-24T02:51:36,c4-chain-r6-20261224T025033Z,T4,T,history of the week: its purchases train the update that predicts the next week (v2-s2-m3),v2_tick.py,0f6f16218610eabd347a3d9da9fd754d5468bccb

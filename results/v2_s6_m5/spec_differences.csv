@@ -11,3 +11,8 @@ smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the note,0,
 smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the limit,0,
 smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the inputs,0,
 smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,NOT KNOWN,0,
+10,s6m5-drill-10,run-1,the K tick of s6m5-smoke,1898,the names,34,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/state
+10,s6m5-drill-10,run-1,the K tick of s6m5-smoke,1898,the note,17,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/env/HMREC_ALERT_NOTE
+10,s6m5-drill-10,run-1,the K tick of s6m5-smoke,1898,the limit,0,
+10,s6m5-drill-10,run-1,the K tick of s6m5-smoke,1898,the inputs,0,
+10,s6m5-drill-10,run-1,the K tick of s6m5-smoke,1898,NOT KNOWN,0,
