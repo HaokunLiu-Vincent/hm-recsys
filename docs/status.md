@@ -7,12 +7,12 @@
 
 **v2-s6-m5: a chain checkpoint is checked by what it says of itself** (the user's task and six decisions of 2026-12-24; `docs/proposal.md` §5.23), on branch `v2-s6-m5-chain-weeks`. It builds the two checks that m4 had designed. Then stage 6 closes.
 
-- **Phase 1 is built** (2026-12-24; no cloud job, no image) and waits for the advisor's review:
+- **Phase 1 was approved on 2026-12-24** as built (no cloud job, no image):
   - the two checks (`docs/mlops_v2.md` §8.5): the week a checkpoint names itself, asked wherever a task opens the file, and an update that changed no tensor. A checkpoint that fails one of them stops the tick, and no release is made with it;
   - stage 6's door, open for the K tick of m5's smoke only;
   - the rows of the smoke and of drill 10, with their copies and judges (`configs/v2/drills_m5.yaml`; `docs/mlops_v2.md` §14.4, §15.7);
   - the plan (`results/v2_s6_m5/`): 55 jobs and 3 runs, 1.64 USD realistic and 2.42 worst, against m5's cap of 4.
-- **Phase 2**, after the review: m3's smoke again from m5's images, drill 10, the live service's check, the lists, the report. It stops when only the bill is missing.
+- **Phase 2 is running**: m3's smoke again from m5's images, drill 10, the live service's check, the lists, the report. It stops when only the bill is missing.
 - **v2-s6-m4 is done** and merged into `main` with no tag, by the user's decision of 2026-12-24: the policies, the drills, the live service's check, the lists, the documents (below).
 - **The bill of stage 6** is read once, after m5, from an export of the user's: grouped by SKU, from 2026-12-17, made at least one full day after m5's last job ended.
 
@@ -246,7 +246,6 @@
 
 ## Waits for the user
 
-- **The advisor's review of m5's phase 1** (above).
 - **An export of the bill**, after v2-s6-m5 (above).
 - **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m4/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
