@@ -10,10 +10,14 @@ records: results/v2_s6_m5
 # are read from its file and not repeated here.
 shared_from: drills.yaml
 
-# m5's own images (tag image-v2-s6-m5-<n>): every run and every job of m5 runs from them. They are built
-# after the review of phase 1; a commit of its own names them here before the first job (commit,
-# pipeline, gpu, serving), and no row below changes with it.
-images: null
+# m5's own images (tag image-v2-s6-m5-1): every run and every job of m5 runs from them. They were built
+# after the review of phase 1, from the commit that was reviewed. A commit of its own named them here
+# before the first job, and no row below changed with it.
+images:
+  commit: 0f6f16218610eabd347a3d9da9fd754d5468bccb
+  pipeline: sha256:ddeee0b8a910d78bd4646e29b3e7ae093e9f8a408850bed46124a8effd91ec88
+  gpu: sha256:d71417f0b5e9ec6d7af70fb64590259ab7b368c8986bdcdad5e9a3379f9c64cb
+  serving: sha256:af0c812ab99ddfd82f298c221b1a097082c0f31a0b503480fe66285d2df383c5
 
 # The control of drill 10: the undisturbed run of the same images, m5's own smoke. Its records are
 # committed before the drill's files are made from them.
