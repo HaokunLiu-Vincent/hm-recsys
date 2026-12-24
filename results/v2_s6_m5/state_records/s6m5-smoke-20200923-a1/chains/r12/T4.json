@@ -1,0 +1,22 @@
+{
+  "base": "gru4rec_mm_h50@5",
+  "chain": "r12",
+  "week": "T4",
+  "predicts": "K",
+  "parent_sha256": "47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895",
+  "fine_tune": {
+    "epochs": 1,
+    "steps": 393,
+    "seconds": 18.341384398000002,
+    "mean_train_loss": 6.152198659522235,
+    "runtime": "deterministic"
+  },
+  "changed_tensors": {
+    "differing": 18,
+    "total": 18
+  },
+  "run_id": "c4-chain-r12-20261224T025045Z",
+  "files": {
+    "T4.pt": "1e47a659bc7a23b7f030b2fe7ec3e08960c2044f67320f8eb545782fcbe37dd8"
+  }
+}

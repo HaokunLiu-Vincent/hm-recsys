@@ -1,0 +1,16 @@
+{
+  "week": "S05",
+  "order": "rrf",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "run_id": "o6-dcn-s05-20261224T032158Z",
+  "files": {
+    "part-00000.parquet": "3f2e858f3e37f2353b434cc32bc9990e302acd07481d5c95e8606e2d0ed85ccd",
+    "part-00001.parquet": "cc485967a90e8987b2886a6cdde8707cb66de7a7edf792c38deb4349d0997162",
+    "part-00002.parquet": "9a041d7ee1dc9125e0bd752e4faa8f63b69e10345a179bd209d2096289ed5325"
+  }
+}

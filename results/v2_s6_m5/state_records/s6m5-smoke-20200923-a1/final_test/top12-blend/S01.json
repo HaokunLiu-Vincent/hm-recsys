@@ -1,0 +1,16 @@
+{
+  "week": "S01",
+  "order": "blend",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "run_id": "o6-dcn-s01-20261224T031349Z",
+  "files": {
+    "part-00000.parquet": "5f8882af6268afa18ac486f3d529e2707c7631b5a05194caa5cbbee4c5bf9160",
+    "part-00001.parquet": "83b7732b5306ba6146647bb2d6cadb38572231a7fa63d2e01c303f60b2272515",
+    "part-00002.parquet": "2ac207587911615196d52d4be15f2c2ff9bbdbab55d9add49279632347fc3b07"
+  }
+}

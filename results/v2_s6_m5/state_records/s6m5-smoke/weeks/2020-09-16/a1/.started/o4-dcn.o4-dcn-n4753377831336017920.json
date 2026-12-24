@@ -1,0 +1,15 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "git_commit": "0f6f16218610eabd347a3d9da9fd754d5468bccb",
+  "gpu_digest": "sha256:d71417f0b5e9ec6d7af70fb64590259ab7b368c8986bdcdad5e9a3379f9c64cb",
+  "machine_type": "n1-standard-8",
+  "pipeline_digest": "sha256:ddeee0b8a910d78bd4646e29b3e7ae093e9f8a408850bed46124a8effd91ec88",
+  "run": "2321405015756898304",
+  "started_at_utc": "2026-12-24T02:13:18+00:00",
+  "threads": "all",
+  "try": "o4-dcn-n4753377831336017920",
+  "unit": "o4-dcn",
+  "week": "T4",
+  "work_state": "states/s6m5-smoke-20200916-a1"
+}

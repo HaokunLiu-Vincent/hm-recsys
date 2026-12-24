@@ -1,0 +1,30 @@
+{
+  "fold": "S01",
+  "rows": 10628875,
+  "parts": 3,
+  "keep_depth": 800,
+  "dot_checks": "r6_twotower dot: 9899518 rows, 0 not bit-equal, max 0; r5_wals dot: 841923 rows, 0 not bit-equal, max 0",
+  "sources": {
+    "r6": {
+      "record_sha256": "2c3825e954142a1aee975240d4d10f18383abb736f5c346f6703a3a0ca8a0ec8",
+      "model_sha256": "d9c10427ebd9104732cbce726cd463db6bcbe386b1ba69ebe8bb2e2a4be67a19"
+    },
+    "r12": {
+      "record_sha256": "7e516e393d8b19a74bafae145fbcbc46d9fede09e7d665c05fb30f4dba4f508c",
+      "model_sha256": "47d221a85e83d41c0cb8427c19a57896aa7bcff3ac55156523f91da6bd5db895"
+    },
+    "r5": {
+      "record_sha256": "9f7fc103a91fbaf622bf32c39fda860bf670b85954b2b3e023605562ea3e0805",
+      "model_sha256": "4ce4236c9ce3bab7caebe47d289540a79598b16a843581ffd0afdd623c71c5a6"
+    },
+    "r4": {
+      "record_sha256": "f6dc14a2a50b883499a9bfeddeeb8bcd3da3732d28e882158769345f721a592d"
+    }
+  },
+  "run_id": "o5-shard-s01-20261224T022359Z",
+  "files": {
+    "part-00000.parquet": "1fb7d16e6d41a04da0ef10f112e149186184c0d13150db1f1027e732d48f04ca",
+    "part-00001.parquet": "9168887a89fd129e729426952d9b7992253950895ea218803fb8702d7fca7343",
+    "part-00002.parquet": "c7e4c28f7b85d7c9ecae536a316837eca25fafd3f9750ef643e9c2fb70ffad75"
+  }
+}

@@ -1,0 +1,13 @@
+drill,state,run_name,compared_with,values,difference,count,first_path
+smoke,s6m5-smoke,t4,the K tick of s6m3-smoke,1881,the names,68,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/milestone
+smoke,s6m5-smoke,t4,the K tick of s6m3-smoke,1881,the images,68,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/args/7
+smoke,s6m5-smoke,t4,the K tick of s6m3-smoke,1881,the note,0,
+smoke,s6m5-smoke,t4,the K tick of s6m3-smoke,1881,the limit,0,
+smoke,s6m5-smoke,t4,the K tick of s6m3-smoke,1881,the inputs,0,
+smoke,s6m5-smoke,t4,the K tick of s6m3-smoke,1881,NOT KNOWN,0,
+smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the names,68,/components/comp-c1-ingest/inputDefinitions/parameters/labels/defaultValue/milestone
+smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the images,68,/components/comp-c1-ingest/inputDefinitions/parameters/worker_pool_specs/defaultValue/0/container_spec/args/7
+smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the note,0,
+smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the limit,0,
+smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,the inputs,0,
+smoke,s6m5-smoke,k,the K tick of s6m3-smoke,1881,NOT KNOWN,0,

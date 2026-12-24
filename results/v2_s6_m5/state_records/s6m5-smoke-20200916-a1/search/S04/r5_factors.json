@@ -1,0 +1,15 @@
+{
+  "fold": "S04",
+  "users": 11357,
+  "items": 50810,
+  "rows_of": "states/s6m5-smoke-20200916-a1/search/T4/r5_factors (the tick's one fit)",
+  "fit_record_sha256": "4ce4236c9ce3bab7caebe47d289540a79598b16a843581ffd0afdd623c71c5a6",
+  "run_id": "o1-base-20261224T021435Z",
+  "files": {
+    "item_article_idx.npy": "81f3574c11c7d5ee5ed4e7238d65e1fa0d0e001cc4d6a86f93f05b3804e6d35a",
+    "item_vectors.npy": "38e74a1d201a36a636f39523c7c8986021af530843bd4ed875ae54524ab58656",
+    "user_customer_idx.npy": "c37dc0774af02ff3770536dbfc1573232eb4d36f1bef3aa3a3f9809f550b5fd0",
+    "user_vectors.npy": "c4bc501e3ba0b78e48351e2f2d49f18eb7b2e8ee887e2f69f745917b8d2ffdd9",
+    "vectors.json": "66a6c5484bba1e880f546e03881bb0e42dcb007cf3f4af940cf8206cf7a1ca54"
+  }
+}

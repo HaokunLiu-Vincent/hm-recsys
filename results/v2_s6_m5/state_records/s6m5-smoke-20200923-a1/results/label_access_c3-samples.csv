@@ -1,0 +1,2 @@
+recorded_at,run_id,week,phase,purpose,script,git_commit
+2026-12-24T02:48:52,c3-samples-20261224T024834Z,T4,T,"label sets of T4: the close of T4 inside stage 6's pipeline (its evaluation and its samples), a verification of the pipeline, not a new evaluation (v2-s6)",v2_tick.py,0f6f16218610eabd347a3d9da9fd754d5468bccb

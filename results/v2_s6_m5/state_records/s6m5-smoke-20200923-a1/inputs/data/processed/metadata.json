@@ -1,0 +1,39 @@
+{
+  "age_buckets": [
+    {
+      "max_age": 24,
+      "min_age": 18,
+      "name": "AGE_18_24"
+    },
+    {
+      "max_age": 34,
+      "min_age": 25,
+      "name": "AGE_25_34"
+    },
+    {
+      "max_age": 44,
+      "min_age": 35,
+      "name": "AGE_35_44"
+    },
+    {
+      "max_age": 54,
+      "min_age": 45,
+      "name": "AGE_45_54"
+    },
+    {
+      "max_age": 99,
+      "min_age": 55,
+      "name": "AGE_55_PLUS"
+    }
+  ],
+  "config_hash": "9a82333b7f4b89c0df1d2325d561970c89c0c16ad4586741a51da3449edff6d5",
+  "created_at_utc": "2026-11-15T08:40:38+00:00",
+  "day_zero": "2018-09-20",
+  "invalid_age_bucket": "AGE_INVALID",
+  "row_counts": {
+    "articles": 105542,
+    "customers": 1371980,
+    "transactions": 31788324
+  },
+  "unknown_age_bucket": "AGE_UNKNOWN"
+}

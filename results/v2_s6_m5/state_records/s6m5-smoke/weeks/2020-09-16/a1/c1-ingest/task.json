@@ -1,0 +1,40 @@
+{
+  "anchor": "2020-09-16",
+  "attempt": 1,
+  "files": [
+    {
+      "bytes": 775,
+      "key": "states/s6m5-smoke-20200916-a1/inputs/data/processed/metadata.json",
+      "sha256": "da0a6023af36d02014a4df2feb7ee369bcb50745311bb9550b854cf3e4ec017c"
+    },
+    {
+      "bytes": 169837820,
+      "key": "states/s6m5-smoke-20200916-a1/inputs/data/processed/transactions.parquet",
+      "sha256": "817753ba5a3d58adb3228a22a331fb76137181b2fe5ec4aa9b38d9e97db10ba0"
+    },
+    {
+      "bytes": 401,
+      "key": "states/s6m5-smoke-20200916-a1/inputs/inputs.json",
+      "sha256": "fe668a873eb6a8f58185e7733dbddd3dff6b71f9076ed3a0d8e41aed45aa0d4a"
+    }
+  ],
+  "finished_at_utc": "2026-12-24T02:07:45+00:00",
+  "first_day_rows": 41626,
+  "git_commit": "0f6f16218610eabd347a3d9da9fd754d5468bccb",
+  "gpu_digest": "sha256:d71417f0b5e9ec6d7af70fb64590259ab7b368c8986bdcdad5e9a3379f9c64cb",
+  "last_day_rows": 26053,
+  "machine_type": "c4-highcpu-16",
+  "new_week_rows": 255241,
+  "pipeline_digest": "sha256:ddeee0b8a910d78bd4646e29b3e7ae093e9f8a408850bed46124a8effd91ec88",
+  "previous_mean": 267423.25,
+  "ratio": 0.9544458082833112,
+  "rows_before_anchor": 31548013,
+  "run": "2321405015756898304",
+  "seconds": 49.77633080499999,
+  "status": "done",
+  "threads": "all",
+  "try": "c1-ingest-7131199372829655040",
+  "unit": "c1-ingest",
+  "week": "T4",
+  "work_state": "states/s6m5-smoke-20200916-a1"
+}

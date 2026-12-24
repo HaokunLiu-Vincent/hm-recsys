@@ -1,0 +1,2 @@
+drill,state,kind,line_at_utc,note,job_id,run,unit,anchor,attempt,signal,value,message,policy,incident,incident_opened_at_utc,seconds_between,incident_closed_at_utc
+smoke,s6m5-smoke,score_source_flag,2026-12-24T03:27:57.645878299Z,,8029993666896461824,885882634532552704,,2020-09-23,1,psi:icf_pair_score,0.20531303291730746,score source signal psi:icf_pair_score: flag: above 0.1 (mean 0.00162116),hmrec: a score source of v2 is outside its limits,opened,2026-12-24T03:28:30Z,33,

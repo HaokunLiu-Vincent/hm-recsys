@@ -1,0 +1,16 @@
+{
+  "week": "S04",
+  "order": "prerank",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "run_id": "o6-dcn-s04-20261224T031427Z",
+  "files": {
+    "part-00000.parquet": "f34c0ba25c38ca6d54b7c79e497ac48ea37ae8049d664ce5b3afbba86b149c64",
+    "part-00001.parquet": "eae728b49036319478b91f2ccac94e2ceeb477884b918a0a63db46cfdb1b4cf9",
+    "part-00002.parquet": "994741a637b7717d553e92e83ea7ce6efbe9a0543506cf48cac080e2e3481d67"
+  }
+}

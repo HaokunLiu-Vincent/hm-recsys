@@ -1,0 +1,74 @@
+week,kind,task,computed_by,folders,equal_folders,files,equal_files,different,repeat_equal_folders
+T4,chains/r12/{closed},c4-chain-r12,gpu,1,1,1,1,,not repeated
+T4,chains/r6/{closed},c4-chain-r6,gpu,1,1,1,1,,not repeated
+T4,search/{week}/r5_factors,o1-base,cpu,1,1,5,5,,not repeated
+T4,search/{shard}/r5_factors,o1-base,cpu,5,5,25,25,,not repeated
+T4,prerank_search/m0-models/{week},o2-prerank,cpu,1,1,1,1,,not repeated
+T4,final_test/lgb_model/{week},o3-lgb,cpu,1,1,1,1,,not repeated
+T4,final_test/dcn_model/{week},o4-dcn,gpu,1,0,1,0,final_test/dcn_model/T4,not repeated
+T4,search/{shard}/r1_popularity,o5-shard,cpu,5,5,15,15,,not repeated
+T4,search/{shard}/r2_repurchase,o5-shard,cpu,5,5,15,15,,not repeated
+T4,search/{shard}/r3_sibling,o5-shard,cpu,5,5,15,15,,not repeated
+T4,search/{shard}/r5_wals,o5-shard,cpu,5,5,15,15,,not repeated
+T4,search/{shard}/r6_twotower,o5-shard,cpu,5,5,15,15,,not repeated
+T4,search/{shard}/r7_coldstart,o5-shard,cpu,5,5,15,15,,not repeated
+T4,search/{shard}/r6v2_vectors,o5-shard,cpu,5,5,25,25,,not repeated
+T4,prerank/{shard}/lookups,o5-shard,cpu,5,5,25,25,,not repeated
+T4,prerank/{shard}/r12_vectors,o5-shard,cpu,5,5,25,25,,not repeated
+T4,prerank/{shard}/r4_source,o5-shard,cpu,5,5,10,10,,not repeated
+T4,prerank/{shard}/table,o5-shard,cpu,5,5,15,15,,not repeated
+T4,prerank_search/m0-panels/{shard},o5-shard,cpu,5,5,15,15,,not repeated
+T4,ranking/{shard}/wide,o5-shard,cpu,5,5,15,15,,not repeated
+T4,final_test/lgb_scores/{shard},o5-shard,cpu,5,5,15,15,,not repeated
+T4,final_test/top12-lightgbm-alone/{shard},o5-shard,cpu,5,5,15,15,,not repeated
+T4,final_test/top12-lightgbm/{shard},o6-dcn,cpu,5,5,15,15,,not repeated
+T4,final_test/top12-prerank/{shard},o6-dcn,cpu,5,5,15,15,,not repeated
+T4,final_test/top12-rrf/{shard},o6-dcn,cpu,5,5,15,15,,not repeated
+T4,final_test/dcn_scores/{shard},o6-dcn,gpu,5,0,15,0,final_test/dcn_scores/S01 final_test/dcn_scores/S02 final_test/dcn_scores/S03 final_test/dcn_scores/S04 final_test/dcn_scores/S05,not repeated
+T4,final_test/top12-dcnv2/{shard},o6-dcn,gpu,5,4,15,14,final_test/top12-dcnv2/S01,not repeated
+T4,final_test/top12-blend/{shard},o6-dcn,gpu,5,2,15,12,final_test/top12-blend/S01 final_test/top12-blend/S03 final_test/top12-blend/S05,not repeated
+K,chains/r12/{closed},c4-chain-r12,gpu,1,0,1,0,chains/r12/T4,0
+K,chains/r6/{closed},c4-chain-r6,gpu,1,0,1,0,chains/r6/T4,0
+K,search/{week}/r5_factors,o1-base,cpu,1,1,5,5,,1
+K,search/{shard}/r5_factors,o1-base,cpu,5,5,25,25,,5
+K,prerank_search/m0-models/{week},o2-prerank,cpu,1,1,1,1,,1
+K,final_test/lgb_model/{week},o3-lgb,cpu,1,1,1,1,,1
+K,final_test/dcn_model/{week},o4-dcn,gpu,1,0,1,0,final_test/dcn_model/K,0
+K,search/{shard}/r1_popularity,o5-shard,cpu,5,5,15,15,,5
+K,search/{shard}/r2_repurchase,o5-shard,cpu,5,5,15,15,,5
+K,search/{shard}/r3_sibling,o5-shard,cpu,5,5,15,15,,5
+K,search/{shard}/r5_wals,o5-shard,cpu,5,5,15,15,,5
+K,search/{shard}/r6_twotower,o5-shard,cpu,5,5,15,15,,5
+K,search/{shard}/r7_coldstart,o5-shard,cpu,5,5,15,15,,5
+K,search/{shard}/r6v2_vectors,o5-shard,cpu,5,5,25,25,,5
+K,prerank/{shard}/lookups,o5-shard,cpu,5,5,25,25,,5
+K,prerank/{shard}/r12_vectors,o5-shard,cpu,5,5,25,25,,5
+K,prerank/{shard}/r4_source,o5-shard,cpu,5,5,10,10,,5
+K,prerank/{shard}/table,o5-shard,cpu,5,5,15,15,,5
+K,prerank_search/m0-panels/{shard},o5-shard,cpu,5,5,15,15,,5
+K,ranking/{shard}/wide,o5-shard,cpu,5,5,15,15,,5
+K,final_test/lgb_scores/{shard},o5-shard,cpu,5,5,15,15,,5
+K,final_test/top12-lightgbm-alone/{shard},o5-shard,cpu,5,5,15,15,,5
+K,final_test/top12-lightgbm/{shard},o6-dcn,cpu,5,5,15,15,,5
+K,final_test/top12-prerank/{shard},o6-dcn,cpu,5,5,15,15,,5
+K,final_test/top12-rrf/{shard},o6-dcn,cpu,5,5,15,15,,5
+K,final_test/dcn_scores/{shard},o6-dcn,gpu,5,0,15,0,final_test/dcn_scores/S01 final_test/dcn_scores/S02 final_test/dcn_scores/S03 final_test/dcn_scores/S04 final_test/dcn_scores/S05,0
+K,final_test/top12-dcnv2/{shard},o6-dcn,gpu,5,2,15,9,final_test/top12-dcnv2/S02 final_test/top12-dcnv2/S04 final_test/top12-dcnv2/S05,2
+K,final_test/top12-blend/{shard},o6-dcn,gpu,5,4,15,14,final_test/top12-blend/S05,5
+K,search/{closed}/r1_popularity,c3-samples,cpu,1,1,14,14,,1
+K,search/{closed}/r2_repurchase,c3-samples,cpu,1,1,14,14,,1
+K,search/{closed}/r3_sibling,c3-samples,cpu,1,1,14,14,,1
+K,search/{closed}/r5_wals,c3-samples,cpu,1,1,14,14,,1
+K,search/{closed}/r6_twotower,c3-samples,cpu,1,1,14,14,,1
+K,search/{closed}/r7_coldstart,c3-samples,cpu,1,1,14,14,,1
+K,prerank/{closed}/table,c3-samples,cpu,1,1,14,14,,1
+K,prerank/{closed}/samples,c3-samples,cpu,1,1,14,14,,1
+K,prerank_search/m0-panels/{closed},c3-samples,cpu,1,1,14,14,,1
+K,ranking/{closed}/wide,c3-samples,cpu,1,1,14,14,,1
+K,ranking/{closed}/samples,c3-samples,cpu,1,1,14,14,,1
+K,final_test/top12-lightgbm/{closed},c3-samples,cpu,1,1,14,14,,1
+K,final_test/top12-lightgbm-alone/{closed},c3-samples,cpu,1,1,14,14,,1
+K,final_test/top12-prerank/{closed},c3-samples,cpu,1,1,14,14,,1
+K,final_test/top12-rrf/{closed},c3-samples,cpu,1,1,14,14,,1
+K,final_test/top12-dcnv2/{closed},c3-samples,gpu,1,0,14,13,final_test/top12-dcnv2/T4,1
+K,final_test/top12-blend/{closed},c3-samples,gpu,1,0,14,11,final_test/top12-blend/T4,1

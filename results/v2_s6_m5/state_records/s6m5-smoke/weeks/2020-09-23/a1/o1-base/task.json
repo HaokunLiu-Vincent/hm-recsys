@@ -1,0 +1,237 @@
+{
+  "anchor": "2020-09-23",
+  "attempt": 1,
+  "customers": 68984,
+  "files": [
+    {
+      "bytes": 204712,
+      "key": "states/s6m5-smoke-20200923-a1/search/K/r5_factors/item_article_idx.npy",
+      "sha256": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec"
+    },
+    {
+      "bytes": 26186880,
+      "key": "states/s6m5-smoke-20200923-a1/search/K/r5_factors/item_vectors.npy",
+      "sha256": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3"
+    },
+    {
+      "bytes": 276064,
+      "key": "states/s6m5-smoke-20200923-a1/search/K/r5_factors/user_customer_idx.npy",
+      "sha256": "9631d188a190db57c6b7075c6ea4f1f393acdb8009174e1a9f10229152627530"
+    },
+    {
+      "bytes": 35319936,
+      "key": "states/s6m5-smoke-20200923-a1/search/K/r5_factors/user_vectors.npy",
+      "sha256": "cc5e45ed75edf15658e49f1b31a001adc6161ab3052250cd1568e9efafba014e"
+    },
+    {
+      "bytes": 119,
+      "key": "states/s6m5-smoke-20200923-a1/search/K/r5_factors/vectors.json",
+      "sha256": "328de443e8bb1063e5186b0e14502c7aba734a9dadb3ac54adcdda3bc3cf3552"
+    },
+    {
+      "bytes": 661,
+      "key": "states/s6m5-smoke-20200923-a1/search/K/r5_factors.json",
+      "sha256": "9da31a6f3423aa0a8b5bf06a542a88fda24c0cafed4b179a868ade1f658aeb2a"
+    },
+    {
+      "bytes": 204712,
+      "key": "states/s6m5-smoke-20200923-a1/search/S01/r5_factors/item_article_idx.npy",
+      "sha256": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec"
+    },
+    {
+      "bytes": 26186880,
+      "key": "states/s6m5-smoke-20200923-a1/search/S01/r5_factors/item_vectors.npy",
+      "sha256": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3"
+    },
+    {
+      "bytes": 55316,
+      "key": "states/s6m5-smoke-20200923-a1/search/S01/r5_factors/user_customer_idx.npy",
+      "sha256": "0b85b3c0cd871645dcda7714bd4115005c08bdbe7d718e5cb7bd8d7414768a9e"
+    },
+    {
+      "bytes": 7064192,
+      "key": "states/s6m5-smoke-20200923-a1/search/S01/r5_factors/user_vectors.npy",
+      "sha256": "c0dcd6ed26e6da05bb6d62dc947a75c05b963d2b2525ecd981a601fb89f25d4d"
+    },
+    {
+      "bytes": 120,
+      "key": "states/s6m5-smoke-20200923-a1/search/S01/r5_factors/vectors.json",
+      "sha256": "31e1342197913de043f40250018421fe4b420fc253e2a3f81a488b571a9e6144"
+    },
+    {
+      "bytes": 756,
+      "key": "states/s6m5-smoke-20200923-a1/search/S01/r5_factors.json",
+      "sha256": "ba335ec03723a59f003d9850a8368abe2d47e244da623f49511ab53f479b4d34"
+    },
+    {
+      "bytes": 204712,
+      "key": "states/s6m5-smoke-20200923-a1/search/S02/r5_factors/item_article_idx.npy",
+      "sha256": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec"
+    },
+    {
+      "bytes": 26186880,
+      "key": "states/s6m5-smoke-20200923-a1/search/S02/r5_factors/item_vectors.npy",
+      "sha256": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3"
+    },
+    {
+      "bytes": 55316,
+      "key": "states/s6m5-smoke-20200923-a1/search/S02/r5_factors/user_customer_idx.npy",
+      "sha256": "3eee0aae9d32450722e8047f2246193752f1b693164e043663379918aa248fe9"
+    },
+    {
+      "bytes": 7064192,
+      "key": "states/s6m5-smoke-20200923-a1/search/S02/r5_factors/user_vectors.npy",
+      "sha256": "4861b5e84420673239ab7437b47582b663b4c4d813a45cfffb436814f83ffabd"
+    },
+    {
+      "bytes": 120,
+      "key": "states/s6m5-smoke-20200923-a1/search/S02/r5_factors/vectors.json",
+      "sha256": "929644122274d70b739dbf70f7b5aecfb2c5a7147bcd626ce23391ccabba9d0f"
+    },
+    {
+      "bytes": 756,
+      "key": "states/s6m5-smoke-20200923-a1/search/S02/r5_factors.json",
+      "sha256": "f191a77a2201c90d8c1d8dbeed4dcf67a54373bdae72339d89e43cdf95319034"
+    },
+    {
+      "bytes": 204712,
+      "key": "states/s6m5-smoke-20200923-a1/search/S03/r5_factors/item_article_idx.npy",
+      "sha256": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec"
+    },
+    {
+      "bytes": 26186880,
+      "key": "states/s6m5-smoke-20200923-a1/search/S03/r5_factors/item_vectors.npy",
+      "sha256": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3"
+    },
+    {
+      "bytes": 55316,
+      "key": "states/s6m5-smoke-20200923-a1/search/S03/r5_factors/user_customer_idx.npy",
+      "sha256": "c22fe8ee5dfaa896a082cd73e2898a80583ac3e1ddede50f5044b797333e46d5"
+    },
+    {
+      "bytes": 7064192,
+      "key": "states/s6m5-smoke-20200923-a1/search/S03/r5_factors/user_vectors.npy",
+      "sha256": "900a0ad613bc1008fd8f32985d75c64b4af7085aab6fcd7e988067bff3a32c85"
+    },
+    {
+      "bytes": 120,
+      "key": "states/s6m5-smoke-20200923-a1/search/S03/r5_factors/vectors.json",
+      "sha256": "38e71cb34d88f5ae4ed0f57753f10ae436ed391971cf46053a21591dec1ad42a"
+    },
+    {
+      "bytes": 756,
+      "key": "states/s6m5-smoke-20200923-a1/search/S03/r5_factors.json",
+      "sha256": "9b7299cbb63e4388de8a33f44a100c6b70e8e49910ae3cb61bad1f86cf3cbef0"
+    },
+    {
+      "bytes": 204712,
+      "key": "states/s6m5-smoke-20200923-a1/search/S04/r5_factors/item_article_idx.npy",
+      "sha256": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec"
+    },
+    {
+      "bytes": 26186880,
+      "key": "states/s6m5-smoke-20200923-a1/search/S04/r5_factors/item_vectors.npy",
+      "sha256": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3"
+    },
+    {
+      "bytes": 55316,
+      "key": "states/s6m5-smoke-20200923-a1/search/S04/r5_factors/user_customer_idx.npy",
+      "sha256": "9aed6fa4cbf7cf0438f0b281adcac9597d44710b34285b1c0a6724036206c00d"
+    },
+    {
+      "bytes": 7064192,
+      "key": "states/s6m5-smoke-20200923-a1/search/S04/r5_factors/user_vectors.npy",
+      "sha256": "9c133c4a8478650ed743adf88499f9db8a649fd19386fe1c9bb104219e67d791"
+    },
+    {
+      "bytes": 120,
+      "key": "states/s6m5-smoke-20200923-a1/search/S04/r5_factors/vectors.json",
+      "sha256": "b227469a07999d22db861f6814cc036bad34bad7885cd9fa753139f52d4662f4"
+    },
+    {
+      "bytes": 756,
+      "key": "states/s6m5-smoke-20200923-a1/search/S04/r5_factors.json",
+      "sha256": "736253026840d9185e4939b8377959c3b84ed9249fc8066a67ae57f2b056581e"
+    },
+    {
+      "bytes": 204712,
+      "key": "states/s6m5-smoke-20200923-a1/search/S05/r5_factors/item_article_idx.npy",
+      "sha256": "459df083a29db72c6d70a366aeb17160ccd8b77689b4cd169c40f8a864e553ec"
+    },
+    {
+      "bytes": 26186880,
+      "key": "states/s6m5-smoke-20200923-a1/search/S05/r5_factors/item_vectors.npy",
+      "sha256": "2879610e8b10ab947afd0d24b05daa122a7a4a0473a287a1b6f618d6b90562b3"
+    },
+    {
+      "bytes": 55312,
+      "key": "states/s6m5-smoke-20200923-a1/search/S05/r5_factors/user_customer_idx.npy",
+      "sha256": "7c5a7ee89c71a21d85c11a4326c7da4b1759c897f449c627673fbbe827320467"
+    },
+    {
+      "bytes": 7063680,
+      "key": "states/s6m5-smoke-20200923-a1/search/S05/r5_factors/user_vectors.npy",
+      "sha256": "746d3455cf4beb314c2334ffdde8f84d539cc2cbb334ccc0a7f265096327864f"
+    },
+    {
+      "bytes": 120,
+      "key": "states/s6m5-smoke-20200923-a1/search/S05/r5_factors/vectors.json",
+      "sha256": "cb2f0a0ceb5def03e9666518f48af9c4c7c73a0fc4b552283688a956a634b0ba"
+    },
+    {
+      "bytes": 756,
+      "key": "states/s6m5-smoke-20200923-a1/search/S05/r5_factors.json",
+      "sha256": "1a540a50db944a78433c74accc70fbe872f0db5bb8e03ccc16808a898ff0c954"
+    },
+    {
+      "bytes": 426219,
+      "key": "states/s6m5-smoke-20200923-a1/recall/K/queries.parquet",
+      "sha256": "ac35cf9269e0e066a2da25708381410d3b9b55b0b8cd44e61ba00412a043dcec"
+    },
+    {
+      "bytes": 82834,
+      "key": "states/s6m5-smoke-20200923-a1/recall/S01/queries.parquet",
+      "sha256": "08dde746930e6dd0eb4b6d4bb8e236cdeb511303e9ee37d2c1e1f34482aaf674"
+    },
+    {
+      "bytes": 84282,
+      "key": "states/s6m5-smoke-20200923-a1/recall/S02/queries.parquet",
+      "sha256": "e1f3e6f57207312d02b57d58908f8dbab21fe23bd6643f6d12270752c7f0b23d"
+    },
+    {
+      "bytes": 84207,
+      "key": "states/s6m5-smoke-20200923-a1/recall/S03/queries.parquet",
+      "sha256": "ce2e2a1a3b4c0a485ddfefcae00ab2048f3df7bab2d3abe0b24ac19f2abc3f27"
+    },
+    {
+      "bytes": 84172,
+      "key": "states/s6m5-smoke-20200923-a1/recall/S04/queries.parquet",
+      "sha256": "cc1ede3c75aafb7ecf1e608185bcdb29c8f83bc14bbddf5b5590bb13c4317e66"
+    },
+    {
+      "bytes": 84128,
+      "key": "states/s6m5-smoke-20200923-a1/recall/S05/queries.parquet",
+      "sha256": "7bd9d897a463a663b7549a7049e760e4f8b98c7c5ce5df99e1b703f5178fd7fd"
+    },
+    {
+      "bytes": 363,
+      "key": "states/s6m5-smoke-20200923-a1/results/shards.csv",
+      "sha256": "b9f348ef6a207bad326f38d8a9cb799ebe939e4622a9fd570c9f9a0be3d4ff22"
+    }
+  ],
+  "finished_at_utc": "2026-12-24T02:58:05+00:00",
+  "git_commit": "0f6f16218610eabd347a3d9da9fd754d5468bccb",
+  "gpu_digest": "sha256:d71417f0b5e9ec6d7af70fb64590259ab7b368c8986bdcdad5e9a3379f9c64cb",
+  "list": "smoke",
+  "machine_type": "c4-highcpu-16",
+  "pipeline_digest": "sha256:ddeee0b8a910d78bd4646e29b3e7ae093e9f8a408850bed46124a8effd91ec88",
+  "run": "885882634532552704",
+  "seconds": 102.34813572700001,
+  "shards": 5,
+  "status": "done",
+  "threads": "all",
+  "try": "o1-base-4213851976712060928",
+  "unit": "o1-base",
+  "week": "K",
+  "work_state": "states/s6m5-smoke-20200923-a1"
+}

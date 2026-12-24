@@ -1,0 +1,39 @@
+{
+  "fold": "T4",
+  "channel": "r2_repurchase",
+  "quota": 100,
+  "parts": 3,
+  "rows": 1688518,
+  "queries_with_rows": 12297,
+  "max_rows": 100,
+  "detail": "",
+  "git_commit": "0f6f16218610eabd347a3d9da9fd754d5468bccb",
+  "moved_from": [
+    "states/s6m5-smoke-20200916-a1/search/S01/r2_repurchase",
+    "states/s6m5-smoke-20200916-a1/search/S02/r2_repurchase",
+    "states/s6m5-smoke-20200916-a1/search/S03/r2_repurchase",
+    "states/s6m5-smoke-20200916-a1/search/S04/r2_repurchase",
+    "states/s6m5-smoke-20200916-a1/search/S05/r2_repurchase"
+  ],
+  "buyers": 68984,
+  "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value computed (docs/mlops_v2.md \u00a77)",
+  "bytes_read": 7435837,
+  "read_seconds": 3.4737497419999954,
+  "readers": 8,
+  "files": {
+    "part-00000.parquet": "bb68167a841021825be12bbce27bf1111f709ed443862c5d21a0c6084bf29a8b",
+    "part-00001.parquet": "2476eba870201b63d9be871ae25c8d0c3a9b75066dbb2a1d1883f34e9e66c27d",
+    "part-00002.parquet": "780fa965f4f20253c9e08b32a1e6a74a6c7f285db336f76743b72924d194f7dd",
+    "part-00003.parquet": "e42bd0c1056016c3fc532e3851517aecdbf1ea7f71674eddeb4449c8c498cc3b",
+    "part-00004.parquet": "89a7061281b7c06a622b2e82fe07314ef916e082be3f06252b0309871812444b",
+    "part-00005.parquet": "6bce654cfe5601b83a610e91a9a7f14f57f8f1685ce83658c8bf37cb5868265a",
+    "part-00006.parquet": "da659aef0431116d52d05e9be3853c21630db218524a9fa9a45b67e291974ee8",
+    "part-00007.parquet": "a4354110134d5216e1dc00957ff1f444aef89a833f37eb4fe1586b5696ddb368",
+    "part-00008.parquet": "c6f35bb50e385251b657169ea20eacac1c4d736121cb6c8efa13309b7e932311",
+    "part-00009.parquet": "8963cf8bc11996f63006b550160e7be7ef1acd7d499132dc223717a17084e5fc",
+    "part-00010.parquet": "6dbd8e2e7f7e7780ab80b4082ff736142a6fc21a5db88ece8ae636f9fb66840a",
+    "part-00011.parquet": "3beffa3a2f5826e2cfed825442e1bdaf3a29057bd323a66fc4c9528e55bbdd4e",
+    "part-00012.parquet": "67aaf184ec5ccb4ef800201f9e9ae1f3e662abd7d68e1f7fa7c10da5341a2925",
+    "part-00013.parquet": "74bd20176fadadf318d0f4ac220d25e0dcd7df3384cc6a919e7318bceba4c842"
+  }
+}

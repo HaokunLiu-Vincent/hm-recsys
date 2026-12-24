@@ -1,0 +1,17 @@
+{
+  "fold": "S01",
+  "channel": "r7_coldstart",
+  "quota": 100,
+  "parts": 3,
+  "rows": 1379700,
+  "queries_with_rows": 13797,
+  "max_rows": 100,
+  "detail": "",
+  "run_id": "o5-shard-s01-20261224T022359Z",
+  "git_commit": "0f6f16218610eabd347a3d9da9fd754d5468bccb",
+  "files": {
+    "part-00000.parquet": "9b25a781c965caf4978c60708b010a2a804bb01e8b6789189c89934e80973c5b",
+    "part-00001.parquet": "8e9ac8e178db4ee85f00f029c451c967ce0c909428810c49529d0b655e6f71fe",
+    "part-00002.parquet": "f6453910248d32bff09be4e7270e1d595d8e3681296369e321ca838132c44fb3"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "week": "T4",
+  "order": "dcnv2",
+  "k": 12,
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "serve": "blend",
+  "moved_from": [
+    "states/s6m5-smoke-20200916-a1/final_test/top12-dcnv2/S01",
+    "states/s6m5-smoke-20200916-a1/final_test/top12-dcnv2/S02",
+    "states/s6m5-smoke-20200916-a1/final_test/top12-dcnv2/S03",
+    "states/s6m5-smoke-20200916-a1/final_test/top12-dcnv2/S04",
+    "states/s6m5-smoke-20200916-a1/final_test/top12-dcnv2/S05"
+  ],
+  "buyers": 68984,
+  "rows": 827808,
+  "how": "the buyers' rows of every shard, with their buyers-mode query ids; no value computed (docs/mlops_v2.md \u00a77)",
+  "bytes_read": 1684123,
+  "read_seconds": 3.212303821999967,
+  "readers": 8,
+  "files": {
+    "part-00000.parquet": "5323719ada4a4a69514c78a075c53b2c275a9b72a08eb201d2d95b54892ada52",
+    "part-00001.parquet": "434364214694d3ae8fff72ba384d0bd03c83c8c475736cdc94954bf4ea3ccba8",
+    "part-00002.parquet": "559ca54ff0d09cf08bb2f0c5b766cc427f9ba9a63ef016873f7347e0ca6add66",
+    "part-00003.parquet": "db8cdbbb5e833558b504eff6e01f3f5aacd4b0273cefd7b3368fb80eccc4622e",
+    "part-00004.parquet": "802e207b70e2a85dbd635ede214f3ab3100a0bb0bd17d709ada76c2133823555",
+    "part-00005.parquet": "70844ff755ae943fcc13c475a8f5d55d032eed14affd09cdf5e65af723c28616",
+    "part-00006.parquet": "485aaaa1dbe5be10245996b10d05566da0dbdfa356b9497efd9ded3e11be0172",
+    "part-00007.parquet": "6786d886217ec9db91f46c83cf0ebadbb4c2597cf0fcdc8520e9c54553d45de8",
+    "part-00008.parquet": "33422b14877aae9adf62698d4698ad858491cb64981ca5e32b73b76da341b648",
+    "part-00009.parquet": "db0c38fcf3e5178b19678c0a6321cedda176cc5d6ba78ab80a63a9e26dbfbf5b",
+    "part-00010.parquet": "7f36811013982d964048083936a81f4f1239c777dd8843b7588b7633644948d2",
+    "part-00011.parquet": "ff20b58b1a90bb32cc837b1a3d5ea0a0e2b0b43dc09fe7049d56762aa89d6274",
+    "part-00012.parquet": "ae4564c09271a8173f4d71e82481406ce91321c93bd7579677783a8d310d1606",
+    "part-00013.parquet": "e1431f267be401f36e32bcc7ff11ca06b9f3168e24653e27cdfa0974c918039d"
+  }
+}

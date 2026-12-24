@@ -1,0 +1,17 @@
+{
+  "fold": "S01",
+  "channel": "r6_twotower",
+  "quota": 1350,
+  "parts": 3,
+  "rows": 18625950,
+  "queries_with_rows": 13797,
+  "max_rows": 1350,
+  "detail": "",
+  "run_id": "o5-shard-s01-20261224T022359Z",
+  "git_commit": "0f6f16218610eabd347a3d9da9fd754d5468bccb",
+  "files": {
+    "part-00000.parquet": "cbfa0908949f8b3ec5c30723461953a1a2167f39e25ef844f467b7602e93aa23",
+    "part-00001.parquet": "1fa178f6e66fe7da54cf483fbbf93ad6c3ce52a514eec2b3b13492ed479a59ad",
+    "part-00002.parquet": "7c156b6faa9fd11803e425c48f6f0017ed385b6eb00a0546dc6fbce66da2a539"
+  }
+}
