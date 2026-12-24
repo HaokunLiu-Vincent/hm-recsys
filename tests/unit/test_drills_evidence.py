@@ -77,11 +77,15 @@ def line(kind: str, at: str, job: str, **fields: str) -> dict[str, Any]:
             "jsonPayload": {"hmrec_alert": kind, "note": "a drill", **fields}}  # fmt: skip
 
 
-def incident(policy: str, source: dict[str, str], opened: str, closed: str = "") -> dict[str, Any]:
+def incident(
+    policy: str, source: dict[str, str], opened: str, closed: str = "", **labels: str
+) -> dict[str, Any]:
     alert: dict[str, Any] = {"openTime": f"2026-12-23T{opened}Z", "resource": {"labels": source},
                              "policy": {"displayName": policy}}  # fmt: skip
     if closed:
         alert["closeTime"] = f"2026-12-23T{closed}Z"
+    if labels:
+        alert["log"] = {"extractedLabels": labels}
     return alert
 
 
@@ -127,6 +131,44 @@ def test_a_line_opens_an_incident_joins_one_or_has_none() -> None:
     assert (last["run"], last["message"], last["note"]) == (
         "s6m4-drill-1-run-1", "some tasks failed", "")  # fmt: skip
     assert "never-copied" not in str(rows)
+
+
+def test_an_incident_names_the_job_of_its_latest_line_and_still_belongs_to_its_first() -> None:
+    # As the API answered for v2-s6-m5's drill 10 (2026-12-24): the run's task failed in job 11 at
+    # 03:50:50 and opened an incident at 03:51:22. Another job, 12, failed at 03:55:57 and joined
+    # it. Read at 03:54 the incident named job 11, read at 03:57 it named job 12.
+    stopped = POLICIES["step_failed"]
+    lines = read_lines(
+        [line("step_failed", "03:50:50", "11"), line("step_failed", "03:55:57", "12")]
+    )
+
+    def found(source: str, **labels: str) -> list[tuple[str, str, str]]:
+        answer = {"alerts": [incident(stopped, {"job_id": source}, "03:51:22", **labels)]}
+        rows = alert_rows(lines, read_incidents(answer), POLICIES, STATES)
+        return [(row["job_id"], row["incident"], row["seconds_between"]) for row in rows]
+
+    first_then_joined = [("11", OPENED, "32"), ("12", JOINED, "")]
+    assert found("11", note="a drill") == first_then_joined  # the earlier answer
+    assert found("12", note="a drill") == first_then_joined  # the later one, the same rows
+    # An incident of another note is not this line's, and without labels nothing is guessed.
+    assert found("12", note="another drill") == [("11", NO_INCIDENT, ""), ("12", NO_INCIDENT, "")]
+    assert found("12") == [("11", NO_INCIDENT, ""), ("12", NO_INCIDENT, "")]
+
+
+def test_an_incident_of_a_later_line_is_not_given_to_an_earlier_one() -> None:
+    # Job 11's line opened nothing. An hour later job 12's opened an incident, which job 13's line
+    # joined: it names 13 by now, and the last line before its opening is 12's.
+    stopped = POLICIES["step_failed"]
+    entries = [
+        line("step_failed", "01:00:00", "11"),
+        line("step_failed", "02:00:00", "12"),
+        line("step_failed", "02:04:00", "13"),
+    ]
+    answer = {"alerts": [incident(stopped, {"job_id": "13"}, "02:00:20", note="a drill")]}
+    states = {job: ("3", "s6m4-drill-3") for job in ("11", "12", "13")}
+    rows = alert_rows(read_lines(entries), read_incidents(answer), POLICIES, states)
+    assert [(row["job_id"], row["incident"]) for row in rows] == [
+        ("11", NO_INCIDENT), ("12", OPENED), ("13", JOINED)]  # fmt: skip
 
 
 def test_a_line_of_the_drill_service_stands_without_the_services_name() -> None:

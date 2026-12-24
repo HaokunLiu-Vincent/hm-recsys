@@ -15,13 +15,17 @@ An alert is proved by its line and its incident, not by a console and not by an 
 minutes after its last line: further lines of the same kind, run and note join it. So a line either
 OPENED an incident, JOINED one, or has none.
 
+An incident does not say which line opened it. The job it names is that of the LATEST line that
+joined it: in v2-s6-m5's drill 10 the incident of the run's task named another job five minutes
+later. What stays are the labels its policy took from the line (the note, the run).
+
 A pipeline run's log entries carry the name of the account it ran as: no function here copies a
 field that is not named below. This module imports only the standard library.
 """
 
 import json
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -112,12 +116,17 @@ class Line:
 
 @dataclass(frozen=True)
 class Incident:
-    """One incident of an alert policy."""
+    """One incident of an alert policy.
+
+    source: the job, run or service of the latest line that joined it, not always of the first.
+    labels: what the policy took from its lines (note, run); the same as long as it is open.
+    """
 
     policy: str
     source: str
     opened: str
     closed: str  # "" while it is open
+    labels: Mapping[str, str] = field(default_factory=dict)
 
 
 def seconds(moment: str) -> datetime:
@@ -160,20 +169,50 @@ def read_incidents(answer: Mapping[str, Any]) -> list[Incident]:
             source=source_of(alert.get("resource", {})),
             opened=alert["openTime"],
             closed=alert.get("closeTime", ""),
+            labels=alert.get("log", {}).get("extractedLabels", {}),
         )
         for alert in answer.get("alerts", [])
     ]
     return sorted(incidents, key=lambda incident: incident.opened)
 
 
+def opened_by_another(
+    incident: Incident, lines: Sequence[Line], policies: Mapping[str, str]
+) -> Line | None:
+    """The line that opened an incident which now names the job of a later line, if it does.
+
+    That is so when the job it names wrote no line up to its opening. The opener is then the last
+    line before the opening that has the incident's labels.
+
+    Args:
+        incident: One incident.
+        lines: Every line of the time, oldest first.
+        policies: Alert kind -> the display name of the policy that watches it.
+
+    Returns:
+        The line; None if the incident names its opener's own job, has no labels, or no line fits.
+    """
+    before = [line for line in lines
+              if policies.get(line.kind) == incident.policy
+              and seconds(line.at) <= seconds(incident.opened)]  # fmt: skip
+    if not incident.labels or any(line.source == incident.source for line in before):
+        return None
+    fitting = [line for line in before
+               if all(line.fields.get(name, "") == value
+                      for name, value in incident.labels.items())]  # fmt: skip
+    return fitting[-1] if fitting else None
+
+
 def match(lines: Sequence[Line], incidents: Sequence[Incident], policies: Mapping[str, str]
           ) -> list[tuple[Line, str, Incident | None]]:  # fmt: skip
     """Each line with what became of it: it opened an incident, joined one, or has none.
 
-    An incident belongs to the first line of its policy and its source that is not later than it. A
-    line joins an incident of its policy that was open when it came, or that an earlier line of the
-    same source opened.
+    An incident belongs to the first line of its policy and its source that is not later than it. If
+    it names the job of a later line by now, it belongs to the line of opened_by_another. A line
+    joins an incident of its policy that was open when it came, or that an earlier line of the same
+    source opened.
     """
+    openers = [opened_by_another(one, lines, policies) for one in incidents]
     taken: set[int] = set()
     result: list[tuple[Line, str, Incident | None]] = []
     for line in lines:
@@ -183,7 +222,7 @@ def match(lines: Sequence[Line], incidents: Sequence[Incident], policies: Mappin
             (number, one)
             for number, one in mine
             if number not in taken
-            and one.source == line.source
+            and (one.source == line.source or openers[number] is line)
             and seconds(one.opened) >= seconds(line.at)
         ]
         if opened:
