@@ -1,4 +1,4 @@
-"""Tests of the lists of v2-s6-m4: the bucket and its keep set, the images, the other resources.
+"""Tests of the lists of stage 6: the bucket and its keep set, the images, the other resources.
 
 The bucket is made by hand: three folders of four small objects. The cloud's answers have the
 fields the code reads, in the layout gcloud and the APIs gave on 2026-12-23 (hand-made: Google
@@ -34,6 +34,7 @@ from hmrec.stage6_close.images import (
 )
 from hmrec.stage6_close.resources import RESOURCE_COLUMNS, resource_rows, running_images
 from hmrec.stage6_close.settings import (
+    RECORDS,
     Described,
     KeptPart,
     NeededImages,
@@ -206,7 +207,8 @@ def test_the_committed_config_describes_every_folder_once() -> None:
     raw = load_yaml(CONFIGS / "stage6_close.yaml")
     settings = parse_stage6_close(raw)
     names = [name for entry in settings.folders for name in entry.names]
-    assert len(names) == len(set(names)) == 57
+    # 57 after m4, and the four folders of m5's smoke.
+    assert len(names) == len(set(names)) == 61
     # Every kept part lies in a described folder, and the task's five purposes are there.
     assert all(part.folder in names for part in settings.keep)
     purposes = {part.purpose for part in settings.keep}
@@ -215,8 +217,10 @@ def test_the_committed_config_describes_every_folder_once() -> None:
             "the inputs"} <= purposes  # fmt: skip
     with pytest.raises(ValueError, match="describes twice: \\['inputs'\\]"):
         parse_stage6_close({**raw, "folders": [*raw["folders"], raw["folders"][0]]})
-    with pytest.raises(ValueError, match="milestone must be v2-s6-m4"):
-        parse_stage6_close({**raw, "milestone": "v2-s6-m3"})
+    # The tables of m4 are records: the config names the milestone that writes now.
+    with pytest.raises(ValueError, match="milestone must be v2-s6-m5"):
+        parse_stage6_close({**raw, "milestone": "v2-s6-m4"})
+    assert RECORDS == "v2_s6_m5"
 
 
 def test_the_committed_keep_set_holds_what_a_rollback_to_t4_reads() -> None:

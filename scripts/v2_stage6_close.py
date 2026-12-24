@@ -1,4 +1,4 @@
-"""CLI for the lists and the bill of v2-s6-m4, on the laptop (hmrec.stage6_close).
+"""CLI for the lists and the bill of stage 6, on the laptop (hmrec.stage6_close).
 
     uv run python scripts/v2_stage6_close.py resource-rows <folder>
     uv run python scripts/v2_stage6_close.py resources --listing <file>
@@ -17,8 +17,9 @@ images         the answer of `infra/operate.sh v2-images-list` into registry_ima
 bill           the billing export where it lies (never copied into the repository) against the
                jobs.csv tables of stage 6: billing_*.csv.
 
-Every table is written once into results/v2_s6_m4/ (--out for a trial). NOTHING IS DELETED: these
-are lists. No cloud job runs here and no label is read. Config: configs/v2/stage6_close.yaml.
+Every table is written once into the folder of the milestone that the config names (m4 wrote the
+lists after its drills, m5 writes them again; --out for a trial). NOTHING IS DELETED: these are
+lists. No cloud job runs here and no label is read. Config: configs/v2/stage6_close.yaml.
 """
 
 import argparse
@@ -83,11 +84,10 @@ from hmrec.stage6_close.bucket import (
 )
 from hmrec.stage6_close.images import IMAGE_COLUMNS, image_rows, named_digests, parse_images
 from hmrec.stage6_close.resources import RESOURCE_COLUMNS, resource_rows, running_images
-from hmrec.stage6_close.settings import MILESTONE, Stage6Close, load_stage6_close
+from hmrec.stage6_close.settings import MILESTONE, RECORDS, Stage6Close, load_stage6_close
 from hmrec.v2_runtime import load_v2_runtime_config
 
 LOGGER = get_logger("scripts.v2_stage6_close")
-RECORDS = "v2_s6_m4"
 # Environment variable of infra/operate.sh -> the role its value is the name of.
 ROLES = {"V1_SERVICE": "v1's service", "V2_SERVICE": "v2's service",
          "V2_DRILL_SERVICE": "v2's drill service", "V1_JOB": "v1's weekly job"}  # fmt: skip
@@ -97,7 +97,7 @@ RECORD_FOLDERS = ("results", "configs", "docs")
 
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
-    parser = argparse.ArgumentParser(description="v2-s6-m4: the lists of the cloud, and the bill.")
+    parser = argparse.ArgumentParser(description="Stage 6: the lists of the cloud, and the bill.")
     commands = parser.add_subparsers(dest="command", required=True)
     rows = commands.add_parser("resource-rows", help="the cloud's answers as CSV rows")
     rows.add_argument("folder", type=Path)

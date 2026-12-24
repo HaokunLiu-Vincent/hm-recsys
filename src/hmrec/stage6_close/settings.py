@@ -1,4 +1,8 @@
-"""The settings of the lists and the bill of v2-s6-m4 (configs/v2/stage6_close.yaml).
+"""The settings of the lists and the bill of stage 6 (configs/v2/stage6_close.yaml).
+
+m4 wrote the lists after its drills. m5 writes them again, and then the bill, by the same commands:
+the config describes the bucket as it is after m5, and MILESTONE names the folder of results/ that
+the tables go to. m4's own tables stay as they are.
 
     storage   the list price of the bucket's storage
     folders   what each state and each other top folder of the v2 bucket is, what reads it, and
@@ -29,7 +33,9 @@ from hmrec.config import (
 )
 from hmrec.stage5_close.settings import CategoryRule, parse_categories
 
-MILESTONE = "v2-s6-m4"
+MILESTONE = "v2-s6-m5"
+# The milestone's folder below results/.
+RECORDS = MILESTONE.replace("-", "_")
 CONFIG = "stage6_close.yaml"
 
 

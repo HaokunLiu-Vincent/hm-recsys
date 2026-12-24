@@ -1,11 +1,13 @@
-# Stage 6, v2-s6-m4: the lists of what the cloud holds, a proposed keep set, and what the bill of
-# stage 6's days needs (docs/mlops_v2.md §13; the user's task of 2026-12-23, parts C and D). Read by
+# Stage 6: the lists of what the cloud holds, a proposed keep set, and what the bill of stage 6's
+# days needs (docs/mlops_v2.md §13; the user's task of 2026-12-23, parts C and D). m4 wrote the lists
+# after its drills; m5 writes them again after its smoke and drill 10, by the same commands. Read by
 # hmrec.stage6_close (scripts/v2_stage6_close.py), on the laptop. NOTHING IS DELETED: the user
 # decides everything once, at the end of the project (the user's decision 3 of 2026-12-22).
 #
-# No project id, billing account id, bucket name or address is written here or into a table of m4.
+# No project id, billing account id, bucket name or address is written here or into a table.
 
-milestone: v2-s6-m4
+# The folder of results/ the tables go to: m4's own tables stay as they are.
+milestone: v2-s6-m5
 
 storage:
   usd_per_gib_month: 0.020
@@ -142,12 +144,20 @@ folders:
     lost: "the repeats' checkpoints; the values are in results/v2_s6_m3/"
   - names: [states/s6m3-smoke, states/s6m3-smoke-boot, states/s6m3-smoke-20200916-a1, states/s6m3-smoke-20200923-a1, states/s6m3-smoke-check, states/s6m3-smoke2, states/s6m3-smoke2-boot, states/s6m3-smoke2-20200923-a1]
     what: "m3's smoke from the final images: both ticks, its check, and the copy on which the K week was trained a second time"
-    read_by: "m4's drills are copies of it; a tick with the current code could start from it"
-    lost: "the only state the current code can continue (68,984 customers)"
+    read_by: "nothing now: m4's drills are copies of it, and m5's smoke was compared with it"
+    lost: "the control of m4's drills and of m5's smoke; its records are in results/v2_s6_m3/"
   - prefix: states/s6m4-drill-
     what: "a drill of m4: a copy of a smoke state, or drill 5's of the pipeline's state, and what the drill's run wrote"
     read_by: "a drill service, scaled to zero, for drills 2 and 5"
     lost: "the drill's files; its evidence is in results/v2_s6_m4/"
+  - names: [states/s6m5-smoke, states/s6m5-smoke-boot, states/s6m5-smoke-20200916-a1, states/s6m5-smoke-20200923-a1]
+    what: "m5's smoke: both ticks from the images that check what a chain's checkpoint says of itself"
+    read_by: "drill 10 is a copy of it; a tick with the current code could start from it"
+    lost: "a state that the current code can continue (68,984 customers); its records are in results/v2_s6_m5/"
+  - prefix: states/s6m5-drill-10
+    what: "drill 10: a copy of m5's smoke, R12's parent file under its update's name, and what the run wrote before it stopped"
+    read_by: "nothing"
+    lost: "the drill's files; its evidence is in results/v2_s6_m5/"
 
 # ------------------------------------------------------------------------- THE PROPOSED KEEP SET
 # For the end of the project. The first five purposes are the task's, the sixth is the advisor's
@@ -227,7 +237,9 @@ images:
   - commit: 3420be341a4cb1057e83581abd613967f8bf6c00
     why: "image-v2-s6-m2-1: the live service, and the only code that can continue the pipeline's state"
   - commit: 44fdb3e063c2637d640b02f7d9c024dd970d3be7
-    why: "image-v2-s6-m3-2: the current code of the tick; every drill ran from it"
+    why: "image-v2-s6-m3-2: the code of m3's smoke, and of every run of m4's nine drills"
+  - commit: 0f6f16218610eabd347a3d9da9fd754d5468bccb
+    why: "image-v2-s6-m5-1: the current code of the tick; m5's smoke and drill 10 ran from it"
 
 # ------------------------------------------------------------------------- THE BILL
 # What stage 6 adds to stage 5's settings of the bill (configs/v2/stage5_close.yaml: the currency,
@@ -244,4 +256,4 @@ billing:
     - {name: services, service: "Cloud Run", sku_contains: ""}
     - {name: analysis, service: "BigQuery", sku_contains: ""}
     - {name: monitoring, service: "Cloud Monitoring", sku_contains: ""}
-  milestones: [v2_s6_m0, v2_s6_m1, v2_s6_m2, v2_s6_m3, v2_s6_m4]
+  milestones: [v2_s6_m0, v2_s6_m1, v2_s6_m2, v2_s6_m3, v2_s6_m4, v2_s6_m5]

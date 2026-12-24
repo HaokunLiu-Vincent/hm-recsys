@@ -1,0 +1,13 @@
+release,part,files,bytes,listed_with_this_size,in_the_keep_set,measured_at_utc
+2020-09-16-a1,states/s6m2-pipeline-20200916-a1/prerank_search/m0-models,2,377324,2,2,2026-12-24T04:05:42+00:00
+2020-09-16-a1,states/s6m2-pipeline-20200916-a1/final_test/lgb_model,2,3729886,2,2,2026-12-24T04:05:42+00:00
+2020-09-16-a1,states/s6m2-pipeline-20200916-a1/final_test/dcn_model,2,476520,2,2,2026-12-24T04:05:42+00:00
+2020-09-16-a1,states/s6m2-pipeline-20200916-a1/final_test/top12-blend,306,30742384,306,306,2026-12-24T04:05:42+00:00
+2020-09-16-a1,states/s6m2-pipeline-20200916-a1/final_test/top12-lightgbm-alone,306,30827611,306,306,2026-12-24T04:05:42+00:00
+2020-09-16-a1,states/s6m2-pipeline/releases/2020-09-16-a1,5,154867002,5,5,2026-12-24T04:05:42+00:00
+2020-09-23-a1,states/s6m2-pipeline-20200923-a1/prerank_search/m0-models,2,377095,2,2,2026-12-24T04:05:42+00:00
+2020-09-23-a1,states/s6m2-pipeline-20200923-a1/final_test/lgb_model,2,3724118,2,2,2026-12-24T04:05:42+00:00
+2020-09-23-a1,states/s6m2-pipeline-20200923-a1/final_test/dcn_model,2,476510,2,2,2026-12-24T04:05:42+00:00
+2020-09-23-a1,states/s6m2-pipeline-20200923-a1/final_test/top12-blend,306,30697983,306,306,2026-12-24T04:05:42+00:00
+2020-09-23-a1,states/s6m2-pipeline-20200923-a1/final_test/top12-lightgbm-alone,306,30840168,306,306,2026-12-24T04:05:42+00:00
+2020-09-23-a1,states/s6m2-pipeline/releases/2020-09-23-a1,5,154867057,5,5,2026-12-24T04:05:42+00:00
