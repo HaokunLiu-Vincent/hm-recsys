@@ -1,14 +1,14 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-24, at the end of v2-s6-m5's phase 2. Only the bill of stage 6 is missing.
+> Last written: 2026-12-24, after the advisor accepted v2-s6-m5's phase 2. Only the bill of stage 6 is missing.
 
 ## Milestone in progress
 
-**v2-s6-m5 waits for one thing, the bill of stage 6.** Everything else of it is done (below), on branch `v2-s6-m5-chain-weeks`.
+**v2-s6-m5 waits for one thing, the bill of stage 6.** Everything else of it is done (below), on branch `v2-s6-m5-chain-weeks`, and the advisor accepted it as reported on 2026-12-24.
 
-- **The bill** is read once, from an export of the user's: grouped by SKU, from 2026-12-17 to 2026-12-23 (Pacific time, the day of m5's last job), made at least one full day after that job ended (2026-12-24 03:56 UTC).
-- Then the bill's table goes into `docs/final_report.md` §9, and the branch is merged into `main` with no tag. With that stage 6 is closed.
+- **The bill** is read once, from an export of the user's: grouped by SKU, for the report's days from 2026-12-17 to 2026-12-23 (Pacific time; the last is the day of m5's last job). The user makes it on the evening of 2026-12-25, Sydney time, a full day after the report's day 2026-12-23 ended (2026-12-24 08:00 UTC).
+- Then the bill's table goes into `docs/final_report.md` §9, ci runs, and the branch is merged into `main` with no tag. **Nothing is merged before the bill's table** (the user's word of 2026-12-24). With that stage 6 is closed.
 
 ## Done
 
@@ -248,7 +248,7 @@
 
 ## Waits for the user
 
-- **An export of the bill** (above).
+- **An export of the bill**, on the evening of 2026-12-25, Sydney time (above).
 - **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m5/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
 - **The bill of stage 6's days**, in the same export: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).

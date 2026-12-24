@@ -5370,7 +5370,7 @@ So a disagreement that a record shows, or that a chain's own file shows, does no
 
 ### 10.7 v2-s6-m5: a chain's checkpoint is checked by what it says of itself
 
-In m4 a release was published whose R12 checkpoint was four weekly updates old, because every record named that checkpoint (drill 9b, §10.5). The update's signals showed it. For a checkpoint one, two or three updates behind they would have shown nothing. The user decided on 2026-12-24 that the two checks designed for this are built before stage 6 closes. Phase 1 was approved the same day as built (`docs/decisions.md`, 2026-12-24, "v2-s6-m5: phase 1 approved"), and phase 2 ran on the same day.
+In m4 a release was published whose R12 checkpoint was four weekly updates old, because every record named that checkpoint (drill 9b, §10.5). The update's signals showed it. For a checkpoint one, two or three updates behind they would have shown nothing. The user decided on 2026-12-24 that the two checks designed for this are built before stage 6 closes. Phase 1 was approved the same day as built (`docs/decisions.md`, 2026-12-24, "v2-s6-m5: phase 1 approved"), and phase 2 ran on the same day. The advisor accepted phase 2 as reported, also on 2026-12-24, after computing this section's numbers again from the tables and the branch's history.
 
 **The two checks** (`docs/mlops_v2.md` §8.5), for both chains, R6 and R12:
 
