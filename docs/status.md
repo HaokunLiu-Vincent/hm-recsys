@@ -1,14 +1,13 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-24, after the advisor accepted v2-s6-m5's phase 2. Only the bill of stage 6 is missing.
+> Last written: 2026-12-25, after the bill of stage 6's days was read. Stage 6 is closed.
 
 ## Milestone in progress
 
-**v2-s6-m5 waits for one thing, the bill of stage 6.** Everything else of it is done (below), on branch `v2-s6-m5-chain-weeks`, and the advisor accepted it as reported on 2026-12-24.
+**None. Stage 6, MLOps for v2, is closed** (v2-s6-m0 to m5; `docs/final_report.md` §10.6, §10.7). Its last step was the bill of its days, read on 2026-12-25 from the user's export (§9, Table 7).
 
-- **The bill** is read once, from an export of the user's: grouped by SKU, for the report's days from 2026-12-17 to 2026-12-23 (Pacific time; the last is the day of m5's last job). The user makes it on the evening of 2026-12-25, Sydney time, a full day after the report's day 2026-12-23 ended (2026-12-24 08:00 UTC).
-- Then the bill's table goes into `docs/final_report.md` §9, ci runs, and the branch is merged into `main` with no tag. **Nothing is merged before the bill's table** (the user's word of 2026-12-24). With that stage 6 is closed.
+Stage 7, the documents with the reorganisation recorded on 2026-12-14, starts on the user's task.
 
 ## Done
 
@@ -243,19 +242,22 @@
   - **Labels**: the K tick of the smoke read T4's as m3's did, each read recorded first. Nothing else read one.
   - **Not shown**: a full-customer tick by m5's images; a wrong file of R6, a wrong parent, a wrong file of the bootstrap and an update that trained nothing are shown by tests only.
   - **Cost**: 55 custom jobs in and beside 3 pipeline runs, 1.5755 USD computed, 2.7603 USD counting each job from its creation, of m5's cap of 4; the plan was 1.6425 realistic and 2.4188 worst. **Stage 6: 533 jobs, 21.0196 USD of its cap of 26.**
+  - **The bill of stage 6's days** (`docs/final_report.md` §9, Table 7; the user's export for 2026-12-17 to 2026-12-23): 40.7 AUD, 27.04 USD at the rate it gives (1.505317 AUD per USD), against 21.02 USD computed.
+    - A pipeline task is billed from its start to its end, as it is computed. Three jobs cancelled by hand are not billed.
+    - The T4 has no row, for the second time.
+    - 8.24 USD were never in a computed cost: the images, the buckets' storage and operations, boot disks, network. The operations and boot disks were 11.1% of the billed machines, against 5.1% to the end of stage 5: a plan adds that.
+  - Merged into `main` on 2026-12-25 (fast-forward, no tag).
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and since v2-s5-m4 the bill against them. To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD.
 
 ## Waits for the user
 
-- **An export of the bill**, on the evening of 2026-12-25, Sydney time (above).
-- **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m5/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it.
+- **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m5/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it. Until then the v2 bucket and the images cost about 1.43 AUD (0.95 USD) a day with nothing running (`billing_storage.csv` there).
 - **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
-- **The bill of stage 6's days**, in the same export: every custom job of a run carries the run's billing label `vertex-ai-pipelines-run-billing-id`, so the bill, read by that label, settles which span a pipeline task is billed for (`docs/final_report.md` §10.1).
 - **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. They belong to the same decision.
 - **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides at the end of the project whether any is deleted.
-- **The T4's charge**: the billing export of 2026-12-17 has no row for it, although it bills the GPU jobs' N1 hosts. Another view of the bill would settle it.
-- **The images**: the image registry billed 5.12 AUD in the period, more than the buckets' storage. It held 123 images on 2026-12-24, 219,679,494,053 bytes listed (layers that images share are counted once for each); the list proposes to keep 90, and no record names the other 33 (`results/v2_s6_m5/registry_images.csv`, `docs/mlops_v2.md` §13.4, §13.5).
+- **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
+- **The images**: the image registry billed 5.12 AUD up to 2026-12-17 and 5.23 AUD in the seven days after, each time more than the buckets' storage. It held 123 images on 2026-12-24, 219,679,494,053 bytes listed (layers that images share are counted once for each); the list proposes to keep 90, and no record names the other 33 (`results/v2_s6_m5/registry_images.csv`, `docs/mlops_v2.md` §13.4, §13.5).
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
 
@@ -306,7 +308,7 @@
 - **No job is running.** The computed cost of v2 so far: 914 jobs, 86.1668 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
 - **At rest**:
   - **the bucket's storage**, about 6.65 USD a month: 332.65 GiB (357,181,041,392 bytes, measured on 2026-12-17) × 0.020 USD per GiB-month (the price in `infra/README.md`). Of it, 95.17 GiB are still read (a lock or K's path), 93.62 GiB are `states/s5m2-kaggle`, which stage 6 starts from, and 141.50 GiB nothing reads any more. With stage 6's states the bucket holds 707.08 GiB, about 14.14 USD a month (measured on 2026-12-24, `results/v2_s6_m5/bucket_states.csv`);
-  - **the images** in Artifact Registry, billed 0.0986 USD per GiB-month (derived from the billing export, `docs/final_report.md` §9): 34.48 GiB-months from 2026-12-01 to 2026-12-17;
+  - **the images** in Artifact Registry, billed 0.1001 USD per GiB-month (derived from the second billing export, `docs/final_report.md` §9, Table 7): 34.7 GiB-months from 2026-12-17 to 2026-12-23, 153.671 GiB on average;
   - the tables, the account and the custom role cost nothing.
 
 ## Open questions
