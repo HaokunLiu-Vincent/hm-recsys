@@ -1,0 +1,4 @@
+state,what,files,bytes,in_the_bucket_with_this_size,on_the_delete_list,on_the_keep_list,basis
+states/s6m2-pipeline,what the command listed; its rule on the new listing gives the same keys and sizes,3852,89797986364,3852,3852,0,"results/v2_s6_m2/state_records/s6m2-pipeline/results/, the largest retention table"
+states/s6m3-smoke,what the command listed; its rule on the new listing gives the same keys and sizes,355,5562901741,355,355,0,"results/v2_s6_m3/state_records/s6m3-smoke/results/, the largest retention table"
+states/s6m5-smoke,what the command would list: its rule on the new listing; it never ran here,355,5562846008,355,355,0,"objects_delete.csv and the rule, which holds for the two states above"

@@ -1,0 +1,7 @@
+kind,folders,files,median_seconds_a_file,largest_seconds_a_file
+final_test/dcn_scores,18,288,0.133,0.2
+final_test/lgb_scores,18,288,0.067,0.133
+prerank,54,468,0.133,0.25
+prerank_search/m0-panels,18,288,0.133,0.133
+ranking,18,288,0.133,0.133
+search,144,1908,0.067,0.4

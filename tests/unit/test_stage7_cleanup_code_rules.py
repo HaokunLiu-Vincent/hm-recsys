@@ -30,6 +30,7 @@ MODULES = (
     "mirror.py",
     "records.py",
     "resources.py",
+    "retention.py",
     "settings.py",
     "versions.py",
 )

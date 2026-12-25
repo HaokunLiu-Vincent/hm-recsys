@@ -16,6 +16,13 @@ The proof on a mirror (docs/proposal.md §5.24):
     ... mirror-keys --out <file>                the keys to copy
     ... mirror-run --mirror <folder> --checkout <folder> --home <folder>     the two moves, judged
 
+Point 9, the pipeline's own retention command, asked on paper:
+
+    ... retention --times <file>                retention.csv, retention_rates.csv
+    ... retention-copy --local <folder> --copy <new folder> --checkout <folder> --home <folder>
+                                                the command itself, deleting on a copy of empty
+                                                files: retention_on_a_copy.csv
+
 What infra/operate.sh calls, before and after a request:
 
     ... plan-deletion --run <id> --out <folder> [--list F] [--key K | --folder F] [--delete]
@@ -37,6 +44,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -50,7 +58,7 @@ from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
 from hmrec.stage6_close.resources import RESOURCE_COLUMNS as CLOUD_COLUMNS
 from hmrec.stage6_close.resources import running_images
 from hmrec.stage6_close.settings import load_stage6_close
-from hmrec.stage7_cleanup import deletion, images, lists, mirror, resources, versions
+from hmrec.stage7_cleanup import deletion, images, lists, mirror, resources, retention, versions
 from hmrec.stage7_cleanup.after import INSTANCE_COLUMNS, OBJECT_STATE_COLUMNS
 from hmrec.stage7_cleanup.differences import DIFFERENCE_COLUMNS, difference_row
 from hmrec.stage7_cleanup.records import RECORD_COLUMNS, record_rows
@@ -91,6 +99,8 @@ def parse_args() -> argparse.Namespace:
     command("records", "local")
     command("mirror-keys", "out")
     command("mirror-run", "mirror", "checkout", "home")
+    command("retention", "times")
+    command("retention-copy", "local", "copy", "checkout", "home")
     plan = command("plan-deletion", "out")
     plan.add_argument("--run", required=True)
     plan.add_argument("--list", default=lists.DELETE_FILE, help="a list of results/v2_s7_m0/")
@@ -272,6 +282,78 @@ def run_mirror(project: ProjectPaths, records: Path, args: argparse.Namespace) -
     return all(row["passed"] == "True" for row in rows)
 
 
+def listed_by_the_command(project: ProjectPaths, milestone: str, state: str) -> dict[str, int]:
+    """Key -> bytes of the last table that the retention command wrote in a state (a listing)."""
+    folder = project.v2_records_dir(milestone) / "state_records" / state / "results"
+    tables = [rows_of(path) for path in folder.glob("retention_*.csv")]
+    return {row["key"]: int(row["bytes"]) for row in max(tables, key=len)}
+
+
+def run_retention(project: ProjectPaths, records: Path, times: Path) -> None:
+    """retention.csv and retention_rates.csv: point 9 of the task, from tables alone.
+
+    Raises:
+        ValueError: If the rule applied to the new listing does not give the command's own tables.
+    """
+    rules = load_stage7_cleanup(project.v2_configs_dir).retention
+    stays, goes = (lists.read_list(records / name) for name in (lists.KEEP_FILE, lists.DELETE_FILE))
+    day = rules.anchor.replace("-", "")
+    rows = []
+    for milestone, state in (("v2_s6_m2", rules.state), ("v2_s6_m3", "states/s6m3-smoke")):
+        name = state.split("/")[-1]
+        command = listed_by_the_command(project, milestone, name)
+        found = retention.files_of_the_rule([*stays, *goes], f"{state}-{day}-a1")
+        if {one.key: one.size for one in found} != command:
+            raise ValueError(f"the rule gives other files than the command's own table of {state}")
+        what = "what the command listed; its rule on the new listing gives the same keys and sizes"
+        basis = f"results/{milestone}/state_records/{name}/results/, the largest retention table"
+        rows.append(retention.retention_row(state, what, command, (stays, goes), basis))
+    found = retention.files_of_the_rule([*stays, *goes], f"{rules.first_state}-{day}-a1")
+    files = {one.key: one.size for one in found}
+    what = "what the command would list: its rule on the new listing; it never ran here"
+    basis = "objects_delete.csv and the rule, which holds for the two states above"
+    rows.append(retention.retention_row(rules.first_state, what, files, (stays, goes), basis))
+    lists.write_table(records / "retention.csv", retention.RETENTION_COLUMNS, rows)
+    rates = retention.rate_rows(rows_of(times))
+    lists.write_table(records / "retention_rates.csv", retention.RATE_COLUMNS, rates)
+    show([*rows, *rates])
+
+
+def run_retention_copy(project: ProjectPaths, records: Path, args: argparse.Namespace) -> bool:
+    """retention_on_a_copy.csv: `--retention <anchor> --delete` on this laptop; True if it passed.
+
+    Raises:
+        FileExistsError: If the folder of the copy exists.
+    """
+    settings = load_stage7_cleanup(project.v2_configs_dir)
+    rules, day = settings.retention, settings.retention.anchor.replace("-", "")
+    objects = list(listed_objects(records).values())
+    python = str(project.project_root / ".venv" / "bin" / "python")
+    command = [python, "scripts/v2_tick.py", "--retention", rules.anchor, "--delete"]
+    args.copy.mkdir()
+    rows = []
+    for state in (rules.first_state, rules.state):
+        folder = args.copy / state.split("/")[-1]
+        copied = [one for one in objects if one.key.startswith((f"{state}/", f"{state}-{day}-a1/"))]
+        real = retention.build_copy(copied, args.local, folder)
+        LOGGER.info("%s: %d objects, %d files with their content", state, len(copied), real)
+        environment = mirror.run_environment(
+            folder, args.checkout, args.home, replace(settings.mirror, state=state)
+        )
+        environment["HMREC_V2_JOB_KEY"] = retention.COPY_KEY
+        named = {
+            one.key: one.size for one in retention.files_of_the_rule(copied, f"{state}-{day}-a1")
+        }
+        before = retention.sizes_and_times(folder)
+        done = one_run(command, args.checkout, environment)
+        after = retention.sizes_and_times(folder)
+        said = (done.status, done.last_line)
+        rows.append(retention.copy_row(state, named, before, after, said))
+    lists.write_table(records / "retention_on_a_copy.csv", retention.COPY_COLUMNS, rows)
+    show(rows)
+    return all(row["passed"] == "True" for row in rows)
+
+
 def run_plan_deletion(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
     """The checks of a deleting run, its dry run, and with --delete its requests."""
     path = records / args.list
@@ -395,6 +477,10 @@ def main() -> int:
             args.out.write_text("".join(f"{one.key}\n" for one in wanted), encoding="utf-8")
         case "mirror-run":
             passed = run_mirror(project, records, args)
+        case "retention":
+            run_retention(project, records, args.times)
+        case "retention-copy":
+            passed = run_retention_copy(project, records, args)
         case "plan-deletion":
             run_plan_deletion(project, records, args)
         case "record-deletion":
