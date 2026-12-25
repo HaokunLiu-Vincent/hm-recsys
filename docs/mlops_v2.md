@@ -939,7 +939,7 @@ How the bulk is derived: `states/s5m2-kaggle` measured 93.616 GiB (`results/v2_s
 
 The 12 old states (§13.3) and the registry's images (§13.4) are not touched by it.
 
-**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 9): `scripts/v2_tick.py --retention <anchor> [--delete]` (`hmrec.tick_v2.retention`), a job on the pipeline state. It lists the named folders of every shard of the closed week's work state with their sizes, one table per run, and deletes them, records included, only with `--delete`. The registry is listed read-only by `infra/operate.sh v2-images-list`. **As run in m2**: the smoke's closed week was listed (355 files). At full size, 3,852 files and 83.63 GiB, the command could not have ended within its hour, because it wrote its table row by row through the mount. With the table in one write it listed them in 31 s, every key and size as in the state's own listing, and deleted nothing (`docs/decisions.md`, 2026-12-22). T4's shard intermediates were kept: m3's part F read them (§14.3), and nothing was deleted before the end of stage 6 (rule 11 of §2). Whether this command deletes them as its first real deletion is a question of the clean-up (§13.6).
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 9): `scripts/v2_tick.py --retention <anchor> [--delete]` (`hmrec.tick_v2.retention`), a job on the pipeline state. It lists the named folders of every shard of the closed week's work state with their sizes, one table per run, and deletes them, records included, only with `--delete`. The registry is listed read-only by `infra/operate.sh v2-images-list`. **As run in m2**: the smoke's closed week was listed (355 files). At full size, 3,852 files and 83.63 GiB, the command could not have ended within its hour, because it wrote its table row by row through the mount. With the table in one write it listed them in 31 s, every key and size as in the state's own listing, and deleted nothing (`docs/decisions.md`, 2026-12-22). T4's shard intermediates were kept: m3's part F read them (§14.3), and nothing was deleted before the end of stage 6 (rule 11 of §2). **Its first real deletions were the clean-up's** (v2-s7-m0, 2026-12-25 UTC, §13.6): the closed week of m5's smoke, and these 3,852 files.
 
 ### 13.2 The orchestrator's files
 
@@ -1011,7 +1011,7 @@ What deleting an image costs in reproducibility: an image can be built again fro
 
 ### 13.6 The clean-up (v2-s7-m0)
 
-The user's decisions of 2026-12-25 and 2026-12-26 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **The user gave the word for these lists on 2026-12-26** (`configs/v2/stage7_word.yaml`).
+The user's decisions of 2026-12-25 and 2026-12-26 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **The user gave the word for these lists on 2026-12-26** (`configs/v2/stage7_word.yaml`). The objects, the drill service and the seven tables were deleted on 2026-12-25 (UTC); the images wait for the owner's run of the script.
 
 **What stays and what goes** (**measured** on the listings of 2026-12-25):
 
@@ -1047,11 +1047,11 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 - `inputs/` has no marker at any level, and jobs of every stage have read below it;
 - the last state of drill 5 was a copy between buckets, which leaves markers out. None of its release folders had one. The release command ran there as a job in both directions, and the drill service gave no wrong list (`results/v2_s6_m4/acceptance_s6m4-drill-5-r3.csv`).
 
-**The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). The user decided on 2026-12-26 that it deletes them in the bucket too, the smoke's closed week first; the delete list covers the files either way. Each run writes three files of its own into the state. Those of the smoke's state are on no list, because they did not exist when the lists were made: they go by a second small list, with a word of its own.
+**The pipeline's own retention command** (§13.1) deleted for the first time here (the user's decision of 2026-12-26), after two proofs: all 3,852 files that m2 listed are on the delete list with the same sizes and none is on the keep list (`retention.csv`), and on a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). As jobs from m5's image it then deleted the closed week of `states/s6m5-smoke`, 355 files and 5,562,846,008 bytes in 31 s, and that of `states/s6m2-pipeline`, 3,852 files and 89,797,986,364 bytes in 271 s (`jobs.csv`). Each deleted exactly what its list says, and a listing after each found every other object unchanged (`steps.csv`). Each run writes three files of its own into the state. Those of the smoke's state are on no list, because they did not exist when the lists were made: they go by a second small list, with a word of its own.
 
 **The T4 release keeps all six of its models, as the K release does** (the user's decision of 2026-12-26). Its manifest names 618 files that a rollback checks, and the keep set of §13.5 held those: three models among them. The other three are named beside that list: the checkpoints of R6 and R12, and R5's fit. `chains/` (9 objects) and `search/T4/` (8 objects) of `states/s6m2-pipeline-20200916-a1` hold them, 477,584,547 bytes, and are on the keep list now.
 
-**What can no longer be done once the lists are gone:**
+**What can no longer be done:**
 
 | What | Afterwards | What it would take |
 |---|---|---|

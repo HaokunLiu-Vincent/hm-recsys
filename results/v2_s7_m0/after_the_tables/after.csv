@@ -1,0 +1,8 @@
+row,rule,seen,passed
+the_bucket,"the bucket holds every object of the keep list with the bytes and the hash of the list, and nothing else but what phase 2 itself wrote, each object named","5795 objects: 5789 of 5789 kept ones unchanged, 0 missing, 0 changed; 6 written by phase 2; 0 others",True
+the_restore,"one object of the delete list was deleted, was then listed as soft-deleted and not as live, came back with the hash of the list, and was deleted again","live: yes, no, yes, no; soft-deleted versions: 0, 1, 1, 2; 2 of 2 looks at the live object show the bytes and the crc32c of the list",True
+services_and_jobs,"every Cloud Run service and job that stays, and v1's scheduler job, describe as they did before the first deletion",4 of 4 as before,True
+what_is_gone,the drill service and the BigQuery tables of the delete list are gone,8 of 8 are gone,True
+the_tables,"every kept BigQuery table answers a count of its rows, the same number as before the first deletion","7 of 7 tables answer with the rows of before: articles 105542, customers 1371980, s6m2_check7_t4_psamples_view 2916257, s6m2_check7_t4_table_view 53070198, s6m2_check7_t4_wide_view 20695200, s6m2_k_top12_blend 16463760, transactions 31788324",True
+the_policies,the ten alert policies exist and are enabled as before,10 policies are enabled; 10 of 10 as before,True
+no_incident,no incident opened between the first deletion and the last check,0 opened between 2026-12-25T15:20:37+00:00 and 2026-12-25T16:02:44+00:00,True

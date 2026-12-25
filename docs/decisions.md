@@ -3946,3 +3946,20 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
 
 - **The user's words** (2026-12-26): "The objects of `objects_delete.csv` with the sha256 `9af6b75905539022bf31c9da1c2edad8bf8b29bcaa8e5091bed47252ee7b89a3` and the images of `images_delete.csv` with the sha256 `a51a54c8fb0ec0dd04b76658612249fdf9d6427bd281fe51a4247c890dcf6512` may be deleted. That covers the drill service and the seven BigQuery tables of `resources.csv`. It holds for lists with exactly these sha256 and for nothing else." They are in `configs/v2/stage7_word.yaml`, which every command that deletes reads.
 - **The order of phase 2**: the task's, with the drill service first. It stops where the task says, and when it is the user's turn to run `infra/delete_images.sh`.
+
+## 2026-12-26 v2-s7-m0: phase 2 without the images is done
+
+- **What ran** (UTC, 2026-12-25; `steps.csv`, `deletions.csv`, `jobs.csv` and `step_times.csv` of `results/v2_s7_m0/`):
+  - 15:15, the bucket listed again: equal to phase 1's listing, object for object (60,385);
+  - 15:18, the drill service deleted. The other 28 resources describe as before. The images' script, run once more without `--delete`, would refuse nothing: 15 images stay, 108 go;
+  - 15:20, the restore test: one object of 133 bytes was deleted, was then listed as soft-deleted, came back with its bytes and its hash, and was deleted again;
+  - 15:34, retention on the closed week of `states/s6m5-smoke`: 355 files, 5,562,846,008 bytes, a job of 31 s, 0.0067 USD computed;
+  - 15:39, retention on the closed week of `states/s6m2-pipeline`: 3,852 files, 89,797,986,364 bytes, a job of 271 s, 0.0589 USD computed. These are the first real deletions of the retention command, and each deleted exactly its list;
+  - 15:47, the list's first folder, `scratch/s6m1-probe`: 14 objects deleted, 1 already gone;
+  - 15:49 to 15:56, the whole list: 54,596 requests, 50,374 objects deleted, 4,222 already gone by the steps before, none failed;
+  - 16:00, the seven BigQuery tables deleted.
+- **After every step a new listing held what the two lists still promised**: every kept object with its bytes and its hash, and besides them only the six files that the two retention jobs wrote, each named (`written_smoke.csv`, `written.csv`). The bucket now holds 5,795 objects, 14,265,401,950 bytes.
+- **The rows**: 10 of the 11 are judged, and all passed (`after_the_bucket/after.csv`, `after_the_tables/after.csv`). The live service gave 105 of 105 answers from an instance that loaded the release at 15:57:55, after the last deletion of 15:56:45. The row `no_incident` counts from the first deleted object at 15:20:37; no incident opened between the drill service's deletion at 15:18 and that time either (`after_the_tables/incidents.csv`: the newest is of 2026-12-24).
+- **A fault in the clean-up's own checking code, found before it was used.** The judge of the rows expected `cloud_resources.csv` without its last column, `measured_at_utc`, and would have stopped with an error. A trial on an earlier listing showed it. The reader is corrected, with a test on v2-s6-m5's own tables. No rule of a row changed, and no command that deletes was touched.
+- **What waits for the user**: `infra/delete_images.sh`, first without `--delete`, then with it; and the word for the second small list, `objects_delete_second.csv`: the three records that retention wrote into the smoke's state, 41,859 bytes, sha256 `c7b975bb2523d8456f792ae8572f17bd03a630dc348d84a13edac82ad39d24c2`. Their copies are in `results/v2_s7_m0/state_records/`.
+- **The live service is looked at once more at the end**, after the images and the second list, because its row counts from the last deletion.

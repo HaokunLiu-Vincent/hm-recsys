@@ -1,0 +1,39 @@
+policy,opened_at_utc,closed_at_utc,state,resource,note,run
+hmrec: a pipeline run of v2 failed,2026-12-24T03:51:37Z,2026-12-24T04:26:58Z,CLOSED,aiplatform.googleapis.com/PipelineJob,,s6m5-drill-10-run-1
+hmrec: a tick stopped,2026-12-24T03:51:22Z,2026-12-24T04:31:51Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m5 - not a real failure,
+hmrec: a score source of v2 is outside its limits,2026-12-24T03:28:30Z,2026-12-24T04:03:52Z,CLOSED,ml_job,,885882634532552704
+hmrec: a pipeline run of v2 failed,2026-12-23T13:35:12Z,2026-12-23T14:09:43Z,CLOSED,aiplatform.googleapis.com/PipelineJob,,s6m4-drill-2-r3-run-1
+hmrec: v2 published a release without DCNv2,2026-12-23T13:34:57Z,2026-12-23T14:09:43Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,9060830751884312576
+hmrec: a score source of v2 is outside its limits,2026-12-23T13:34:57Z,2026-12-23T14:09:43Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,9060830751884312576
+hmrec: the service could not load a prediction set,2026-12-23T13:03:07Z,2026-12-23T13:38:34Z,CLOSED,cloud_run_revision,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: a pipeline run of v2 failed,2026-12-23T13:01:30Z,2026-12-23T13:36:14Z,CLOSED,aiplatform.googleapis.com/PipelineJob,,s6m4-drill-2-r2-run-1
+hmrec: a tick stopped,2026-12-23T13:00:20Z,2026-12-23T14:07:19Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: a score source of v2 is outside its limits,2026-12-23T12:44:48Z,2026-12-23T13:20:05Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,8959499760268476416
+hmrec: a pipeline run of v2 failed,2026-12-23T11:58:38Z,2026-12-23T12:33:16Z,CLOSED,aiplatform.googleapis.com/PipelineJob,,s6m4-drill-2-run-1
+hmrec: v2 published a release without DCNv2,2026-12-23T11:58:26Z,2026-12-23T12:33:16Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,7679351566188412928
+hmrec: a score source of v2 is outside its limits,2026-12-23T11:58:13Z,2026-12-23T12:33:16Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,7679351566188412928
+hmrec: a tick stopped,2026-12-23T11:13:38Z,2026-12-23T12:09:51Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: the input data check stopped a tick,2026-12-23T11:13:38Z,2026-12-23T11:48:19Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: a pipeline run of v2 failed,2026-12-23T11:13:38Z,2026-12-23T11:48:19Z,CLOSED,aiplatform.googleapis.com/PipelineJob,,s6m4-drill-1-run-1
+hmrec: the service could not load a prediction set,2026-12-23T11:05:29Z,2026-12-23T11:41:04Z,CLOSED,cloud_run_revision,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: a pipeline run of v2 failed,2026-12-23T10:25:44Z,2026-12-23T11:01:18Z,CLOSED,aiplatform.googleapis.com/PipelineJob,,s6m4-drill-8-run-1
+hmrec: a score source of v2 is outside its limits,2026-12-23T09:57:15Z,2026-12-23T10:32:31Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-3-r2
+hmrec: a tick of v2 cost more than its worst case,2026-12-23T09:56:59Z,2026-12-23T10:31:23Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-3-r2
+hmrec: v2 refused to publish a release,2026-12-23T09:53:32Z,2026-12-23T10:28:55Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-9a
+hmrec: a score source of v2 is outside its limits,2026-12-23T09:53:32Z,2026-12-23T10:28:55Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-9a
+hmrec: a score source of v2 is outside its limits,2026-12-23T09:43:41Z,2026-12-23T10:19:23Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-4
+hmrec: v2 refused to publish a release,2026-12-23T09:43:28Z,2026-12-23T10:19:23Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-4
+hmrec: the service could not load a prediction set,2026-12-23T09:43:14Z,2026-12-23T10:54:22Z,CLOSED,cloud_run_revision,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: v2 refused to publish a release,2026-12-23T09:36:00Z,2026-12-23T10:10:32Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-3
+hmrec: a tick stopped,2026-12-23T09:36:00Z,2026-12-23T10:59:02Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: a score source of v2 is outside its limits,2026-12-23T09:35:17Z,2026-12-23T10:10:32Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,drill-3
+hmrec: a quality flag in 3 consecutive weeks,2026-12-23T09:34:05Z,2026-12-23T10:09:24Z,CLOSED,ml_job,provoked on purpose - drill of v2-s6-m4 - not a real failure,
+hmrec: a tick stopped,2026-12-18T16:46:42Z,2026-12-18T17:21:13Z,CLOSED,ml_job,,
+hmrec: a tick stopped,2026-12-18T10:28:28Z,2026-12-18T11:03:39Z,CLOSED,ml_job,,
+hmrec: a tick stopped,2026-12-18T09:28:51Z,2026-12-18T10:04:15Z,CLOSED,ml_job,,
+hmrec: the service could not load a prediction set,2026-11-23T02:43:30Z,2026-11-23T03:19:24Z,CLOSED,cloud_run_revision,provoked on purpose - alert drill of M14 - not a real failure,
+hmrec: a quality flag in 3 consecutive weeks,2026-11-23T02:13:28Z,2026-11-23T02:49:08Z,CLOSED,cloud_run_job,provoked on purpose - alert drill of M14 - not a real failure,
+hmrec: an execution of the pipeline job failed,2026-11-23T02:12:51Z,2026-11-23T02:13:28Z,CLOSED,cloud_run_job,,
+hmrec: the input data check stopped a tick,2026-11-23T02:09:05Z,2026-11-23T02:44:03Z,CLOSED,cloud_run_job,provoked on purpose - alert drill of M14 - not a real failure,
+hmrec: an execution of the pipeline job failed,2026-11-23T02:06:29Z,2026-11-23T02:08:02Z,CLOSED,cloud_run_job,,
+hmrec: a tick stopped,2026-11-23T02:02:45Z,2026-11-23T02:39:02Z,CLOSED,cloud_run_job,provoked on purpose - alert drill of M14 - not a real failure,

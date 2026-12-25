@@ -1,0 +1,9 @@
+plan_order,what,started_at_utc,ended_at_utc,minutes,planned_minutes
+2,the restore test and a listing,2026-12-25T15:20:19Z,2026-12-25T15:23:36Z,3.3,5
+3,retention on the smoke's closed week and a listing,2026-12-25T15:24:25Z,2026-12-25T15:37:52Z,13.4,7
+4,retention on the pipeline's closed week and a listing,2026-12-25T15:38:55Z,2026-12-25T15:47:22Z,8.4,12
+5,the list's first folder and a listing,2026-12-25T15:47:38Z,2026-12-25T15:49:08Z,1.5,4
+6,the whole list and a listing,2026-12-25T15:49:30Z,2026-12-25T15:57:17Z,7.8,25
+7,the live service's look,2026-12-25T15:57:29Z,2026-12-25T16:00:29Z,3.0,10
+,the drill service (its minutes are in the plan of the tables),2026-12-25T15:18:23Z,2026-12-25T15:18:36Z,0.2,
+8,"the seven BigQuery tables, and the look at services, tables, policies and incidents",2026-12-25T16:00:46Z,2026-12-25T16:02:44Z,2.0,4
