@@ -1,0 +1,8 @@
+when,counted_at_utc,table,rows
+before,2026-12-25T15:16:45+00:00,articles,105542
+before,2026-12-25T15:16:45+00:00,customers,1371980
+before,2026-12-25T15:16:45+00:00,transactions,31788324
+before,2026-12-25T15:16:45+00:00,s6m2_check7_t4_wide_view,20695200
+before,2026-12-25T15:16:45+00:00,s6m2_k_top12_blend,16463760
+before,2026-12-25T15:16:45+00:00,s6m2_check7_t4_table_view,53070198
+before,2026-12-25T15:16:45+00:00,s6m2_check7_t4_psamples_view,2916257

@@ -1,0 +1,3 @@
+run,list,list_sha256,what,started_at_utc,ended_at_utc,asked,deleted,already_gone,failed,not_answered
+20261225t152037z,objects_delete.csv,9af6b75905539022bf31c9da1c2edad8bf8b29bcaa8e5091bed47252ee7b89a3,scratch/s6m1-probe/jobs/probe-p1-61273532453093376.ended.json,2026-12-25T15:20:37+00:00,2026-12-25T15:20:41+00:00,1,1,0,0,0
+20261225t152144z,objects_delete.csv,9af6b75905539022bf31c9da1c2edad8bf8b29bcaa8e5091bed47252ee7b89a3,scratch/s6m1-probe/jobs/probe-p1-61273532453093376.ended.json,2026-12-25T15:21:44+00:00,2026-12-25T15:21:48+00:00,1,1,0,0,0
