@@ -1,0 +1,13 @@
+order,check,passed,detail
+blend,header,True,"customer_id,prediction"
+blend,rows_in_the_sample_order,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+blend,twelve_distinct_ids_one_space,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+blend,ids_of_ten_characters_in_articles,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+blend,every_customer_has_twelve,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+blend,round_trip,True,0 customers differ
+lightgbm,header,True,"customer_id,prediction"
+lightgbm,rows_in_the_sample_order,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+lightgbm,twelve_distinct_ids_one_space,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+lightgbm,ids_of_ten_characters_in_articles,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+lightgbm,every_customer_has_twelve,True,"rows 1371980, order 0, fields 0, spacing 0, count 0, distinct 0, id_length 0, unknown_id 0"
+lightgbm,round_trip,True,0 customers differ
