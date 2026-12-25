@@ -1,13 +1,16 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-25, after the bill of stage 6's days was read. Stage 6 is closed.
+> Last written: 2026-12-26, after phase 1 of v2-s7-m0, the clean-up of the cloud. Nothing is deleted yet.
 
 ## Milestone in progress
 
-**None. Stage 6, MLOps for v2, is closed** (v2-s6-m0 to m5; `docs/final_report.md` §10.6, §10.7). Its last step was the bill of its days, read on 2026-12-25 from the user's export (§9, Table 7).
+**v2-s7-m0, the clean-up of the cloud** (`docs/proposal.md` §5.24, `docs/mlops_v2.md` §13.6), on branch `v2-s7-m0-cleanup`. Stage 6 is closed; this is the first milestone of stage 7 and the only one that touches the cloud.
 
-Stage 7, the documents with the reorganisation recorded on 2026-12-14, starts on the user's task.
+- **Phase 1 is done** (2026-12-25 and 26): the listings equal m5's; every object and every image is on one of two committed lists; the keep list carries a rollback, shown on a mirror; the commands that delete have their tests; the rows of the checks and the plan are committed. **No object, image or resource was deleted, and no job ran.**
+- **Phase 2 waits for the user's word**, with the sha256 of the two delete lists (`results/v2_s7_m0/lists.csv`, `image_lists.csv`).
+
+After it, stage 7 goes on with the documents, on tasks of their own (the reorganisation recorded on 2026-12-14).
 
 ## Done
 
@@ -252,12 +255,12 @@ Stage 7, the documents with the reorganisation recorded on 2026-12-14, starts on
 
 ## Waits for the user
 
-- **Every deletion, decided once, at the end of the project** (the user's decision 3 of 2026-12-22). `results/v2_s6_m5/bucket_states.csv`, `keep_set.csv` and `registry_images.csv` are the lists for it. Until then the v2 bucket and the images cost about 1.43 AUD (0.95 USD) a day with nothing running (`billing_storage.csv` there).
-- **Stage 7** (the documents, with the reorganisation recorded on 2026-12-14) starts on the user's task (the user's decision 2 of 2026-12-15).
-- **m1's states** (`states/s6m1-rehearsal` and the six states next to it) and the probe's `scratch/s6m1-probe`, 13,989,176,637 bytes in all, are kept; the probe's state is deleted only on the user's word. They belong to the same decision.
-- **The 12 states nothing reads any more** (141.50 GiB, about 2.83 USD a month; `docs/final_report.md` §9, Table 6): the user decides at the end of the project whether any is deleted.
+- **The word for the clean-up**: the user's own message that the lists with the reported sha256 may be deleted (decision 5 of 2026-12-25). With it, two things to decide or run:
+  - whether the pipeline's own retention command deletes the T4 week's shards as its first real deletion (`results/v2_s7_m0/retention.csv`; the list covers them either way);
+  - the read-only commands that the operator may not run: the bucket's soft-delete setting, and the project's other kinds of resource (`infra/README.md` §9). `infra/delete_images.sh` is the user's to run, near the end of phase 2.
+- **Until then** the v2 bucket costs about 14.14 USD a month and the images about 17.25; afterwards 0.26 and at most 1.12 (`results/v2_s7_m0/storage_plan.csv`).
+- **The documents of stage 7** (the reorganisation recorded on 2026-12-14) start on the user's task (the user's decision 2 of 2026-12-15).
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
-- **The images**: the image registry billed 5.12 AUD up to 2026-12-17 and 5.23 AUD in the seven days after, each time more than the buckets' storage. It held 123 images on 2026-12-24, 219,679,494,053 bytes listed (layers that images share are counted once for each); the list proposes to keep 90, and no record names the other 33 (`results/v2_s6_m5/registry_images.csv`, `docs/mlops_v2.md` §13.4, §13.5).
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
 
@@ -302,7 +305,7 @@ Stage 7, the documents with the reorganisation recorded on 2026-12-14, starts on
 - **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, `image-v2-s6-m2-1` to `-4` (from m2 on also the service image of v2), `image-v2-s6-m3-1` and `-2` (`-2` ran m4's drills), `image-v2-s6-m4-1` (drill 9b's scan and agreement), `image-v2-s6-m5-1` (the smoke with the two checks, drill 10), and the pipeline image of `image-v2-s1-m2-2`, in the image repository.
 - **The BigQuery dataset**: 14 external tables: `transactions`, `articles`, `customers` and `bench_v1_features`, eight of m2's read-only checks (`s6m2_check7_t4_*`, `s6m2_k_top12_blend`, `s6m2_k_r1_s01`), and two of m3's (`s6m3_table_t4_s01`, `s6m3_table_k_s01`).
 - **The service of v2** (Cloud Run, private, no minimum instance, so it costs nothing at rest): serving since 2026-12-22 from `image-v2-s6-m2-1`'s service image, by its digest. It mounts `states/s6m2-pipeline` read-only and answers from the release the pointer names, now `2020-09-23-a1`. A call without a token is refused. v1's demo is unchanged.
-- **The drill service of v2** (Cloud Run, private, no minimum instance), from m3's service image. It mounts the state of the last drill that used it, `states/s6m4-drill-2-r3`, and stays, scaled to zero, until the user decides at the end of the project.
+- **The drill service of v2** (Cloud Run, private, no minimum instance), from m3's service image. It mounts the state of the last drill that used it, `states/s6m4-drill-2-r3`, scaled to zero. It goes with the clean-up, before the images: it runs one of the 108 that go.
 - **Alert policies**: ten, each with the one email channel (`results/v2_s6_m4/policies_2026-12-23.csv`).
 - **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent and the service's runtime account with two read-only bindings on the v2 bucket, the objects and the folder names below `states/s6` (`infra/setup.sh` section 11). **No pipeline schedule exists**: the trial's, m2's four and m3's two were deleted after their runs, and m4 and m5 made none.
 - **No job is running.** The computed cost of v2 so far: 914 jobs, 86.1668 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).

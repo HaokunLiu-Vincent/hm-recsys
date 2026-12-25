@@ -2545,7 +2545,7 @@ Stage 4 ranks each query's top-300 panel and keeps its Top-12 (`docs/proposal.md
 - **The rule**: `configs/selection_rule.yaml` unchanged, with the margin max(1%, S0's relative seed spread). The incumbent changes only when a candidate passes.
 - **The image and the state**: every job ran from one image, `image-v2-s4-m1` on `98fec08`, tagged after its ci passed, on `c4-highcpu-16` with 13 threads. m1 wrote only its new state, `states/s4m1-lgb` (708 objects, 1,896,277,641 bytes, `v2-state-size`), and read m0's state without writing it.
 
-**Every check passed** (`search_checks_*.csv`, `reader_check_V1.csv`, the jobs' records):
+**Every check passed** (`search_checks_*.csv`, `reader_check_S0-V1.csv`, the jobs' records):
 - **The reader check** (in S0-V1): the Dataset built file by file is byte-equal to the one-array Dataset of m0's unit time (13,428,925 rows, sha256 `d5953d5f…`).
 - **The pre-ranker's order** of every target equals m0's record within 2.12e-16, in all 68 checks.
 - **The final job's sums**: at k*, they equal the runs' records exactly, for both configurations and all four weeks.

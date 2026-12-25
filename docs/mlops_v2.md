@@ -65,7 +65,7 @@ These hold for every milestone of stage 6 (the user's task of 2026-12-17; `docs/
 8. **No two tasks that can run at the same time ever write the same object** (the user's rule of 2026-12-18). What many tasks report is a file per writer, read by listing. §6.6 checks the tick against it.
 9. **A comparison of one float value computed along two paths uses the project's float tolerance, not "exact"**, unless the two paths share every input and every call (the advisor's rule of 2026-12-22, from the check of §7). The tolerance is `1.0e-6 × max(1, |the value|)` (`configs/v2/kaggle.yaml`, `rehearsal.tolerance`).
 10. **A table in the mounted bucket is written in one write, never row by row** (the user's rule of 2026-12-22; §6.6).
-11. **Nothing is deleted before the end of the project**: no state, no image, no retention deletion (the user's decision 3 of 2026-12-22). m3 and m4 list; the user decides everything once, at the end.
+11. **From 2026-12-22 to the end of stage 6 nothing was deleted**: no state, no image, no retention deletion (the user's decision 3 of that day). m4 and m5 listed. The user decided everything once, on 2026-12-25: the clean-up `v2-s7-m0` (§13.6).
 
 The rules of v2 jobs still hold for every task of a pipeline:
 
@@ -939,7 +939,7 @@ How the bulk is derived: `states/s5m2-kaggle` measured 93.616 GiB (`results/v2_s
 
 The 12 old states (§13.3) and the registry's images (§13.4) are not touched by it.
 
-**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 9): `scripts/v2_tick.py --retention <anchor> [--delete]` (`hmrec.tick_v2.retention`), a job on the pipeline state. It lists the named folders of every shard of the closed week's work state with their sizes, one table per run, and deletes them, records included, only with `--delete`. The registry is listed read-only by `infra/operate.sh v2-images-list`. **As run in m2**: the smoke's closed week was listed (355 files). At full size, 3,852 files and 83.63 GiB, the command could not have ended within its hour, because it wrote its table row by row through the mount. With the table in one write it listed them in 31 s, every key and size as in the state's own listing, and deleted nothing (`docs/decisions.md`, 2026-12-22). T4's shard intermediates are kept: m3's part F reads them (§14.3), and **nothing is deleted before the end of the project** (rule 11 of §2).
+**As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 9): `scripts/v2_tick.py --retention <anchor> [--delete]` (`hmrec.tick_v2.retention`), a job on the pipeline state. It lists the named folders of every shard of the closed week's work state with their sizes, one table per run, and deletes them, records included, only with `--delete`. The registry is listed read-only by `infra/operate.sh v2-images-list`. **As run in m2**: the smoke's closed week was listed (355 files). At full size, 3,852 files and 83.63 GiB, the command could not have ended within its hour, because it wrote its table row by row through the mount. With the table in one write it listed them in 31 s, every key and size as in the state's own listing, and deleted nothing (`docs/decisions.md`, 2026-12-22). T4's shard intermediates were kept: m3's part F read them (§14.3), and nothing was deleted before the end of stage 6 (rule 11 of §2). Whether this command deletes them as its first real deletion is a question of the clean-up (§13.6).
 
 ### 13.2 The orchestrator's files
 
@@ -947,7 +947,7 @@ The 12 old states (§13.3) and the registry's images (§13.4) are not touched by
 
 ### 13.3 The 12 states that nothing reads any more
 
-From `results/v2_s5_m4/bucket_states.csv` (measured on 2026-12-17). **Nothing is deleted; the user decides, once, with the images (§13.4), at the end of the project** (the user's decision 3 of 2026-12-22; it had been m3).
+From `results/v2_s5_m4/bucket_states.csv` (measured on 2026-12-17). This is the proposal of that day. **The user decided with the images (§13.4) on 2026-12-25: §13.6.**
 
 | State | GiB | What it holds | Proposal | What deleting it costs in reproducibility |
 |---|---|---|---|---|
@@ -982,7 +982,7 @@ What deleting an image costs in reproducibility: an image can be built again fro
 
 ### 13.5 m4's lists, and the keep set it proposes
 
-**m4 lists everything that costs or exists, once, after the drills**, so that the user can decide every deletion together at the end of the project (rule 11 of §2). Nothing is deleted. The settings are `configs/v2/stage6_close.yaml`; the tables go to `results/v2_s6_m4/`:
+**m4 lists everything that costs or exists, once, after the drills**, so that the user can decide every deletion together (rule 11 of §2; decided on 2026-12-25: §13.6). m4 deleted nothing. The settings are `configs/v2/stage6_close.yaml`; the tables go to `results/v2_s6_m4/`:
 
 - **every state** (`bucket_states.csv`): its objects and bytes, what it is, what reads it, and what is lost with it. The sizes come from `infra/operate.sh v2-bucket-listings`, one listing a folder. A folder that the config does not describe stops the script, so no state can be left out unseen;
 - **the keep set** (`keep_set.csv`), part by part with its measured size, and in total, each object counted once. What is left out on purpose stands below the total on a row of its own, with its size;
@@ -1008,6 +1008,52 @@ What deleting an image costs in reproducibility: an image can be built again fro
 **Every key of both manifests is in the keep set** (`rollback_files.csv`): 618 files of each release with the listed size, and each release's own folder (the manifest and the serving form).
 
 **After m5** the same commands ran again (2026-12-24, after the last job; `results/v2_s6_m5/`). The bucket holds 707.08 GiB, about 14.14 USD a month; m5's seven folders are 30.66 GiB of it. The proposed keep set, the files that a rollback reads and the 29 other resources are unchanged. The registry holds 123 images, m5's three among the 90 that the list proposes to keep.
+
+### 13.6 The clean-up (v2-s7-m0)
+
+The user's decisions of 2026-12-25 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **As of 2026-12-26 nothing is deleted: the lists are made, and the deletion waits for the user's word.**
+
+**What stays and what goes** (**measured** on the listings of 2026-12-25):
+
+| What | Stays | Goes |
+|---|---|---|
+| Objects of the v2 bucket | 5,772 objects, 13,787,300,411 bytes (12.84 GiB): the keep set of §13.5, and `pipelines/`, so that the console's pages of the runs keep opening | 54,613 objects, 745,434,107,215 bytes (694.24 GiB): everything else, K's 18 shards among it |
+| Folders of the bucket | 4 untouched: `inputs`, `pipelines`, `states/s5m1-eval`, `states/s6m2-pipeline` | 91 whole, 10 in part, and the two loose markers `states/` and `scratch/` |
+| Images | 15: v1's nine, the three of `image-v2-s6-m2-1` (the live service, and what made its two releases), the three of `image-v2-s6-m5-1` (the current code) | 108 |
+| Services, jobs, schedules, policies, BigQuery tables | 21, v2's live service and v1's demo among them | 8: the drill service, and seven tables that read a deleted file |
+
+- `objects_keep.csv` and `objects_delete.csv` hold one row per object (key, bytes, hash). Together they are the whole bucket, each object on exactly one of them. `images_keep.csv` and `images_delete.csv` do the same for the registry, and `resources.csv` says keep or delete, and why, for everything else.
+- The two loose markers are zero-byte objects, of the kind that a mount writes for a folder. m5's listing went folder by folder and could not see them. Deleting them hides nothing: the live service mounts `states/s6m2-pipeline` alone, and `inputs/` has no such marker, although every job reads below it.
+
+**A deletion is decided from a committed file, never from a pattern.** `infra/operate.sh v2-delete-listed` sends one request per whole key of the committed delete list. It refuses to delete
+
+- without the user's word: `configs/v2/stage7_word.yaml` holds what the user wrote, and the sha256 of each list it names. A list with another sha256 is refused;
+- a key of the keep list, a key outside `states/` and `scratch/`, a key with a pattern in it, and anything at all if the v2 bucket were v1's;
+- from files that differ from their commit.
+
+Without `--delete` it prints the objects and bytes per folder. A key that is gone already is counted and is no error, so a run that stopped is started again. Every deleting run leaves a row in `deletions.csv`, however it ended: when, what was asked for, deleted, already gone, failed. After every step a new listing is compared with what the two lists still promise (`steps.csv`).
+
+**How an object comes back.** The bucket's soft delete keeps a deleted object for a time. All 18,319 soft-deleted versions that the bucket held on 2026-12-25 last exactly seven days, those of 2026-12-24 included (`soft_deleted_before.csv`). The setting itself only the owner can read (`infra/README.md` §9).
+
+- `bash infra/operate.sh v2-object-state <key>` says whether an object is live and until when a deleted version can come back. `bash infra/operate.sh v2-restore-listed <key>` brings it back with the bytes and the hash of the lists.
+- The operator may do both. It may not read or change the bucket's setting.
+- A restored object is a new version of the same name. The deleted one stays, and is paid for, until its own seventh day.
+- **After seven days there is no way back.** A deleted image has none at all: Artifact Registry has no such window.
+
+**The live service is not in the way.** It mounts only `states/s6m2-pipeline`, read-only, and reads the pointer and one serving form there. Nothing of that folder is on the delete list. That the keep list is enough for a rollback was shown before any deletion, on a mirror that held only its files: the release command moved the pointer to the T4 release and back to the K release (`mirror.csv`).
+
+**The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). Whether it deletes them in the bucket, on the smoke's closed week first, is the user's decision; the list covers the files either way.
+
+**What can no longer be done once the lists are gone:**
+
+| What | Afterwards | What it would take |
+|---|---|---|
+| A rollback of the live service, and back | still possible: both releases stay whole | nothing (shown on the mirror) |
+| A tick after K | not possible, as before: the data end on 2020-09-22. Its starting material stays | data of a later week. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
+| Reading a past week's candidates, tables, panels or scores, or a candidate model that no lock names | gone with its state. The result tables stay in `results/` | computing it again from `inputs/`, with the code at its commit, at about the stage's recorded cost: 2.62, 19.15, 11.67, 19.28, 12.43 and 21.02 USD computed for the stages 1 to 6 (the `jobs.csv` tables). A model trained on a GPU does not come out bit for bit |
+| Repeating a drill, or reading its state | gone. Each drill's tables, lines and verdict are in `results/v2_s6_m4/` and `results/v2_s6_m5/` | the drill's plan again, on a new state |
+| Running the image of an older milestone | gone | a build from its commit: the same code tree, another digest (§13.4). It fails if Debian has replaced the pinned `libgomp1` by then; the pin is then changed in a commit of its own |
+| A query on one of the seven tables | gone | the file it read, computed again |
 
 ## 14. The acceptance of m1, m2, m3 and m5
 
@@ -1479,7 +1525,7 @@ The rows of m0 to m2 are the plan of 2026-12-17. **Measured**: m0 0.3336, m1 1.1
 
 1. **The chain rule for a week without labels** (§9.4, drill 7 and m2's K tick). R6's part of v2-s5-m0's rule needs the labels of the week the checkpoint predicts, and the Kaggle week has none. Proposal: R6 takes R12's label-free form on `tt_dot` (correlation at least 0.999, mean absolute difference at most 1.0e-3 of the mean absolute value), and bit equality is reported. **Answer: agreed. Also reported: bit equality, and the share of customers whose R6 list is identical** (§9.4).
 2. **Two reads of T4's labels inside the pipeline**: m1's close-only tick (buyers mode) and m2's K tick (full-customer). Both close T4 inside the pipeline, through stage 6's door, recorded first. Is m1's close wanted? Without it, the close half is first run in m2, at full cost. **Answer: yes. Both reads are a verification of the pipeline, through stage 6's door, recorded first, and their numbers must equal the records** (§14.1).
-3. **Deleting under `states/`** is forbidden today. Retention in m2 (§13.1) and the proposal for old states (§13.3) each need a command limited to named folders, and the user's rule changed for it. **Answer: m2 builds a command limited to the named folders of a closed week of a stage-6 state, which lists what it would delete and deletes nothing by default. Before its first real deletion, the agent stops and asks the user, with the sizes. `AGENTS.md`'s rule is changed only for this command. The 12 old states and the images stay for m3** (§13.1). Since 2026-12-22 nothing is deleted before the end of the project (rule 11 of §2).
+3. **Deleting under `states/`** is forbidden today. Retention in m2 (§13.1) and the proposal for old states (§13.3) each need a command limited to named folders, and the user's rule changed for it. **Answer: m2 builds a command limited to the named folders of a closed week of a stage-6 state, which lists what it would delete and deletes nothing by default. Before its first real deletion, the agent stops and asks the user, with the sizes. `AGENTS.md`'s rule is changed only for this command. The 12 old states and the images stay for m3** (§13.1). From 2026-12-22 to the end of stage 6 nothing was deleted (rule 11 of §2); the user decided on 2026-12-25 (§13.6).
 4. **The same-week monitoring in the replay** raises nothing (two full-customer weeks, §12.3). The proposal is to accept it as v1 did, rather than seed full-customer history from buyers-mode weeks, which are another population. **Answer: agreed: the same-week rules record and raise nothing in the replay, as in v1** (§12.3).
 5. **The alert policies of stage 6** need a second proposal of `infra/setup.sh` in m3, once the trial has shown what a failed run logs. That is outside "setup.sh changes only in m0". **Answer: agreed: a second proposal in m3, read by the advisor and run by the user.** (It is m4's since 2026-12-22.)
 6. **The least privilege of the pipeline account** (§18, role 2) is a list the trial tests. If a permission is missing, the choice is to add that permission or to use `roles/aiplatform.user`. **Answer: add the permission the refusal names to the custom role, as a new proposal the user runs. After three such rounds, stop and ask the user whether the pipeline account gets the predefined role instead** (§18).
