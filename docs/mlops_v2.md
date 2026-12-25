@@ -1023,7 +1023,7 @@ The user's decisions of 2026-12-25 (`docs/decisions.md`). `docs/proposal.md` §5
 | Services, jobs, schedules, policies, BigQuery tables | 21, v2's live service and v1's demo among them | 8: the drill service, and seven tables that read a deleted file |
 
 - `objects_keep.csv` and `objects_delete.csv` hold one row per object (key, bytes, hash). Together they are the whole bucket, each object on exactly one of them. `images_keep.csv` and `images_delete.csv` do the same for the registry, and `resources.csv` says keep or delete, and why, for everything else.
-- The two loose markers are zero-byte objects, of the kind that a mount writes for a folder. m5's listing went folder by folder and could not see them. Deleting them hides nothing: the live service mounts `states/s6m2-pipeline` alone, and `inputs/` has no such marker, although every job reads below it.
+- The two loose markers are zero-byte objects, of the kind that a mount writes for a folder. m5's listing went folder by folder and could not see them. Deleting them hides nothing: the live service mounts `states/s6m2-pipeline` alone, and `inputs/` has no such marker, although jobs of every stage read below it.
 
 **A deletion is decided from a committed file, never from a pattern.** `infra/operate.sh v2-delete-listed` sends one request per whole key of the committed delete list. It refuses to delete
 
@@ -1044,7 +1044,7 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 **A kept file needs no folder marker.** The delete list also takes 74 markers of folders that hold kept files, 47 of them in the T4 work state that a rollback reads (derived from the two lists). A folder on a laptop cannot show what the bucket's mount makes of that. Two things do:
 
-- `inputs/` has no marker at any level, and every job of v2 has read below it;
+- `inputs/` has no marker at any level, and jobs of every stage have read below it;
 - the last state of drill 5 was a copy between buckets, which leaves markers out. None of its release folders had one. The release command ran there as a job in both directions, and the drill service gave no wrong list (`results/v2_s6_m4/acceptance_s6m4-drill-5-r3.csv`).
 
 **The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). Whether it deletes them in the bucket, on the smoke's closed week first, is the user's decision; the list covers the files either way.
