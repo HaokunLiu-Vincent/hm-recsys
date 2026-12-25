@@ -23,6 +23,16 @@ Point 9, the pipeline's own retention command, asked on paper:
                                                 the command itself, deleting on a copy of empty
                                                 files: retention_on_a_copy.csv
 
+The bucket's soft delete, before the deletion and after it:
+
+    ... soft-deleted --answers <folder> --out <file>    the versions that v2-soft-deleted printed (a
+                                                file a question), by the day they were deleted
+
+Phase 2, after each of its steps: a new listing against what the lists still promise (steps.csv):
+
+    ... step --listings <folder> --loose <file> --name <the step in words> [--written <file>]
+             [--gone-key K] [--gone-folder F] [--gone-week <work state>]     each may be repeated
+
 The checks after the deletion (phase 2); each answer was saved by a read-only command:
 
     ... live --when before|after --pointer <file> --health <file>    a row of live_service.csv
@@ -77,6 +87,7 @@ from hmrec.stage7_cleanup import (
     mirror,
     resources,
     retention,
+    steps,
     versions,
 )
 from hmrec.stage7_cleanup.after import (
@@ -126,10 +137,16 @@ def parse_args() -> argparse.Namespace:
     command("mirror-run", "mirror", "checkout", "home")
     command("retention", "times")
     command("retention-copy", "local", "copy", "checkout", "home")
+    command("soft-deleted", "answers", "out")
     whens = [judge.BEFORE, judge.AFTER]
     command("live", "pointer", "health").add_argument("--when", required=True, choices=whens)
     command("counts-sql")
     command("counts", "answer").add_argument("--when", required=True, choices=whens)
+    step = command("step", "listings", "loose")
+    step.add_argument("--name", required=True)
+    step.add_argument("--written", type=Path, help="what phase 2 wrote so far, if anything")
+    for option in ("--gone-key", "--gone-folder", "--gone-week"):
+        step.add_argument(option, action="append", default=[])
     command("written", "listings", "loose", "keys", "out").add_argument("--by", required=True)
     command("judge", "listings", "loose", "written")
     plan = command("plan-deletion", "out")
@@ -407,6 +424,18 @@ def run_plan_deletion(project: ProjectPaths, records: Path, args: argparse.Names
     deletion.write_plan(args.out, about, [one.key for one in chosen])
 
 
+def run_soft_deleted(answers: Path, out: Path) -> None:
+    """What is soft-deleted, by day, from the saved answers of `v2-soft-deleted`."""
+    found = [
+        row
+        for path in sorted(answers.glob("*.csv"))
+        for row in lists.read_table(path, versions.VERSION_COLUMNS)
+    ]
+    rows = versions.soft_rows(found)
+    lists.write_table(out, versions.SOFT_COLUMNS, rows)
+    show(rows)
+
+
 def run_live(records: Path, args: argparse.Namespace) -> None:
     """One row of live_service.csv: the pointer's own bytes (their sha256) and the health answer."""
     content = args.pointer.read_bytes()
@@ -437,6 +466,18 @@ def objects_now(args: argparse.Namespace) -> list[lists.Listed]:
     """Every object of the bucket, from a new listing."""
     listed = lists.read_bucket(args.listings, args.loose)
     return [one for objects in listed.values() for one in objects]
+
+
+def run_step(records: Path, args: argparse.Namespace) -> bool:
+    """One row of steps.csv: the bucket after a step of phase 2; True if it holds what it must."""
+    both = tuple(lists.read_list(records / name) for name in (lists.KEEP_FILE, lists.DELETE_FILE))
+    gone = steps.Gone(tuple(args.gone_key), tuple(args.gone_folder), tuple(args.gone_week))
+    listed_at = made_at(args.listings / FOLDERS_FILE)
+    changes = (gone, judge.written_objects(args.written) if args.written else [])
+    row = steps.step_row(args.name, objects_now(args), (both[0], both[1]), changes, listed_at)
+    append_row(records / steps.STEPS_FILE, steps.STEP_COLUMNS, row)
+    show([row])
+    return row["passed"] == "True"
 
 
 def run_written(records: Path, args: argparse.Namespace) -> None:
@@ -569,6 +610,8 @@ def main() -> int:
             run_retention(project, records, args.times)
         case "retention-copy":
             passed = run_retention_copy(project, records, args)
+        case "soft-deleted":
+            run_soft_deleted(args.answers, args.out)
         case "live":
             run_live(records, args)
         case "counts-sql":
@@ -577,6 +620,8 @@ def main() -> int:
             rows = judge.count_rows(args.answer.read_text(encoding="utf-8"), args.when, utc_now())
             append_rows(records / judge.COUNTS_FILE, judge.COUNT_COLUMNS, rows)
             show(rows)
+        case "step":
+            passed = run_step(records, args)
         case "written":
             run_written(records, args)
         case "judge":

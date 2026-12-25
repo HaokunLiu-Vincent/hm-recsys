@@ -13,9 +13,27 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import quote
 
-from hmrec.stage7_cleanup.after import NO, YES
+from hmrec.stage7_cleanup.after import NO, YES, when
 from hmrec.stage7_cleanup.lists import Listed
 
+# As infra/operate.sh v2-soft-deleted prints a soft-deleted version.
+VERSION_COLUMNS = (
+    "key",
+    "bytes",
+    "crc32c",
+    "generation",
+    "deleted_at_utc",
+    "restorable_until_utc",
+)
+SOFT_COLUMNS = (
+    "deleted_on_utc",
+    "versions",
+    "bytes",
+    "shortest_days",
+    "longest_days",
+    "all_gone_for_good_at_utc",
+)
+IN_ALL, DAY_SECONDS = "in all", 86400
 LOADED, REQUEST = "release_loaded", "request"
 NOT_THERE = "0"
 
@@ -74,6 +92,41 @@ def restore_plan(
         raise ValueError(f"no soft-deleted version of {key} has the bytes and the hash of the list")
     replaced = str(current[0]["generation"]) if current else NOT_THERE
     return quote(key, safe=""), str(fitting[-1]["generation"]), replaced
+
+
+def soft_rows(versions: Sequence[Mapping[str, str]]) -> list[dict[str, str]]:
+    """What is soft-deleted in the bucket, by the day of the deletion, and in all.
+
+    The bucket's own setting is the owner's to read. What it was when an object was deleted can be
+    seen of the object: the time from its deletion to the day it goes for good.
+
+    Args:
+        versions: The versions that `v2-soft-deleted` printed (VERSION_COLUMNS). A version that two
+            questions both named counts once.
+    """
+    known = {(one["key"], one["generation"]): one for one in versions}
+    days: dict[str, list[Mapping[str, str]]] = {}
+    for one in known.values():
+        days.setdefault(one["deleted_at_utc"][:10], []).append(one)
+    rows = []
+    for name, found in (*sorted(days.items()), (IN_ALL, list(known.values()))):
+        lasting = [
+            (when(one["restorable_until_utc"]) - when(one["deleted_at_utc"])).total_seconds()
+            for one in found
+        ]
+        rows.append(
+            {
+                "deleted_on_utc": name,
+                "versions": str(len(found)),
+                "bytes": str(sum(int(one["bytes"]) for one in found)),
+                "shortest_days": f"{min(lasting, default=0) / DAY_SECONDS:.3f}",
+                "longest_days": f"{max(lasting, default=0) / DAY_SECONDS:.3f}",
+                "all_gone_for_good_at_utc": max(
+                    (one["restorable_until_utc"] for one in found), default=""
+                ),
+            }
+        )
+    return rows
 
 
 def instance_rows(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:

@@ -33,6 +33,7 @@ MODULES = (
     "resources.py",
     "retention.py",
     "settings.py",
+    "steps.py",
     "versions.py",
 )
 SCRIPT = REPO / "scripts" / "v2_stage7_cleanup.py"

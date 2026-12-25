@@ -38,7 +38,9 @@ def when(text: str) -> datetime:
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-def bucket_seen(now: Sequence[Listed], stays: Sequence[Listed], written: Sequence[Listed]) -> SEEN:
+def bucket_seen(
+    now: Sequence[Listed], stays: Sequence[Listed], written: Sequence[Listed], what: str = "kept"
+) -> SEEN:
     """The bucket holds the keep list, unchanged, and beside it only what phase 2 wrote.
 
     Args:
@@ -46,6 +48,8 @@ def bucket_seen(now: Sequence[Listed], stays: Sequence[Listed], written: Sequenc
         stays: The committed keep list.
         written: The objects that phase 2 wrote into kept folders, named one by one. A kept object
             that phase 2 wrote anew is not allowed: it would count as changed.
+        what: The word for the objects that must be there. During phase 2 these are the listed
+            ones that no step has deleted yet (hmrec.stage7_cleanup.steps).
     """
     found = {one.key: (one.size, one.crc32c) for one in now}
     kept = {one.key: (one.size, one.crc32c) for one in stays}
@@ -56,9 +60,9 @@ def bucket_seen(now: Sequence[Listed], stays: Sequence[Listed], written: Sequenc
     ghosts = sorted(set(named) - set(found))
     first = next(iter([*missing, *changed, *others, *ghosts]), "")
     text = (
-        f"{len(found)} objects: {len(kept) - len(missing) - len(changed)} of {len(kept)} kept ones "
-        f"as listed, {len(missing)} missing, {len(changed)} changed; {len(named)} written by phase "
-        f"2; {len(others)} others" + (f"; the first: {first}" if first else "")
+        f"{len(found)} objects: {len(kept) - len(missing) - len(changed)} of {len(kept)} {what} "
+        f"ones unchanged, {len(missing)} missing, {len(changed)} changed; {len(named)} written by "
+        f"phase 2; {len(others)} others" + (f"; the first: {first}" if first else "")
     )
     return not (missing or changed or others or ghosts), text
 

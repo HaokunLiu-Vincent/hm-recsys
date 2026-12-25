@@ -86,6 +86,24 @@ def test_a_restore_takes_the_newest_version_that_is_the_listed_object() -> None:
         versions.restore_plan(KEY, OBJECT, True, {}, listing(5, size=4))
 
 
+def test_the_soft_deleted_versions_are_counted_by_the_day_they_were_deleted() -> None:
+    def version(key: str, generation: str, day: int, last: str) -> dict[str, str]:
+        deleted_at = f"2026-12-{day}T10:00:00.5Z"
+        return {"key": key, "bytes": "10", "crc32c": "c", "generation": generation,
+                "deleted_at_utc": deleted_at, "restorable_until_utc": last}  # fmt: skip
+
+    one = version("a", "1", 19, "2026-12-26T10:00:00.5Z")
+    rows = versions.soft_rows([one, dict(one), version("a", "2", 19, "2026-12-26T10:00:00.5Z"),
+                               version("b", "1", 20, "2026-12-26T22:00:00.5Z")])  # fmt: skip
+    # The first was named by two questions; the last goes after six and a half days.
+    assert [tuple(row.values()) for row in rows] == [
+        ("2026-12-19", "2", "20", "7.000", "7.000", "2026-12-26T10:00:00.5Z"),
+        ("2026-12-20", "1", "10", "6.500", "6.500", "2026-12-26T22:00:00.5Z"),
+        ("in all", "3", "30", "6.500", "7.000", "2026-12-26T22:00:00.5Z"),
+    ]
+    assert [row["versions"] for row in versions.soft_rows([])] == ["0"]
+
+
 def test_an_instance_is_read_from_its_own_lines() -> None:
     def line(time: str, instance: str, kind: str, **more: str) -> dict:
         return {"timestamp": time, "labels": {"instanceId": instance},
