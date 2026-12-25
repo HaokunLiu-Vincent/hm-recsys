@@ -117,9 +117,8 @@ tr ';' '\n' <"${WORK}/images_run" | grep . | sort -u >"${WORK}/running" || true
 [ -s "${WORK}/running" ] || refuse "Cloud Run named no image at all"
 ! grep -vq '@sha256:' "${WORK}/running" || refuse "something runs an image that is named without a digest"
 cut -d@ -f2 "${WORK}/running" | sort -u >"${WORK}/running_digests"
-if tail -n +2 "$DELETE_LIST" | cut -d, -f2 | sort | comm -12 - "${WORK}/running_digests" | grep -q .; then
-  refuse "a service or a job runs an image of the delete list"
-fi
+runs_and_goes="$(cut -d@ -f2 "${WORK}/delete" | sort | comm -12 - "${WORK}/running_digests" | tr '\n' ' ')"
+[ -z "$runs_and_goes" ] || refuse "a service or a job runs an image of the delete list: ${runs_and_goes% }"
 echo "$(wc -l <"${WORK}/running_digests" | tr -d ' ') digests are run; none is on the delete list"
 
 echo "== 4. The images to delete"
