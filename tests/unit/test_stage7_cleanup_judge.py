@@ -75,9 +75,11 @@ def play(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def verdicts(records: Path, now: list[Listed], written: list[Listed]) -> dict[str, str]:
-    """Row -> passed."""
-    rows = judge.judge_rows(records, (now, written), SETTINGS, ASKED)
+def verdicts(
+    records: Path, now: list[Listed], written: list[Listed], look: Path | None = None
+) -> dict[str, str]:
+    """Row -> passed, of the last look or of an earlier one."""
+    rows = judge.judge_rows(records, (now, written), SETTINGS, ASKED, look or records)
     return {row["row"]: row["passed"] for row in rows}
 
 
@@ -125,6 +127,26 @@ def test_a_row_without_its_table_is_left_out(records: Path) -> None:
     assert list(verdicts(records, KEPT, [])) == [
         "the_bucket", "the_pointer", "the_answers", "a_new_instance", "the_restore",
     ]  # fmt: skip
+
+
+def test_an_earlier_look_has_tables_of_its_own(records: Path) -> None:
+    # What was read before the first deletion lies in the milestone's table; what the earlier look
+    # saw, the live service only, in its own.
+    look = records / "an_earlier_look"
+    look.mkdir()
+    for name in (judge.ANSWERS_FILE, judge.INSTANCES_FILE):
+        (records / name).rename(look / name)
+    header, before, after_it = (records / judge.LIVE_FILE).read_text().splitlines()
+    (records / judge.LIVE_FILE).write_text(f"{header}\n{before}\n")
+    (look / judge.LIVE_FILE).write_text(f"{header}\n{after_it}\n")
+    found = verdicts(records, KEPT, [], look)
+    assert list(found) == [
+        "the_bucket", "the_pointer", "the_answers", "a_new_instance", "the_restore",
+    ]  # fmt: skip
+    assert set(found.values()) == {"True"}
+    # The last look takes nothing of the earlier one: these rows wait for tables of their own.
+    (records / judge.LIVE_FILE).unlink()
+    assert not {"the_answers", "a_new_instance", "the_pointer"} & set(verdicts(records, KEPT, []))
 
 
 def test_the_live_service_has_one_row_a_time(records: Path) -> None:

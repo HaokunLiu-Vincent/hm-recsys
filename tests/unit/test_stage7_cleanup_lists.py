@@ -4,9 +4,11 @@ The made-up bucket has two states and the loose markers, small enough to count b
 tests read the committed lists of results/v2_s7_m0/ and hold them against the config.
 """
 
+import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from hmrec.stage6_close.bucket import FOLDERS_FILE
 from hmrec.stage6_close.settings import KeptPart, load_stage6_close
@@ -21,7 +23,7 @@ from hmrec.stage7_cleanup.records import (
     kind_left_out,
     record_rows,
 )
-from hmrec.stage7_cleanup.settings import file_sha256, load_stage7_cleanup
+from hmrec.stage7_cleanup.settings import CONFIG, file_sha256, load_stage7_cleanup
 
 REPO = Path(__file__).resolve().parents[2]
 RECORDS = REPO / "results" / "v2_s7_m0"
@@ -71,6 +73,53 @@ def test_every_object_is_on_exactly_one_list(tmp_path: Path) -> None:
     assert rows["states/two"]["goes"] == "whole" and rows["pipelines"]["goes"] == "nothing"
     assert (rows[lists.IN_ALL]["objects_kept"], rows[lists.IN_ALL]["objects_deleted"]) == ("2", "5")
     assert rows[lists.IN_ALL]["bytes_deleted"] == "18"  # 7 + 11, the markers are empty
+
+
+def test_a_part_keeps_its_folder_and_what_lies_below_it_only(tmp_path: Path) -> None:
+    work = "states/work"
+    lines = ["", "chains/", "chains/r6/T3/T3.pt", "search/", "search/T4/", "search/T4/r5/v.npy",
+             "search/T40/x", "search/S01/a.npy", "chains.json"]  # fmt: skip
+    listing = {work: [f"{work}/{line},1,m,c" for line in lines]}
+    bucket = lists.read_bucket(*write_listings(tmp_path, listing))
+    stays, goes = lists.split(bucket, stage6(keep(work, "chains", "search/T4")), {})
+    assert [one.key.removeprefix(f"{work}/") for one in stays] == [
+        "chains/", "chains/r6/T3/T3.pt", "search/T4/", "search/T4/r5/v.npy",
+    ]  # fmt: skip
+    assert len(stays) + len(goes) == len(lines) + 2  # and the two loose markers
+
+
+def test_an_addition_names_a_folder_or_parts_of_it(tmp_path: Path) -> None:
+    whole, parts = load_stage7_cleanup(CONFIGS).objects.also_kept
+    assert (whole.folder, whole.parts) == ("pipelines", ())
+    assert parts.parts == ("chains", "search/T4")
+    raw = yaml.safe_load((CONFIGS / CONFIG).read_text(encoding="utf-8"))
+    raw["objects"]["also_kept"][0]["part"] = ["a word that is written wrong"]
+    (tmp_path / CONFIG).write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="also_kept"):
+        load_stage7_cleanup(tmp_path)
+
+
+def test_the_second_list_holds_what_phase_2_wrote_into_a_folder_that_goes() -> None:
+    folders = [
+        {"folder": "states/smoke", "goes": "whole"},
+        {"folder": "states/p", "goes": "partly"},
+    ]
+    new = [Listed("states/smoke/jobs/b.json", 5, "", "b"),
+           Listed("states/smoke/jobs/a.json", 7, "", "a")]  # fmt: skip
+    now = [*new, Listed("states/smoke/old", 1, "m", "o")]
+    assert [one.key for one in lists.second_list(new, now, folders)] == [
+        "states/smoke/jobs/a.json", "states/smoke/jobs/b.json",
+    ]  # fmt: skip
+    kept = Listed("states/p/jobs/a.json", 5, "", "p")
+    changed = Listed(new[0].key, 5, "", "another hash")
+    for written, bucket in (
+        ([], now),  # nothing was written
+        ([kept], [*now, kept]),  # its folder stays in part
+        (new, [new[1]]),  # one is not in the bucket
+        (new, [changed, new[1]]),  # one changed since it was named
+    ):
+        with pytest.raises(ValueError, match="cannot go"):
+            lists.second_list(written, bucket, folders)
 
 
 def test_a_key_outside_the_states_may_not_go(tmp_path: Path) -> None:
@@ -203,6 +252,19 @@ def test_the_committed_lists_are_what_the_config_says() -> None:
     assert {one.key.split("/")[0] for one in goes} == {"states", "scratch"}
     live = f"{rules.mirror.state}/"
     assert not [one.key for one in goes if one.key.startswith(live)]
+    # Both releases keep every model that their manifests name, the checkpoints and R5's fit too.
+    kept = {one.key for one in stays}
+    releases = REPO / "results" / "v2_s6_m2" / "state_records" / "s6m2-pipeline" / "releases"
+    for release, week in (("2020-09-16-a1", "T4"), ("2020-09-23-a1", "K")):
+        manifest = json.loads((releases / release / "manifest.json").read_text(encoding="utf-8"))
+        for chain in ("r6", "r12"):
+            assert manifest["chains"][chain]["checkpoint"] in kept
+        work = manifest["chains"]["r6"]["checkpoint"].split("/chains/")[0]
+        assert manifest["r5"]["week"] == week and len(manifest["r5"]["files"]) == 5
+        for file in manifest["r5"]["files"]:
+            assert f"{work}/search/{week}/r5_factors/{file}" in kept
+        assert set(manifest["models"]) == {"prerank", "lightgbm", "dcnv2"}
+        assert len([key for key in kept if key.startswith(f"{work}/") and "/model." in key]) == 3
     # What phase 2 names one by one is on the delete list.
     keys = {one.key for one in goes}
     assert rules.restore_test in keys

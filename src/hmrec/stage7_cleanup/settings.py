@@ -45,7 +45,7 @@ class ObjectRules:
     """What makes the two lists of objects.
 
     Attributes:
-        also_kept: Whole folders that stay beside the keep set of stage 6.
+        also_kept: Folders, or parts of a folder, that stay beside the keep set of stage 6.
         keep_set_of: The folder below results/ whose keep_set.csv the new keep set must equal.
         kept_objects: How many objects the keep list must hold.
         deleted_objects: How many the delete list must hold.
@@ -170,9 +170,11 @@ def parse_objects(raw: Mapping[str, Any]) -> ObjectRules:
     )
     kept = []
     for entry in entries(raw, "also_kept", where):
-        check_keys(entry, {"folder", "why"}, f"{where}.also_kept")
-        folder = get_str(entry, "folder", where)
-        kept.append(KeptPart(f"{MILESTONE}'s addition", folder, (), get_str(entry, "why", where)))
+        # An entry without "parts" keeps the whole folder.
+        check_keys(entry, {"folder", "why"} | ({"parts"} & set(entry)), f"{where}.also_kept")
+        folder, why = get_str(entry, "folder", where), get_str(entry, "why", where)
+        parts = get_str_list(entry, "parts", where) if "parts" in entry else ()
+        kept.append(KeptPart(f"{MILESTONE}'s addition", folder, parts, why))
     return ObjectRules(
         tuple(kept),
         get_str(raw, "keep_set_of", where),

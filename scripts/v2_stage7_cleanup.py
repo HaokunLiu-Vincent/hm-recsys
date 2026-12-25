@@ -34,16 +34,23 @@ Phase 2, after each of its steps: a new listing against what the lists still pro
 
     ... step --listings <folder> --loose <file> --name <the step in words> [--written <file>]
              [--gone-key K] [--gone-folder F] [--gone-week <work state>]     each may be repeated
-
-The checks after the deletion (phase 2); each answer was saved by a read-only command:
-
-    ... live --when before|after --pointer <file> --health <file>    a row of live_service.csv
-    ... counts-sql                              the statement that counts the rows of kept tables
-    ... counts --when before|after --answer <file>      its answer, into table_counts.csv
     ... written --listings <folder> --loose <file> --keys <file> --by <step> --out <file>
                                                 the new objects of phase 2, each named
-    ... judge --listings <folder> --loose <file> --written <file>    the rows that can be judged;
-                                                after.csv once all of them can
+    ... second-list --listings <folder> --loose <file> --written <file>    what phase 2 wrote into
+                                                folders that go: objects_delete_second.csv,
+                                                lists_second.csv
+
+The checks after the deletion (phase 2); each answer was saved by a read-only command. With
+`--look <name>` an earlier look keeps its tables in a folder of its own, results/v2_s7_m0/<name>/;
+the last look has none:
+
+    ... live --when before|after --pointer <file> --health <file> [--look L]    a row of
+                                                live_service.csv
+    ... counts-sql                              the statement that counts the rows of kept tables
+    ... counts --when before|after --answer <file> [--look L]    its answer, into table_counts.csv
+    ... judge --listings <folder> --loose <file> --written <file> [--look L]    the rows that can
+                                                be judged; after.csv: of an earlier look what could
+                                                be judged, of the last one once all of them can
 
 What infra/operate.sh calls, before and after a request:
 
@@ -122,6 +129,8 @@ MADE_AGAIN = {
     "cloud_resources.csv": ("kind", "name"),
 }
 LISTS_FILE = "lists.csv"
+# What phase 2 itself wrote into a folder that goes: a list of its own, with the user's own word.
+SECOND_FILE, SECOND_LISTS_FILE = "objects_delete_second.csv", "lists_second.csv"
 
 
 def parse_args() -> argparse.Namespace:
@@ -147,16 +156,21 @@ def parse_args() -> argparse.Namespace:
     command("retention-copy", "local", "copy", "checkout", "home")
     command("soft-deleted", "answers", "out")
     whens = [judge.BEFORE, judge.AFTER]
-    command("live", "pointer", "health").add_argument("--when", required=True, choices=whens)
     command("counts-sql")
-    command("counts", "answer").add_argument("--when", required=True, choices=whens)
     step = command("step", "listings", "loose")
     step.add_argument("--name", required=True)
-    step.add_argument("--written", type=Path, help="what phase 2 wrote so far, if anything")
     for option in ("--gone-key", "--gone-folder", "--gone-week"):
         step.add_argument(option, action="append", default=[])
     command("written", "listings", "loose", "keys", "out").add_argument("--by", required=True)
-    command("judge", "listings", "loose", "written")
+    command("second-list", "listings", "loose", "written")
+    judged = command("judge", "listings", "loose")
+    for added in (step, judged):
+        help_text = "what phase 2 wrote and is still there (may be repeated)"
+        added.add_argument("--written", type=Path, action="append", default=[], help=help_text)
+    for added in (command("live", "pointer", "health"), command("counts", "answer")):
+        added.add_argument("--when", required=True, choices=whens)
+        added.add_argument("--look", default="", help="an earlier look's own folder")
+    judged.add_argument("--look", default="", help="an earlier look's own folder")
     plan = command("plan-deletion", "out")
     plan.add_argument("--run", required=True)
     plan.add_argument("--list", default=lists.DELETE_FILE, help="a list of results/v2_s7_m0/")
@@ -456,6 +470,19 @@ def run_soft_deleted(answers: Path, out: Path) -> None:
     show(rows)
 
 
+def look_folder(records: Path, args: argparse.Namespace) -> Path:
+    """The folder of a look's own tables: `records` itself unless the look has a name.
+
+    Raises:
+        ValueError: If the name is no plain word, or it is given for what was read BEFORE.
+    """
+    if not args.look:
+        return records
+    if not args.look.replace("_", "").isalnum() or getattr(args, "when", "") == judge.BEFORE:
+        raise ValueError(f"{args.look!r} names no look after a deletion")
+    return records / args.look
+
+
 def run_live(records: Path, args: argparse.Namespace) -> None:
     """One row of live_service.csv: the pointer's own bytes (their sha256) and the health answer."""
     content = args.pointer.read_bytes()
@@ -468,7 +495,7 @@ def run_live(records: Path, args: argparse.Namespace) -> None:
         "manifest_sha256": pointer["manifest_sha256"],
         "health": json.dumps(health, sort_keys=True),
     }
-    append_row(records / judge.LIVE_FILE, judge.LIVE_COLUMNS, row)
+    append_row(look_folder(records, args) / judge.LIVE_FILE, judge.LIVE_COLUMNS, row)
 
 
 def counts_sql(records: Path) -> str:
@@ -488,12 +515,17 @@ def objects_now(args: argparse.Namespace) -> list[lists.Listed]:
     return [one for objects in listed.values() for one in objects]
 
 
+def written_so_far(args: argparse.Namespace) -> list[lists.Listed]:
+    """The objects of every --written file."""
+    return [one for path in args.written for one in judge.written_objects(path)]
+
+
 def run_step(records: Path, args: argparse.Namespace) -> bool:
     """One row of steps.csv: the bucket after a step of phase 2; True if it holds what it must."""
     both = tuple(lists.read_list(records / name) for name in (lists.KEEP_FILE, lists.DELETE_FILE))
     gone = steps.Gone(tuple(args.gone_key), tuple(args.gone_folder), tuple(args.gone_week))
     listed_at = made_at(args.listings / FOLDERS_FILE)
-    changes = (gone, judge.written_objects(args.written) if args.written else [])
+    changes = (gone, written_so_far(args))
     row = steps.step_row(args.name, objects_now(args), (both[0], both[1]), changes, listed_at)
     append_row(records / steps.STEPS_FILE, steps.STEP_COLUMNS, row)
     show([row])
@@ -509,19 +541,39 @@ def run_written(records: Path, args: argparse.Namespace) -> None:
     show(rows)
 
 
-def run_judge(project: ProjectPaths, records: Path, args: argparse.Namespace) -> bool:
-    """The rows that can be judged by now, and after.csv once all of them can; True if they held."""
-    settings = load_stage7_cleanup(project.v2_configs_dir)
-    incidents = records / judge.INCIDENTS_FILE
-    asked = made_at(incidents) if incidents.exists() else ""
+def run_second_list(records: Path, args: argparse.Namespace) -> None:
+    """objects_delete_second.csv, and its row with the sha256 that the user's word must name."""
+    folders = lists.read_table(records / "folders.csv", lists.FOLDER_COLUMNS)
     written = judge.written_objects(args.written)
-    rows = judge.judge_rows(records, (objects_now(args), written), settings, asked)
+    goes = lists.second_list(written, objects_now(args), folders)
+    deletion.check_deletable(goes, lists.read_list(records / lists.KEEP_FILE))
+    path = records / SECOND_FILE
+    lists.write_table(path, lists.DELETE_COLUMNS, lists.object_rows(goes, lists.DELETE_COLUMNS))
+    listed_at = made_at(args.listings / FOLDERS_FILE)
+    rows = [lists.list_row(path, len(goes), lists.total_bytes(goes), listed_at)]
+    lists.write_table(records / SECOND_LISTS_FILE, lists.LISTS_COLUMNS, rows)
+    show(rows)
+
+
+def run_judge(project: ProjectPaths, records: Path, args: argparse.Namespace) -> bool:
+    """The rows that can be judged by now, into the look's after.csv; True if they held.
+
+    The last look (no --look) writes it once every row can be judged; an earlier one writes what it
+    could judge.
+    """
+    settings = load_stage7_cleanup(project.v2_configs_dir)
+    look = look_folder(records, args)
+    incidents = look / judge.INCIDENTS_FILE
+    asked = made_at(incidents) if incidents.exists() else ""
+    rows = judge.judge_rows(
+        records, (objects_now(args), written_so_far(args)), settings, asked, look
+    )
     show(rows)
     missing = sorted(set(settings.after.rows) - {row["row"] for row in rows})
     if missing:
         sys.stdout.write(f"not judged yet: {', '.join(missing)}\n")
-    else:
-        lists.write_table(records / judge.AFTER_FILE, AFTER_COLUMNS, rows)
+    if args.look or not missing:
+        lists.write_table(look / judge.AFTER_FILE, AFTER_COLUMNS, rows)
     return all(row["passed"] == "True" for row in rows)
 
 
@@ -640,12 +692,15 @@ def main() -> int:
             sys.stdout.write(counts_sql(records) + "\n")
         case "counts":
             rows = judge.count_rows(args.answer.read_text(encoding="utf-8"), args.when, utc_now())
-            append_rows(records / judge.COUNTS_FILE, judge.COUNT_COLUMNS, rows)
+            table = look_folder(records, args) / judge.COUNTS_FILE
+            append_rows(table, judge.COUNT_COLUMNS, rows)
             show(rows)
         case "step":
             passed = run_step(records, args)
         case "written":
             run_written(records, args)
+        case "second-list":
+            run_second_list(records, args)
         case "judge":
             passed = run_judge(project, records, args)
         case "plan-deletion":

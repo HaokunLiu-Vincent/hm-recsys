@@ -1011,13 +1011,13 @@ What deleting an image costs in reproducibility: an image can be built again fro
 
 ### 13.6 The clean-up (v2-s7-m0)
 
-The user's decisions of 2026-12-25 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **As of 2026-12-26 nothing is deleted: the lists are made, and the deletion waits for the user's word.**
+The user's decisions of 2026-12-25 and 2026-12-26 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **The user gave the word for these lists on 2026-12-26** (`configs/v2/stage7_word.yaml`).
 
 **What stays and what goes** (**measured** on the listings of 2026-12-25):
 
 | What | Stays | Goes |
 |---|---|---|
-| Objects of the v2 bucket | 5,772 objects, 13,787,300,411 bytes (12.84 GiB): the keep set of §13.5, and `pipelines/`, so that the console's pages of the runs keep opening | 54,613 objects, 745,434,107,215 bytes (694.24 GiB): everything else, K's 18 shards among it |
+| Objects of the v2 bucket | 5,789 objects, 14,264,884,958 bytes (13.29 GiB): the keep set of §13.5; the rest of the T4 release's models; and `pipelines/`, so that the console's pages of the runs keep opening | 54,596 objects, 744,956,522,668 bytes (693.79 GiB): everything else, K's 18 shards among it |
 | Folders of the bucket | 4 untouched: `inputs`, `pipelines`, `states/s5m1-eval`, `states/s6m2-pipeline` | 91 whole, 10 in part, and the two loose markers `states/` and `scratch/` |
 | Images | 15: v1's nine, the three of `image-v2-s6-m2-1` (the live service, and what made its two releases), the three of `image-v2-s6-m5-1` (the current code) | 108 |
 | Services, jobs, schedules, policies, BigQuery tables | 21, v2's live service and v1's demo among them | 8: the drill service, and seven tables that read a deleted file |
@@ -1033,7 +1033,7 @@ The user's decisions of 2026-12-25 (`docs/decisions.md`). `docs/proposal.md` §5
 
 Without `--delete` it prints the objects and bytes per folder. A key that is gone already is counted and is no error, so a run that stopped is started again. Every deleting run leaves a row in `deletions.csv`, however it ended: when, what was asked for, deleted, already gone, failed. After every step a new listing is compared with what the two lists still promise (`steps.csv`).
 
-**How an object comes back.** The bucket's soft delete keeps a deleted object for a time. All 18,319 soft-deleted versions that the bucket held on 2026-12-25 last exactly seven days, those of 2026-12-24 included (`soft_deleted_before.csv`). The setting itself only the owner can read (`infra/README.md` §9).
+**How an object comes back.** The bucket's soft delete keeps a deleted object for a time. It is on, for seven days (604,800 seconds): the owner read the setting on 2026-12-26 (`infra/README.md` §9), and all 18,319 soft-deleted versions that the bucket held on 2026-12-25 last exactly that long (`soft_deleted_before.csv`).
 
 - `bash infra/operate.sh v2-object-state <key>` says whether an object is live and until when a deleted version can come back. `bash infra/operate.sh v2-restore-listed <key>` brings it back with the bytes and the hash of the lists.
 - The operator may do both. It may not read or change the bucket's setting.
@@ -1042,22 +1042,22 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 **The live service is not in the way.** It mounts only `states/s6m2-pipeline`, read-only, and reads the pointer and one serving form there. Nothing of that folder is on the delete list. That the keep list is enough for a rollback was shown before any deletion, on a mirror that held only its files: the release command moved the pointer to the T4 release and back to the K release (`mirror.csv`).
 
-**A kept file needs no folder marker.** The delete list also takes 74 markers of folders that hold kept files, 47 of them in the T4 work state that a rollback reads (derived from the two lists). A folder on a laptop cannot show what the bucket's mount makes of that. Two things do:
+**A kept file needs no folder marker.** The delete list also takes 75 markers of folders that hold kept files, 48 of them in the T4 work state that a rollback reads (derived from the two lists). A folder on a laptop cannot show what the bucket's mount makes of that. Two things do:
 
 - `inputs/` has no marker at any level, and jobs of every stage have read below it;
 - the last state of drill 5 was a copy between buckets, which leaves markers out. None of its release folders had one. The release command ran there as a job in both directions, and the drill service gave no wrong list (`results/v2_s6_m4/acceptance_s6m4-drill-5-r3.csv`).
 
-**The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). Whether it deletes them in the bucket, on the smoke's closed week first, is the user's decision; the list covers the files either way.
+**The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). The user decided on 2026-12-26 that it deletes them in the bucket too, the smoke's closed week first; the delete list covers the files either way. Each run writes three files of its own into the state. Those of the smoke's state are on no list, because they did not exist when the lists were made: they go by a second small list, with a word of its own.
 
-**One change of the keep list is proposed, not decided**: `chains/` of `states/s6m2-pipeline-20200916-a1`, nine objects and 70,450,995 bytes. It holds the R6 and R12 checkpoints that the T4 release's lists came from. The release's manifest names them outside the list of files that a rollback checks, so the keep set of §13.5 left them out, and every copy in the bucket is on the delete list (`docs/decisions.md`, 2026-12-26).
+**The T4 release keeps all six of its models, as the K release does** (the user's decision of 2026-12-26). Its manifest names 618 files that a rollback checks, and the keep set of §13.5 held those: three models among them. The other three are named beside that list: the checkpoints of R6 and R12, and R5's fit. `chains/` (9 objects) and `search/T4/` (8 objects) of `states/s6m2-pipeline-20200916-a1` hold them, 477,584,547 bytes, and are on the keep list now.
 
 **What can no longer be done once the lists are gone:**
 
 | What | Afterwards | What it would take |
 |---|---|---|
-| A rollback of the live service, and back | still possible: both releases stay whole | nothing (shown on the mirror) |
+| A rollback of the live service, and back | still possible: both releases stay whole, each with its six models | nothing (shown on the mirror) |
 | A tick after K | not possible, as before: the data end on 2020-09-22. Its starting material stays | data of a later week. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
-| Making K again after its release was withdrawn (§9.3) | gone. The service can still fall back to the T4 release | K's update starts from the T4 release's two chain checkpoints, and its close reads the T4 week's shards. Both go. R12's checkpoint does not come out bit for bit again: its chain ran before the update was deterministic (v2-s6-m3) |
+| Making K again after its release was withdrawn (§9.3) | gone. The service can still fall back to the T4 release | K's update starts from the T4 release's two chain checkpoints, which stay. K's close reads the T4 week's shards, which go. They would have to be computed again first, from `inputs/` and the T4 release's six models. **This is what the 17 objects change**: without them R12's checkpoint, whose chain ran before the update was deterministic (v2-s6-m3), would have been another one, and so would every score that reads its vectors |
 | Reading a past week's candidates, tables, panels or scores, or a candidate model that no lock names | gone with its state. The result tables stay in `results/` | computing it again from `inputs/`, with the code at its commit, at about the stage's recorded cost: 2.62, 19.15, 11.67, 19.28, 12.43 and 21.02 USD computed for the stages 1 to 6 (the `jobs.csv` tables). A model trained on a GPU does not come out bit for bit |
 | Repeating a drill, or reading its state | gone. Each drill's tables, lines and verdict are in `results/v2_s6_m4/` and `results/v2_s6_m5/` | the drill's plan again, on a new state |
 | Running the image of an older milestone | gone | a build from its commit: the same code tree, another digest (§13.4). It fails if Debian has replaced the pinned `libgomp1` by then; the pin is then changed in a commit of its own |

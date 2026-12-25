@@ -45,6 +45,7 @@ LISTS_COLUMNS = ("file", "rows", "bytes_of_the_rows", "sha256", "listed_at_utc")
 # The folder of the keys that lie in none: the markers `states/` and `scratch/` themselves.
 NO_FOLDER = "(the markers states/ and scratch/ themselves)"
 IN_ALL = "in all"
+WHOLE = "whole"  # what folders.csv says of a folder of which nothing stays
 PARENTS = ("states", "scratch")
 # <root>/<state>/<the project's number>/...: only the pipelines' root has such a folder.
 NUMBER_FOLDER = re.compile(r"^(pipelines/[^/]+/)[0-9]+(?=/)")
@@ -211,7 +212,7 @@ def folder_rows(stays: Sequence[Listed], goes: Sequence[Listed]) -> list[dict[st
     def row(name: str, kept: Sequence[Listed], gone: Sequence[Listed]) -> dict[str, str]:
         return {
             "folder": name,
-            "goes": "nothing" if not gone else ("partly" if kept else "whole"),
+            "goes": "nothing" if not gone else ("partly" if kept else WHOLE),
             "objects_kept": str(len(kept)),
             "bytes_kept": str(total_bytes(kept)),
             "objects_deleted": str(len(gone)),
@@ -221,6 +222,35 @@ def folder_rows(stays: Sequence[Listed], goes: Sequence[Listed]) -> list[dict[st
 
     rows = [row(name, *by_folder[name]) for name in names]
     return [*rows, {**row(IN_ALL, stays, goes), "goes": ""}]
+
+
+def second_list(
+    written: Sequence[Listed], now: Sequence[Listed], folders: Sequence[Mapping[str, str]]
+) -> list[Listed]:
+    """What phase 2 itself wrote into folders that go whole: a delete list of its own.
+
+    The first list was made before these objects existed. The retention command writes three files
+    into the state of the smoke, and that state goes.
+
+    Args:
+        written: The objects, named one by one when they were written (written.csv's form).
+        now: Every object of the bucket, from a new listing.
+        folders: The rows of folders.csv.
+
+    Raises:
+        ValueError: If there is none, one is not in the bucket as it was written, or its folder
+            does not go whole.
+    """
+    found = {one.key: (one.size, one.crc32c) for one in now}
+    whole = {row["folder"] for row in folders if row["goes"] == WHOLE}
+    wrong = [
+        one.key
+        for one in written
+        if found.get(one.key) != (one.size, one.crc32c) or folder_of(one.key) not in whole
+    ]
+    if wrong or not written:
+        raise ValueError(f"{len(wrong)} of {len(written)} objects cannot go: {wrong[:1]}")
+    return sorted(written, key=by_key)
 
 
 def object_rows(objects: Iterable[Listed], columns: Sequence[str]) -> list[dict[str, str]]:

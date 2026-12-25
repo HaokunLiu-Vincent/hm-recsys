@@ -1,14 +1,14 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-26, after phase 1 of v2-s7-m0, the clean-up of the cloud. Nothing is deleted yet.
+> Last written: 2026-12-26, at the start of phase 2 of v2-s7-m0, the clean-up of the cloud.
 
 ## Milestone in progress
 
 **v2-s7-m0, the clean-up of the cloud** (`docs/proposal.md` §5.24, `docs/mlops_v2.md` §13.6), on branch `v2-s7-m0-cleanup`. Stage 6 is closed; this is the first milestone of stage 7 and the only one that touches the cloud.
 
 - **Phase 1 is done** (2026-12-25 and 26): the listings equal m5's; every object and every image is on one of two committed lists; the keep list carries a rollback, shown on a mirror; the commands that delete have their tests; the rows of the checks and the plan are committed. **No object, image or resource was deleted, and no job ran.**
-- **Phase 2 waits for the user's word**, with the sha256 of the two delete lists (`results/v2_s7_m0/lists.csv`, `image_lists.csv`).
+- **Phase 2 has the user's word** (2026-12-26, `configs/v2/stage7_word.yaml`) for the two delete lists: 54,596 objects and 108 images. The keep list grew by 17 objects first: the T4 release's two chain checkpoints and its R5 fit.
 
 After it, stage 7 goes on with the documents, on tasks of their own (the reorganisation recorded on 2026-12-14).
 
@@ -255,11 +255,8 @@ After it, stage 7 goes on with the documents, on tasks of their own (the reorgan
 
 ## Waits for the user
 
-- **The word for the clean-up**: the user's own message that the lists with the reported sha256 may be deleted (decision 5 of 2026-12-25). With it, three things to decide or run:
-  - whether `chains/` of the T4 work state stays too: the R6 and R12 checkpoints of the T4 release, 70 MB, of which every copy is on the delete list (`docs/decisions.md`, 2026-12-26, the last entry). The lists are as the user decided them until then;
-  - whether the pipeline's own retention command deletes the T4 week's shards as its first real deletion (`results/v2_s7_m0/retention.csv`; the list covers them either way);
-  - the read-only commands that the operator may not run: the bucket's soft-delete setting, and the project's other kinds of resource (`infra/README.md` §9). `infra/delete_images.sh` is the user's to run, near the end of phase 2.
-- **Until then** the v2 bucket costs about 14.14 USD a month and the images about 17.25; afterwards 0.26 and at most 1.12 (`results/v2_s7_m0/storage_plan.csv`).
+- **The images**: `infra/delete_images.sh` is the user's to run, near the end of phase 2 (`infra/README.md` §9). With it goes the word for a second small list: the files that the retention command writes into the smoke's state.
+- **Until the clean-up is done** the v2 bucket costs about 14.14 USD a month and the images about 17.25; afterwards 0.27 and at most 1.12 (`results/v2_s7_m0/storage_plan.csv`; derived).
 - **The documents of stage 7** (the reorganisation recorded on 2026-12-14) start on the user's task (the user's decision 2 of 2026-12-15).
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).

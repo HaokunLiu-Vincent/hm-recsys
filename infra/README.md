@@ -723,7 +723,9 @@ the milestone.
 **Read-only, by the owner.** The operator may neither read a bucket's settings nor list buckets,
 repositories, disks and addresses. The first command shows the soft delete of the v2 bucket:
 `retentionDurationSeconds` is `604800` for seven days, and `0` if it is off. The second counts what
-could cost while nothing runs; two buckets, one repository and nothing else are expected.
+could cost while nothing runs; two buckets, one repository and nothing else are expected. The
+owner ran both on 2026-12-26: soft delete is on for seven days, and there are two buckets, one
+repository, and no disk, address, instance, snapshot or image of a machine.
 
 ```bash
 bash -c '. infra/.env && gcloud storage buckets describe "gs://$EXPERIMENT_BUCKET" --format="default(soft_delete_policy)"'

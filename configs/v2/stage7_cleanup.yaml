@@ -13,13 +13,20 @@ objects:
   also_kept:
     - folder: pipelines
       why: "the pipelines' root: the console's pages of the runs keep opening, and it costs nothing (the advisor's addition to decision 3)"
+    # The user's decision of 2026-12-26, after phase 1. The T4 release's manifest names these files
+    # beside its list of 618: the two chain checkpoints with their folders (9 objects), and R5's
+    # fit (8 objects).
+    - folder: states/s6m2-pipeline-20200916-a1
+      parts: [chains, search/T4]
+      why: "the rest of the T4 release's six models: its two chain checkpoints and its R5 fit, so that the release a rollback goes to stays as whole as the K release (the user's decision of 2026-12-26)"
   # m5's tables, which the new keep set must equal part by part.
   keep_set_of: v2_s6_m5
-  # What the lists must hold: the numbers of the task of 2026-12-25 (from m5's tables), and the two
-  # zero-byte markers `states/` and `scratch/`, which m5's listing by folders could not see.
-  kept_objects: 5772
-  deleted_objects: 54613
-  deleted_bytes: 745434107215
+  # What the lists must hold: the numbers of the task of 2026-12-25 (from m5's tables), the two
+  # zero-byte markers `states/` and `scratch/`, which m5's listing by folders could not see, and the
+  # 17 objects (477,584,547 bytes) that the decision of 2026-12-26 moved to the keep list.
+  kept_objects: 5789
+  deleted_objects: 54596
+  deleted_bytes: 744956522668
 
 # ------------------------------------------------------------------------- THE IMAGES
 # Every other image of the registry goes on the delete list.
