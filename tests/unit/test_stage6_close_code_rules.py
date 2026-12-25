@@ -5,7 +5,8 @@
     - the package imports only the standard library, its own modules, hmrec.config and
       hmrec.stage5_close, whose reading and comparing of the bill it reuses;
     - no module holds a word that deletes: these are lists;
-    - no other code imports the package, except its script.
+    - no other code imports the package, except its script and hmrec.stage7_cleanup with its script
+      (v2-s7-m0), whose lists are made by the same rules of the keep set.
 
 A newly written module of the package must be added to MODULES.
 """
@@ -22,6 +23,9 @@ PACKAGE = SRC / "stage6_close"
 MODULES = ("__init__.py", "settings.py", "bucket.py", "images.py", "resources.py", "bill.py")
 SCRIPT = REPO / "scripts" / "v2_stage6_close.py"
 ALLOWED = ("hmrec.config", "hmrec.stage5_close", "hmrec.stage6_close")
+# Who may read these modules beside the script (AGENTS.md §5).
+READER = SRC / "stage7_cleanup"
+READERS_SCRIPT = REPO / "scripts" / "v2_stage7_cleanup.py"
 
 
 def test_every_module_is_listed() -> None:
@@ -51,8 +55,8 @@ def test_nothing_of_it_deletes() -> None:
         assert not any(word in text for word in ("unlink", "rmtree", "os.remove", "rmdir")), path
 
 
-def test_only_the_script_imports_the_package() -> None:
+def test_only_the_script_and_stage_7s_clean_up_import_the_package() -> None:
     for path in [*SRC.rglob("*.py"), *(REPO / "scripts").glob("*.py")]:
-        if PACKAGE in path.parents or path == SCRIPT:
+        if {PACKAGE, READER} & set(path.parents) or path in (SCRIPT, READERS_SCRIPT):
             continue
         assert not uses(imported_modules(path), "hmrec.stage6_close"), path

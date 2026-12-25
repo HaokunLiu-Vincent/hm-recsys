@@ -1,0 +1,102 @@
+folder,records_due,bytes_due,here_with_this_size,missing,left_out,bytes_left_out,left_out_but_here,left_out_kinds
+scratch/s6m1-probe,12,2156,12,0,0,0,0,
+states/bench-c4h16-t16,67,338590,67,0,98,5849952584,0,".bin 2, .log 29, .npy 22, .parquet 42, .pt 1, .txt 2"
+states/bench-c4h16-t8,67,338433,67,0,98,5849937252,0,".bin 2, .log 29, .npy 22, .parquet 42, .pt 1, .txt 2"
+states/s1m1-d-recall,36,92269,36,0,28,2643799803,0,.parquet 28
+states/s1m1-v1-after-v4,283,1463556,283,0,419,23686726059,0,".bin 8, .log 129, .npy 88, .parquet 178, .pt 8, .txt 8"
+states/s1m1-v1-baseline,147,736641,147,0,211,12064515604,0,".bin 4, .log 65, .npy 44, .parquet 90, .pt 4, .txt 4"
+states/s2m0-recall,180,307063,180,0,148,13702514422,0,".npy 48, .parquet 92, .pt 8"
+states/s2m3-candidates,176,228160,176,0,1344,10123494127,0,".npy 64, .parquet 1272, .pt 8"
+states/s3m0-prerank,118,109280,118,0,307,29742904775,0,".npy 32, .parquet 271, .pt 4"
+states/s3m1-search,363,1416271,363,0,432,7901169250,0,".parquet 268, .pt 80, .txt 84"
+states/s4m0-ranking,139,359672,139,0,542,29243235640,0,".npy 20, .parquet 513, .pt 4, .txt 5"
+states/s4m1-lgb,241,1715860,241,0,196,1894561781,0,".parquet 124, .txt 72"
+states/s4m2-dcn,445,1646676,445,0,1688,11584712576,0,".parquet 1591, .pt 97"
+states/s4m3-final,233,890245,233,0,622,3989548538,0,".parquet 582, .pt 24, .txt 16"
+states/s5m0-test,376,582724,376,0,1483,27734619731,0,".npy 60, .parquet 1398, .pt 15, .txt 10"
+states/s5m2-kaggle,829,1713145,829,0,5560,100517321304,0,".npy 244, .parquet 5309, .pt 3, .txt 2, submission 2"
+states/s5m3-depth,377,750597,377,0,1154,63397150330,0,".npy 32, .parquet 1097, .txt 25"
+states/s5m3-depth-control,5,2468,5,0,11,164018890,0,".npy 4, .parquet 7"
+states/s5m3-depth-control-2,16,43383,16,0,88,4538750705,0,".npy 4, .parquet 82, .txt 2"
+states/s6m1-rehearsal,179,122681,179,0,5,3526,0,.failed 5
+states/s6m1-rehearsal-20200916-a2,4,1897,4,0,3,240288094,0,".parquet 1, .pt 2"
+states/s6m1-rehearsal-20200916-a3,37,68702,37,0,264,5153558587,0,".npy 12, .parquet 247, .pt 3, .txt 2"
+states/s6m1-rehearsal-20200923-a1,2,1176,2,0,1,171146409,0,.parquet 1
+states/s6m1-rehearsal-20200923-a2,17,10720,17,0,31,438437200,0,".parquet 29, .pt 2"
+states/s6m1-rehearsal-boot,18,152792,18,0,196,7985382697,0,".npy 4, .parquet 190, .pt 2"
+states/s6m2-pipeline-20200916-a1,552,1235696,552,0,5267,90648796324,0,".npy 220, .parquet 5042, .pt 3, .txt 2"
+states/s6m2-pipeline-20200923-a1,582,1311565,582,0,5514,95151071830,0,".npy 220, .parquet 5289, .pt 3, .txt 2"
+states/s6m2-pipeline-boot,15,149158,15,0,191,7929384455,0,".parquet 189, .pt 2"
+states/s6m2-pipeline-check,28,56794,28,0,177,4886368141,0,".npy 12, .parquet 162, .pt 2, .txt 1"
+states/s6m2-smoke,245,382224,245,0,7,17564775,0,".failed 1, .npy 6"
+states/s6m2-smoke-20200916-a1,162,244010,162,0,366,5874072860,0,".npy 64, .parquet 297, .pt 3, .txt 2"
+states/s6m2-smoke-20200923-a1,192,303722,192,0,605,10715324813,0,".npy 64, .parquet 536, .pt 3, .txt 2"
+states/s6m2-smoke-boot,15,148540,15,0,191,7929384455,0,".parquet 189, .pt 2"
+states/s6m2-smoke-check,28,57050,28,0,177,4886368141,0,".npy 12, .parquet 162, .pt 2, .txt 1"
+states/s6m3-history,14,42937,14,0,0,0,0,
+states/s6m3-move,18,67463,18,0,210,4376808256,0,.parquet 210
+states/s6m3-r12,84,52001,84,0,0,0,0,
+states/s6m3-r12-det1,20,50578,20,0,162,4544325660,0,".npy 4, .parquet 157, .pt 1"
+states/s6m3-r12-det2,3,1573,3,0,1,35287029,0,.pt 1
+states/s6m3-r12-kept,18,49394,18,0,162,4544251889,0,".npy 4, .parquet 157, .pt 1"
+states/s6m3-r12-today1,20,50541,20,0,162,4544332035,0,".npy 4, .parquet 157, .pt 1"
+states/s6m3-r12-today2,20,50543,20,0,162,4544362566,0,".npy 4, .parquet 157, .pt 1"
+states/s6m3-r12-today3,20,50540,20,0,162,4544338306,0,".npy 4, .parquet 157, .pt 1"
+states/s6m3-releases,3,893,3,0,0,0,0,
+states/s6m3-smoke,246,409490,246,0,6,17564024,0,.npy 6
+states/s6m3-smoke-20200916-a1,167,261040,167,0,366,5874055754,0,".npy 64, .parquet 297, .pt 3, .txt 2"
+states/s6m3-smoke-20200923-a1,197,324728,197,0,605,10715292681,0,".npy 64, .parquet 536, .pt 3, .txt 2"
+states/s6m3-smoke-boot,22,155525,22,0,205,8227625706,0,".npy 12, .parquet 191, .pt 2"
+states/s6m3-smoke-check,28,59920,28,0,177,4886368141,0,".npy 12, .parquet 162, .pt 2, .txt 1"
+states/s6m3-smoke2,231,354045,231,0,6,17564024,0,.npy 6
+states/s6m3-smoke2-20200923-a1,197,324769,197,0,605,10715353975,0,".npy 64, .parquet 536, .pt 3, .txt 2"
+states/s6m3-smoke2-boot,22,155525,22,0,205,8227625706,0,".npy 12, .parquet 191, .pt 2"
+states/s6m4-drill-1,21,7741,21,0,0,0,0,
+states/s6m4-drill-1-20200916-a1,2,1176,2,0,1,169837820,0,.parquet 1
+states/s6m4-drill-1-boot,6,49771,6,0,7,126448516,0,".npy 4, .parquet 1, .pt 2"
+states/s6m4-drill-1-inputs,1,775,1,0,1,168993581,0,.parquet 1
+states/s6m4-drill-2,157,305661,157,0,6,17564024,0,.npy 6
+states/s6m4-drill-2-20200923-a1,166,310444,166,0,416,8003869668,0,".npy 64, .parquet 348, .pt 2, .txt 2"
+states/s6m4-drill-2-boot,10,124042,10,0,144,5929361210,0,.parquet 144
+states/s6m4-drill-2-r2,164,283044,164,0,3,8782012,0,.npy 3
+states/s6m4-drill-2-r2-20200923-a1,182,320996,182,0,280,1520069042,0,".npy 28, .parquet 247, .pt 3, .txt 2"
+states/s6m4-drill-2-r2-boot,7,55120,7,0,96,637578818,0,.parquet 96
+states/s6m4-drill-2-r3,171,334011,171,0,6,17564024,0,.npy 6
+states/s6m4-drill-2-r3-20200923-a1,183,321434,183,0,283,1520455915,0,".npy 28, .parquet 250, .pt 3, .txt 2"
+states/s6m4-drill-2-r3-boot,7,55120,7,0,96,637578818,0,.parquet 96
+states/s6m4-drill-3,132,315619,132,0,3,8782012,0,.npy 3
+states/s6m4-drill-3-20200923-a1,185,323332,185,0,118,517969288,0,".npy 16, .parquet 97, .pt 3, .txt 2"
+states/s6m4-drill-3-boot,1,45184,1,0,0,0,0,
+states/s6m4-drill-3-r2,135,338272,135,0,6,17564024,0,.npy 6
+states/s6m4-drill-3-r2-20200923-a1,185,323332,185,0,161,715957725,0,".npy 16, .parquet 140, .pt 3, .txt 2"
+states/s6m4-drill-3-r2-boot,7,55120,7,0,96,637578818,0,.parquet 96
+states/s6m4-drill-4,132,315628,132,0,3,8782012,0,.npy 3
+states/s6m4-drill-4-20200923-a1,185,323332,185,0,118,517968680,0,".npy 16, .parquet 97, .pt 3, .txt 2"
+states/s6m4-drill-4-boot,1,45184,1,0,0,0,0,
+states/s6m4-drill-5,202,2000277,202,0,6,309435128,0,.npy 6
+states/s6m4-drill-5-r2,202,2000298,202,0,6,309435128,0,.npy 6
+states/s6m4-drill-5-r3,202,2000298,202,0,6,309435128,0,.npy 6
+states/s6m4-drill-6,128,282878,128,0,3,8782012,0,.npy 3
+states/s6m4-drill-6-20200923-a1,185,323332,185,0,118,517968680,0,".npy 16, .parquet 97, .pt 3, .txt 2"
+states/s6m4-drill-6-boot,1,45184,1,0,0,0,0,
+states/s6m4-drill-7,155,348376,155,0,6,17564024,0,.npy 6
+states/s6m4-drill-7-20200923-a2,12,4927,12,0,3,241596875,0,".parquet 1, .pt 2"
+states/s6m4-drill-7-boot,1,45184,1,0,0,0,0,
+states/s6m4-drill-8,107,89700,107,0,0,0,0,
+states/s6m4-drill-8-20200916-a1,38,72161,38,0,264,5153575051,0,".npy 12, .parquet 247, .pt 3, .txt 2"
+states/s6m4-drill-8-boot,25,159391,25,0,210,8283623948,0,".npy 16, .parquet 192, .pt 2"
+states/s6m4-drill-9a,132,315659,132,0,3,8782012,0,.npy 3
+states/s6m4-drill-9a-20200923-a1,185,323332,185,0,118,517968680,0,".npy 16, .parquet 97, .pt 3, .txt 2"
+states/s6m4-drill-9a-boot,1,45184,1,0,0,0,0,
+states/s6m4-drill-9b,182,345772,182,0,6,17564024,0,.npy 6
+states/s6m4-drill-9b-20200923-a1,197,324742,197,0,507,8139543138,0,".npy 64, .parquet 438, .pt 3, .txt 2"
+states/s6m4-drill-9b-boot,10,124042,10,0,144,5929361210,0,.parquet 144
+states/s6m4-drill-9b-scan,8,8932,8,0,0,0,0,
+states/s6m5-drill-10,107,212066,107,0,3,8782012,0,.npy 3
+states/s6m5-drill-10-20200923-a1,34,69110,34,0,144,2144708888,0,".parquet 142, .pt 2"
+states/s6m5-drill-10-boot,10,124042,10,0,144,5929361210,0,.parquet 144
+states/s6m5-smoke,228,354846,228,0,6,17564024,0,.npy 6
+states/s6m5-smoke-20200916-a1,167,261060,167,0,366,5874000012,0,".npy 64, .parquet 297, .pt 3, .txt 2"
+states/s6m5-smoke-20200923-a1,197,324828,197,0,605,10715353519,0,".npy 64, .parquet 536, .pt 3, .txt 2"
+states/s6m5-smoke-boot,22,155525,22,0,205,8227625706,0,".npy 12, .parquet 191, .pt 2"
+in all,12294,34060905,12294,0,35337,756335977846,0,".bin 16, .failed 6, .log 252, .npy 2066, .parquet 32368, .pt 352, .txt 275, submission 2"

@@ -1,0 +1,6 @@
+table,rows_then,rows_now,gone,new,changed,what_differs
+bucket_states.csv,106,106,0,0,0,
+keep_set.csv,15,15,0,0,0,
+rollback_files.csv,12,12,0,0,0,
+registry_images.csv,123,123,0,0,6,sha256:256d7399fef3fcfa8a33ce84efa2519830889e1590360f00115aad06330ba4eb: records_naming_it 3 -> 4; sha256:897d0f2e31cd6a243e1aa8422bcee9cf49d0709ae205ad1e4938def3b015829a: records_naming_it 2 -> 3; sha256:95b2190a899a61611cda925ad659168fc0c7bbf8cc5e26d8502a68bd623b9f91: records_naming_it 1 -> 2; sha256:d71417f0b5e9ec6d7af70fb64590259ab7b368c8986bdcdad5e9a3379f9c64cb: records_naming_it 89 -> 122; sha256:ddeee0b8a910d78bd4646e29b3e7ae093e9f8a408850bed46124a8effd91ec88: records_naming_it 133 -> 165; sha256:e67347e13919eaebc59c37a125702770acf57e2c1a698f656759b8866854fa4c: records_naming_it 1 -> 2
+cloud_resources.csv,29,29,0,0,0,

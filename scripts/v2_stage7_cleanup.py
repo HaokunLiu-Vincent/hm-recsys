@@ -1,0 +1,422 @@
+"""CLI for the clean-up of the cloud, on the laptop (v2-s7-m0; hmrec.stage7_cleanup).
+
+The lists, made from new listings (nothing is deleted by any command of this script):
+
+    ... differences --made <folder>             the tables of stage 6, made again from the new
+                                                listings, against the committed ones
+    ... objects --listings <folder> --loose <file>      objects_keep.csv, objects_delete.csv,
+                                                folders.csv, lists.csv
+    ... images --registry <file> --resources <file>     images_keep.csv, images_delete.csv
+    ... resources --resources <file> --tables <file>    resources.csv
+    ... records --local <folder>                small_records.csv: the small records of every state
+                                                on the delete list, against this laptop
+
+The proof on a mirror (docs/proposal.md §5.24):
+
+    ... mirror-keys --out <file>                the keys to copy
+    ... mirror-run --mirror <folder> --checkout <folder> --home <folder>     the two moves, judged
+
+What infra/operate.sh calls, before and after a request:
+
+    ... plan-deletion --run <id> --out <folder> [--list F] [--key K | --folder F] [--delete]
+    ... record-deletion --out <folder>
+    ... plan-fetch --keys <file> --target <folder> --out <folder>
+    ... check-fetch --keys <file> --target <folder>
+    ... plan-restore --key K --answers <folder> which soft-deleted version is the listed object
+    ... object-state --key K --answers <folder> one look at one object, as a CSV line
+    ... instances                               the service's instances, from its log lines (stdin)
+    ... goes --kind K --name N                  stops unless resources.csv says that it goes, and
+                                                the user's word is there
+"""
+
+import argparse
+import csv
+import json
+import logging
+import shutil
+import subprocess
+import sys
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from hmrec.csv_records import read_rows
+from hmrec.logging_utils import get_logger, setup_logging
+from hmrec.paths import ProjectPaths, get_paths
+from hmrec.stage6_close.bucket import FOLDERS_FILE, KEEP_COLUMNS, read_named_files
+from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
+from hmrec.stage6_close.resources import RESOURCE_COLUMNS as CLOUD_COLUMNS
+from hmrec.stage6_close.resources import running_images
+from hmrec.stage6_close.settings import load_stage6_close
+from hmrec.stage7_cleanup import deletion, images, lists, mirror, resources, versions
+from hmrec.stage7_cleanup.after import INSTANCE_COLUMNS, OBJECT_STATE_COLUMNS
+from hmrec.stage7_cleanup.differences import DIFFERENCE_COLUMNS, difference_row
+from hmrec.stage7_cleanup.records import RECORD_COLUMNS, record_rows
+from hmrec.stage7_cleanup.settings import (
+    RECORDS,
+    Stage7Cleanup,
+    load_stage7_cleanup,
+    require_word,
+)
+
+LOGGER = get_logger("scripts.v2_stage7_cleanup")
+# The tables of stage 6 that are made again: file -> the columns that name a row.
+MADE_AGAIN = {
+    "bucket_states.csv": ("folder",),
+    "keep_set.csv": ("in_the_set", "purpose", "folder", "parts"),
+    "rollback_files.csv": ("release", "part"),
+    "registry_images.csv": ("digest",),
+    "cloud_resources.csv": ("kind", "name"),
+}
+LISTS_FILE = "lists.csv"
+
+
+def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments."""
+    parser = argparse.ArgumentParser(description="The clean-up of the cloud (v2-s7-m0).")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def command(name: str, *required: str) -> argparse.ArgumentParser:
+        added = commands.add_parser(name)
+        for option in required:
+            added.add_argument(f"--{option}", type=Path, required=True)
+        return added
+
+    command("differences", "made")
+    command("objects", "listings", "loose")
+    command("images", "registry", "resources")
+    command("resources", "resources", "tables")
+    command("records", "local")
+    command("mirror-keys", "out")
+    command("mirror-run", "mirror", "checkout", "home")
+    plan = command("plan-deletion", "out")
+    plan.add_argument("--run", required=True)
+    plan.add_argument("--list", default=lists.DELETE_FILE, help="a list of results/v2_s7_m0/")
+    plan.add_argument("--key", default="")
+    plan.add_argument("--folder", default="")
+    plan.add_argument("--delete", action="store_true")
+    command("record-deletion", "out")
+    command("plan-fetch", "keys", "target", "out")
+    command("check-fetch", "keys", "target")
+    for name in ("plan-restore", "object-state"):
+        command(name, "answers").add_argument("--key", required=True)
+    command("instances")
+    goes = command("goes")
+    goes.add_argument("--kind", required=True)
+    goes.add_argument("--name", required=True)
+    return parser.parse_args()
+
+
+def utc_now() -> str:
+    """The time, in UTC, to the second."""
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def made_at(path: Path) -> str:
+    """When an answer was saved: the time of its file, in UTC."""
+    return datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat(timespec="seconds")
+
+
+def rows_of(path: Path) -> list[dict[str, str]]:
+    """The rows of any CSV file with a header."""
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def show(rows: Sequence[dict[str, str]]) -> None:
+    """Print rows as a table of text, for the person who runs the command."""
+    for row in rows:
+        sys.stdout.write("  ".join(row.values()) + "\n")
+
+
+def run_differences(project: ProjectPaths, records: Path, made: Path) -> None:
+    """differences.csv: the committed tables of stage 6 against those made today."""
+    rules = load_stage7_cleanup(project.v2_configs_dir).objects
+    then = project.v2_records_dir(rules.keep_set_of)
+    rows = [
+        difference_row(name, rows_of(then / name), rows_of(made / name), key)
+        for name, key in MADE_AGAIN.items()
+    ]
+    lists.write_table(records / "differences.csv", DIFFERENCE_COLUMNS, rows)
+    show(rows)
+
+
+def run_objects(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
+    """The two lists of objects, the table of the folders, and the lists' sha256."""
+    stage6 = load_stage6_close(project.v2_configs_dir)
+    rules = load_stage7_cleanup(project.v2_configs_dir).objects
+    bucket = lists.read_bucket(args.listings, args.loose)
+    named = read_named_files(project.results_root, stage6.rollback)
+    before = read_rows(project.v2_records_dir(rules.keep_set_of) / "keep_set.csv", KEEP_COLUMNS)
+    lists.check_parts(bucket, stage6, named, before)
+    stays, goes = lists.split(bucket, lists.with_additions(stage6, rules), named)
+    lists.check_counts(stays, goes, rules)
+    deletion.check_deletable(goes, stays)
+    listed_at = made_at(args.listings / FOLDERS_FILE)
+    rows = []
+    for name, objects, columns in (
+        (lists.KEEP_FILE, stays, lists.KEEP_COLUMNS),
+        (lists.DELETE_FILE, goes, lists.DELETE_COLUMNS),
+    ):
+        lists.write_table(records / name, columns, lists.object_rows(objects, columns))
+        total = lists.total_bytes(objects)
+        rows.append(lists.list_row(records / name, len(objects), total, listed_at))
+    lists.write_table(records / "folders.csv", lists.FOLDER_COLUMNS, lists.folder_rows(stays, goes))
+    lists.write_table(records / LISTS_FILE, lists.LISTS_COLUMNS, rows)
+    show(rows)
+
+
+def run_images(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
+    """The two lists of images, and the sha256 of the delete list."""
+    settings = load_stage7_cleanup(project.v2_configs_dir)
+    running = running_images(read_rows(args.resources, CLOUD_COLUMNS))
+    registry = read_rows(args.registry, REGISTRY_COLUMNS)
+    stays, goes = images.split_images(registry, running, settings.images, settings.goes)
+    rows = []
+    for name, found in ((images.KEEP_FILE, stays), (images.DELETE_FILE, goes)):
+        lists.write_table(records / name, images.IMAGE_COLUMNS, found)
+        total = sum(int(one["bytes"]) for one in found)
+        listed_at = registry[0]["measured_at_utc"]
+        rows.append(lists.list_row(records / name, len(found), total, listed_at))
+    lists.write_table(records / "image_lists.csv", lists.LISTS_COLUMNS, rows)
+    show(rows)
+
+
+def run_resources(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
+    """resources.csv: keep or delete, and why, for everything beside the bucket and the images."""
+    rows = resources.resource_rows(
+        read_rows(args.resources, CLOUD_COLUMNS),
+        resources.read_table_sources(rows_of(args.tables)),
+        [one.key for one in lists.read_list(records / lists.KEEP_FILE)],
+        [one.key for one in lists.read_list(records / lists.DELETE_FILE)],
+        load_stage7_cleanup(project.v2_configs_dir),
+    )
+    lists.write_table(records / resources.RESOURCES_FILE, resources.RESOURCE_COLUMNS, rows)
+    goes = [row for row in rows if row["decision"] == resources.DELETE]
+    LOGGER.info("%d resources, %d to delete", len(rows), len(goes))
+
+
+def run_records(records: Path, local: Path) -> None:
+    """small_records.csv: what of the delete list is on this laptop, and what no rule fetches."""
+    goes = lists.read_list(records / lists.DELETE_FILE)
+    losing = {lists.folder_of(one.key) for one in goes}
+    stays = lists.read_list(records / lists.KEEP_FILE)
+    objects = [one for one in (*goes, *stays) if lists.folder_of(one.key) in losing]
+    rows = record_rows(objects, local)
+    lists.write_table(records / "small_records.csv", RECORD_COLUMNS, rows)
+    show(rows[-1:])
+
+
+def mirror_files(
+    project: ProjectPaths, records: Path
+) -> tuple[Stage7Cleanup, list[lists.Listed], list[lists.Listed]]:
+    """(the settings, the keep list, the files of the mirror)."""
+    settings = load_stage7_cleanup(project.v2_configs_dir)
+    stays = lists.read_list(records / lists.KEEP_FILE)
+    named = read_named_files(
+        project.results_root, load_stage6_close(project.v2_configs_dir).rollback
+    )
+    wanted, markers = mirror.mirror_objects(stays, named, settings.mirror)
+    LOGGER.info("%d files, %d markers left out", len(wanted), len(markers))
+    return settings, stays, wanted
+
+
+def one_run(command: Sequence[str], folder: Path, environment: dict[str, str]) -> mirror.Run:
+    """Run a process of the proof in the sandbox; its exit code and its last line."""
+    done = subprocess.run(
+        [*mirror.SANDBOX, *command],
+        cwd=folder,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    said = [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
+    for line in said:
+        LOGGER.info("| %s", line)
+    return mirror.Run(done.returncode, said[-1].strip() if said else "")
+
+
+def run_mirror(project: ProjectPaths, records: Path, args: argparse.Namespace) -> bool:
+    """The two moves on the mirror, and their rows; True if every row passed."""
+    settings, stays, wanted = mirror_files(project, records)
+    rules, folder = settings.mirror, args.mirror
+    environment = mirror.run_environment(folder, args.checkout, args.home, rules)
+    python = str(project.project_root / ".venv" / "bin" / "python")
+    release = [python, "scripts/v2_release.py", "rollback", "--to"]
+    wrong = mirror.wrong_files(folder, wanted)
+    before, first = mirror.picture(folder), mirror.read_pointer(folder, rules)
+    n_moves = mirror.count_moves(folder, rules)
+    probe = one_run([python, "-c", mirror.PROBE], args.checkout, environment)
+    moves = tuple(
+        one_run([*release, target], args.checkout, environment)
+        for target in (rules.back_to, rules.forward_to)
+    )
+    evidence = mirror.Evidence(
+        moves=moves,
+        probe=probe,
+        environment=environment,
+        gcloud_found=shutil.which("gcloud", path=environment["PATH"]) is not None,
+        before=before,
+        after=mirror.picture(folder),
+        pointer_before=first,
+        pointer_after=mirror.read_pointer(folder, rules),
+        moves_added=mirror.count_moves(folder, rules) - n_moves,
+        wrong_files=wrong,
+    )
+    rows = mirror.mirror_rows(evidence, wanted, stays, rules)
+    lists.write_table(records / "mirror.csv", mirror.MIRROR_COLUMNS, rows)
+    show(rows)
+    return all(row["passed"] == "True" for row in rows)
+
+
+def run_plan_deletion(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
+    """The checks of a deleting run, its dry run, and with --delete its requests."""
+    path = records / args.list
+    if path.parent != records or not path.name.startswith("objects_delete"):
+        raise ValueError(f"{args.list} is no delete list of {records.name}")
+    goes, stays = lists.read_list(path), lists.read_list(records / lists.KEEP_FILE)
+    deletion.check_deletable(goes, stays)
+    what, chosen = deletion.select(goes, args.key, args.folder)
+    show(deletion.dry_run_rows(chosen))
+    if not args.delete:
+        sys.stdout.write(f"a dry run of {what}: nothing was deleted\n")
+        return
+    about = {
+        "run": args.run,
+        "list": path.name,
+        "list_sha256": require_word(project.v2_configs_dir, path),
+        "what": what,
+        "started_at_utc": utc_now(),
+    }
+    deletion.write_plan(args.out, about, [one.key for one in chosen])
+
+
+def run_goes(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
+    """Stop unless a resource is to be deleted, by the committed table and by the user's word.
+
+    Raises:
+        ValueError: If one of them does not say so.
+    """
+    require_word(project.v2_configs_dir, records / lists.DELETE_FILE)
+    rows = lists.read_table(records / resources.RESOURCES_FILE, resources.RESOURCE_COLUMNS)
+    found = [row for row in rows if (row["kind"], row["name"]) == (args.kind, args.name)]
+    if len(found) != 1 or found[0]["decision"] != resources.DELETE:
+        raise ValueError(f"{resources.RESOURCES_FILE} does not say that {args.name} goes")
+
+
+def listed_objects(records: Path) -> dict[str, lists.Listed]:
+    """Key -> its row of the keep list or of the delete list."""
+    names = (lists.KEEP_FILE, lists.DELETE_FILE)
+    return {one.key: one for name in names for one in lists.read_list(records / name)}
+
+
+def wanted_keys(records: Path, keys: Path) -> list[lists.Listed]:
+    """The rows of the keys in a file, one a line.
+
+    Raises:
+        ValueError: If one is on neither list, or is a marker.
+    """
+    listed = listed_objects(records)
+    wanted = keys.read_text(encoding="utf-8").split()
+    wrong = [key for key in wanted if key not in listed or key.endswith("/")]
+    if wrong or not wanted:
+        raise ValueError(f"{len(wrong)} of {len(wanted)} keys are no files of the lists")
+    return [listed[key] for key in wanted]
+
+
+def run_plan_fetch(records: Path, args: argparse.Namespace) -> None:
+    """The requests of a download: an address and a target each; a file that is there is skipped."""
+    chosen = [
+        one for one in wanted_keys(records, args.keys) if not (args.target / one.key).exists()
+    ]
+    lines = [
+        f'url = "{deletion.OBJECTS}{quote(one.key, safe="")}?alt=media"\n'
+        f'output = "{args.target / one.key}"\n'
+        for one in chosen
+    ]
+    if lines:
+        (args.out / "requests-000").write_text("".join(lines), encoding="utf-8")
+    LOGGER.info("%d files to fetch, %d bytes", len(chosen), lists.total_bytes(chosen))
+
+
+def read_answers(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The two answers of operate.sh about one object: what is live, what is soft-deleted."""
+    live, deleted = (json.loads((folder / name).read_text()) for name in ("live", "deleted"))
+    return live, deleted
+
+
+def run_plan_restore(records: Path, args: argparse.Namespace) -> None:
+    """Which version comes back, and which live one it may replace (three words on stdout).
+
+    Raises:
+        ValueError: If the key is on neither list, or nothing fits (versions.restore_plan).
+    """
+    name = lists.without_number(args.key)
+    kept = {one.key for one in lists.read_list(records / lists.KEEP_FILE)}
+    listed = listed_objects(records).get(name)
+    if listed is None:
+        raise ValueError(f"{name} is on neither list")
+    answers = read_answers(args.answers)
+    plan = versions.restore_plan(args.key, listed, name in kept, *answers)
+    sys.stdout.write(" ".join(plan) + "\n")
+
+
+def run_check_fetch(records: Path, args: argparse.Namespace) -> bool:
+    """Every fetched file has the size and the hash of its object; True if so."""
+    wanted = wanted_keys(records, args.keys)
+    wrong = mirror.wrong_files(args.target, wanted)
+    LOGGER.info("%d files, %d missing or different", len(wanted), len(wrong))
+    return not wrong
+
+
+def main() -> int:
+    """Run one command; exit code 1 if a check of it did not pass."""
+    args = parse_args()
+    setup_logging(logging.INFO)
+    project = get_paths()
+    records = project.v2_records_dir(RECORDS)
+    passed = True
+    match args.command:
+        case "differences":
+            run_differences(project, records, args.made)
+        case "objects":
+            run_objects(project, records, args)
+        case "images":
+            run_images(project, records, args)
+        case "resources":
+            run_resources(project, records, args)
+        case "records":
+            run_records(records, args.local)
+        case "mirror-keys":
+            _, _, wanted = mirror_files(project, records)
+            args.out.write_text("".join(f"{one.key}\n" for one in wanted), encoding="utf-8")
+        case "mirror-run":
+            passed = run_mirror(project, records, args)
+        case "plan-deletion":
+            run_plan_deletion(project, records, args)
+        case "record-deletion":
+            row = deletion.record_run(args.out, records, utc_now())
+            show([row])
+            passed = row["failed"] == row["not_answered"] == "0"
+        case "plan-fetch":
+            run_plan_fetch(records, args)
+        case "check-fetch":
+            passed = run_check_fetch(records, args)
+        case "plan-restore":
+            run_plan_restore(records, args)
+        case "object-state":
+            state = versions.object_state(args.key, *read_answers(args.answers), utc_now())
+            sys.stdout.write(lists.table_text(OBJECT_STATE_COLUMNS, [state]))
+        case "instances":
+            rows = versions.instance_rows(json.loads(sys.stdin.read() or "[]"))
+            sys.stdout.write(lists.table_text(INSTANCE_COLUMNS, rows))
+        case "goes":
+            run_goes(project, records, args)
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

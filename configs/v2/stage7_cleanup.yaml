@@ -1,0 +1,100 @@
+# The clean-up of the cloud, v2-s7-m0 (docs/proposal.md §5.24, docs/mlops_v2.md §13.6; the user's
+# decisions of 2026-12-25 in docs/decisions.md). Read by hmrec.stage7_cleanup and
+# scripts/v2_stage7_cleanup.py on the laptop. What a list holds comes from the rules below and from
+# the new listings; nothing is added to a list by hand.
+#
+# NOTHING HERE DELETES. A list may be deleted only when configs/v2/stage7_word.yaml holds the user's
+# word with the list's sha256. That file does not exist until the user has written it (phase 2).
+
+# ------------------------------------------------------------------------- THE OBJECTS
+# The keep list: the keep set of configs/v2/stage6_close.yaml (its rules, applied to the new
+# listing) and the folders below. The delete list: every other object of the v2 bucket.
+objects:
+  also_kept:
+    - folder: pipelines
+      why: "the pipelines' root: the console's pages of the runs keep opening, and it costs nothing (the advisor's addition to decision 3)"
+  # m5's tables, which the new keep set must equal part by part.
+  keep_set_of: v2_s6_m5
+  # What the lists must hold: the numbers of the task of 2026-12-25 (from m5's tables), and the two
+  # zero-byte markers `states/` and `scratch/`, which m5's listing by folders could not see.
+  kept_objects: 5772
+  deleted_objects: 54613
+  deleted_bytes: 745434107215
+
+# ------------------------------------------------------------------------- THE IMAGES
+# Every other image of the registry goes on the delete list.
+images:
+  - made_on: [2026-11-22, 2026-11-23]
+    count: 9
+    why: "v1's demo (the rule of 2026-11-23): its job and its service run two of them, and one is the image of the platform record linux-amd64"
+  - commit: 3420be341a4cb1057e83581abd613967f8bf6c00
+    count: 3
+    why: "image-v2-s6-m2-1: what the live service runs, and what made its two releases"
+  - commit: 0f6f16218610eabd347a3d9da9fd754d5468bccb
+    count: 3
+    why: "image-v2-s6-m5-1: the current code of the tick"
+
+# ------------------------------------------------------------------------- THE OTHER RESOURCES
+# A BigQuery table that reads a deleted file goes, by its keys and the delete list; the rest stays.
+resources:
+  delete:
+    - kind: "Cloud Run service"
+      name: "v2's drill service"
+      why: "the drills are done, and the state it mounts is on the delete list"
+  # Kind -> why everything else of the kind stays.
+  keep:
+    "Cloud Run service": "it serves: v1's demo, or v2's live service"
+    "Cloud Run job": "v1's demo"
+    "Cloud Scheduler job": "v1's demo; it is paused"
+    "alert policy": "the user's decision 3: the policies and their channel stay"
+    "BigQuery table": "every file it reads is on the keep list"
+
+# ------------------------------------------------------------------------- THE MIRROR
+# The proof that the keep list carries a rollback, on a copy of the state on this laptop, before
+# anything is deleted. The rules were committed before the run.
+mirror:
+  state: states/s6m2-pipeline
+  back_to: 2020-09-16-a1
+  forward_to: 2020-09-23-a1
+  # What the pointer says now (results/v2_s6_m5/live_service.csv, row "after").
+  manifest_sha256: 02fb344c1ed277d476435626d634277a70c3940c4c22e21b96ffa0b7155f33b3
+  # The only files of the mirror that a move writes.
+  written: [pointer/current.json, results/pointer_moves.csv]
+  rows:
+    both_moves: "the release command of main moves the mirror's pointer to the T4 release and then to the K release; each run ends with exit code 0, which it does only after every check of its target passed"
+    the_pointer: "after the second move the pointer names the release, the release's state and the manifest sha256 that it named before the first"
+    only_kept_files: "before the first move and after the second, every file of the mirror is an object of the keep list, and neither run asked for a file that the mirror lacks"
+    whole_files: "before the first move every file of the mirror has the size and the hash of its object"
+    nothing_else_changed: "between the first move and the end, no file of the mirror changed, came or went but the two that a move writes; pointer_moves.csv holds two rows more"
+    no_way_to_the_bucket: "the runs had no network (a connection tried in the same sandbox was refused), no name of the project in their environment, no gcloud on their path, and code from a checkout that holds no artifact"
+
+# ------------------------------------------------------------------------- RETENTION (point 9)
+# The user decides with the lists. The state that shows the command first is on the delete list.
+retention:
+  anchor: 2020-09-16
+  first_state: states/s6m5-smoke
+  state: states/s6m2-pipeline
+  image_commit: 0f6f16218610eabd347a3d9da9fd754d5468bccb
+
+# ------------------------------------------------------------------------- PHASE 2
+# One small object that is deleted, seen as soft-deleted, restored and deleted again; and the small
+# folder that is deleted before the rest.
+restore_test: scratch/s6m1-probe/jobs/probe-p1-61273532453093376.ended.json
+first_folder: scratch/s6m1-probe
+
+# The rows of the checks after the deletion, committed before phase 2 and not changed after it.
+after:
+  service_questions: 105
+  alert_policies: 10
+  rows:
+    the_bucket: "the bucket holds every object of the keep list with the bytes and the hash of the list, and nothing else but what phase 2 itself wrote, each object named"
+    the_pointer: "the pointer's sha256, the release and the health answer of the live service are as they were before the first deletion"
+    the_answers: "the live service answers 105 of 105 questions as the K release's serving form says"
+    a_new_instance: "the instance that answered loaded its release after the last object was deleted"
+    the_restore: "one object of the delete list was deleted, was then listed as soft-deleted and not as live, came back with the hash of the list, and was deleted again"
+    the_registry: "the registry holds exactly the 15 digests of the keep list"
+    services_and_jobs: "every Cloud Run service and job that stays, and v1's scheduler job, describe as they did before the first deletion"
+    what_is_gone: "the drill service and the BigQuery tables of the delete list are gone"
+    the_tables: "every kept BigQuery table answers a count of its rows, the same number as before the first deletion"
+    the_policies: "the ten alert policies exist and are enabled as before"
+    no_incident: "no incident opened between the first deletion and the last check"
