@@ -3901,3 +3901,10 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
   1. the retention command deletes the T4 week's shards, on the smoke's state first;
   2. the drill service goes before the bucket's list and not after it, so that no instance of it can start on a state that is gone;
   3. the three files that the retention writes into the smoke's state are on no list yet, because their names hold the job's key. They would get a small second list, and its sha256 the user's word when the images' script is run.
+
+## 2026-12-26 v2-s7-m0: a correction and three additions to phase 1's entry
+
+- **Correction.** The entry above says that six images "are named by one record more". That holds for four of them. The two of `image-v2-s6-m5-1` that m5's jobs ran from are named by 32 (pipeline) and 33 (GPU) records more (`differences.csv`). The reason stands: m5 committed those records two minutes after its image table was measured.
+- **The small records have the content of their objects, not only the size** (`small_records_content.csv`): 12,294 small records, 252 log files and 6 files of failed tries were compared with the hash of their objects, and none differs. `small_records.csv` was written before the last 258 were fetched, so its column `left_out_but_here` says 0.
+- **A kept file needs no folder marker** (`docs/mlops_v2.md` §13.6). The delete list also takes 74 zero-byte markers of folders that hold kept files, 47 of them in the T4 work state that a rollback reads. The mirror, a folder on a laptop, cannot show whether the bucket's mount still finds such files. `inputs/` shows it, which has no marker at all, and so does the last state of drill 5, whose release folders had none: the release command moved its pointer in both directions there, as a job. The lists stay as they are.
+- **What the deletion costs** (Google's pricing page for Cloud Storage, read on 2026-12-26): a soft-deleted object is billed like a live one of its class, a request that deletes an object is free, and the class Standard has no shortest storage time. The 3.19 USD of the plan (derived) were computed that way.

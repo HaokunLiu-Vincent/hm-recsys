@@ -1037,7 +1037,7 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 - `bash infra/operate.sh v2-object-state <key>` says whether an object is live and until when a deleted version can come back. `bash infra/operate.sh v2-restore-listed <key>` brings it back with the bytes and the hash of the lists.
 - The operator may do both. It may not read or change the bucket's setting.
-- A restored object is a new version of the same name. The deleted one stays, and is paid for, until its own seventh day.
+- A restored object is a new version of the same name. The deleted one stays, and is billed like a live object, until its own seventh day.
 - **After seven days there is no way back.** A deleted image has none at all: Artifact Registry has no such window.
 
 **The live service is not in the way.** It mounts only `states/s6m2-pipeline`, read-only, and reads the pointer and one serving form there. Nothing of that folder is on the delete list. That the keep list is enough for a rollback was shown before any deletion, on a mirror that held only its files: the release command moved the pointer to the T4 release and back to the K release (`mirror.csv`).
