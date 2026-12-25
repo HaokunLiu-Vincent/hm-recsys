@@ -1,0 +1,2 @@
+step,listed_at_utc,objects,bytes,gone_by_now,bytes_gone_by_now,seen,passed
+phase 1: the listing that the two lists were made from,2026-12-25T12:28:52+00:00,60385,759221407626,0,0,"60385 objects: 60385 of 60385 listed ones unchanged, 0 missing, 0 changed; 0 written by phase 2; 0 others",True

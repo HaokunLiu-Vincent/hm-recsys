@@ -1,0 +1,6 @@
+what,gib,usd_per_month,usd_once,basis
+the v2 bucket now,707.080,14.14,,folders.csv; 0.020 USD per GiB-month (configs/v2/stage6_close.yaml)
+the v2 bucket afterwards: the keep list,12.840,0.26,,folders.csv; 0.020 USD per GiB-month (configs/v2/stage6_close.yaml)
+"the delete list, soft-deleted for seven days",694.240,,3.19,"derived: the same price for 7 of 30.4375 days; the bill counts it, the computed cost does not"
+the registry now,173.040,17.25,,"185,799,884,111 bytes stored, as the registry says of itself on 2026-12-25; about 0.10 USD per GiB-month above the first 0.5 GiB (infra/README.md, read on 2026-11-22)"
+"the registry afterwards, at most",11.672,1.12,,"the sizes of the 15 images added up; they share layers, so less is stored; about 0.10 USD per GiB-month above the first 0.5 GiB (infra/README.md, read on 2026-11-22)"

@@ -1,0 +1,12 @@
+order,part,what,minutes,basis
+1,the start,the user's word recorded and committed; the bucket listed again and compared with the two lists,8,the listing took 2 minutes on 2026-12-25; the rest by hand (derived)
+2,the restore test,"one object: a look, deleted, a look, restored, a look, deleted again, a look",5,"seven calls of 5 to 10 s, and their record (derived)"
+3,retention,"the smoke's closed week, with a listing before and after",7,the job as in job_plan.csv; the wait for a machine 96 s (the median of results/v2_s6_m3/jobs.csv); two listings of 2 minutes
+4,retention,"the pipeline's closed week, with a listing before and after",12,as above
+5,the delete list,"scratch/s6m1-probe, 15 objects, and a listing of the bucket",4,a listing of 2 minutes; the rest by hand (derived)
+6,the delete list,"the whole list, 54613 requests, 64 at once",25,"at least 37 requests a second: the 258 small files of phase 1 were read in 7 s, the start and the check of the files included; a deletion may be faster or slower than a read"
+7,the rows,"a listing; the live service: its pointer, its health, 105 answers, the instance",10,m5's check of the service and one listing (derived)
+8,the small ones,"the drill service, seven BigQuery tables, and what is left of them",4,nine calls (derived)
+9,the images,"the user's script, first without --delete, then with it: 108 images one after another",12,NOT MEASURED: about 5 s for one gcloud call that deletes an image (derived); the dry run reads four repositories and every service
+10,the end,"the listings once more, every row judged",10,phase 1's own listings (derived)
+11,all,"one after another, without the documents and without the time the user needs",97,the sum
