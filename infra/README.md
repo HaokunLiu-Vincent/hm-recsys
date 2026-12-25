@@ -10,6 +10,7 @@ same scripts also set up and operate the environment of v2 (section 8; `docs/pro
 | `env.example` | — | The names the scripts need, with placeholders. Copy it to `infra/.env` |
 | `setup.sh` | **The owner of the project**, once (and again after M14, v2-s1-m0 and each later proposal, the last in v2-s6-m4) | Enables APIs, creates the image repository, four service accounts, one custom role and Workload Identity Federation, gives the operator and the deployer their roles, and creates the email notification channel and ten alert policies (five of M14, five of v2-s6-m4). From v2-s1-m0 also the v2 bucket, the dataset, the runtime account of v2 jobs and the operator's v2 roles (section 8) |
 | `operate.sh` | The operator (a person or a coding agent, by impersonation) | Uploads the inputs, creates and updates the job, starts and watches executions, creates the paused scheduler job; creates, updates and calls the recommendation service; moves the `current` pointer. From v2-s1-m0 the `v2-*` commands (section 8) |
+| `delete_images.sh` | **The owner of the project**, once, in v2-s7-m0 (section 9) | Deletes the images of the committed delete list, by digest; without `--delete` it only says which |
 | `teardown.sh` | **The owner of the project**, at the end | Removes everything `setup.sh` and `operate.sh` created; keeps the bucket, the DVC data and the v2 bucket with its objects |
 
 **The repository is public.** The project id, the bucket names (of stage 3 and of v2) and
@@ -709,6 +710,58 @@ bash infra/operate.sh v2-pipeline-describe <run>
 runtime account of v2 jobs, the custom role, the operator's v2 bindings, and the two services of
 v2 (the pipeline's and the drills'). It keeps the
 v2 bucket and all its objects; delete them by hand when nothing of them is needed any more.
+
+## 9. The clean-up of v2-s7-m0
+
+`docs/mlops_v2.md` §13.6 says what goes and what stays. Two committed lists name every object of
+the v2 bucket (`results/v2_s7_m0/objects_keep.csv` and `objects_delete.csv`), two name every image
+of the registry (`images_keep.csv`, `images_delete.csv`), and `resources.csv` says keep or delete
+for everything else. **Nothing is deleted without `configs/v2/stage7_word.yaml`**: it holds the
+user's own words and the sha256 of the lists they name. No command of this section is used after
+the milestone.
+
+**Read-only, by the owner.** The operator may neither read a bucket's settings nor list buckets,
+repositories, disks and addresses. The first command shows the soft delete of the v2 bucket:
+`retentionDurationSeconds` is `604800` for seven days, and `0` if it is off. The second counts what
+could cost while nothing runs; two buckets, one repository and nothing else are expected.
+
+```bash
+bash -c '. infra/.env && gcloud storage buckets describe "gs://$EXPERIMENT_BUCKET" --format="default(soft_delete_policy)"'
+```
+
+```bash
+bash -c '. infra/.env && for kind in "storage buckets list" "artifacts repositories list" "compute disks list" "compute addresses list" "compute instances list" "compute snapshots list" "compute images list --no-standard-images"; do echo "$kind: $(gcloud $kind --project "$PROJECT_ID" --quiet --format="value(name)" 2>/dev/null | grep -c .)"; done'
+```
+
+**The objects, by the operator.** A run asks for whole keys of the committed list and for nothing
+else; without `--delete` it prints the objects and the bytes per folder and sends nothing. Every
+deleting run leaves a row in `results/v2_s7_m0/deletions.csv`, however it ended, and a run that
+stopped is started again: what is gone already is counted.
+
+```bash
+bash infra/operate.sh v2-delete-listed
+bash infra/operate.sh v2-delete-listed --folder scratch/s6m1-probe --delete
+bash infra/operate.sh v2-delete-listed --delete
+```
+
+**One object back**, as long as its soft-deleted version is there (seven days):
+
+```bash
+bash infra/operate.sh v2-object-state <key>
+bash infra/operate.sh v2-restore-listed <key>
+```
+
+**The images, by the owner**: first without `--delete`. The script stops before it deletes anything
+if a service or a job runs an image of the list, if a kept image is on it or is missing, or if the
+user's word does not name the list. A deleted image has no way back but a build from its commit.
+
+```bash
+bash infra/delete_images.sh
+```
+
+```bash
+bash infra/delete_images.sh --delete
+```
 
 ## What costs money at rest
 

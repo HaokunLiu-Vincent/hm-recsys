@@ -227,6 +227,26 @@
 #     bash infra/operate.sh v2-idle-resources           what else could cost while nothing runs: the
 #                                                       services' revisions, the registry's size, and
 #                                                       the kinds the operator may not list
+#     bash infra/operate.sh v2-fetch-listed <file of keys> <folder>   objects of the two lists, to a
+#                                                       folder OUTSIDE the repository; each is
+#                                                       compared with its row of the list
+#     bash infra/operate.sh v2-object-state <key>       one object: is it live, and how many
+#                                                       soft-deleted versions of it are there
+#     bash infra/operate.sh v2-service-instances <UTC time>   the instances of the live service since
+#                                                       then: when each loaded its release, and how
+#                                                       many questions it answered
+#     bash infra/operate.sh v2-check-image-script       infra/delete_images.sh without --delete, run
+#                                                       as the operator (a reader of the registry)
+# Deleting or writing: for this milestone only, only what the committed lists name, and only with
+# the user's word for their sha256 (configs/v2/stage7_word.yaml, which is not there before it):
+#     bash infra/operate.sh v2-delete-listed [--list <file>] [--key <key> | --folder <folder>] [--delete]
+#                                                       whole keys of the committed delete list; a
+#                                                       dry run by folder unless --delete is given;
+#                                                       every run leaves its record
+#     bash infra/operate.sh v2-restore-listed <key>     bring one object of the lists back from its
+#                                                       soft-deleted version
+#     bash infra/operate.sh v2-delete-drill-service     the drills' service, nothing else
+#     bash infra/operate.sh v2-delete-bq-table <table>  one table that resources.csv gives up
 #
 # The drills of stage 6 (docs/mlops_v2.md §15; v2-s6-m4: configs/v2/drills.yaml, v2-s6-m5:
 # configs/v2/drills_m5.yaml). They can write ONLY into a drill state (<drill state>: below
@@ -2446,7 +2466,8 @@ print(json.load(sys.stdin).get("sizeBytes", "not named"))'
       uv run --quiet python scripts/v2_stage7_cleanup.py instances
     ;;
   v2-delete-listed)
-    # DELETES (v2-s7-m0 only): v2-delete-listed [--key <key> | --folder <folder>] [--delete]
+    # DELETES (v2-s7-m0 only):
+    # v2-delete-listed [--list <file>] [--key <key> | --folder <folder>] [--delete]
     require_v2_pipeline
     v2_delete_listed "$@"
     ;;

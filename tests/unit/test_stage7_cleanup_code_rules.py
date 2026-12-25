@@ -26,6 +26,7 @@ MODULES = (
     "deletion.py",
     "differences.py",
     "images.py",
+    "judge.py",
     "lists.py",
     "mirror.py",
     "records.py",

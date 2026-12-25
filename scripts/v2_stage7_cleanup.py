@@ -23,6 +23,16 @@ Point 9, the pipeline's own retention command, asked on paper:
                                                 the command itself, deleting on a copy of empty
                                                 files: retention_on_a_copy.csv
 
+The checks after the deletion (phase 2); each answer was saved by a read-only command:
+
+    ... live --when before|after --pointer <file> --health <file>    a row of live_service.csv
+    ... counts-sql                              the statement that counts the rows of kept tables
+    ... counts --when before|after --answer <file>      its answer, into table_counts.csv
+    ... written --listings <folder> --loose <file> --keys <file> --by <step> --out <file>
+                                                the new objects of phase 2, each named
+    ... judge --listings <folder> --loose <file> --written <file>    the rows that can be judged;
+                                                after.csv once all of them can
+
 What infra/operate.sh calls, before and after a request:
 
     ... plan-deletion --run <id> --out <folder> [--list F] [--key K | --folder F] [--delete]
@@ -38,6 +48,7 @@ What infra/operate.sh calls, before and after a request:
 
 import argparse
 import csv
+import hashlib
 import json
 import logging
 import shutil
@@ -50,16 +61,30 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from hmrec.csv_records import read_rows
+from hmrec.csv_records import append_row, append_rows, read_rows
 from hmrec.logging_utils import get_logger, setup_logging
 from hmrec.paths import ProjectPaths, get_paths
 from hmrec.stage6_close.bucket import FOLDERS_FILE, KEEP_COLUMNS, read_named_files
 from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
 from hmrec.stage6_close.resources import RESOURCE_COLUMNS as CLOUD_COLUMNS
-from hmrec.stage6_close.resources import running_images
+from hmrec.stage6_close.resources import TABLE, running_images
 from hmrec.stage6_close.settings import load_stage6_close
-from hmrec.stage7_cleanup import deletion, images, lists, mirror, resources, retention, versions
-from hmrec.stage7_cleanup.after import INSTANCE_COLUMNS, OBJECT_STATE_COLUMNS
+from hmrec.stage7_cleanup import (
+    deletion,
+    images,
+    judge,
+    lists,
+    mirror,
+    resources,
+    retention,
+    versions,
+)
+from hmrec.stage7_cleanup.after import (
+    AFTER_COLUMNS,
+    INSTANCE_COLUMNS,
+    OBJECT_STATE_COLUMNS,
+    WRITTEN_COLUMNS,
+)
 from hmrec.stage7_cleanup.differences import DIFFERENCE_COLUMNS, difference_row
 from hmrec.stage7_cleanup.records import RECORD_COLUMNS, record_rows
 from hmrec.stage7_cleanup.settings import (
@@ -101,6 +126,12 @@ def parse_args() -> argparse.Namespace:
     command("mirror-run", "mirror", "checkout", "home")
     command("retention", "times")
     command("retention-copy", "local", "copy", "checkout", "home")
+    whens = [judge.BEFORE, judge.AFTER]
+    command("live", "pointer", "health").add_argument("--when", required=True, choices=whens)
+    command("counts-sql")
+    command("counts", "answer").add_argument("--when", required=True, choices=whens)
+    command("written", "listings", "loose", "keys", "out").add_argument("--by", required=True)
+    command("judge", "listings", "loose", "written")
     plan = command("plan-deletion", "out")
     plan.add_argument("--run", required=True)
     plan.add_argument("--list", default=lists.DELETE_FILE, help="a list of results/v2_s7_m0/")
@@ -376,6 +407,63 @@ def run_plan_deletion(project: ProjectPaths, records: Path, args: argparse.Names
     deletion.write_plan(args.out, about, [one.key for one in chosen])
 
 
+def run_live(records: Path, args: argparse.Namespace) -> None:
+    """One row of live_service.csv: the pointer's own bytes (their sha256) and the health answer."""
+    content = args.pointer.read_bytes()
+    pointer, health = json.loads(content), json.loads(args.health.read_text(encoding="utf-8"))
+    row = {
+        "when": args.when,
+        "recorded_at_utc": utc_now(),
+        "pointer_sha256": hashlib.sha256(content).hexdigest(),
+        "release": pointer["release"],
+        "manifest_sha256": pointer["manifest_sha256"],
+        "health": json.dumps(health, sort_keys=True),
+    }
+    append_row(records / judge.LIVE_FILE, judge.LIVE_COLUMNS, row)
+
+
+def counts_sql(records: Path) -> str:
+    """The statement that counts the rows of every BigQuery table that stays."""
+    rows = lists.read_table(records / resources.RESOURCES_FILE, resources.RESOURCE_COLUMNS)
+    names = [
+        row["name"] for row in rows if (row["kind"], row["decision"]) == (TABLE, resources.KEEP)
+    ]
+    return " UNION ALL ".join(
+        f"SELECT '{name}' AS t, COUNT(*) AS n FROM `{name}`" for name in names
+    )
+
+
+def objects_now(args: argparse.Namespace) -> list[lists.Listed]:
+    """Every object of the bucket, from a new listing."""
+    listed = lists.read_bucket(args.listings, args.loose)
+    return [one for objects in listed.values() for one in objects]
+
+
+def run_written(records: Path, args: argparse.Namespace) -> None:
+    """written.csv, or another file of its form: what a step of phase 2 wrote into the bucket."""
+    keys = args.keys.read_text(encoding="utf-8").split()
+    known = set(listed_objects(records))
+    rows = judge.written_rows(keys, objects_now(args), known, args.by)
+    lists.write_table(args.out, WRITTEN_COLUMNS, rows)
+    show(rows)
+
+
+def run_judge(project: ProjectPaths, records: Path, args: argparse.Namespace) -> bool:
+    """The rows that can be judged by now, and after.csv once all of them can; True if they held."""
+    settings = load_stage7_cleanup(project.v2_configs_dir)
+    incidents = records / judge.INCIDENTS_FILE
+    asked = made_at(incidents) if incidents.exists() else ""
+    written = judge.written_objects(args.written)
+    rows = judge.judge_rows(records, (objects_now(args), written), settings, asked)
+    show(rows)
+    missing = sorted(set(settings.after.rows) - {row["row"] for row in rows})
+    if missing:
+        sys.stdout.write(f"not judged yet: {', '.join(missing)}\n")
+    else:
+        lists.write_table(records / judge.AFTER_FILE, AFTER_COLUMNS, rows)
+    return all(row["passed"] == "True" for row in rows)
+
+
 def run_goes(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
     """Stop unless a resource is to be deleted, by the committed table and by the user's word.
 
@@ -481,6 +569,18 @@ def main() -> int:
             run_retention(project, records, args.times)
         case "retention-copy":
             passed = run_retention_copy(project, records, args)
+        case "live":
+            run_live(records, args)
+        case "counts-sql":
+            sys.stdout.write(counts_sql(records) + "\n")
+        case "counts":
+            rows = judge.count_rows(args.answer.read_text(encoding="utf-8"), args.when, utc_now())
+            append_rows(records / judge.COUNTS_FILE, judge.COUNT_COLUMNS, rows)
+            show(rows)
+        case "written":
+            run_written(records, args)
+        case "judge":
+            passed = run_judge(project, records, args)
         case "plan-deletion":
             run_plan_deletion(project, records, args)
         case "record-deletion":
