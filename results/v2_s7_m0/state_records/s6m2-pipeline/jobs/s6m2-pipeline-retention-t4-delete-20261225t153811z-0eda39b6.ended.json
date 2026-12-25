@@ -1,0 +1,6 @@
+{
+  "key": "s6m2-pipeline-retention-t4-delete-20261225t153811z-0eda39b6",
+  "script": "v2_tick.py",
+  "exit_code": 0,
+  "ended_at_utc": "2026-12-25T15:43:28+00:00"
+}

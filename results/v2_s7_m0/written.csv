@@ -1,0 +1,4 @@
+key,bytes,crc32c,written_by
+states/s6m2-pipeline/jobs/s6m2-pipeline-retention-t4-delete-20261225t153811z-0eda39b6.ended.json,166,urLtlg==,the retention job on states/s6m2-pipeline
+states/s6m2-pipeline/jobs/s6m2-pipeline-retention-t4-delete-20261225t153811z-0eda39b6.started.json,150,e3/xIQ==,the retention job on states/s6m2-pipeline
+states/s6m2-pipeline/results/retention_2020-09-16.s6m2-pipeline-retention-t4-delete-20261225t153811z-0eda39b6.csv,474817,beDJWQ==,the retention job on states/s6m2-pipeline
