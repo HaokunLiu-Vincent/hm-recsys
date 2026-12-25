@@ -31,7 +31,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
-from hmrec.stage6_close.resources import RESOURCE_COLUMNS as CLOUD_COLUMNS
+from hmrec.stage6_close.resources import RESOURCE_COLUMNS as ANSWER_COLUMNS
 from hmrec.stage7_cleanup import after, images, lists
 from hmrec.stage7_cleanup.deletion import RUN_COLUMNS, RUNS_FILE
 from hmrec.stage7_cleanup.lists import Listed
@@ -43,6 +43,8 @@ LIVE_FILE, ANSWERS_FILE = "live_service.csv", "service_check.csv"
 INSTANCES_FILE = "service_instances.csv"
 REGISTRY_FILE, CLOUD_FILE = "registry_images.csv", "cloud_resources.csv"
 COUNTS_FILE, INCIDENTS_FILE = "table_counts.csv", "incidents.csv"
+# As scripts/v2_stage6_close.py resources writes the table: what the cloud answered, and when.
+CLOUD_COLUMNS = (*ANSWER_COLUMNS, "measured_at_utc")
 AFTER_FILE = "after.csv"
 LIVE_COLUMNS = (
     "when",

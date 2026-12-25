@@ -6,7 +6,6 @@ import pytest
 
 from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
 from hmrec.stage6_close.resources import POLICY, SERVICE, TABLE
-from hmrec.stage6_close.resources import RESOURCE_COLUMNS as CLOUD_COLUMNS
 from hmrec.stage7_cleanup import after, deletion, images, judge, lists, resources
 from hmrec.stage7_cleanup.lists import Listed
 from hmrec.stage7_cleanup.settings import load_stage7_cleanup
@@ -61,7 +60,7 @@ def write_play(records: Path) -> None:
     drill = {"kind": SERVICE, "name": "drill", "state": "enabled"}
     decided = [*({**row, "decision": "keep"} for row in stays), {**drill, "decision": "delete"}]
     write(resources.RESOURCES_FILE, resources.RESOURCE_COLUMNS, decided)
-    write(judge.CLOUD_FILE, CLOUD_COLUMNS, stays)
+    write(judge.CLOUD_FILE, judge.CLOUD_COLUMNS, stays)
     answer = 'bytes processed: 0\n{"t": "articles", "n": "105542"}\n'
     counts = [row for when in ("before", "after") for row in judge.count_rows(answer, when, "now")]
     write(judge.COUNTS_FILE, judge.COUNT_COLUMNS, counts)
@@ -89,7 +88,7 @@ def test_every_row_is_judged_and_a_clean_play_passes(records: Path) -> None:
     assert set(found.values()) == {"True"}
 
 
-DRILL_IS_THERE = f"{SERVICE},drill,enabled,,\n"
+DRILL_IS_THERE = f"{SERVICE},drill,enabled,,,\n"
 FAULTS = [
     # the table, what it says, what it says instead ("" = one more line), the rows that must fail
     (judge.ANSWERS_FILE, "104,True", "104,False", {"the_answers"}),
@@ -147,6 +146,13 @@ def test_an_earlier_look_has_tables_of_its_own(records: Path) -> None:
     # The last look takes nothing of the earlier one: these rows wait for tables of their own.
     (records / judge.LIVE_FILE).unlink()
     assert not {"the_answers", "a_new_instance", "the_pointer"} & set(verdicts(records, KEPT, []))
+
+
+def test_the_judge_reads_the_tables_as_stage_6_writes_them() -> None:
+    # The commands that wrote v2-s6-m5's two lists make them again for the last look.
+    written = Path(__file__).resolve().parents[2] / "results" / "v2_s6_m5"
+    assert lists.read_table(written / judge.CLOUD_FILE, judge.CLOUD_COLUMNS)
+    assert lists.read_table(written / judge.REGISTRY_FILE, judge.REGISTRY_COLUMNS)
 
 
 def test_the_live_service_has_one_row_a_time(records: Path) -> None:
