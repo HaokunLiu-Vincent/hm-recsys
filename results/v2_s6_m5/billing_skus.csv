@@ -1,0 +1,23 @@
+service,sku,usage,unit,cost,cost_after_savings,currency,category
+Vertex AI,Vertex AI: Training/Pipelines on C4 Instance Core in Iowa,317.4,hour,19.05,19.05011,AUD,c4 machines
+Artifact Registry,Artifact Registry Storage,34.7,gibibyte month,5.23,5.227028,AUD,image registry storage
+Vertex AI,Vertex AI: Training/Pipelines on C4 Instance RAM in Iowa,634.79,gibibyte hour,4.33,4.33007,AUD,c4 machines
+Cloud Storage,Standard Storage US Regional,125.7,gibibyte month,3.79,3.786847,AUD,bucket storage
+Vertex AI,Vertex AI: Training/Pipelines on N1 Predefined Instance Core running in Americas,42.2,hour,2.31,2.310429,AUD,n1 machines
+Cloud Storage,Regional Standard Class A Operations,301283.0,count,2.27,2.269028,AUD,bucket operations
+Vertex AI,AI Pipeline job: Managed Pipeline job count,32.0,count,1.45,1.445984,AUD,pipeline run fees
+Vertex AI,Vertex AI: Training/Pipelines on N1 Predefined Instance Ram running in Americas,158.23,gibibyte hour,1.16,1.161283,AUD,n1 machines
+Cloud Storage,Download Australia,1.37,gibibyte,0.39,0.39237,AUD,network
+Vertex AI,Vertex AI: Training/Pipelines on Hyperdisk Balanced Capacity in Iowa,2.67,gibibyte month,0.37,0.369427,AUD,boot disks of the jobs
+Vertex AI,Vertex AI: Training/Pipelines on SSD backed PD Capacity,0.71,gibibyte month,0.21,0.208718,AUD,boot disks of the jobs
+Cloud Storage,Regional Standard Class B Operations,193223.0,count,0.12,0.116407,AUD,bucket operations
+Vertex AI,Metadata storage,0.0,gibibyte month,0.0,0.00081,AUD,pipeline metadata
+Artifact Registry,Artifact Registry Network Internet Egress North America to North America,0.0,gibibyte,0.0,0.000137,AUD,network
+Cloud Run,Services Memory (Request-based billing),329.9,gibibyte second,0.0,0.0,AUD,services
+Cloud Logging,Log Storage cost,0.05,gibibyte,0.0,0.0,AUD,logging
+Cloud Run,Requests,2098.0,count,0.0,0.0,AUD,services
+BigQuery,Analysis (us-central1),0.01,tebibyte,0.0,0.0,AUD,analysis
+Cloud Run,Services CPU (Request-based billing),420.32,second,0.02,0.0,AUD,services
+Artifact Registry,Artifact Registry Network Intra Region Egress,533.89,gibibyte,0.0,0.0,AUD,network
+Cloud Monitoring,Time series billed count,4.0,count,0.0,0.0,AUD,monitoring
+Cloud Scheduler,Jobs,7.0,count,0.0,0.0,AUD,scheduler

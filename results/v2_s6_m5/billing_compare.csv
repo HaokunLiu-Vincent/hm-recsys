@@ -1,0 +1,21 @@
+category,in_computed,computed_usd,billed_cost,currency,billed_usd_at_rate,billed_cost_after_savings,billed_over_computed
+c4 machines,yes,15.58284,23.38,AUD,15.531616,23.38018,0.996713
+n1 machines,yes,2.314631,3.47,AUD,2.305163,3.471712,0.995909
+accelerators,yes,2.131908,0.0,AUD,0.0,0.0,0.0
+boot disks of the jobs,no,0.0,0.58,AUD,0.385301,0.578145,
+Colab runtime,no,0.0,0.0,AUD,0.0,0.0,
+bucket storage,no,0.0,3.79,AUD,2.517743,3.786847,
+bucket operations,no,0.0,2.39,AUD,1.587706,2.385435,
+network,no,0.0,0.39,AUD,0.259082,0.392507,
+image registry storage,no,0.0,5.23,AUD,3.474352,5.227028,
+licence fees,no,0.0,0.0,AUD,0.0,0.0,
+logging,no,0.0,0.0,AUD,0.0,0.0,
+scheduler,no,0.0,0.0,AUD,0.0,0.0,
+network monitoring,no,0.0,0.0,AUD,0.0,0.0,
+pipeline run fees,yes,0.99,1.45,AUD,0.963252,1.445984,0.972982
+pipeline metadata,no,0.0,0.0,AUD,0.0,0.00081,
+services,no,0.0,0.02,AUD,0.013286,0.0,
+analysis,no,0.0,0.0,AUD,0.0,0.0,
+monitoring,no,0.0,0.0,AUD,0.0,0.0,
+computed categories,yes,21.019379,28.3,AUD,18.800031,28.297876,0.894414
+total,,21.019379,40.7,AUD,27.037501,40.668648,1.286313

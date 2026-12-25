@@ -1,0 +1,4 @@
+what,billed_gib_month,days,average_gib,gib_now,gib_now_is,cost_per_gib_month,currency,cost_a_day,usd_a_day
+the v2 bucket at the billed price,125.7,7,556.671,707.08,listed,0.030151,AUD,0.6877,0.4569
+"both buckets, the period's average",125.7,7,556.671,556.671,the period's average,0.030151,AUD,0.5414,0.3597
+"the image registry, the period's average",34.7,7,153.671,153.671,the period's average,0.15072,AUD,0.7471,0.4963

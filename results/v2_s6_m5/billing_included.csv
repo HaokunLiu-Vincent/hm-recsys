@@ -1,0 +1,59 @@
+label,milestone,kind,machine_type,seconds_in_the_period,of_seconds,cost_usd
+"smoke: the bootstrap of states/s6m5-smoke, copied and checked",v2-s6-m5,batch,c4-highcpu-16,241.0,241.0,0.05238258177777778
+"smoke, T4 tick: guard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,15.0,15.0,0.0032603266666666668
+"smoke, T4 tick: c1-ingest (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,51.0,51.0,0.011085110666666667
+"smoke, T4 tick: c2-evaluate (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,10.0,10.0,0.0021735511111111113
+"smoke, T4 tick: c3-samples (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,1.0,1.0,0.0002173551111111111
+"smoke, T4 tick: c4-chain-r12 (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,53.0,53.0,0.012359271694444444
+"smoke, T4 tick: c4-chain-r6 (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,48.0,48.0,0.011193302666666667
+"smoke, T4 tick: o1-base (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,123.0,123.0,0.026734678666666664
+"smoke, T4 tick: o2-prerank (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,84.0,84.0,0.018257829333333333
+"smoke, T4 tick: o3-lgb (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,530.0,530.0,0.11519820888888889
+"smoke, T4 tick: o4-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,293.0,293.0,0.06832578502777778
+"smoke, T4 tick: o4-ready (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,1.0,1.0,0.0002173551111111111
+"smoke, T4 tick: o7-decide (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,33.0,33.0,0.007172718666666667
+"smoke, T4 tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,230.0,230.0,0.04999167555555555
+"smoke, T4 tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,254.0,254.0,0.05520819822222222
+"smoke, T4 tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,248.0,248.0,0.05390406755555556
+"smoke, T4 tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,248.0,248.0,0.05390406755555556
+"smoke, T4 tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,86.0,86.0,0.020054667277777778
+"smoke, T4 tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,84.0,84.0,0.019588279666666666
+"smoke, T4 tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,87.0,87.0,0.020287861083333334
+"smoke, T4 tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,76.0,76.0,0.017722729222222223
+"smoke, T4 tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,234.0,234.0,0.050861096
+"smoke, T4 tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,69.0,69.0,0.01609037258333333
+"smoke, T4 tick: o8-publish (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,51.0,51.0,0.011085110666666667
+"smoke, K tick: guard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,6.0,6.0,0.0013041306666666669
+"smoke, K tick: c1-ingest (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,49.0,49.0,0.010650400444444444
+"smoke, K tick: c2-evaluate (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,83.0,83.0,0.01804047422222222
+"smoke, K tick: c3-samples (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,237.0,237.0,0.05151316133333333
+"smoke, K tick: c4-chain-r12 (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,106.0,106.0,0.02471854338888889
+"smoke, K tick: c4-chain-r6 (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,125.0,125.0,0.029149225694444447
+"smoke, K tick: o1-base (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,104.0,104.0,0.022604931555555555
+"smoke, K tick: o2-prerank (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,71.0,71.0,0.015432212888888889
+"smoke, K tick: o3-lgb (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,504.0,504.0,0.10954697600000002
+"smoke, K tick: o4-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,310.0,310.0,0.07229007972222222
+"smoke, K tick: o4-ready (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,1.0,1.0,0.0002173551111111111
+"smoke, K tick: o7-decide (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,30.0,30.0,0.0065206533333333335
+"smoke, K tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,240.0,240.0,0.05216522666666667
+"smoke, K tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,281.0,281.0,0.06107678622222223
+"smoke, K tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,253.0,253.0,0.05499084311111111
+"smoke, K tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,247.0,247.0,0.053686712444444444
+"smoke, K tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,68.0,68.0,0.01585717877777778
+"smoke, K tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,118.0,118.0,0.02751686905555556
+"smoke, K tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,88.0,88.0,0.02052105488888889
+"smoke, K tick: o5-shard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,274.0,274.0,0.05955530044444445
+"smoke, K tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,81.0,81.0,0.01888869825
+"smoke, K tick: o6-dcn (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,86.0,86.0,0.020054667277777778
+"smoke, K tick: o8-publish (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,63.0,63.0,0.013693372000000002
+smoke: compare repeat-smoke,v2-s6-m5,batch,c4-highcpu-16,61.0,61.0,0.01325866177777778
+"drill 10, run-1: guard (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,7.0,7.0,0.0015214857777777777
+"drill 10, run-1: c1-ingest (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,7.0,7.0,0.0015214857777777777
+"drill 10, run-1: c2-evaluate (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,3.0,3.0,0.0006520653333333334
+"drill 10, run-1: c3-samples (succeeded)",v2-s6-m5,pipeline-task,c4-highcpu-16,7.0,7.0,0.0015214857777777777
+"drill 10, run-1: c4-chain-r12 (failed)",v2-s6-m5,pipeline-task,n1-standard-8,1.0,1.0,0.00023319380555555556
+"drill 10, run-1: c4-chain-r6 (succeeded)",v2-s6-m5,pipeline-task,n1-standard-8,13.0,13.0,0.003031519472222222
+drill 10: one o5-shard task alone (S01),v2-s6-m5,batch,c4-highcpu-16,30.0,30.0,0.0065206533333333335
+"smoke, T4 tick: the run's fee",v2-s6-m5,pipeline-run,pipeline run,2292.583072,2292.583072,0.03
+"smoke, K tick: the run's fee",v2-s6-m5,pipeline-run,pipeline run,2620.959232,2620.959232,0.03
+"drill 10, run-1: the run's fee",v2-s6-m5,pipeline-run,pipeline run,425.799024,425.799024,0.03
