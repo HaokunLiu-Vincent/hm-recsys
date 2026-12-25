@@ -1,0 +1,4 @@
+what,files,bytes,same_content,other_content,missing
+the small records that v2-download-records takes,12294,34060905,12294,0,0
+"log files, which it leaves out",252,469396,252,0,0
+"failed tries, which it leaves out",6,4277,6,0,0

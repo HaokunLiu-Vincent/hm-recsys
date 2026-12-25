@@ -10,6 +10,8 @@ The lists, made from new listings (nothing is deleted by any command of this scr
     ... resources --resources <file> --tables <file>    resources.csv
     ... records --local <folder>                small_records.csv: the small records of every state
                                                 on the delete list, against this laptop
+    ... records-content --local <folder>        small_records_content.csv: the same files, and the
+                                                logs, against the hash of their objects
 
 The proof on a mirror (docs/proposal.md §5.24):
 
@@ -97,7 +99,12 @@ from hmrec.stage7_cleanup.after import (
     WRITTEN_COLUMNS,
 )
 from hmrec.stage7_cleanup.differences import DIFFERENCE_COLUMNS, difference_row
-from hmrec.stage7_cleanup.records import RECORD_COLUMNS, record_rows
+from hmrec.stage7_cleanup.records import (
+    CONTENT_COLUMNS,
+    RECORD_COLUMNS,
+    content_rows,
+    record_rows,
+)
 from hmrec.stage7_cleanup.settings import (
     RECORDS,
     Stage7Cleanup,
@@ -133,6 +140,7 @@ def parse_args() -> argparse.Namespace:
     command("images", "registry", "resources")
     command("resources", "resources", "tables")
     command("records", "local")
+    command("records-content", "local")
     command("mirror-keys", "out")
     command("mirror-run", "mirror", "checkout", "home")
     command("retention", "times")
@@ -256,15 +264,27 @@ def run_resources(project: ProjectPaths, records: Path, args: argparse.Namespace
     LOGGER.info("%d resources, %d to delete", len(rows), len(goes))
 
 
-def run_records(records: Path, local: Path) -> None:
-    """small_records.csv: what of the delete list is on this laptop, and what no rule fetches."""
+def losing_objects(records: Path) -> list[lists.Listed]:
+    """Every object, kept or deleted, of the folders that lose something."""
     goes = lists.read_list(records / lists.DELETE_FILE)
     losing = {lists.folder_of(one.key) for one in goes}
     stays = lists.read_list(records / lists.KEEP_FILE)
-    objects = [one for one in (*goes, *stays) if lists.folder_of(one.key) in losing]
-    rows = record_rows(objects, local)
+    return [one for one in (*goes, *stays) if lists.folder_of(one.key) in losing]
+
+
+def run_records(records: Path, local: Path) -> None:
+    """small_records.csv: what of the delete list is on this laptop, and what no rule fetches."""
+    rows = record_rows(losing_objects(records), local)
     lists.write_table(records / "small_records.csv", RECORD_COLUMNS, rows)
     show(rows[-1:])
+
+
+def run_records_content(records: Path, local: Path) -> bool:
+    """small_records_content.csv: the files on this laptop against the hash of their objects."""
+    rows = content_rows(losing_objects(records), local)
+    lists.write_table(records / "small_records_content.csv", CONTENT_COLUMNS, rows)
+    show(rows)
+    return all(row["same_content"] == row["files"] for row in rows)
 
 
 def mirror_files(
@@ -601,6 +621,8 @@ def main() -> int:
             run_resources(project, records, args)
         case "records":
             run_records(records, args.local)
+        case "records-content":
+            passed = run_records_content(records, args.local)
         case "mirror-keys":
             _, _, wanted = mirror_files(project, records)
             args.out.write_text("".join(f"{one.key}\n" for one in wanted), encoding="utf-8")

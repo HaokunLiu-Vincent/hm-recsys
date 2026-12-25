@@ -5,7 +5,7 @@ tables, into artifacts/v2_cloud/ (not in git). Before a state goes, every file t
 must be there with the size of its object. What the rule leaves out is counted by its kind, so that
 a small file it misses is seen before it is gone.
 
-This module reads names and sizes only. It imports neither polars, torch nor lightgbm.
+This module only reads. It imports neither polars, torch nor lightgbm.
 """
 
 import re
@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from hmrec.stage7_cleanup.lists import IN_ALL, NO_FOLDER, Listed, folder_of
+from hmrec.stage7_cleanup.mirror import same_content
 
 RECORD_COLUMNS = (
     "folder",
@@ -26,6 +27,14 @@ RECORD_COLUMNS = (
     "left_out_but_here",
     "left_out_kinds",
 )
+CONTENT_COLUMNS = ("what", "files", "bytes", "same_content", "other_content", "missing")
+# Left out by the rule and fetched all the same: text that a document may want to quote. The kinds
+# are those of kind_left_out; "" is a small record of the rule.
+FETCHED = {
+    "": "the small records that v2-download-records takes",
+    ".log": "log files, which it leaves out",
+    ".failed": "failed tries, which it leaves out",
+}
 # The rule of v2-download-records: what it leaves out (tests/unit/test_stage7_cleanup_lists.py
 # compares the two).
 LEFT_OUT_ENDINGS = (".parquet", ".npy", ".pt", ".bin", ".txt", ".log")
@@ -87,3 +96,35 @@ def record_rows(objects: Sequence[Listed], local: Path) -> list[dict[str, str]]:
 
     rows = [row(name, folders[name]) for name in sorted(folders)]
     return [*rows, row(IN_ALL, [one for files in folders.values() for one in files])]
+
+
+def content_rows(objects: Sequence[Listed], local: Path) -> list[dict[str, str]]:
+    """small_records_content.csv: every fetched file against the hash of its object, by its kind.
+
+    small_records.csv compares sizes. A file can have the right size and another content, and once
+    its object is gone nobody can look again.
+
+    Args:
+        objects: The objects of the folders that lose something.
+        local: artifacts/v2_cloud/, laid out like the bucket.
+    """
+    kinds: dict[str, list[Listed]] = {kind: [] for kind in FETCHED}
+    for one in objects:
+        kind = kind_left_out(one.key)
+        if kind in kinds and not one.key.endswith("/") and folder_of(one.key) != NO_FOLDER:
+            kinds[kind].append(one)
+    rows = []
+    for kind, files in kinds.items():
+        missing = sum(not (local / one.key).is_file() for one in files)
+        same = sum(same_content(local / one.key, one) for one in files)
+        rows.append(
+            {
+                "what": FETCHED[kind],
+                "files": str(len(files)),
+                "bytes": str(sum(one.size for one in files)),
+                "same_content": str(same),
+                "other_content": str(len(files) - missing - same),
+                "missing": str(missing),
+            }
+        )
+    return rows

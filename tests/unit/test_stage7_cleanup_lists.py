@@ -14,7 +14,13 @@ from hmrec.stage7_cleanup import lists
 from hmrec.stage7_cleanup.deletion import check_deletable
 from hmrec.stage7_cleanup.differences import difference_row
 from hmrec.stage7_cleanup.lists import Listed
-from hmrec.stage7_cleanup.records import LEFT_OUT_ENDINGS, kind_left_out, record_rows
+from hmrec.stage7_cleanup.records import (
+    CONTENT_COLUMNS,
+    LEFT_OUT_ENDINGS,
+    content_rows,
+    kind_left_out,
+    record_rows,
+)
 from hmrec.stage7_cleanup.settings import file_sha256, load_stage7_cleanup
 
 REPO = Path(__file__).resolve().parents[2]
@@ -125,6 +131,30 @@ def test_a_small_record_is_due_and_the_rest_is_counted_by_its_kind(tmp_path: Pat
     # A drill's failed tries are downloaded, so there the file is due.
     assert rows["states/s6m4-drill-3"]["records_due"] == "1"
     assert rows[lists.IN_ALL]["records_due"] == "3"
+
+
+def test_a_file_with_the_right_size_and_another_content_is_found(tmp_path: Path) -> None:
+    # Published values: the CRC-32C of "123456789" is e3069283, the md5 of "123" 202cb962ac59...
+    crc, md5 = "4waSgw==", "ICy5YqxZB1uWSwcVLSNLcA=="
+    folder = tmp_path / "states/one"
+    (folder / ".failed/try").mkdir(parents=True)
+    for name, content in (("a.csv", b"123456789"), ("b.csv", b"987654321"), ("c.log", b"123")):
+        (folder / name).write_bytes(content)
+    objects = [
+        Listed("states/one/a.csv", 9, "", crc),
+        Listed("states/one/b.csv", 9, "", crc),  # the right size, another content
+        Listed("states/one/d.csv", 9, "", crc),  # not here
+        Listed("states/one/c.log", 3, md5, ""),
+        Listed("states/one/.failed/try/e.json", 5, "", crc),  # not here
+        # Not fetched, so not counted: a big file, a marker, a loose marker.
+        Listed("states/one/x.pt", 7, "", crc),
+        Listed("states/one/", 0, "", crc),
+        Listed("states/", 0, "", crc),
+    ]
+    rows = content_rows(objects, tmp_path)
+    numbers = [[int(row[name]) for name in CONTENT_COLUMNS[1:]] for row in rows]
+    # files, bytes, same content, other content, missing: records, logs, failed tries
+    assert numbers == [[3, 27, 1, 1, 1], [1, 3, 1, 0, 0], [1, 5, 0, 0, 1]]
 
 
 def test_the_rule_of_the_records_is_the_one_of_the_download_command() -> None:
