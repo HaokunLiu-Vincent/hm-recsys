@@ -943,7 +943,7 @@ The 12 old states (§13.3) and the registry's images (§13.4) are not touched by
 
 ### 13.2 The orchestrator's files
 
-`pipelines/<state name>/` holds Vertex AI's task outputs and metadata. No record of the project points into it. **Proposal**: keep it while the state's milestone is open, then delete it with the state's records already in `results/`. The cost in reproducibility is none: nothing reads it.
+`pipelines/<state name>/` holds Vertex AI's task outputs and metadata. No record of the project points into it, and nothing of the project reads it. m0 proposed to delete it with its state. **The user decided on 2026-12-25 that it stays** (§13.6): the console's pages of the runs keep opening, and it is 266 objects and 7,333 bytes (**measured**, `results/v2_s7_m0/folders.csv`).
 
 ### 13.3 The 12 states that nothing reads any more
 
