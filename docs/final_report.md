@@ -1812,7 +1812,7 @@ R5 is the worked example.
 **d. A candidate source is not a feature source.** The lock decides only which pairs are candidates.
 - Each channel's own MAP@12 (`channel_coverage.csv`, its own order, pooled): R2 0.0202, R9 0.0173, R5 0.0170, R12 0.0157, R6 0.0150, R4 0.0133, R3 0.0090, R10 0.0069, R8 0.0056, R7 0.0042, R1 0.0041, R11 0.0014.
 - R4, R5, R9 and R12 are precise at the top of their lists, although they add few candidates to the union.
-- Whether their ranks and scores become features of the pre-ranker and the ranker is stage 3's decision. The lock keeps their configurations for it (`not_candidates`), and `scratch/s2m3-ceiling` keeps all twelve channels at 1,500 rows per query for D1–D4.
+- Whether their ranks and scores become features of the pre-ranker and the ranker is stage 3's decision. The lock keeps their configurations for it (`not_candidates`), and `scratch/s2m3-ceiling` kept all twelve channels at 1,500 rows per query for D1–D4 until it was deleted on 2026-12-06 (stage 3 read nothing from it).
 
 **e. Why several channels at all.** In union recall, several channels are only a little better than R6 alone. Table 10 (`single_vs_union.csv`): at every budget the twelve channels are 1.02–2.66% above R6 alone. At 1,500 the locked union's 0.5702 is 1.5% above R6 alone's 0.5619 (derived). So total recall is a weak argument. The arguments are elsewhere:
 - **The new-article slice**: 0.5718 for the locked union against 0.4512 for R6 alone at 1,500 (Table 23).
