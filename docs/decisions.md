@@ -3839,3 +3839,32 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
 - **The whole bill is 40.7 AUD, 27.04 USD at the rate it gives (1.505317 AUD per USD), which is more than 26, the number of stage 6's cap.** The cap counts computed costs (the user's decision 2 of 2026-12-22), and those are 21.02 USD. 8.24 USD of the bill were never in a computed cost: the image registry, the buckets' storage and operations, boot disks, network. The bill is the project's, so v1's demo is in it.
 - **For a later plan**: boot disks and bucket operations were 11.1% of the billed machines, against 5.1% in the first period. With nothing running, the v2 bucket and the images cost about 0.95 USD a day until the user decides what is deleted.
 - **Stage 6 is closed.** The branch is merged into `main` (fast-forward, no tag) once ci is green. Nothing was deleted. Stage 7, the documents, starts on the user's task. Open for the user: every deletion, decided once at the end of the project; an alert for a run that is cancelled, which is a change of `infra/setup.sh`; and the T4's charge.
+
+## 2026-12-25 v2-s7-m0 starts: the clean-up of the cloud, before the documents; the user's seven decisions; what stays and what goes
+
+- **The advisor's review of the bill and of the close of stage 6** (2026-12-25): accepted as reported. Table 7 recomputes from `results/v2_s6_m5/billing_*.csv`; `main` is `726c6d2`, a fast-forward with no tag; the four commits after phase 2's report changed no code that a tick runs.
+- **Stage 7 starts with this milestone.** It is the only one of stage 7 that touches the cloud. The documents follow in later tasks.
+- **The user's decisions** (2026-12-25):
+  1. **The billing account holds one project only, this one.** So the export of 2026-12-25 covers this project alone, whatever its footer says. Nothing is exported again. (This settles what the entry before this one had left as "nothing in it speaks against it".)
+  2. **The clean-up is done now, before the documents, as `v2-s7-m0`.** It replaces "decided once at the end of the project" (decision 3 of 2026-12-22): stage 6 was the last stage that runs anything in the cloud, and stage 7 reads the repository only.
+  3. **What stays and what goes**:
+
+     | What | Decision |
+     |---|---|
+     | The keep set that m4 proposed and m5 listed again (13 parts, 5,506 objects, 12.84 GiB) | stays |
+     | `pipelines/` (266 objects, 7,333 bytes) | stays. The advisor's addition: the console's pages of the runs keep opening, and it costs nothing |
+     | K's 18 shards (78.37 GiB) | deleted |
+     | Every other object of the v2 bucket: the rest of `states/`, and `scratch/` | deleted |
+     | The images of v1's time (the nine made on 2026-11-22 and 23) | stay, all nine: the rule of 2026-11-23 for v1's demo is not changed, and one of them is the image of a platform record |
+     | The three images of `image-v2-s6-m2-1` and the three of `image-v2-s6-m5-1` | stay: what the live service runs and what made its two releases, and the current code |
+     | The other 108 images | deleted, also those that a record names: an image can be built again from its commit (`docs/mlops_v2.md` §13.4) |
+     | v2's drill service | deleted |
+     | A BigQuery table that reads a deleted file | deleted |
+     | v2's live service; v1's demo (its bucket, state, inputs, DVC data, job, service, scheduler job, images); the alert policies and their channel; the accounts and roles; the dataset and the tables of the inputs; Vertex AI's records of jobs and runs; everything on the laptop | not touched |
+
+  4. **The bucket's soft delete is the way back.** A deleted object stays recoverable for the bucket's soft-delete time: 7 days if the bucket has Cloud Storage's default (`infra/setup.sh` set nothing). The policy is not turned off and nothing is purged by hand; the storage of that week is paid.
+  5. **The task alone deletes nothing.** Phase 1 lists and proves. Phase 2 starts only when the user writes that the lists with the reported sha256 may be deleted. The advisor's review does not start it.
+  6. **Cap: 1 USD computed.** No new image, no new package, no change of `infra/setup.sh`. If one of them is needed, the agent stops and says why.
+  7. **An alert for a cancelled run is not built** (the user's decision of 2026-12-24 stands).
+- **Phase 1** (no deletion, no job): the listings again; the two lists of objects and of images, committed with their sha256; the small records on the laptop; a rollback on a local mirror that holds only files of the keep list; the bucket's soft delete; the other resources; the commands that delete, each property with a test; the question of retention's first real deletion; the rows of the checks after the deletion; the plan.
+- **Phase 2**, only on the user's word with the sha256 of the two lists: the restore test, retention if the user decides for it, the bucket's list, the checks, the drill service and the tables, the images by the user's own run of a script, the listings once more. It stops at once on a refusal, on a count that differs from the list, or on a missing permission.
