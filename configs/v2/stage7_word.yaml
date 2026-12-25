@@ -1,0 +1,18 @@
+# The user's word for the clean-up of the cloud (v2-s7-m0; decision 5 of 2026-12-25). Every command
+# that deletes reads this file: a list that is not named here with the sha256 its file has now is
+# refused (hmrec.stage7_cleanup.settings.require_word; infra/delete_images.sh).
+#
+# It is written by the agent only after the user wrote these words. An advisor's review is not one.
+
+given_at: 2026-12-26
+words: |
+  My word for phase 2. The objects of `objects_delete.csv` with the sha256
+  `9af6b75905539022bf31c9da1c2edad8bf8b29bcaa8e5091bed47252ee7b89a3` and the images of
+  `images_delete.csv` with the sha256
+  `a51a54c8fb0ec0dd04b76658612249fdf9d6427bd281fe51a4247c890dcf6512` may be deleted. That covers the
+  drill service and the seven BigQuery tables of `resources.csv`. It holds for lists with exactly
+  these sha256 and for nothing else.
+# List -> the sha256 it was named with.
+lists:
+  objects_delete.csv: "9af6b75905539022bf31c9da1c2edad8bf8b29bcaa8e5091bed47252ee7b89a3"
+  images_delete.csv: "a51a54c8fb0ec0dd04b76658612249fdf9d6427bd281fe51a4247c890dcf6512"
