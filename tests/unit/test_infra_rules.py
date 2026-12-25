@@ -16,7 +16,8 @@
     6. (v2-s1-m0) The runtime account of v2 jobs reaches the v2 bucket only; every
        v2 job runs as that account, with a time limit, no retry, no restart and no
        Spot machine; no v2 command writes to the bucket of stage 3, and the only v2
-       deletion is one state under scratch/.
+       deletion by a folder's name is one state under scratch/. What v2-s7-m0 deletes,
+       key by key from its committed lists, is in test_stage7_cleanup_commands.py.
 
 The files are read as text and no cloud API is called. A few functions of infra/operate.sh are
 run on their own, with stand-ins for gcloud and curl (the mask, the questions to the service of
@@ -1150,13 +1151,19 @@ def test_a_short_limit_and_other_inputs_are_checked_before_anything_is_compiled(
     assert 'tick | tick-chains) echo "configs/v2/tick.yaml"' in config
 
 
-def test_pipeline_commands_delete_only_a_schedule_and_use_the_pipeline_root_of_setup() -> None:
+def test_v2_rest_deletes_a_schedule_or_a_table_and_pipelines_use_the_root_of_setup() -> None:
     if _in_image():
         assert not INFRA.exists()
         return
     text = "\n".join(_code_lines(INFRA / "operate.sh"))
     deletes = [line.strip() for line in text.splitlines() if "v2_rest DELETE" in line]
-    assert deletes == ['v2_rest DELETE "schedules/${schedule}" >/dev/null']
+    # A schedule; and, in v2-s7-m0 only, the definition of a BigQuery table that the committed table
+    # of resources gives up (the user's decision 3 of 2026-12-25; test_stage7_cleanup_commands.py).
+    table = "projects/${PROJECT_ID}/datasets/${BQ_DATASET}/tables/${table}"
+    assert deletes == [
+        f'v2_rest DELETE "https://bigquery.googleapis.com/bigquery/v2/{table}"',
+        'v2_rest DELETE "schedules/${schedule}" >/dev/null',
+    ]
     folder = r"^V2_PIPELINES_FOLDER=(\w+)$"
     operate = re.search(folder, text, flags=re.MULTILINE)
     setup = re.search(folder, (INFRA / "setup.sh").read_text(encoding="utf-8"), flags=re.MULTILINE)

@@ -214,6 +214,20 @@
 #     bash infra/operate.sh v2-download-serving <state> <release> <folder>   a release's serving
 #                                                       form, to a folder OUTSIDE the repository
 #
+# The clean-up of the cloud (v2-s7-m0, docs/mlops_v2.md §13.6). Read-only:
+#     bash infra/operate.sh v2-bucket-policy            the soft-delete policy of the v2 bucket (if the
+#                                                       operator may read it), and which of the rights
+#                                                       that the clean-up needs the operator holds
+#     bash infra/operate.sh v2-bucket-loose             the objects of the v2 bucket that lie in no
+#                                                       folder of v2-bucket-listings
+#     bash infra/operate.sh v2-soft-deleted <folder or key>   the soft-deleted objects whose name begins
+#                                                       with it: key, bytes, crc32c, generation, when
+#                                                       deleted, until when it can be restored
+#     bash infra/operate.sh v2-bq-table-sources         every BigQuery table with the keys it reads
+#     bash infra/operate.sh v2-idle-resources           what else could cost while nothing runs: the
+#                                                       services' revisions, the registry's size, and
+#                                                       the kinds the operator may not list
+#
 # The drills of stage 6 (docs/mlops_v2.md §15; v2-s6-m4: configs/v2/drills.yaml, v2-s6-m5:
 # configs/v2/drills_m5.yaml). They can write ONLY into a drill state (<drill state>: below
 # states/s6m4-drill- or states/s6m5-drill-), never into a state that holds an object, and replace
@@ -354,6 +368,12 @@ V2_PIPELINES_FOLDER=pipelines
 V2_MAX_TIMEOUT_MINUTES=480
 # The states of a v2 job that mean it ended.
 V2_ENDED_STATES="JOB_STATE_SUCCEEDED JOB_STATE_FAILED JOB_STATE_CANCELLED JOB_STATE_EXPIRED"
+
+# The clean-up of the cloud (v2-s7-m0, docs/mlops_v2.md §13.6): how many requests for single objects
+# run side by side, and how long one may take. The largest object of the lists is under 1 GB.
+V2_STORAGE_API=https://storage.googleapis.com
+V2_OBJECT_REQUESTS=64
+V2_OBJECT_LIMIT_SECONDS=300
 
 # gcloud as the operator, in the project.
 g() {
@@ -1016,6 +1036,129 @@ v2_dry_run_once() {
 v2_copy_serving_form() {
   g storage cp --no-clobber "${1}/*" "${2}/" 2>&1 |
     sed -E -e "s/${EXPERIMENT_BUCKET}/<v2 bucket>/g" -e "s/${PROJECT_ID}/<project>/g"
+}
+
+# ---------------------------------------------------------------- the clean-up of the cloud (v2-s7-m0)
+# docs/mlops_v2.md §13.6. What a run asks for is decided on this machine from the committed lists
+# (scripts/v2_stage7_cleanup.py); these functions send it.
+
+# The permission that a refusal names, read from its text on standard input; nothing else of the text
+# is printed.
+v2_missing_permission() {
+  grep -Eo "[a-zA-Z]+\.[a-zA-Z]+\.(get|list|describe)" | sort -u | tr '\n' ' ' | grep . ||
+    echo "without naming a permission"
+}
+
+# One request for each address of the file $2, by the method $1; $3 gets a line an answer: the
+# position of the address in the file, and the HTTP status (000: none came). The addresses are whole
+# object names, so curl may not read a pattern into one (--globoff). The bucket's name is put in
+# here, in a file that lives as long as the requests. The token goes to curl on its standard input.
+# A request is tried again after a fault of the transfer or of the service, a deletion too: it names
+# one object by its whole key and nothing writes there, so the second one can only find it gone.
+v2_object_requests() {
+  local method="$1" requests="$2" answers="$3" status=0
+  sed "s#@OBJECTS@#${V2_STORAGE_API}/storage/v1/b/${EXPERIMENT_BUCKET}/o/#" "$requests" \
+    >"${requests}.addressed"
+  printf 'header = "Authorization: Bearer %s"\n' "$(g auth print-access-token 2>/dev/null)" |
+    curl --silent --fail --globoff --create-dirs --request "$method" --config - \
+      --config "${requests}.addressed" --parallel --parallel-max "$V2_OBJECT_REQUESTS" \
+      --connect-timeout 20 --max-time "$V2_OBJECT_LIMIT_SECONDS" --retry 3 \
+      --write-out '%{urlnum} %{http_code}\n' >"$answers" || status=$?
+  rm -f "${requests}.addressed"
+  return "$status"
+}
+
+# Refuse to go on if the two buckets of infra/.env are one: v1's bucket is never touched here.
+v2_require_own_bucket() {
+  if [ -z "$EXPERIMENT_BUCKET" ] || [ "$EXPERIMENT_BUCKET" = "$BUCKET" ]; then
+    echo "refused: the v2 bucket is not a bucket of its own" >&2
+    return 1
+  fi
+}
+
+# The files that a deletion is decided from must be the committed ones: the commit of the run's
+# record then says what was asked for.
+v2_require_committed() {
+  local file
+  for file in "$@"; do
+    if ! git ls-files --error-unmatch "$file" >/dev/null 2>&1 || ! git diff --quiet HEAD -- "$file"; then
+      echo "refused: ${file} is not committed as it stands" >&2
+      return 1
+    fi
+  done
+}
+
+# Delete whole keys of the committed delete list: one key, one folder of the list, or all of it.
+# Without --delete it says what it would delete, folder by folder, and sends nothing. The plan
+# refuses a list whose sha256 the user's word does not name, a key of the keep list, a key outside
+# states/ and scratch/, and a pattern. The first request file with an answer other than "deleted"
+# or "already gone" is the last one that is sent. However the run ends, it leaves its record.
+v2_delete_listed() {
+  local requests answers status=0
+  v2_require_own_bucket || return 1
+  case " $* " in
+    *" --delete "*)
+      v2_require_committed configs/v2/stage7_word.yaml results/v2_s7_m0/objects_keep.csv \
+        results/v2_s7_m0/objects_delete*.csv || return 1
+      ;;
+  esac
+  V2_DELETION="$(mktemp -d)"
+  uv run --quiet python scripts/v2_stage7_cleanup.py plan-deletion --out "$V2_DELETION" \
+    --run "$(date -u +%Y%m%dt%H%M%Sz)" "$@" || status=$?
+  if [ "$status" -ne 0 ] || [ ! -e "${V2_DELETION}/plan.json" ]; then
+    # A refusal, or a dry run, which writes no plan: nothing is sent.
+    rm -rf "$V2_DELETION"
+    return "$status"
+  fi
+  trap v2_end_deletion EXIT
+  trap 'exit 130' INT TERM HUP
+  for requests in "$V2_DELETION"/requests-???; do
+    answers="${requests/requests-/answers-}"
+    v2_object_requests DELETE "$requests" "$answers" || true
+    if [ "$(awk '$2 == 204 || $2 == 404' "$answers" | wc -l)" -ne "$(grep -c '^url' "$requests")" ]; then
+      echo "stopped: not every object of this part is answered as gone" >&2
+      return 1
+    fi
+    echo "part ${requests##*-}: $(awk '$2 == 204' "$answers" | wc -l | tr -d ' ') deleted," \
+      "$(awk '$2 == 404' "$answers" | wc -l | tr -d ' ') already gone"
+  done
+}
+
+# The end of a deleting run, however it came: its record, then its folder (which held addresses).
+v2_end_deletion() {
+  local status=$?
+  trap - EXIT INT TERM HUP
+  uv run --quiet python scripts/v2_stage7_cleanup.py record-deletion --out "$V2_DELETION" ||
+    [ "$status" -ne 0 ] || status=1
+  rm -rf "$V2_DELETION"
+  exit "$status"
+}
+
+# The live version and the soft-deleted versions of ONE object, as two JSON answers in the folder
+# $2. The first name with a prefix is the prefix itself if an object has it, so one row is enough.
+v2_read_object() {
+  local fields="items(name,size,crc32c,generation,softDeleteTime,hardDeleteTime)"
+  local objects="${V2_STORAGE_API}/storage/v1/b/${EXPERIMENT_BUCKET}/o"
+  v2_rest GET "$objects" --get --data-urlencode "prefix=${1}" --data-urlencode "maxResults=1" \
+    --data-urlencode "fields=${fields}" >"${2}/live"
+  v2_rest GET "$objects" --get --data-urlencode "prefix=${1}" --data-urlencode "maxResults=100" \
+    --data-urlencode "softDeleted=true" --data-urlencode "fields=${fields}" >"${2}/deleted"
+}
+
+# Bring one object back from its soft-deleted versions, with the bytes and the crc32c that the
+# committed lists name for it. An object that is there is replaced only if the keep list names the
+# key and the object is not the listed one: then exactly the version that was read is replaced.
+v2_restore_listed() {
+  local key="$1" folder plan generation live encoded
+  v2_require_own_bucket || return 1
+  folder="$(mktemp -d)"
+  v2_read_object "$key" "$folder"
+  plan="$(uv run --quiet python scripts/v2_stage7_cleanup.py plan-restore --key "$key" \
+    --answers "$folder")" || { rm -rf "$folder"; return 1; }
+  rm -rf "$folder"
+  read -r encoded generation live <<<"$plan"
+  v2_rest POST "${V2_STORAGE_API}/storage/v1/b/${EXPERIMENT_BUCKET}/o/${encoded}/restore?generation=${generation}&ifGenerationMatch=${live}&fields=name,size,crc32c,generation" \
+    --data "" | v2_mask
 }
 
 command="${1:-}"
@@ -2135,6 +2278,205 @@ print(json.dumps(spec, indent=2))' \
     V1_SERVICE="$SERVICE_NAME" V2_SERVICE="$V2_SERVICE_NAME" \
       V2_DRILL_SERVICE="$V2_DRILL_SERVICE_NAME" V1_JOB="$JOB_NAME" \
       uv run --quiet python scripts/v2_stage6_close.py resource-rows "$workdir" | v2_mask
+    ;;
+  v2-bucket-policy)
+    # Read-only (v2-s7-m0): the soft delete of the v2 bucket is the clean-up's way back. Which rights
+    # the operator holds on the bucket is a question that Cloud Storage answers to everybody about
+    # themselves (testIamPermissions). Reading the bucket's own settings needs storage.buckets.get,
+    # which the operator's role does not hold: then it says where the owner's command is, and nothing
+    # is asked that would be refused.
+    require_v2_pipeline
+    storage_url="https://storage.googleapis.com/storage/v1/b/${EXPERIMENT_BUCKET}"
+    held="$(v2_rest GET "${storage_url}/iam/testPermissions?permissions=storage.buckets.get&permissions=storage.objects.list&permissions=storage.objects.get&permissions=storage.objects.delete&permissions=storage.objects.create&permissions=storage.objects.restore" |
+      python3 -c 'import json, sys
+print(" ".join(sorted(json.load(sys.stdin).get("permissions", []))))')"
+    echo "of the six rights that the clean-up asks about, the operator holds: ${held}"
+    case " ${held} " in
+      *" storage.buckets.get "*)
+        v2_rest GET "${storage_url}?fields=softDeletePolicy,versioning" | v2_mask
+        ;;
+      *)
+        echo "it may not read the bucket's settings (storage.buckets.get)."
+        echo "The owner's read-only command for them is in infra/README.md, \"The clean-up of v2-s7-m0\"."
+        ;;
+    esac
+    ;;
+  v2-bucket-loose)
+    # Read-only (v2-s7-m0): v2-bucket-listings names folders. This asks for what lies beside them: the
+    # objects directly at the bucket's root, in states/ or in scratch/, also a folder's own marker
+    # (an object whose name is the folder's). One CSV line each: name, size, md5, crc32c.
+    require_v2_pipeline
+    for parent in "" "${V2_STATES_FOLDER}/" "${V2_SCRATCH_FOLDER}/"; do
+      v2_rest GET "https://storage.googleapis.com/storage/v1/b/${EXPERIMENT_BUCKET}/o?delimiter=/&maxResults=1000&prefix=${parent}&fields=items(name,size,md5Hash,crc32c),nextPageToken" |
+        python3 -c 'import csv, json, sys
+answer = json.load(sys.stdin)
+if "nextPageToken" in answer:
+    sys.exit("more than one page of loose objects: this command reads one")
+writer = csv.writer(sys.stdout, lineterminator="\n")
+for item in answer.get("items", []):
+    writer.writerow([item["name"], item["size"], item.get("md5Hash", ""), item["crc32c"]])'
+    done
+    ;;
+  v2-soft-deleted)
+    # Read-only (v2-s7-m0): the soft-deleted versions below a folder, or of one key, oldest
+    # generation first within a name: an object that was deleted, and each version that a later write
+    # replaced. The two times are Cloud Storage's own: when it was deleted, and when it goes for good.
+    require_v2_pipeline
+    prefix="${1:?give a folder or a key below the v2 bucket}"
+    if ! printf '%s' "$prefix" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_./=-]*$'; then
+      echo "a folder or a key below the v2 bucket (letters, digits, _ . / = -)"
+      exit 1
+    fi
+    echo "key,bytes,crc32c,generation,deleted_at_utc,restorable_until_utc"
+    page_token=""
+    while true; do
+      page="$(v2_rest GET "https://storage.googleapis.com/storage/v1/b/${EXPERIMENT_BUCKET}/o" --get \
+        --data-urlencode "softDeleted=true" --data-urlencode "maxResults=1000" \
+        --data-urlencode "prefix=${prefix}" ${page_token:+--data-urlencode "pageToken=${page_token}"} \
+        --data-urlencode "fields=items(name,size,crc32c,generation,softDeleteTime,hardDeleteTime),nextPageToken")"
+      printf '%s\n' "$page" | python3 -c 'import csv, json, sys
+writer = csv.writer(sys.stdout, lineterminator="\n")
+for item in json.load(sys.stdin).get("items", []):
+    writer.writerow([item["name"], item["size"], item["crc32c"], item["generation"],
+                     item["softDeleteTime"], item["hardDeleteTime"]])' | v2_mask
+      page_token="$(printf '%s\n' "$page" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("nextPageToken", ""))')"
+      [ -n "$page_token" ] || break
+    done
+    ;;
+  v2-bq-table-sources)
+    # Read-only (v2-s7-m0): the keys below the v2 bucket that each external table reads. A table
+    # whose file is deleted answers with an error only, so it goes with the file.
+    require_v2_pipeline
+    tables_url="https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT_ID}/datasets/${BQ_DATASET}/tables"
+    echo "table,key"
+    v2_rest GET "${tables_url}?maxResults=200" | python3 -c 'import json, sys
+for table in json.load(sys.stdin).get("tables", []):
+    print(table["tableReference"]["tableId"])' | while IFS= read -r table; do
+      v2_rest GET "${tables_url}/${table}" </dev/null | V2_BUCKET="$EXPERIMENT_BUCKET" python3 -c 'import json, os, sys
+table = json.load(sys.stdin)
+root = "gs:" + "//" + os.environ["V2_BUCKET"] + "/"
+for uri in table.get("externalDataConfiguration", {}).get("sourceUris", ["not an external table"]):
+    # A key of another bucket would keep its address, which the mask hides: it shows as "outside".
+    print(table["tableReference"]["tableId"] + "," + (uri[len(root):] if uri.startswith(root) else "outside the v2 bucket"))'
+    done
+    ;;
+  v2-idle-resources)
+    # Read-only (v2-s7-m0): what could cost while nothing runs and is on no other list. The images
+    # that every revision of a service names (an old revision keeps its image's address), the size
+    # the registry bills, and one line for each kind of resource: how many there are, or the
+    # permission that the operator lacks. A refusal's own text is never printed: it holds the
+    # account's address, and the project's name in a form that no mask knows.
+    require_v2_pipeline
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    echo "== the revisions of the Cloud Run services: service, revision, created, image digest"
+    g run revisions list --region "$REGION" --format json 2>/dev/null | V1_SERVICE="$SERVICE_NAME" \
+      V2_SERVICE="$V2_SERVICE_NAME" V2_DRILL_SERVICE="$V2_DRILL_SERVICE_NAME" python3 -c 'import json, os, sys
+roles = {os.environ["V1_SERVICE"]: "v1 service", os.environ["V2_SERVICE"]: "v2 service",
+         os.environ["V2_DRILL_SERVICE"]: "v2 drill service"}
+for one in json.load(sys.stdin):
+    labels, image = one["metadata"]["labels"], one["spec"]["containers"][0]["image"]
+    service = labels.get("serving.knative.dev/service", "")
+    print(roles.get(service, "another service"), one["metadata"]["name"].replace(service, "").lstrip("-"),
+          one["metadata"]["creationTimestamp"], image.split("@", 1)[-1] if "@" in image else "no digest")' | v2_mask
+    echo "== the registry's repository: bytes stored (the images share layers)"
+    v2_rest GET "https://artifactregistry.googleapis.com/v1/projects/${PROJECT_ID}/locations/${REGION}/repositories/${ARTIFACT_REPOSITORY}" |
+      python3 -c 'import json, sys
+print(json.load(sys.stdin).get("sizeBytes", "not named"))'
+    echo "== the APIs of the project that are switched on"
+    g services list --enabled --format 'value(config.name)' 2>/dev/null | sort | tr '\n' ' '
+    echo
+    echo "== the other kinds of resource"
+    # Asked side by side, a folder each for the answer, what gcloud said and how it ended. gcloud
+    # also ends without an error when some region refused: what it said counts then.
+    kinds=("storage buckets list" "artifacts repositories list" "compute disks list"
+      "compute addresses list" "compute instances list" "compute snapshots list"
+      "compute images list --no-standard-images")
+    for number in "${!kinds[@]}"; do
+      mkdir "${workdir}/${number}"
+      (
+        # shellcheck disable=SC2086
+        g ${kinds[$number]} --format 'value(name)' >"${workdir}/${number}/names" \
+          2>"${workdir}/${number}/said" </dev/null && touch "${workdir}/${number}/answered"
+      ) &
+    done
+    wait
+    for number in "${!kinds[@]}"; do
+      if [ ! -e "${workdir}/${number}/answered" ] || grep -Eq "ermission|PERMISSION" "${workdir}/${number}/said"; then
+        echo "${kinds[$number]}: refused, $(v2_missing_permission <"${workdir}/${number}/said")"
+      else
+        echo "${kinds[$number]}: $(grep -c . "${workdir}/${number}/names" || true)"
+      fi
+    done
+    ;;
+  v2-fetch-listed)
+    # Read-only in the bucket (v2-s7-m0): the objects of a file of keys, one a line, to a folder
+    # outside the repository, laid out like the bucket. Only keys of the two committed lists; a file
+    # that is there is not fetched again. Every file is then compared with its object.
+    require_v2_pipeline
+    keys="${1:?give a file of keys, one a line}"
+    folder="$(v2_outside_folder "${2:-}")"
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    uv run --quiet python scripts/v2_stage7_cleanup.py plan-fetch --keys "$keys" --target "$folder" \
+      --out "$workdir"
+    if [ -e "${workdir}/requests-000" ]; then
+      v2_object_requests GET "${workdir}/requests-000" "${workdir}/answers" || true
+      echo "answers by status: $(awk '{print $2}' "${workdir}/answers" | sort | uniq -c | tr -s ' \n' ' ')"
+    fi
+    uv run --quiet python scripts/v2_stage7_cleanup.py check-fetch --keys "$keys" --target "$folder"
+    ;;
+  v2-object-state)
+    # Read-only (v2-s7-m0): one look at one object, as a CSV line: is it live, with which bytes and
+    # hash, and how many soft-deleted versions can be restored until when.
+    require_v2_pipeline
+    workdir="$(mktemp -d)"
+    trap 'rm -rf "$workdir"' EXIT
+    v2_read_object "${1:?give a whole key of the v2 bucket}" "$workdir"
+    uv run --quiet python scripts/v2_stage7_cleanup.py object-state --key "$1" --answers "$workdir"
+    ;;
+  v2-service-instances)
+    # Read-only (v2-s7-m0): the instances of the live service that wrote a line since a UTC time: when
+    # each loaded its release, and how many questions it answered. The service's own lines hold the
+    # route's template, never a customer id.
+    require_v2_pipeline
+    since="${1:?give a UTC time, for example 2026-12-25T12:00:00Z}"
+    g logging read "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${V2_SERVICE_NAME}\" AND timestamp>=\"${since}\" AND (jsonPayload.hmrec_log=\"release_loaded\" OR jsonPayload.hmrec_log=\"request\")" \
+      --order desc --limit 1000 --format 'json(timestamp,labels.instanceId,jsonPayload)' 2>/dev/null |
+      uv run --quiet python scripts/v2_stage7_cleanup.py instances
+    ;;
+  v2-delete-listed)
+    # DELETES (v2-s7-m0 only): v2-delete-listed [--key <key> | --folder <folder>] [--delete]
+    require_v2_pipeline
+    v2_delete_listed "$@"
+    ;;
+  v2-restore-listed)
+    # WRITES one object of the lists back (v2-s7-m0 only).
+    require_v2_pipeline
+    v2_restore_listed "${1:?give a whole key of the lists}"
+    ;;
+  v2-check-image-script)
+    # Read-only (v2-s7-m0): the dry run of infra/delete_images.sh as the OPERATOR, whose role on the
+    # registry is a reader's: it shows that the owner's script reads what gcloud really answers.
+    require_v2_pipeline
+    CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT="$OPERATOR_SERVICE_ACCOUNT" \
+      bash infra/delete_images.sh 2>&1 | v2_mask
+    ;;
+  v2-delete-drill-service)
+    # DELETES one Cloud Run service, the drills' (v2-s7-m0 only; it takes no name).
+    require_v2_pipeline
+    uv run --quiet python scripts/v2_stage7_cleanup.py goes --kind "Cloud Run service" \
+      --name "v2's drill service"
+    g run services delete "$V2_DRILL_SERVICE_NAME" --region "$REGION" --quiet 2>&1 | v2_mask
+    ;;
+  v2-delete-bq-table)
+    # DELETES the definition of one BigQuery table that the committed table of resources gives up
+    # (v2-s7-m0 only). It holds no data: it read files of the v2 bucket.
+    require_v2_pipeline
+    table="${1:?give the name of one table}"
+    uv run --quiet python scripts/v2_stage7_cleanup.py goes --kind "BigQuery table" --name "$table"
+    v2_rest DELETE "https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT_ID}/datasets/${BQ_DATASET}/tables/${table}"
+    echo "deleted: ${table}"
     ;;
   v2-images-list)
     # Read-only (docs/mlops_v2.md §13.4): every image of the four repositories, one line each:
