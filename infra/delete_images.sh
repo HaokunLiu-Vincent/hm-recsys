@@ -140,7 +140,9 @@ while IFS= read -r image; do
   # --delete-tags: an image whose tag still points to it cannot be deleted without it.
   if ! gcloud artifacts docker images delete "$image" --project "$PROJECT_ID" --delete-tags --quiet \
     >"${WORK}/answer" 2>&1 </dev/null; then
-    sed "s#${PROJECT_ID}#<project>#g" "${WORK}/answer"
+    # An answer can name the project, the account that asked, and both again inside a coded link.
+    grep -Eiv 'troubleshoot|error_?info' "${WORK}/answer" |
+      sed -E "s#${REPOSITORY}#<repository>#g; s#${PROJECT_ID}#<project>#g; s#[^ ]+@[^ ]+\\.[^ ]+#<account>#g" || true
     echo "stopped after ${count} images: ${image#*@} was not deleted. Run the script again."
     exit 1
   fi

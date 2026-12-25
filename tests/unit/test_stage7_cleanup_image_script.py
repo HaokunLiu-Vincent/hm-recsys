@@ -38,7 +38,11 @@ case "$*" in
   "run jobs list "*) cat "$MADE_UP/jobs" ;;
   "artifacts docker images delete "*)
     if grep -q "${5#*@}" "$MADE_UP/refused" 2>/dev/null; then
-      echo "made-up-project says no"; exit 1
+      echo "ERROR: denied on projects/made-up-project/locations/here, $5"
+      echo "This command is authenticated as owner.name@example.com which is the active account."
+      echo "- '@type': type.googleapis.com/google.rpc.ErrorInfo"
+      echo "  troubleshooter_url: https://example.com/?code=bWFkZS11cC1wcm9qZWN0"
+      exit 1
     fi
     grep -v "$5" "$MADE_UP/registry" > "$MADE_UP/left"; mv "$MADE_UP/left" "$MADE_UP/registry" ;;
   *) exit 9 ;;
@@ -192,7 +196,7 @@ def test_only_the_committed_list_with_the_users_word_is_deleted(tmp_path: Path) 
     assert result.returncode == 1 and deletions == []
 
 
-def test_a_refused_deletion_stops_it_and_is_shown_without_the_projects_name(
+def test_a_refused_deletion_stops_it_and_is_shown_without_a_private_name(
     tmp_path: Path,
 ) -> None:
     if _in_image():
@@ -202,8 +206,12 @@ def test_a_refused_deletion_stops_it_and_is_shown_without_the_projects_name(
     (tmp_path / "refused").write_text(f"{digest('4')}\n", encoding="utf-8")
     result, deletions = run(tmp_path, "--delete")
     assert result.returncode == 1 and len(deletions) == 1
-    assert "stopped after 0 images" in result.stdout and "<project> says no" in result.stdout
-    assert "made-up-project" not in result.stdout
+    assert "stopped after 0 images" in result.stdout
+    assert "denied on projects/<project>/locations/here, <repository>/image-gpu@" in result.stdout
+    assert "authenticated as <account> which" in result.stdout
+    # Neither the project's name, also not in a coded link, nor the owner's address.
+    for word in ("made-up-project", "example.com", "troubleshooter", "bWFkZS11cC1wcm9qZWN0"):
+        assert word not in result.stdout, word
 
 
 def test_the_script_names_no_pattern_no_tag_and_no_other_deletion() -> None:

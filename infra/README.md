@@ -730,7 +730,7 @@ bash -c '. infra/.env && gcloud storage buckets describe "gs://$EXPERIMENT_BUCKE
 ```
 
 ```bash
-bash -c '. infra/.env && for kind in "storage buckets list" "artifacts repositories list" "compute disks list" "compute addresses list" "compute instances list" "compute snapshots list" "compute images list --no-standard-images"; do echo "$kind: $(gcloud $kind --project "$PROJECT_ID" --quiet --format="value(name)" 2>/dev/null | grep -c .)"; done'
+bash -c '. infra/.env && for kind in "storage buckets list" "artifacts repositories list" "compute disks list" "compute addresses list" "compute instances list" "compute snapshots list" "compute images list --no-standard-images"; do if names="$(gcloud $kind --project "$PROJECT_ID" --quiet --format="value(name)" 2>/dev/null)"; then echo "$kind: $(printf "%s\n" "$names" | grep -c .)"; else echo "$kind: refused or failed"; fi; done'
 ```
 
 **The objects, by the operator.** A run asks for whole keys of the committed list and for nothing
