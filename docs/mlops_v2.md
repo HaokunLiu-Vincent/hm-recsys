@@ -1049,12 +1049,15 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 **The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). Whether it deletes them in the bucket, on the smoke's closed week first, is the user's decision; the list covers the files either way.
 
+**One change of the keep list is proposed, not decided**: `chains/` of `states/s6m2-pipeline-20200916-a1`, nine objects and 70,450,995 bytes. It holds the R6 and R12 checkpoints that the T4 release's lists came from. The release's manifest names them outside the list of files that a rollback checks, so the keep set of §13.5 left them out, and every copy in the bucket is on the delete list (`docs/decisions.md`, 2026-12-26).
+
 **What can no longer be done once the lists are gone:**
 
 | What | Afterwards | What it would take |
 |---|---|---|
 | A rollback of the live service, and back | still possible: both releases stay whole | nothing (shown on the mirror) |
 | A tick after K | not possible, as before: the data end on 2020-09-22. Its starting material stays | data of a later week. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
+| Making K again after its release was withdrawn (§9.3) | gone. The service can still fall back to the T4 release | K's update starts from the T4 release's two chain checkpoints, and its close reads the T4 week's shards. Both go. R12's checkpoint does not come out bit for bit again: its chain ran before the update was deterministic (v2-s6-m3) |
 | Reading a past week's candidates, tables, panels or scores, or a candidate model that no lock names | gone with its state. The result tables stay in `results/` | computing it again from `inputs/`, with the code at its commit, at about the stage's recorded cost: 2.62, 19.15, 11.67, 19.28, 12.43 and 21.02 USD computed for the stages 1 to 6 (the `jobs.csv` tables). A model trained on a GPU does not come out bit for bit |
 | Repeating a drill, or reading its state | gone. Each drill's tables, lines and verdict are in `results/v2_s6_m4/` and `results/v2_s6_m5/` | the drill's plan again, on a new state |
 | Running the image of an older milestone | gone | a build from its commit: the same code tree, another digest (§13.4). It fails if Debian has replaced the pinned `libgomp1` by then; the pin is then changed in a commit of its own |
