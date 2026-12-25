@@ -1042,6 +1042,11 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 **The live service is not in the way.** It mounts only `states/s6m2-pipeline`, read-only, and reads the pointer and one serving form there. Nothing of that folder is on the delete list. That the keep list is enough for a rollback was shown before any deletion, on a mirror that held only its files: the release command moved the pointer to the T4 release and back to the K release (`mirror.csv`).
 
+**A kept file needs no folder marker.** The delete list also takes 74 markers of folders that hold kept files, 47 of them in the T4 work state that a rollback reads (derived from the two lists). A folder on a laptop cannot show what the bucket's mount makes of that. Two things do:
+
+- `inputs/` has no marker at any level, and every job of v2 has read below it;
+- the last state of drill 5 was a copy between buckets, which leaves markers out. None of its release folders had one. The release command ran there as a job in both directions, and the drill service gave no wrong list (`results/v2_s6_m4/acceptance_s6m4-drill-5-r3.csv`).
+
 **The pipeline's own retention command** (§13.1) has never deleted anything. All 3,852 files that m2 listed are on the delete list, with the same sizes, and none is on the keep list (`retention.csv`). On a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). Whether it deletes them in the bucket, on the smoke's closed week first, is the user's decision; the list covers the files either way.
 
 **What can no longer be done once the lists are gone:**
