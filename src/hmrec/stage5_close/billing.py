@@ -36,7 +36,10 @@ USAGE = "Usage amount"
 UNIT = "Usage unit"
 COST = "Usage cost ($)"
 AFTER_SAVINGS = "Unrounded subtotal ($)"
-FOOTER_TOTAL = "Filtered total"
+# The footer rows that hold the sum of the SKU rows, the first one found is read. The export of
+# 2026-12-17 ended with "Filtered total", the one of 2026-12-25 with "Subtotal", "Tax" and "Total".
+# "Total" is not read: it holds the tax, and no SKU row does.
+FOOTER_TOTALS = ("Filtered total", "Subtotal")
 SKU_COLUMNS = ("service", "sku", "usage", "unit", "cost", "cost_after_savings", "currency",
                "category")  # fmt: skip
 NO_ACCELERATOR = "none"
@@ -71,15 +74,16 @@ def parse_number(text: str) -> float:
 
 
 def footer_total(rows: Sequence[Sequence[str]]) -> float:
-    """The unrounded "Filtered total" of the export's footer rows.
+    """The unrounded sum of the SKU rows, as the export's footer rows give it (before tax).
 
     Raises:
-        ValueError: If the footer has no such row.
+        ValueError: If the footer has none of the rows FOOTER_TOTALS.
     """
-    for row in rows:
-        if FOOTER_TOTAL in row:
-            return parse_number(row[row.index(FOOTER_TOTAL) + 1])
-    raise ValueError(f"the export has no footer row {FOOTER_TOTAL!r}")
+    for label in FOOTER_TOTALS:
+        for row in rows:
+            if label in row:
+                return parse_number(row[row.index(label) + 1])
+    raise ValueError(f"the export has none of the footer rows {FOOTER_TOTALS}")
 
 
 def read_export(path: Path) -> list[SkuRow]:

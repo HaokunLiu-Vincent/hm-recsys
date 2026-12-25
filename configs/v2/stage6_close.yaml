@@ -253,6 +253,8 @@ billing:
   run_fee_category: pipeline run fees
   categories:
     - {name: pipeline run fees, service: "Vertex AI", sku_contains: "Pipeline"}
+    # Added on 2026-12-25 for the SKU "Metadata storage": what Vertex AI keeps about the runs.
+    - {name: pipeline metadata, service: "Vertex AI", sku_contains: "Metadata"}
     - {name: services, service: "Cloud Run", sku_contains: ""}
     - {name: analysis, service: "BigQuery", sku_contains: ""}
     - {name: monitoring, service: "Cloud Monitoring", sku_contains: ""}

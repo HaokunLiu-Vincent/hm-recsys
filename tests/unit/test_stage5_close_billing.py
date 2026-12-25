@@ -53,6 +53,8 @@ LINES = [
     ("Cloud Storage", "Standard Storage", "5", "gibibyte month", "0.15", "0.050000"),
 ]
 FOOTER_TOTAL = "3.930000"
+# The footer rows of an export: (label, amount).
+Footer = tuple[tuple[str, str], ...]
 BILLING = BillingSettings(
     currency="AUD", currency_source="the test", rate_machine="m1",
     machines={"m1": MachineSkus("M1 Core", "M1 Ram", "Disk A"),
@@ -76,15 +78,17 @@ JOBS = [
 ]  # fmt: skip
 
 
-def write_export(path: Path, total: str = FOOTER_TOTAL) -> Path:
-    """The hand-made export, with the report's footer rows."""
+def write_export(path: Path, total: str = FOOTER_TOTAL, footer: Footer | None = None) -> Path:
+    """The hand-made export, with the report's footer rows (by default those of 2026-12-17)."""
+    if footer is None:
+        footer = (("Subtotal", total), ("Tax", "0.000000"), ("Filtered total", total))
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.writer(handle)
         writer.writerow(HEADER)
         for service, sku, usage, unit, cost, subtotal in LINES:
             writer.writerow([service, "id", sku, "id", usage, unit, cost, "0.00", "0.00", "0.00",
                              subtotal, subtotal, "New"])  # fmt: skip
-        for label, value in (("Subtotal", total), ("Tax", "0.000000"), ("Filtered total", total)):
+        for label, value in footer:
             writer.writerow(["", "", "", "", "", "", "", "", "", label, value, value])
     return path
 
@@ -95,6 +99,24 @@ def test_the_export_is_read_and_its_footer_checked(tmp_path: Path) -> None:
     assert rows[2].usage == 1000.0 and rows[2].cost == 300.0
     with pytest.raises(ValueError, match="footer says"):
         read_export(write_export(tmp_path / "wrong.csv", total="4.000000"))
+
+
+def test_a_footer_that_ends_with_total_is_read_by_its_subtotal(tmp_path: Path) -> None:
+    """The footer of 2026-12-25: 3.93 before tax (what the SKU rows add up to), 4.43 after it."""
+
+    def export(name: str, subtotal: str) -> Path:
+        footer = (("Subtotal", subtotal), ("Tax", "0.500000"), ("Total", "4.430000"))
+        return write_export(tmp_path / name, footer=footer)
+
+    assert len(read_export(export("bill.csv", "3.930000"))) == 8
+    with pytest.raises(ValueError, match="footer says 4.43"):
+        read_export(export("wrong.csv", "4.430000"))
+
+
+def test_an_export_without_a_sum_in_its_footer_is_refused(tmp_path: Path) -> None:
+    path = write_export(tmp_path / "bill.csv", footer=(("Total", FOOTER_TOTAL),))
+    with pytest.raises(ValueError, match="none of the footer rows"):
+        read_export(path)
 
 
 def test_an_export_without_a_needed_column_is_refused(tmp_path: Path) -> None:
