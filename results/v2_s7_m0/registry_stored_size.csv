@@ -1,0 +1,4 @@
+read_at_utc,stored_bytes,stored_gib,hours_after_the_last_image,read_by
+2026-12-25,185799884111,173.040,,"v2-s7-m0, before the deletions (storage_plan.csv)"
+2026-12-26T02:22Z,185799472980,173.039,0.26,"v2-s7-m0, at its end (storage_after.csv)"
+2026-12-26T03:49Z,185799472980,173.039,1.72,"v2-s7-m1: infra/operate.sh v2-idle-resources, from 03:48:38 to 03:49:12"

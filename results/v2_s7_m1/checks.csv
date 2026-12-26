@@ -1,0 +1,12 @@
+check,seen,passed
+the move commit lists the nine files as renames of 100% similarity,"9 renames, 9 of them R100; 9 files changed, 0 insertions(+), 0 deletions(-)",yes
+every moved file has the bytes it had,9 of 9,yes
+"every markdown link of docs/, AGENTS.md and README.md leads to a file and a heading that exist","38 links, 2 of them to a heading; 0 dead",yes
+"the rule is the same in its two places, its old paths are gone and its new ones exist",9 rows,yes
+every old mention leads to a document that exists,2416 of 2417; the one is a row of v1's own table of the first move,yes
+a mention that names an entry of a decision log by its date finds an entry of that date,229 of 229,yes
+a document cited with a section has that section,"1733 sections cited in 551 files; 5 not found, all known exceptions",yes
+"the test catches a mistake made on purpose, in a copy of the repository","3 of 3: a link to an old path, a rule that differs in one place, a section with another number",yes
+"src, scripts, configs, infra, the build files, the package locks and ci are as they were",0 files changed since 9179f03,yes
+the code of a tick is that of m5's images,0 files of src/hmrec/tick_v2 changed since 0f6f162,yes
+the results of earlier milestones are as they were,"0 files changed since 9179f03, 1 new: results/v2_s7_m0/registry_stored_size.csv",yes

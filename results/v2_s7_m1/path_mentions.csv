@@ -1,0 +1,11 @@
+place,part,files,mentions,rewritten,left_to_the_rule
+code,"src, scripts, orchestration",439,620,0,620
+configs,configs,62,196,0,196
+results,results,77,193,0,193
+tests,tests,75,103,0,103
+"infra, build and ci","infra, .github, Makefile, the Dockerfiles, pyproject.toml, the ignore files",19,122,0,122
+documents,"AGENTS.md, README.md, the status page",3,338,338,0
+documents,"v2's design, results and MLOps design",3,404,0,404
+documents,v2's decision log,1,230,0,230
+documents,v1's four closed documents,4,211,0,211
+all,,683,2417,338,2079
