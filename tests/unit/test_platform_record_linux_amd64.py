@@ -59,8 +59,7 @@ def test_the_decision_entry_exists() -> None:
     prefix = "docs/decisions.md "
     assert record.decision_record.startswith(prefix)
     title = "## " + record.decision_record.removeprefix(prefix)
-    # Found by its name: the log is renamed in the next commit (v2-s7-m1).
-    (decision_log,) = (REPO / "docs" / "v1").glob("decisions*.md")
+    decision_log = REPO / "docs" / "v1" / "decisions_v1.md"
     assert title in decision_log.read_text(encoding="utf-8").splitlines()
 
 
