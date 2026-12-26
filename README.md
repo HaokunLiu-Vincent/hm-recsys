@@ -414,11 +414,12 @@ bash infra/operate.sh incidents                                 # the incidents 
 - Measured: `results/m14_serving/` (`scripts/m14_probe_service.py`).
 
 **Versioning and run tracking (stage 3, `docs/v1/mlops_v1.md` §7).** DVC and MLflow are not runtime
-dependencies. They are in dependency groups of their own and in a second environment,
-`.venv-tools`, so that `.venv` stays exactly the set of packages every result was computed with.
+dependencies, and neither is matplotlib, which draws the figures of v2's final report. They are in
+dependency groups of their own and in a second environment, `.venv-tools`, so that `.venv` stays
+exactly the set of packages every result was computed with.
 
 ```bash
-make setup-tools        # create / update .venv-tools (DVC with Cloud Storage support, MLflow)
+make setup-tools        # create / update .venv-tools (DVC with Cloud Storage support, MLflow, matplotlib)
 make dvc ARGS="status"  # any DVC command; see "Data" below for pull
 make data-manifest      # write configs/data_manifest.json from the DVC-tracked files
 make data-verify        # sha256 of the tracked files on disk against the manifest
@@ -426,6 +427,8 @@ make mlflow-sync        # copy result tables, run manifests and the pipeline's m
 make mlflow-check       # every metric against its source; the model registry against the manifests, the files and the state
 make mlflow-ui          # open http://127.0.0.1:5001 (stop with Ctrl-C)
 make test-tools         # the tracking tests with MLflow installed (a real SQLite store)
+make report             # the figures and the text of docs/v2/final_report_v2.md, from the result tables
+make report-check       # draw every figure again and compare it with the committed file
 ```
 
 The MLflow store (`artifacts/mlflow/`, not in git) is a view: the result tables and the run

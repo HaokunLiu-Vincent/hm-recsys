@@ -1,11 +1,15 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/v2/decisions_v2.md` and git.
-> Last written: 2026-12-26, at the end of v2-s7-m1, the documents at their final places.
+> Last written: 2026-12-26, in v2-s7-m2, while its phase 1 waits for the review.
 
 ## Milestone in progress
 
-None. Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents are at their final places (v2-s7-m1). Stage 7 goes on with the standalone documents, each on a task of its own (`docs/README.md`, "To come in stage 7"). They read the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
+**v2-s7-m2: the figures and the final report** (`docs/v2/milestone_designs_v2.md` §5.26; `docs/v2/decisions_v2.md`, the entries of 2026-12-26), on branch `v2-s7-m2-final-report`.
+- **Phase 1 is built and waits for the advisor's review**: the outline of `docs/v2/final_report_v2.md` with every number in its place, three of the twelve figures (`docs/v2/figures/`), and the script and tests that take every number from a committed file.
+- **Phase 2**, after the review: the other nine figures and the text.
+
+Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents are at their final places (v2-s7-m1). The other standalone documents of stage 7 follow, each on a task of its own (`docs/README.md`, "To come in stage 7"). They read the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
 
 ## Done
 
@@ -250,7 +254,7 @@ None. Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents a
   - **Shown before**: a rollback on a mirror that held only files of the keep list; the retention command on a copy.
   - **All eleven rows of the checks passed**: every kept object is unchanged, the registry holds exactly the 15 images that stay, the live service gave 105 of 105 answers from an instance that started after the last deletion, and no incident opened.
   - **The way back**: a deleted object can be restored until 2027-01-01, 15:20 UTC (the first) to 2027-01-02, 02:11 UTC (the last). A deleted image can only be built again.
-  - **Not seen yet**: the registry's stored size had not fallen when it was last read, 16 minutes after the last image went.
+  - **Seen later**: the registry's stored size fell some hours after the last image went, from 173.04 to 12.92 GiB (read on 2026-12-26 at 06:21 UTC).
   - **Cost**: 2 jobs, 0.0656 USD computed of the cap of 1; the plan was 0.10 realistic, 0.29 worst.
   - Merged into `main` on 2026-12-26 (fast-forward, no tag).
 - **v2-s7-m1: the documents at their final places** (`docs/v2/milestone_results_v2.md` §11.2; `docs/v2/milestone_designs_v2.md` §5.25; `docs/v2/decisions_v2.md`, 2026-12-26), on branch `v2-s7-m1-documents`.
@@ -264,17 +268,12 @@ None. Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents a
 
 ## Waits for the user
 
-- **Two choices for the next milestones** (`docs/v2/decisions_v2.md`, 2026-12-26). Nothing is installed before the answer.
-  - **The figures**: proposed is matplotlib, in a dependency group of its own that no image installs.
-  - **The Word version of the final report**: proposed is pandoc on the laptop, which the user installs with Homebrew.
-- **The standalone documents of stage 7** start on the user's task: the final report and the design of v2, a code map, a new root `README.md`.
+- **The review of phase 1 of v2-s7-m2**: the outline of the final report, its three figures, and how its numbers are made.
+- **The Word version of the final report** comes in a later milestone, and pandoc with it (the user's decision of 2026-12-26).
+- **The other standalone documents of stage 7** start on the user's task: the design of v2, a code map, a new root `README.md`.
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
-
-## To do at the start of the next task
-
-- **Read the registry's stored size once more**: `bash infra/operate.sh v2-idle-resources` prints it, and `results/v2_s7_m0/registry_stored_size.csv` gets a row. On 2026-12-26 at 03:49 UTC, 1 h 43 min after the last image went, it was still 173.04 GiB, and the 15 images that stay add up to 11.67. As long as it does not fall, the images cost about 17.25 USD a month (derived).
 
 ## What exists in the cloud
 
@@ -294,7 +293,7 @@ None. Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents a
   | `states/s4m1-lgb`, `states/s3m1-search` | 13 and 13 | 0.015 | the locked LightGBM arm and the locked pre-ranker |
   | `states/s5m3-depth`, `states/s5m1-eval` | 169 and 8 | 0.000 | the tables that close the doors to T's labels |
   | `pipelines/` | 266 | 0.000 | what the console's pages of the pipeline runs read |
-- **The images** (15; `results/v2_s7_m0/registry_after.csv`): v1's nine; the pipeline, GPU and service images of `image-v2-s6-m2-1` (the live service, and what made its two releases); the same three of `image-v2-s6-m5-1` (the current code). Every other image is deleted, also those that a record names: a digest of an older record can only be built again from its commit, as another digest.
+- **The images** (15, which the registry counts as 12.92 GiB, about 1.24 USD a month, derived; `results/v2_s7_m0/registry_after.csv`, `registry_stored_size.csv`): v1's nine; the pipeline, GPU and service images of `image-v2-s6-m2-1` (the live service, and what made its two releases); the same three of `image-v2-s6-m5-1` (the current code). Every other image is deleted, also those that a record names: a digest of an older record can only be built again from its commit, as another digest.
 - **The BigQuery dataset**: 7 external tables, which read kept files only: `transactions`, `articles`, `customers`, and four of m2's read-only checks (`s6m2_check7_t4_table_view`, `_wide_view`, `_psamples_view`, `s6m2_k_top12_blend`). Seven more read deleted files and went with them.
 - **The service of v2** (Cloud Run, private, no minimum instance, so it costs nothing at rest): serving since 2026-12-22 from `image-v2-s6-m2-1`'s service image, by its digest. It mounts `states/s6m2-pipeline` read-only and answers from the release the pointer names, now `2020-09-23-a1`. A call without a token is refused. v1's demo is unchanged.
 - **The drill service of v2** is deleted (2026-12-25 UTC).
