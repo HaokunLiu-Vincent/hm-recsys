@@ -177,7 +177,7 @@ union_gain,number,worth_r5_d1500,−0.10%,-0.0009544047204012029
 union_gain,number,worth_new_d800,+24.65%,0.24652725634479644
 union_gain,number,worth_new_d1500,+4.29%,0.042931623142936415
 depth,title,title,"From 800 to 1,500 candidates the list gains purchases (+12.96 points), but the 300 that are kept hardly do (+0.21 points)",
-depth,note,note,"The share of a customer's purchases of the week, on the four pre-ranking weeks, with one model trained on the longest list. The cost of the pre-ranking steps with the longest list is 1.64 times that with the shortest.",
+depth,note,note,"The share of a customer's purchases of the week, on the four pre-ranking weeks, with one model trained on the longest list. On the validation weeks, the pre-ranking steps cost 1.64 times as much with the longest list as with the shortest.",
 depth,list,depths,d800 d1000 d1200 d1500,
 depth,word,depths.d800.row,800,
 depth,word,depths.d1000.row,1000,

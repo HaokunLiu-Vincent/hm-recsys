@@ -1899,8 +1899,8 @@ figures:
       the {{cut_served}} that are kept hardly do ({{kept_more}})
     note: >-
       The share of a customer's purchases of the week, on the {{rule_weeks}} pre-ranking weeks, with
-      one model trained on the longest list. The cost of the pre-ranking steps with the longest list
-      is {{depth_usd_ratio}} times that with the shortest.
+      one model trained on the longest list. On the validation weeks, the pre-ranking steps cost
+      {{depth_usd_ratio}} times as much with the longest list as with the shortest.
     caption: >-
       What a longer candidate list holds, and what the pre-ranker makes of it.
     alt: >-
