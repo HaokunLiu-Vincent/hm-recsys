@@ -10,7 +10,7 @@ same scripts also set up and operate the environment of v2 (section 8; `docs/pro
 | `env.example` | — | The names the scripts need, with placeholders. Copy it to `infra/.env` |
 | `setup.sh` | **The owner of the project**, once (and again after M14, v2-s1-m0 and each later proposal, the last in v2-s6-m4) | Enables APIs, creates the image repository, four service accounts, one custom role and Workload Identity Federation, gives the operator and the deployer their roles, and creates the email notification channel and ten alert policies (five of M14, five of v2-s6-m4). From v2-s1-m0 also the v2 bucket, the dataset, the runtime account of v2 jobs and the operator's v2 roles (section 8) |
 | `operate.sh` | The operator (a person or a coding agent, by impersonation) | Uploads the inputs, creates and updates the job, starts and watches executions, creates the paused scheduler job; creates, updates and calls the recommendation service; moves the `current` pointer. From v2-s1-m0 the `v2-*` commands (section 8) |
-| `delete_images.sh` | **The owner of the project**, once, in v2-s7-m0 (section 9) | Deletes the images of the committed delete list, by digest; without `--delete` it only says which |
+| `delete_images.sh` | **The owner of the project**, once, in v2-s7-m0 (section 9; ran on 2026-12-26, not used again) | Deletes the images of the committed delete list, by digest; without `--delete` it only says which |
 | `teardown.sh` | **The owner of the project**, at the end | Removes everything `setup.sh` and `operate.sh` created; keeps the bucket, the DVC data and the v2 bucket with its objects |
 
 **The repository is public.** The project id, the bucket names (of stage 3 and of v2) and
@@ -399,7 +399,10 @@ may be recorded; rows of the competition data may not. Nothing is made public.
 read on 2026-11-22 for the stage-3 bucket). After v2-s1-m0 it holds 13.16 GiB (the sum of
 `v2-bucket-size` on 2026-12-01: the inputs 2.27 GiB, the two benchmark states 5.45 GiB
 each), about 0.26 USD a month. The dataset of external tables, the custom role and the
-accounts cost nothing; a custom job costs nothing once it has ended.
+accounts cost nothing; a custom job costs nothing once it has ended. After the clean-up
+(section 9) it holds 13.29 GiB, about 0.27 USD a month, and the registry 15 images of
+11.67 GiB, at most 1.12 USD a month once the layers of the deleted ones are gone
+(`docs/final_report.md` §9, Table 8).
 
 **What phase 2 of v2-s1-m0 found about this set-up** (`results/v2_s1_m0/`, `docs/decisions.md`,
 2026-12-02):
@@ -718,7 +721,8 @@ the v2 bucket (`results/v2_s7_m0/objects_keep.csv` and `objects_delete.csv`), tw
 of the registry (`images_keep.csv`, `images_delete.csv`), and `resources.csv` says keep or delete
 for everything else. **Nothing is deleted without `configs/v2/stage7_word.yaml`**: it holds the
 user's own words and the sha256 of the lists they name. No command of this section is used after
-the milestone.
+the milestone. **It is done** (2026-12-26): everything below has run, except that an object may
+still be brought back.
 
 **Read-only, by the owner.** The operator may neither read a bucket's settings nor list buckets,
 repositories, disks and addresses. The first command shows the soft delete of the v2 bucket:
@@ -746,7 +750,8 @@ bash infra/operate.sh v2-delete-listed --folder scratch/s6m1-probe --delete
 bash infra/operate.sh v2-delete-listed --delete
 ```
 
-**One object back**, as long as its soft-deleted version is there (seven days):
+**One object back**, as long as its soft-deleted version is there: seven days, so until 2027-01-01
+at 15:20 UTC for the first object that went, and until 2027-01-02 at 02:11 UTC for the last:
 
 ```bash
 bash infra/operate.sh v2-object-state <key>

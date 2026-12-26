@@ -1,18 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/decisions.md` and git.
-> Last written: 2026-12-26, in phase 2 of v2-s7-m0, the clean-up of the cloud: the bucket is done, the images are not.
+> Last written: 2026-12-26, at the end of v2-s7-m0, the clean-up of the cloud.
 
 ## Milestone in progress
 
-**v2-s7-m0, the clean-up of the cloud** (`docs/proposal.md` §5.24, `docs/mlops_v2.md` §13.6), on branch `v2-s7-m0-cleanup`. Stage 6 is closed; this is the first milestone of stage 7 and the only one that touches the cloud.
-
-- **Phase 1 is done** (2026-12-25 and 26): the listings equal m5's; every object and every image is on one of two committed lists; the keep list carries a rollback, shown on a mirror; the commands that delete have their tests; the rows of the checks and the plan are committed. **No object, image or resource was deleted, and no job ran.**
-- **Phase 2 has the user's word** (2026-12-26, `configs/v2/stage7_word.yaml`) for the two delete lists: 54,596 objects and 108 images. The keep list grew by 17 objects first: the T4 release's two chain checkpoints and its R5 fit.
-  - **Done** (2026-12-25 UTC): the drill service, retention on the two closed weeks, every object of the list, the seven BigQuery tables. 10 of the 11 rows are judged, and all passed: the live service answers as before, from an instance that started after the last deletion.
-  - **Open**: the images, by the user's own run of `infra/delete_images.sh`; the second small list (three objects, sha256 `c7b975bb2523d8456f792ae8572f17bd03a630dc348d84a13edac82ad39d24c2`), on a word of its own; then the last look, the report and the merge.
-
-After it, stage 7 goes on with the documents, on tasks of their own (the reorganisation recorded on 2026-12-14).
+None. Stage 6 is closed, and v2-s7-m0, the clean-up of the cloud, is done. Stage 7 goes on with the documents, on tasks of their own (the reorganisation recorded on 2026-12-14). They read the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
 
 ## Done
 
@@ -252,13 +245,19 @@ After it, stage 7 goes on with the documents, on tasks of their own (the reorgan
     - The T4 has no row, for the second time.
     - 8.24 USD were never in a computed cost: the images, the buckets' storage and operations, boot disks, network. The operations and boot disks were 11.1% of the billed machines, against 5.1% to the end of stage 5: a plan adds that.
   - Merged into `main` on 2026-12-25 (fast-forward, no tag).
+- **v2-s7-m0: the clean-up of the cloud** (`docs/final_report.md` §11.1; `docs/mlops_v2.md` §13.6; `docs/decisions.md`, the entries of 2026-12-25 and 26), on branch `v2-s7-m0-cleanup`.
+  - **What went**, on the user's word for lists named by their sha256: 54,596 of the v2 bucket's 60,385 objects (693.79 of 707.08 GiB), 108 of 123 images, the drill service, seven BigQuery tables; and three records that phase 2 itself had written, by a second small list.
+  - **Shown before**: a rollback on a mirror that held only files of the keep list; the retention command on a copy.
+  - **All eleven rows of the checks passed**: every kept object is unchanged, the registry holds exactly the 15 images that stay, the live service gave 105 of 105 answers from an instance that started after the last deletion, and no incident opened.
+  - **The way back**: a deleted object can be restored until 2027-01-01, 15:20 UTC (the first) to 2027-01-02, 02:11 UTC (the last). A deleted image can only be built again.
+  - **Not seen yet**: the registry's stored size had not fallen when it was last read, 16 minutes after the last image went.
+  - **Cost**: 2 jobs, 0.0656 USD computed of the cap of 1; the plan was 0.10 realistic, 0.29 worst.
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/final_report.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD.
 
 ## Waits for the user
 
-- **The images**: `infra/delete_images.sh` is the user's to run, near the end of phase 2 (`infra/README.md` §9). With it goes the word for a second small list: the files that the retention command writes into the smoke's state.
-- **Until the clean-up is done** the v2 bucket costs about 14.14 USD a month and the images about 17.25; afterwards 0.27 and at most 1.12 (`results/v2_s7_m0/storage_plan.csv`; derived).
+- **The registry's stored size, to be read once more in a few days**: `bash infra/operate.sh v2-idle-resources` prints it. On 2026-12-26 at 02:22 UTC, 16 minutes after the last image went, it was still 173.04 GiB, and the 15 images that stay add up to 11.67. As long as it does not fall, the images cost about 17.25 USD a month (derived).
 - **The documents of stage 7** (the reorganisation recorded on 2026-12-14) start on the user's task (the user's decision 2 of 2026-12-15).
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
@@ -266,7 +265,7 @@ After it, stage 7 goes on with the documents, on tasks of their own (the reorgan
 
 ## What exists in the cloud
 
-- **The v2 bucket after the clean-up** (v2-s7-m0; by folder of `results/v2_s7_m0/objects_keep.csv`): 5,789 objects, 14,264,884,958 bytes, 13.29 GiB, about 0.27 USD a month (derived), and the records that the two retention jobs wrote (`written.csv`, `written_smoke.csv`). **Every other state, and `scratch/`, is deleted.** Where an older document says that a state "is kept", it was kept until then; what each state held is in an earlier version of this page (commit `9cf3191`) and in its milestone's tables.
+- **The v2 bucket after the clean-up** (v2-s7-m0; by folder in `results/v2_s7_m0/bucket_after.csv`): 5,792 objects, 14,265,360,091 bytes, 13.29 GiB, about 0.27 USD a month (derived). They are the 5,789 of the keep list and three records that the pipeline's retention wrote (`written.csv`). **Every other state, and `scratch/`, is deleted.** Where an older document says that a state "is kept", it was kept until then; what each state held is in an earlier version of this page (commit `9cf3191`) and in its milestone's tables.
 
   | Folder | Objects | GiB | What it holds |
   |---|---|---|---|
@@ -276,22 +275,23 @@ After it, stage 7 goes on with the documents, on tasks of their own (the reorgan
   | `states/s5m2-kaggle` | 982 | 1.025 | the two Kaggle files, the Top-12s they were written from, and K's models |
   | `states/s6m2-pipeline-20200916-a1` | 635 | 0.506 | the T4 release: its six models and its Top-12s, which a rollback reads |
   | `states/s4m2-dcn` | 79 | 0.413 | the locked DCNv2 arm |
-  | `states/s6m2-pipeline` | 540 | 0.291 | what the live service mounts: the pointer, both releases, the pipeline's records |
+  | `states/s6m2-pipeline` | 543 | 0.291 | what the live service mounts: the pointer, both releases, the pipeline's records |
   | `states/s2m0-recall` | 8 | 0.131 | the base and the start of the chains of R6 and R12 |
   | `states/s5m0-test` | 585 | 0.042 | the frozen predictions of T1–T4 |
   | `states/s4m1-lgb`, `states/s3m1-search` | 13 and 13 | 0.015 | the locked LightGBM arm and the locked pre-ranker |
   | `states/s5m3-depth`, `states/s5m1-eval` | 169 and 8 | 0.000 | the tables that close the doors to T's labels |
   | `pipelines/` | 266 | 0.000 | what the console's pages of the pipeline runs read |
-- **The images**: the pipeline and GPU images of the tags `image-v2-s1-m2`, `-3`, `-4`, `image-v2-s2-m0`, `image-v2-s2-m1`, `image-v2-s2-m2`, `image-v2-s2-m3`, `-2`, `-3`, `-4`, `image-v2-s3-m0`, `-2`, `image-v2-s3-m1`, `-2`, `-3`, `-4`, `image-v2-s3-m2` and `-2`, `image-v2-s4-m0`, `-2` and `-3`, `image-v2-s4-m1`, `image-v2-s4-m2`, `-2` and `-3`, `image-v2-s4-m3` and `-2`, `image-v2-s5-m0` and `-2`, `image-v2-s5-m2`, `image-v2-s5-m3`, `-2`, `-3`, `-4` and `-5`, `image-v2-s6-m0-1` and `-2`, `image-v2-s6-m1-1` to `-6`, `image-v2-s6-m2-1` to `-4` (from m2 on also the service image of v2), `image-v2-s6-m3-1` and `-2` (`-2` ran m4's drills), `image-v2-s6-m4-1` (drill 9b's scan and agreement), `image-v2-s6-m5-1` (the smoke with the two checks, drill 10), and the pipeline image of `image-v2-s1-m2-2`, in the image repository.
+- **The images** (15; `results/v2_s7_m0/registry_after.csv`): v1's nine; the pipeline, GPU and service images of `image-v2-s6-m2-1` (the live service, and what made its two releases); the same three of `image-v2-s6-m5-1` (the current code). Every other image is deleted, also those that a record names: a digest of an older record can only be built again from its commit, as another digest.
 - **The BigQuery dataset**: 7 external tables, which read kept files only: `transactions`, `articles`, `customers`, and four of m2's read-only checks (`s6m2_check7_t4_table_view`, `_wide_view`, `_psamples_view`, `s6m2_k_top12_blend`). Seven more read deleted files and went with them.
 - **The service of v2** (Cloud Run, private, no minimum instance, so it costs nothing at rest): serving since 2026-12-22 from `image-v2-s6-m2-1`'s service image, by its digest. It mounts `states/s6m2-pipeline` read-only and answers from the release the pointer names, now `2020-09-23-a1`. A call without a token is refused. v1's demo is unchanged.
 - **The drill service of v2** is deleted (2026-12-25 UTC).
 - **Alert policies**: ten, each with the one email channel (`results/v2_s6_m4/policies_2026-12-23.csv`).
 - **Stage 6's accounts and roles**: a service account for pipeline runs, two custom roles, and the grant of the token-creator role on the pipeline account to Vertex AI's service agent and the service's runtime account with two read-only bindings on the v2 bucket, the objects and the folder names below `states/s6` (`infra/setup.sh` section 11). **No pipeline schedule exists**: the trial's, m2's four and m3's two were deleted after their runs, and m4 and m5 made none.
-- **No job is running.** The computed cost of v2 so far: 914 jobs, 86.1668 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
+- **No job is running.** The computed cost of v2 so far: 916 jobs, 86.2325 USD of the budget of 100 USD (the sum of the `jobs.csv` tables, `docs/final_report.md` §9).
 - **At rest**:
-  - **the bucket's storage**: about 0.27 USD a month for what stays, instead of 14.14 (derived). Until 2027-01-01 the deleted objects are kept, and billed, as soft-deleted versions: about 3.19 USD once (`results/v2_s7_m0/storage_plan.csv`, derived);
-  - **the images** in Artifact Registry, billed 0.1001 USD per GiB-month (derived from the second billing export, `docs/final_report.md` §9, Table 7): 34.7 GiB-months from 2026-12-17 to 2026-12-23, 153.671 GiB on average;
+  - **the bucket's storage**: about 0.27 USD a month, instead of 14.14 (derived). Until 2027-01-02 the deleted objects are kept, and billed, as soft-deleted versions: about 3.19 USD once (`results/v2_s7_m0/storage_after.csv`, derived);
+  - **the images**: at most 1.12 USD a month by the sizes of the 15 that stay (derived), once the registry has removed the layers of the others; about 17.25 as long as it has not;
+  - v1's bucket: about 0.70 USD a month, as before (its images are among the 15);
   - the tables, the account and the custom role cost nothing.
 
 ## Open questions

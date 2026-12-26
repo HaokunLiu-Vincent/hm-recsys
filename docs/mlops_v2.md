@@ -970,7 +970,7 @@ All 12 together hold 141.50 GiB, about 2.83 USD a month (`docs/final_report.md` 
 
 **Measured in m2** (read-only, 2026-12-19; `results/v2_s6_m2/registry_images.csv`): 105 images, every one tagged, 194,212,025,640 bytes listed. That sums the images' sizes, and layers shared between images are counted once per image, so the stored bytes are fewer. By role: GPU 45 (158,542,444,157 bytes), pipeline 55 (35,320,055,144), v1's service 3 (209,699,963), v2's service 2 (139,826,376). Committed records name 76 of the 105 digests; 29 are named by none (GPU 16, pipeline 9, v1's service 3, v2's service 1). v1's demo digests are checked against its running job and service in m4, not against records. The registry billed 5.12 AUD in the period of the export, more than the buckets' storage (`docs/final_report.md` §9, Table 5).
 
-**Proposal for the rule:**
+**Proposal for the rule** (decided otherwise on 2026-12-25: 15 images stay, and images that a record names went too, §13.6):
 
 - **Keep**:
   - every digest a record names as the image of a kept result (the `image_digest` of every `jobs.csv`, run record, lock and release manifest);
@@ -1009,15 +1009,17 @@ What deleting an image costs in reproducibility: an image can be built again fro
 
 **After m5** the same commands ran again (2026-12-24, after the last job; `results/v2_s6_m5/`). The bucket holds 707.08 GiB, about 14.14 USD a month; m5's seven folders are 30.66 GiB of it. The proposed keep set, the files that a rollback reads and the 29 other resources are unchanged. The registry holds 123 images, m5's three among the 90 that the list proposes to keep.
 
+**These commands do not run any more after the clean-up** (§13.6): `v2_stage6_close.py bucket` and `images` stop, because `configs/v2/stage6_close.yaml` describes folders and names images that are gone. What the bucket and the registry hold now is counted by `scripts/v2_stage7_cleanup.py bucket-after` and `registry-after`, which only read.
+
 ### 13.6 The clean-up (v2-s7-m0)
 
-The user's decisions of 2026-12-25 and 2026-12-26 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **The user gave the word for these lists on 2026-12-26** (`configs/v2/stage7_word.yaml`). The objects, the drill service and the seven tables were deleted on 2026-12-25 (UTC); the images wait for the owner's run of the script.
+The user's decisions of 2026-12-25 and 2026-12-26 (`docs/decisions.md`). `docs/proposal.md` §5.24 is the milestone, `configs/v2/stage7_cleanup.yaml` its rules, `results/v2_s7_m0/` its tables. **The user gave the word for these lists on 2026-12-26** (`configs/v2/stage7_word.yaml`). The objects, the drill service and the seven tables were deleted on 2026-12-25 (UTC), the images and a second small list of three objects on 2026-12-26. All eleven rows of the checks passed (`after.csv`; `docs/final_report.md` §11.1). **Nothing deletes after it**: every command below was for this milestone only.
 
 **What stays and what goes** (**measured** on the listings of 2026-12-25):
 
 | What | Stays | Goes |
 |---|---|---|
-| Objects of the v2 bucket | 5,789 objects, 14,264,884,958 bytes (13.29 GiB): the keep set of §13.5; the rest of the T4 release's models; and `pipelines/`, so that the console's pages of the runs keep opening | 54,596 objects, 744,956,522,668 bytes (693.79 GiB): everything else, K's 18 shards among it |
+| Objects of the v2 bucket | 5,789 objects, 14,264,884,958 bytes (13.29 GiB): the keep set of §13.5; the rest of the T4 release's models; and `pipelines/`, so that the console's pages of the runs keep opening | 54,596 objects, 744,956,522,668 bytes (693.79 GiB): everything else, K's 18 shards among it. By the second list, three records that phase 2 itself wrote into the smoke's state |
 | Folders of the bucket | 4 untouched: `inputs`, `pipelines`, `states/s5m1-eval`, `states/s6m2-pipeline` | 91 whole, 10 in part, and the two loose markers `states/` and `scratch/` |
 | Images | 15: v1's nine, the three of `image-v2-s6-m2-1` (the live service, and what made its two releases), the three of `image-v2-s6-m5-1` (the current code) | 108 |
 | Services, jobs, schedules, policies, BigQuery tables | 21, v2's live service and v1's demo among them | 8: the drill service, and seven tables that read a deleted file |
@@ -1038,7 +1040,8 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 - `bash infra/operate.sh v2-object-state <key>` says whether an object is live and until when a deleted version can come back. `bash infra/operate.sh v2-restore-listed <key>` brings it back with the bytes and the hash of the lists.
 - The operator may do both. It may not read or change the bucket's setting.
 - A restored object is a new version of the same name. The deleted one stays, and is billed like a live object, until its own seventh day.
-- **After seven days there is no way back.** A deleted image has none at all: Artifact Registry has no such window.
+- **The days are these** (UTC): the objects of the list were deleted on 2026-12-25 between 15:20 and 15:56, so each can come back until the same minute of 2027-01-01; the three of the second list until 2027-01-02, 02:11. On 2026-12-26 every deleted object had a soft-deleted version with the bytes and the hash of its list (`soft_deleted_after.csv` counts them by day).
+- **After that there is no way back.** A deleted image has none at all: Artifact Registry has no such window.
 
 **The live service is not in the way.** It mounts only `states/s6m2-pipeline`, read-only, and reads the pointer and one serving form there. Nothing of that folder is on the delete list. That the keep list is enough for a rollback was shown before any deletion, on a mirror that held only its files: the release command moved the pointer to the T4 release and back to the K release (`mirror.csv`).
 
@@ -1047,9 +1050,11 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 - `inputs/` has no marker at any level, and jobs of every stage have read below it;
 - the last state of drill 5 was a copy between buckets, which leaves markers out. None of its release folders had one. The release command ran there as a job in both directions, and the drill service gave no wrong list (`results/v2_s6_m4/acceptance_s6m4-drill-5-r3.csv`).
 
-**The pipeline's own retention command** (§13.1) deleted for the first time here (the user's decision of 2026-12-26), after two proofs: all 3,852 files that m2 listed are on the delete list with the same sizes and none is on the keep list (`retention.csv`), and on a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). As jobs from m5's image it then deleted the closed week of `states/s6m5-smoke`, 355 files and 5,562,846,008 bytes in 31 s, and that of `states/s6m2-pipeline`, 3,852 files and 89,797,986,364 bytes in 271 s (`jobs.csv`). Each deleted exactly what its list says, and a listing after each found every other object unchanged (`steps.csv`). Each run writes three files of its own into the state. Those of the smoke's state are on no list, because they did not exist when the lists were made: they go by a second small list, with a word of its own.
+**The pipeline's own retention command** (§13.1) deleted for the first time here (the user's decision of 2026-12-26), after two proofs: all 3,852 files that m2 listed are on the delete list with the same sizes and none is on the keep list (`retention.csv`), and on a copy, empty files of the listed names and sizes, the command of m5's commit deleted exactly those and changed nothing else (`retention_on_a_copy.csv`). As jobs from m5's image it then deleted the closed week of `states/s6m5-smoke`, 355 files and 5,562,846,008 bytes in 31 s, and that of `states/s6m2-pipeline`, 3,852 files and 89,797,986,364 bytes in 271 s (`jobs.csv`). Each deleted exactly what its list says, and a listing after each found every other object unchanged (`steps.csv`). Each run writes three files of its own into the state. Those of the smoke's state were on no list, because they did not exist when the lists were made: they went by a second small list, on a word of its own (`objects_delete_second.csv`; copies are in `state_records/`). Those of the pipeline's state stay (`written.csv`).
 
 **The T4 release keeps all six of its models, as the K release does** (the user's decision of 2026-12-26). Its manifest names 618 files that a rollback checks, and the keep set of §13.5 held those: three models among them. The other three are named beside that list: the checkpoints of R6 and R12, and R5's fit. `chains/` (9 objects) and `search/T4/` (8 objects) of `states/s6m2-pipeline-20200916-a1` hold them, 477,584,547 bytes, and are on the keep list now.
+
+**The registry's stored size follows later than the deletion.** All 108 images were gone by 02:06 UTC on 2026-12-26, but at 02:22 UTC the registry still gave 185,799,472,980 bytes stored, against 185,799,884,111 the day before (`storage_after.csv`, `storage_plan.csv`). Google's page on managing images says that deleting an image does not delete its layers at once, and that unreferenced layers are deleted daily (read on 2026-12-26; it names no time for the stored size or for the bill). The 15 images that stay add up to 11.67 GiB. `bash infra/operate.sh v2-idle-resources` prints the stored bytes.
 
 **What can no longer be done:**
 
