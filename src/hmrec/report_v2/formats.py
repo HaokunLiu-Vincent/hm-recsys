@@ -7,6 +7,7 @@ A number therefore has the same form in the text, in a table and in a figure.
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 # The typographic minus, as the other documents of v2 write it.
 MINUS = "\N{MINUS SIGN}"
@@ -32,6 +33,16 @@ class Kind:
     write: Callable[[float], str]
 
 
+def _fixed(value: float, form: str, scale: int = 1) -> str:
+    """A number in a form such as ".2f", rounded half up on its decimal digits.
+
+    Python's own format rounds the binary value, which turns the 0.245 of a table into 0.24. A
+    reader who rounds the table by hand gets 0.25.
+    """
+    with localcontext(rounding=ROUND_HALF_UP):
+        return format(Decimal(repr(float(value))) * scale, form)
+
+
 def _signed(text: str) -> str:
     """The text of a number with the typographic minus."""
     return text.replace("-", MINUS)
@@ -39,7 +50,7 @@ def _signed(text: str) -> str:
 
 def _change(value: float) -> str:
     """A relative change with its sign: 0.0588 -> "+5.88%"."""
-    return _signed(f"{value * 100:+.2f}%")
+    return _signed(f"{_fixed(value, '+.2f', 100)}%")
 
 
 def _count(value: float) -> str:
@@ -65,32 +76,34 @@ def _duration(value: float) -> str:
 
 
 KINDS: Mapping[str, Kind] = {
-    "map": Kind("MAP@12", "six decimals", lambda value: f"{value:.6f}"),
+    "map": Kind("MAP@12", "six decimals", lambda value: _fixed(value, ".6f")),
     "kaggle": Kind("a Kaggle score", "five decimals, as Kaggle gives it",
-                   lambda value: f"{value:.5f}"),
+                   lambda value: _fixed(value, ".5f")),
     "change": Kind("a relative change", "percent, two decimals, with its sign", _change),
     "spread": Kind("a spread", "percent, two decimals, no sign",
-                   lambda value: f"{value * 100:.2f}%"),
+                   lambda value: f"{_fixed(value, '.2f', 100)}%"),
     "recall": Kind("a share of the purchases found (recall)", "percent, two decimals, no sign",
-                   lambda value: f"{value * 100:.2f}%"),
+                   lambda value: f"{_fixed(value, '.2f', 100)}%"),
     "points": Kind("a difference of two such shares", "points, two decimals, with its sign",
-                   lambda value: _signed(f"{value * 100:+.2f} points")),
+                   lambda value: _signed(f"{_fixed(value, '+.2f', 100)} points")),
     "percent": Kind("a limit or a setting in percent", "as short as its config writes it",
                     lambda value: _signed(f"{value * 100:g}%")),
-    "share": Kind("any other share", "percent, one decimal", lambda value: f"{value * 100:.1f}%"),
+    "share": Kind("any other share", "percent, one decimal",
+                  lambda value: f"{_fixed(value, '.1f', 100)}%"),
     "count": Kind("a count", "whole, with separators", _count),
     "word": Kind("a small count in a sentence", "a word", _word),
-    "per_customer": Kind("candidates per customer", "whole", lambda value: f"{value:,.0f}"),
-    "times": Kind("a ratio, or an average count", "two decimals", lambda value: f"{value:.2f}"),
+    "per_customer": Kind("candidates per customer", "whole", lambda value: _fixed(value, ",.0f")),
+    "times": Kind("a ratio, or an average count", "two decimals",
+                  lambda value: _fixed(value, ".2f")),
     "usd": Kind("a cost of a stage, a run or a bill", "USD, two decimals",
-                lambda value: f"{value:,.2f}"),
+                lambda value: _fixed(value, ",.2f")),
     "usd_unit": Kind("a cost of one job or of one model a week", "USD, three decimals",
-                     lambda value: f"{value:.3f}"),
-    "gib": Kind("a size", "GiB, one decimal", lambda value: f"{value:,.1f}"),
-    "hours": Kind("machine time", "hours, one decimal", lambda value: f"{value:.1f}"),
-    "seconds": Kind("a wait", "seconds, one decimal", lambda value: f"{value:.1f}"),
+                     lambda value: _fixed(value, ".3f")),
+    "gib": Kind("a size", "GiB, one decimal", lambda value: _fixed(value, ",.1f")),
+    "hours": Kind("machine time", "hours, one decimal", lambda value: _fixed(value, ".1f")),
+    "seconds": Kind("a wait", "seconds, one decimal", lambda value: _fixed(value, ".1f")),
     "minutes": Kind("a run time under an hour", "minutes, one decimal",
-                    lambda value: f"{value:.1f}"),
+                    lambda value: _fixed(value, ".1f")),
     "duration": Kind("a longer run time", "hours and minutes", _duration),
     "setting": Kind("a setting", "as its config writes it", lambda value: _signed(f"{value:g}")),
 }  # fmt: skip

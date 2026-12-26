@@ -13,9 +13,11 @@ from pathlib import Path
 from hmrec.report_v2.figure_record import (
     FIGURE_COLUMNS,
     INPUT_COLUMNS,
+    Material,
     numbers_drawn,
 )
-from hmrec.report_v2.numbers import COLUMNS, Number, compute_numbers, table_rows
+from hmrec.report_v2.numbers import COLUMNS, compute_numbers, table_rows
+from hmrec.report_v2.series import read_series
 from hmrec.report_v2.settings import ReportSettings, load_report_settings
 from hmrec.report_v2.tables import SourceFiles
 from hmrec.report_v2.text import ReportParts, places_of_numbers, write_report
@@ -73,37 +75,38 @@ class BuiltTexts:
 
     Attributes:
         settings: The config they were built from.
-        numbers: Key -> number.
+        material: The numbers, lists and series.
         places: Key -> where the number is shown.
         numbers_table: The content of final_report_v2.numbers.csv.
         report: The content of final_report_v2.md.
     """
 
     settings: ReportSettings
-    numbers: Mapping[str, Number]
+    material: Material
     places: Mapping[str, Sequence[str]]
     numbers_table: str
     report: str
 
 
-def load_numbers(files: ReportFiles) -> tuple[ReportSettings, dict[str, Number]]:
-    """Read the config and compute every number from the committed files."""
+def load_material(files: ReportFiles) -> tuple[ReportSettings, Material]:
+    """Read the config, and compute every number and series from the committed files."""
     settings = load_report_settings(files.configs)
-    numbers = compute_numbers(settings.numbers, settings.sources, SourceFiles(files.root))
-    return settings, numbers
+    committed = SourceFiles(files.root)
+    numbers = compute_numbers(settings.numbers, settings.sources, committed)
+    series = read_series(settings.series, settings.sources, committed)
+    return settings, Material(numbers, settings.names, series)
 
 
 def build_texts(files: ReportFiles) -> BuiltTexts:
     """Compute the report and its table of numbers, and write nothing."""
-    settings, numbers = load_numbers(files)
+    settings, material = load_material(files)
     source_text = files.source_text.read_text(encoding="utf-8")
     drawn_from = numbers_drawn(read_table(files.figure_inputs))
-    parts = ReportParts(numbers, settings.figures, settings.sources, drawn_from, settings.outline)
+    parts = ReportParts(material.numbers, settings.figures, settings.sources, drawn_from)
     places = places_of_numbers(source_text, parts)
+    numbers_table = as_csv(COLUMNS, table_rows(material.numbers, places))
     report = NOTE + "\n" + write_report(source_text, parts)
-    return BuiltTexts(
-        settings, numbers, places, as_csv(COLUMNS, table_rows(numbers, places)), report
-    )
+    return BuiltTexts(settings, material, places, numbers_table, report)
 
 
 def write_texts(files: ReportFiles) -> BuiltTexts:

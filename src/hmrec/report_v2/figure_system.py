@@ -11,32 +11,30 @@ from hmrec.report_v2.drawing import (
     BASELINE,
     GRID,
     MARGIN,
+    PRERANKER,
     RECALL_RAMP,
     SECONDARY,
     SMALL_SIZE,
-    SURFACE,
-    SYSTEM_COLOURS,
-    SYSTEM_HATCHES,
     TEXT_SIZE,
     WASH,
     WIDTH,
     Page,
+    square,
+    swatch,
 )
 from hmrec.report_v2.figure_record import FigureInputs
 
 # Inches: the left edge and the width of each step, with room for an arrow between two.
 RECALL, PRERANKING, RANKING, BLEND = (MARGIN, 2.08), (2.5, 1.22), (4.02, 1.36), (5.68, 1.4)
 STEPS = (RECALL, PRERANKING, RANKING, BLEND)
-INTRO_TOP = 0.02
-NAMES_TOP = 0.28
-BOX_TOP, BOX_HEIGHT = 0.5, 1.64
+NAMES_TOP = 0.02
+BOX_TOP, BOX_HEIGHT = 0.24, 1.64
 LIST_TOP = BOX_TOP + BOX_HEIGHT + 0.16
 SHARE_TOP = LIST_TOP + 0.5
 WEEKLY_TOP = SHARE_TOP + 0.56
-HEIGHT = WEEKLY_TOP + 0.8
+HEIGHT = WEEKLY_TOP + 0.62
 LINE = 0.185
 PADDING = 0.09
-SWATCH = 0.095
 SHARE_BAR = 0.09
 ARROW = "\N{RIGHTWARDS ARROW}"
 
@@ -48,10 +46,8 @@ FEATURES_ONLY = ("r12", "r4", "r1", "r11")
 
 def draw(inputs: FigureInputs) -> Page:
     """Draw the figure and return its page."""
-    page = Page(inputs.title, HEIGHT)
+    page = Page(inputs.title, HEIGHT, inputs.note)
     canvas = page.canvas()
-    page.text(MARGIN, INTRO_TOP, "Everything is computed from purchases before the first day of the"
-              " week that is predicted.", size=SMALL_SIZE, colour=SECONDARY)  # fmt: skip
     for (left, width), name in zip(
         STEPS, ("Recall", "Pre-ranking", "Ranking", "Blend"), strict=True
     ):
@@ -61,7 +57,7 @@ def draw(inputs: FigureInputs) -> Page:
     for (left, width), (next_left, _) in zip(STEPS, STEPS[1:], strict=False):
         _arrow(canvas, left + width + 0.04, next_left - 0.04)
     _recall(page, inputs)
-    _preranking(page, inputs)
+    _preranking(page, canvas, inputs)
     _ranking(page, canvas, inputs)
     _blend(page, canvas)
     _list_length(page, canvas, inputs)
@@ -96,14 +92,15 @@ def _recall(page: Page, inputs: FigureInputs) -> None:
               size=SMALL_SIZE - 1, colour=SECONDARY)  # fmt: skip
 
 
-def _preranking(page: Page, inputs: FigureInputs) -> None:
+def _preranking(page: Page, canvas: Any, inputs: FigureInputs) -> None:
     """The model that cuts the list."""
     left, _ = PRERANKING
+    square(canvas, left + PADDING, BOX_TOP + PADDING - 0.005, PRERANKER)
     lines = ("LightGBM", f"{inputs.shown('prerank_trees')} trees",
              f"{inputs.shown('prerank_features')} features",
-             f"keeps the best {inputs.shown('cut_served')}")  # fmt: skip
+             f"keeps {inputs.shown('cut_served')} articles")  # fmt: skip
     for row, line in enumerate(lines):
-        page.text(left + PADDING, BOX_TOP + PADDING + row * LINE, line, size=SMALL_SIZE,
+        page.text(left + PADDING + 0.15, BOX_TOP + PADDING + row * LINE, line, size=SMALL_SIZE,
                   bold=row == 0)  # fmt: skip
 
 
@@ -114,7 +111,7 @@ def _ranking(page: Page, canvas: Any, inputs: FigureInputs) -> None:
               ("dcnv2", "DCNv2", "a neural network"))  # fmt: skip
     for place, (system, name, what) in enumerate(models):
         top = BOX_TOP + PADDING + place * 2.2 * LINE
-        _swatch(canvas, left + PADDING, top, system)
+        swatch(canvas, left + PADDING, top - 0.005, system)
         page.text(left + PADDING + 0.15, top, name, size=SMALL_SIZE, bold=True)
         page.text(left + PADDING + 0.15, top + LINE * 0.95, what, size=SMALL_SIZE)
     page.text(left + PADDING, BOX_TOP + PADDING + 4.6 * LINE,
@@ -125,20 +122,13 @@ def _ranking(page: Page, canvas: Any, inputs: FigureInputs) -> None:
 def _blend(page: Page, canvas: Any) -> None:
     """How the two scores become one."""
     left, width = BLEND
-    _swatch(canvas, left + PADDING, BOX_TOP + PADDING, "blend")
+    swatch(canvas, left + PADDING, BOX_TOP + PADDING - 0.005, "blend")
     page.text(left + PADDING + 0.15, BOX_TOP + PADDING, "Mean of both", size=SMALL_SIZE, bold=True)
     lines = page.wrapped("each score first standardised over one customer's articles", SMALL_SIZE,
                          width - 2 * PADDING - 0.15)  # fmt: skip
     for row, line in enumerate(lines, start=1):
         page.text(left + PADDING + 0.15, BOX_TOP + PADDING + row * LINE * 0.95, line,
                   size=SMALL_SIZE)  # fmt: skip
-
-
-def _swatch(canvas: Any, left: float, top: float, system: str) -> None:
-    """A square in the colour of a system."""
-    canvas.bar(left, SWATCH, width=SWATCH, bottom=top - 0.005, align="edge",
-               color=SYSTEM_COLOURS[system], edgecolor=SURFACE, linewidth=0,
-               hatch=SYSTEM_HATCHES.get(system))  # fmt: skip
 
 
 def _band(page: Page, canvas: Any, top: float, heading: str) -> None:
@@ -164,10 +154,11 @@ def _shares(page: Page, canvas: Any, inputs: FigureInputs) -> None:
         page, canvas, SHARE_TOP, "Share of a customer's purchases of the week that the list holds"
     )
     top = SHARE_TOP + 0.22
-    for (left, width), key in ((RECALL, "recall_union_test"), (PRERANKING, "recall_panel_test")):
+    for (left, width), key, colour in ((RECALL, "recall_union_test", RECALL_RAMP[1]),
+                                       (PRERANKING, "recall_panel_test", PRERANKER)):  # fmt: skip
         canvas.barh(top, width, height=SHARE_BAR, left=left, align="edge", color=GRID, linewidth=0)
         canvas.barh(top, width * inputs.value(key), height=SHARE_BAR, left=left, align="edge",
-                    color=RECALL_RAMP[1], linewidth=0)  # fmt: skip
+                    color=colour, linewidth=0)  # fmt: skip
         page.text(left, top + 0.13, inputs.shown(key), size=TEXT_SIZE, bold=True)
     page.text(RANKING[0], top + 0.13, "unchanged", size=SMALL_SIZE, colour=SECONDARY)
     page.text(BLEND[0], top - 0.02, "MAP@12", size=SMALL_SIZE)

@@ -1,7 +1,5 @@
 # Where every number and figure of v2's final report comes from (v2-s7-m2;
 # docs/v2/milestone_designs_v2.md §5.26). Read by hmrec.report_v2 only.
-outline: true
-
 sources:
   # ---- the data, the weeks, the rules fixed before
   record_counts:
@@ -41,6 +39,9 @@ sources:
   channel_recall:
     file: results/v2_s2_m3/channel_recall_at_k.csv
     holds: each channel alone, by the number of candidates
+  channel_own_order:
+    file: results/v2_s2_m3/channel_coverage.csv
+    holds: "MAP@12 of each channel's own order"
   leave_one_out:
     file: results/v2_s2_m3/ceiling_leave_one_out.csv
     holds: the union with and without each channel, at an equal number of candidates
@@ -53,6 +54,9 @@ sources:
   v1_union:
     file: results/v2_s2_m3/ceiling_reference.csv
     holds: the union of v1's channels at v1's numbers of candidates
+  v1_profiles:
+    file: results/v2_s1_m1/s1m1-d-recall/recall_profiles.csv
+    holds: the union of v1's channels, cut deeper in three steps
   two_tower_options:
     file: results/v2_s2_m1/r6_base_qualify.csv
     holds: the options tried on the two-tower model's training
@@ -68,9 +72,6 @@ sources:
   two_tower_v1:
     file: configs/recall/r6_twotower.yaml
     holds: the settings of v1's two-tower model
-  sequence_updates:
-    file: results/v2_s2_m2/r12_update_values.csv
-    holds: the options of the sequence model's weekly update
   sequence_chain:
     file: results/v2_s2_m2/r12_chain_values.csv
     holds: the sequence model with its weekly update against the one never updated
@@ -91,7 +92,7 @@ sources:
     holds: the small neural network, three training seeds
   prerank_locked:
     file: results/v2_s3_m1/search_sums_added-A.csv
-    holds: the LightGBM pre-ranker that was locked
+    holds: the LightGBM pre-ranker with the settings that were locked, on the longest list
   prerank_rule_cost:
     file: results/v2_s3_m1/search_timing_L7-final.csv
     holds: the computed cost of the rule's pre-ranker
@@ -103,9 +104,12 @@ sources:
     holds: the computed cost of the small neural network
   prerank_locked_cost:
     file: results/v2_s3_m1/search_timing_added-A.csv
-    holds: the computed cost of the locked pre-ranker at the deepest list
+    holds: the computed cost of the same LightGBM, on the longest list
 
   # ---- ranking
+  v1_own_test:
+    file: results/t_phase_goals.csv
+    holds: v1's own evaluation of the test weeks, in v1's environment
   v1_validation:
     file: results/v2_s4_m1/final_comparison_final.csv
     holds: v1 and v2's first LightGBM rankers on the validation weeks
@@ -197,6 +201,9 @@ sources:
   release_checks:
     file: results/v2_s6_m5/state_records/s6m5-smoke/results/release_checks.csv
     holds: the checks a release must pass, as the last code makes them
+  full_releases:
+    file: results/v2_s6_m2/state_records/s6m2-pipeline/results/release_checks.csv
+    holds: the checks that the two releases for every customer passed
   closing_move:
     file: results/v2_s6_m3/state_records/s6m3-move/results/move_timing.csv
     holds: the step that did not fit, timed again at full size after its rewrite
@@ -209,6 +216,9 @@ sources:
   repeated_tick:
     file: results/v2_s6_m3/state_records/s6m3-smoke2/results/acceptance_repeat-k.csv
     holds: one week trained twice after that change
+  repeated_again:
+    file: results/v2_s6_m5/state_records/s6m5-smoke/results/acceptance_repeat-smoke.csv
+    holds: the last test week and the Kaggle week trained once more, by the last code
   signal_limits:
     file: configs/v2/score_source_limits.yaml
     holds: the limits of the score sources' signals
@@ -231,7 +241,7 @@ sources:
     holds: what each drill had to show, and what it showed
   drill_questions:
     file: results/v2_s6_m4/reached_s6m4-drill-5-r3.csv
-    holds: the questions to the service while the release was changed
+    holds: the requests to the service while the release was changed
   drill_plan:
     file: configs/v2/drills.yaml
     holds: the drills and their rules, fixed before they ran
@@ -262,6 +272,16 @@ sources:
   jobs_s5: {file: results/v2_s5_m*/jobs.csv, files: 4, holds: every job of the final test and Kaggle}
   jobs_s6: {file: results/v2_s6_m*/jobs.csv, files: 6, holds: every job of MLOps}
   jobs_s7: {file: results/v2_s7_m*/jobs.csv, files: 1, holds: every job of the clean-up}
+  deletions:
+    file: results/v2_s7_m0/deletions.csv
+    holds: every run of the clean-up that deleted files
+  images_keep_list:
+    file: results/v2_s7_m0/images_keep.csv
+    holds: the images that were kept, and why
+  plans_s2:
+    file: results/v2_s2_m*/job_plan.csv
+    files: 2
+    holds: the plans of two parts of the recall stage, each written before its jobs
   plans_s4:
     file: results/v2_s4_m*/job_plan*.csv
     files: 5
@@ -280,8 +300,39 @@ sources:
   bill_second:
     file: results/v2_s6_m5/billing_compare.csv
     holds: the bill of MLOps, against the computed cost
+  hours_first:
+    file: results/v2_s5_m4/billing_hours.csv
+    holds: the machine hours of the first bill, against those of the jobs
+  hours_second:
+    file: results/v2_s6_m5/billing_hours.csv
+    holds: the machine hours of the second bill, against those of the jobs
 
 names:
+  # The tasks of a weekly run in the order they are drawn: the name in the records, the part of the
+  # run, the model they work on, and what they do.
+  weekly_tasks:
+    guard: {row: tick-guard, block: close, model: plain, words: checks the state}
+    ingest: {row: tick-c1-ingest, block: close, model: plain, words: takes in the week's purchases}
+    samples: {row: tick-c3-samples, block: close, model: plain, words: keeps the training rows}
+    evaluate: {row: tick-c2-evaluate, block: close, model: plain, words: measures the served lists}
+    two_tower: {row: tick-c4-chain-r6, block: close, model: recall,
+                words: updates the two-tower model}
+    sequence: {row: tick-c4-chain-r12, block: close, model: recall,
+               words: updates the sequence model}
+    factors: {row: tick-o1-base, block: open, model: recall, words: fits matrix factorisation}
+    prerank: {row: tick-o2-prerank, block: open, model: prerank, words: trains the pre-ranker}
+    lightgbm: {row: tick-o3-lgb, block: open, model: lightgbm, words: trains LightGBM}
+    dcnv2: {row: tick-o4-dcn, block: open, model: dcnv2, words: trains DCNv2}
+    groups: {row: tick-o5-shard, block: groups, model: plain,
+             words: "groups of customers:\ncandidates, features,\npre-ranker, LightGBM"}
+    blend: {row: tick-o6-dcn, block: blend, model: dcnv2,
+            words: "groups of customers:\nDCNv2, blend, final lists"}
+    decide: {row: tick-o7-decide, block: publish, model: plain,
+             words: decides which lists to serve}
+    publish: {row: tick-o8-publish, block: publish, model: plain, words: checks and publishes}
+  recall_weeks: {d1: D1, d2: D2, d3: D3, d4: D4}
+  prerank_weeks: {f1: F1, f2: F2, f3: F3, f4: F4}
+  validation_weeks: {v1: V1, v2: V2, v3: V3, v4: V4}
   test_weeks: {t1: T1, t2: T2, t3: T3, t4: T4}
   week_groups:
     recall: {first: D1, last: D4}
@@ -309,32 +360,34 @@ names:
     r7: {row: r7_coldstart, last: 1000, role: places, words: New articles}
     r2: {row: r2_repurchase, last: 800, role: places, words: Repurchase}
     r3: {row: r3_sibling, last: 800, role: places, words: "Same product, other colour"}
-  # The channels that ever won a place in the union: the locked ones and the sequence model.
-  union_channels: {r6: r6_twotower, r12: r12_sequential, r3: r3_sibling, r7: r7_coldstart,
-                   r1: r1_popularity, r2: r2_repurchase, r5: r5_wals}
+  # The channels that ever won a place in the union, by their worth in the served list.
+  union_channels: {r6: r6_twotower, r3: r3_sibling, r1: r1_popularity, r12: r12_sequential,
+                   r7: r7_coldstart, r2: r2_repurchase, r5: r5_wals}
   depths: {d800: "800", d1000: "1000", d1200: "1200", d1500: "1500"}
   mlp_seeds: {s42: C1-seed42, s43: C1-seed43, s44: C1-seed44}
   lightgbm_seeds: {s42: S2-f1, s43: S2-f1-seed43, s44: S2-f1-seed44}
   dcn_seeds: {s42: C-combined-seed42, s43: C-combined-seed43, s44: C-combined-seed44}
   dcn_first_seeds: {s42: ref-seed42, s43: ref-seed43, s44: ref-seed44}
-  # The options of the LightGBM ranker's search, in the order they were tried. A value in the words
-  # is the one in the row's own name.
+  # The options of the LightGBM ranker's search, in the order they were tried: first those compared
+  # with v1's settings, then those compared with the choice after the first features had passed.
+  # A value in the words is the one in the row's own name.
   ranker_options:
-    rate01: {row: S1-lr0p1@200, words: "learning rate 0.1"}
-    rate02: {row: S1-lr0p2@75, words: "learning rate 0.2"}
-    rate0025: {row: S1-lr0p025@800, words: "learning rate 0.025"}
-    recall_features: {row: S2-f1@400, words: "the features from recall channels"}
-    prerank_score: {row: S2-f2@300, words: "the pre-ranker's score and rank"}
-    pair_scores: {row: S2-f3@500, words: "two more pair scores"}
-    all_features: {row: S2-f123@500, words: "all new features"}
-    standardised: {row: S2b-zscore@400, words: "scores standardised per customer"}
-    leaves15: {row: S3-leaves15@600, words: "15 leaves"}
-    leaves63: {row: S3-leaves63@300, words: "63 leaves"}
-    leaf125: {row: S3-mdl125@400, words: "leaves of at least 125 rows"}
-    leaf2000: {row: S3-mdl2000@500, words: "leaves of at least 2,000 rows"}
-    negatives80: {row: S4-neg80@300, words: "80 negatives per purchase"}
-    all_negatives: {row: S4-whole@500, words: "every candidate as a negative"}
-    combined: {row: S5-combined@1200, words: "the small gains together"}
+    rate0025: {row: S1-lr0p025@800, against: first, words: "learning rate 0.025"}
+    rate01: {row: S1-lr0p1@200, against: first, words: "learning rate 0.1"}
+    rate02: {row: S1-lr0p2@75, against: first, words: "learning rate 0.2"}
+    recall_features: {row: S2-f1@400, against: first, words: "the features from recall channels"}
+    prerank_score: {row: S2-f2@300, against: first, words: "the pre-ranker's score and rank"}
+    pair_scores: {row: S2-f3@500, against: first, words: "two more pair scores"}
+    all_features: {row: S2-f123@500, against: first, words: "all new features together"}
+    standardised: {row: S2b-zscore@400, against: passed,
+                   words: "scores standardised per customer"}
+    leaves15: {row: S3-leaves15@600, against: passed, words: "15 leaves"}
+    leaves63: {row: S3-leaves63@300, against: passed, words: "63 leaves"}
+    leaf125: {row: S3-mdl125@400, against: passed, words: "leaves of at least 125 rows"}
+    leaf2000: {row: S3-mdl2000@500, against: passed, words: "leaves of at least 2,000 rows"}
+    negatives80: {row: S4-neg80@300, against: passed, words: "80 negatives per purchase"}
+    all_negatives: {row: S4-whole@500, against: passed, words: "every candidate as a negative"}
+    combined: {row: S5-combined@1200, against: passed, words: "the small gains together"}
   # The options of DCNv2, in the order they were tried, each with what it was compared with.
   dcn_options:
     epoch1: {row: B1-e1, stage: B1, words: "trained for one epoch",
@@ -348,6 +401,20 @@ names:
     attention: {row: A3-attention, stage: A3,
                 words: "with that embedding and attention over past purchases",
                 against: "one epoch"}
+  # The forms of DCNv2 that were trained, each with three seeds, in the order they were tried.
+  # `key` is the number of its mean; with the seed's name behind it, that of one training.
+  dcn_forms:
+    first: {key: map_dcn_first, words: "at its first settings"}
+    epoch3: {key: dcn_epoch3, words: "three epochs"}
+    epoch1: {key: dcn_epoch1, words: "one epoch"}
+    rate: {key: dcn_rate, words: "one epoch, half the learning rate"}
+    deep_only: {key: dcn_deep_only, words: "one epoch, without cross layers"}
+    item_id: {key: dcn_item_id, words: "one epoch, with the article's ID"}
+    attention: {key: dcn_attention, words: "one epoch, with ID and attention"}
+    locked: {key: map_dcnv2_val, words: "three epochs, half the rate: locked"}
+    locked_id: {key: dcn_added_id, words: "the locked one, with the article's ID"}
+    locked_attention: {key: dcn_added_attention, words: "the locked one, with ID and attention"}
+  seeds: {s42: seed42, s43: seed43, s44: seed44}
   # The drills, each at its last try, by the state it ran in.
   drills:
     cut_input: {row: s6m4-drill-1}
@@ -371,8 +438,8 @@ numbers:
     {what: the day of the first cloud job of v2, kind: day, source: jobs_s1,
      rows: {label: "smoke test, c4-highcpu-16, 16 threads"}, column: started_at_utc}
   day_finished:
-    {what: the day of the last cloud job of v2, kind: day, source: jobs_s7,
-     rows: {label: "retention on the pipeline's*"}, column: started_at_utc}
+    {what: the day of the last deletion of the clean-up, kind: day, source: deletions,
+     rows: {run: 20261226t021115z}, column: ended_at_utc}
   articles:
     {what: articles in the data, kind: count, source: record_counts,
      rows: {subject: articles}, column: value_record}
@@ -412,8 +479,10 @@ numbers:
     source: folds
     at: "folds[name={group.last}].label_end"
   day_{week}:
-    each: {week: test_weeks}
-    what: "first day of the test week {week.row}"
+    each:
+      week: {d1: D1, d2: D2, d3: D3, d4: D4, f1: F1, f2: F2, f3: F3, f4: F4,
+             v1: V1, v2: V2, v3: V3, v4: V4, t1: T1, t2: T2, t3: T3, t4: T4}
+    what: "first day of the week {week.row}"
     kind: day
     source: folds
     at: "folds[name={week.row}].anchor"
@@ -430,6 +499,27 @@ numbers:
   customers_val:
     {what: "customer-weeks of the four validation weeks", kind: count, source: validation_orders,
      rows: {week: V1+V2+V3+V4, order: prerank, slice: all}, column: queries}
+  customers_{week}_recall:
+    each: {week: recall_weeks}
+    what: "customers who buy in the recall week {week.row}"
+    kind: count
+    source: outside_lock
+    rows: {kind: outside, channel: r12_sequential, k: "50", scope: "{week.row}"}
+    column: queries
+  customers_{week}_prerank:
+    each: {week: prerank_weeks}
+    what: "customers who buy in the pre-ranking week {week.row}"
+    kind: count
+    source: prerank_untrained
+    rows: {order: r6, depth: "1500", k: "300", week: "{week.row}"}
+    column: queries
+  customers_{week}_val:
+    each: {week: validation_weeks}
+    what: "customers who buy in the validation week {week.row}"
+    kind: count
+    source: validation_orders
+    rows: {week: "{week.row}", order: prerank, slice: all}
+    column: queries
   customers_{week}:
     each: {week: test_weeks}
     what: "customers who buy in the test week {week.row}"
@@ -528,6 +618,13 @@ numbers:
     source: channel_recall
     rows: {channel: r6_twotower, k: "{k.row}", scope: pooled}
     column: k
+  own_map_{channel}:
+    each: {channel: {r2: r2_repurchase, r6: r6_twotower}}
+    what: "MAP@12 of the own order of {channel.row}, on the recall weeks"
+    kind: map
+    source: channel_own_order
+    rows: {channel: "{channel.row}", scope: pooled}
+    column: map_at_12
   union_recall_{depth}:
     each: {depth: {d800: "800", d1500: "1500"}}
     what: "share of purchases that the locked channels find together at depth {depth.row}, recall
@@ -563,16 +660,16 @@ numbers:
     source: leave_one_out
     rows: {budget: "{depth.row}", channel: r7_coldstart}
     column: slice_relative
-  outside_{channel}_gain:
-    each:
-      channel: {r4: r4_itemcf, r8: r8_category_pop, r9: r9_content_active, r10: r10_transition,
-                r11: r11_trending, r12: r12_sequential}
-    what: "what the first 50 places of {channel.row} add to the locked union, per hundred new
-      candidates"
+  outside_{end}:
+    each: {end: {least: min, most: max}}
+    what: "what the first 50 places of a channel that never won one add to the locked union, per
+      hundred new candidates: the {end} of the five channels"
     kind: points
     source: outside_lock
-    rows: {kind: outside, channel: "{channel.row}", k: "50", scope: pooled}
+    rows: {kind: outside, channel: [r4_itemcf, r8_category_pop, r9_content_active, r10_transition,
+           r11_trending], k: "50", scope: pooled}
     column: gain_per_100
+    take: "{end.row}"
   outside_r12_rows:
     {what: new candidates per customer among the first 50 places of the sequence model,
      kind: times, source: outside_lock,
@@ -618,6 +715,12 @@ numbers:
   v1_union_recall:
     {what: share of purchases that v1's six channels find on the recall weeks, kind: recall,
      source: v1_union, rows: {name: v1_six_at_v1_quotas}, column: recall}
+  v1_deeper_candidates:
+    {what: candidates per customer of v1's six channels when each is cut deeper, kind: per_customer,
+     source: v1_profiles, rows: {profile: deeper_2, week: pooled}, column: candidates_per_query}
+  v1_deeper_recall:
+    {what: share of purchases that v1's six channels find when each is cut deeper, kind: recall,
+     source: v1_profiles, rows: {profile: deeper_2, week: pooled}, column: union_recall}
   two_tower_against_v1:
     {what: "what v2's two-tower model adds to the other channels, against v1's, each with its
        weekly updates", kind: change, source: two_tower_chain, rows: {stage: chain},
@@ -639,12 +742,6 @@ numbers:
   two_tower_no_update:
     {what: "the two-tower model never updated, against v1's weekly update", kind: change,
      source: two_tower_updates, rows: {option: no_update}, column: relative}
-  sequence_update:
-    {what: "the chosen weekly update of the sequence model against the first one", kind: change,
-     source: sequence_updates, rows: {option: lr1e-4_e1}, column: relative}
-  sequence_no_update:
-    {what: "the sequence model never updated, against the first weekly update", kind: change,
-     source: sequence_updates, rows: {option: no_update}, column: relative}
   sequence_chain:
     {what: "what the updated sequence model adds, against the one never updated", kind: change,
      source: sequence_chain, rows: {name: r12_chain}, column: relative}
@@ -683,11 +780,12 @@ numbers:
      kind: recall, source: prerank_rule, rows: {point: "25", depth: "1500", k: "300"},
      column: recall_sum, over: queries, take: ratio}
   prerank_locked:
-    {what: "share of purchases kept in 300 of 1,500 candidates by the LightGBM that was locked",
+    {what: "share of purchases kept in 300 of 1,500 candidates by a LightGBM with the locked settings",
      kind: recall, source: prerank_locked, rows: {point: "50", depth: "1500", k: "300"},
      column: recall_sum, over: queries, take: ratio}
   prerank_locked_gain:
-    {what: "the locked pre-ranker against the one that the rule chose", kind: change,
+    {what: "a LightGBM with the locked settings against the one that the rule chose, on the longest
+       list", kind: change,
      formula: prerank_locked / prerank_rule - 1}
   cost_prerank_linear:
     {what: computed cost a week of the linear model, kind: usd_unit, source: prerank_linear_cost,
@@ -699,7 +797,8 @@ numbers:
     {what: computed cost a week of the LightGBM that the rule chose, kind: usd_unit,
      source: prerank_rule_cost, rows: {point: "25"}, column: cost_usd, take: mean}
   cost_prerank_locked_deep:
-    {what: computed cost a week of the locked pre-ranker at the deepest list, kind: usd_unit,
+    {what: computed cost a week of a LightGBM with the locked settings on the longest list,
+     kind: usd_unit,
      source: prerank_locked_cost, rows: {point: "50"}, column: cost_usd, take: mean}
   cost_prerank_locked:
     {what: computed cost a week of the locked pre-ranker at the served depth, kind: usd_unit,
@@ -727,6 +826,15 @@ numbers:
      formula: kept_d1500 - kept_d800}
   kept_change:
     {what: the same as a relative change, kind: change, formula: kept_d1500 / kept_d800 - 1}
+  kept_new_{depth}:
+    each: {depth: {d800: "800", d1500: "1500"}}
+    what: "share of the new articles bought in the pre-ranker's 300 at depth {depth.row}"
+    kind: recall
+    source: prerank_lock
+    at: "measured.scoring.depths[depth={depth.row}].at_cut.new_article_recall"
+  kept_change_new:
+    {what: how much more of them the pre-ranker keeps from the deepest list than from the served one,
+     kind: change, formula: kept_new_d1500 / kept_new_d800 - 1}
   prerank_served:
     {what: "share of purchases in the served pre-ranker's 300, pre-ranking weeks", kind: recall,
      source: prerank_lock, at: measured.at_locked_depth.recall}
@@ -782,6 +890,9 @@ numbers:
     what: "{order} against v1 on the validation weeks"
     kind: change
     formula: "map_{order}_val / map_v1_val - 1"
+  gain_first_val:
+    {what: "v2's first LightGBM ranker, on v2's candidates, against v1 on the validation weeks",
+     kind: change, formula: map_first_val / map_v1_val - 1}
   gain_by_rule_val:
     {what: "the part of v2's gain on the validation weeks that only the fixed rules chose",
      kind: change, formula: map_features_val / map_v1_val - 1}
@@ -847,6 +958,28 @@ numbers:
     source: dcn_options
     rows: {stage: "{option.stage}", candidate: "{option.row}"}
     column: relative_difference
+  dcn_{form}_{seed}:
+    each:
+      form: {epoch3: {row: B1-e3, point: "3"}, epoch1: {row: B1-e1, point: "1"},
+             rate: {row: B2-lr0p0005, point: "1"}, deep_only: {row: A1-deep, point: "1"},
+             item_id: {row: A2-id, point: "1"}, attention: {row: A3-attention, point: "1"}}
+      seed: seeds
+    what: "MAP@12 of one training of DCNv2 on the validation weeks, {form}, {seed.row}"
+    kind: map
+    source: dcn_option_seeds
+    rows: {run: "{form.row}-{seed.row}", point: "{form.point}", slice: all}
+    column: ap_sum
+    over: queries
+    take: ratio
+  dcn_added_{form}_{seed}:
+    each: {form: {id: C-id, attention: C-attention}, seed: seeds}
+    what: "MAP@12 of one training of the locked DCNv2 with one input path more, {form}, {seed.row}"
+    kind: map
+    source: dcn_added_seeds
+    rows: {run: "{form.row}-{seed.row}", point: "3", slice: all}
+    column: ap_sum
+    over: queries
+    take: ratio
   dcn_final_change:
     {what: "the locked DCNv2 against the one that the rule chose", kind: change,
      source: dcn_options, rows: {stage: C}, column: relative_difference}
@@ -861,9 +994,14 @@ numbers:
     what: "the input path '{option}' on top of the locked DCNv2"
     kind: change
     formula: "dcn_added_{option} / map_dcnv2_val - 1"
-  dcnv2_against_lightgbm_val:
-    {what: "DCNv2 against LightGBM on the same features, each the mean of three seeds",
-     kind: change, formula: map_dcnv2_val / map_lightgbm_val_mean - 1}
+  against_lightgbm_{form}:
+    each: {form: dcn_forms}
+    what: "DCNv2 against LightGBM on the same features, each the mean of three seeds: {form.words}"
+    kind: change
+    formula: "{form.key} / map_lightgbm_val_mean - 1"
+  dcnv2_against_served_val:
+    {what: "the mean of DCNv2's three seeds against the one LightGBM seed that serves",
+     kind: change, formula: map_dcnv2_val / map_lightgbm_val - 1}
   options_tried:
     {what: options tried on the LightGBM ranker after its first settings, kind: word,
      source: ranker_options,
@@ -874,9 +1012,13 @@ numbers:
   blend_candidates:
     {what: DCNv2 candidates whose blends had been reported when one was chosen, kind: text,
      source: rank_lock, at: "chosen_after_results[2]", find: "among (\\w+) candidates"}
-  option_all_features_weeks:
-    {what: weeks in which the ranker with all new features was better, kind: word,
-     source: ranker_options, rows: {candidate: S2-f123@500}, column: weeks_better}
+  option_{option}_weeks:
+    each: {option: ranker_options}
+    what: "weeks in which the LightGBM ranker with {option.words} was better"
+    kind: word
+    source: ranker_options
+    rows: {candidate: "{option.row}"}
+    column: weeks_better
   option_{option}:
     each: {option: ranker_options}
     what: "the LightGBM ranker with {option.words}, against the choice before it"
@@ -954,6 +1096,9 @@ numbers:
     source: eval_t
     rows: {week: T1+T2+T3+T4, kind: order, name: "{order}", slice: all}
     column: value
+  map_v1_recorded:
+    {what: "MAP@12 of v1 on the four test weeks as v1's own report has it, in v1's environment",
+     kind: map, source: v1_own_test, rows: {goal: G1}, column: value}
   map_{order}_{week}:
     each: {order: [blend, lightgbm, dcnv2, v1], week: test_weeks}
     what: "MAP@12 of {order} in the test week {week.row}"
@@ -1176,14 +1321,20 @@ numbers:
   tick_scoring_share:
     {what: "the share of its machine time that goes into scoring the customers", kind: share,
      formula: (tick_shard_task_seconds + tick_dcn_task_seconds) / tick_task_seconds}
-  tick_plan_minutes:
-    {what: minutes that a weekly run was planned to take, kind: minutes, source: tick_config,
-     at: plan.full-customer.wall_minutes.realistic}
-  tick_plan_seconds:
-    {what: the same in hours and minutes, kind: duration, formula: tick_plan_minutes * 60}
   tick_plan_usd:
-    {what: what a weekly run was planned to cost, kind: usd, source: tick_config,
-     at: plan.full-customer.usd.realistic}
+    {what: what the first weekly run for all customers was planned to cost, kind: usd,
+     source: tick_plan, rows: {part: "pipeline: T4 tick, *"}, column: usd_realistic, take: sum}
+  close_run_first:
+    {what: "run time of the second weekly run for all customers, which closed a week, until it was
+       stopped", kind: duration, source: tick_jobs,
+     rows: {label: "pipeline K, run 1*", kind: pipeline-run}, column: wall_seconds}
+  close_run_usd:
+    {what: "computed cost of that run, with the resume that finished it", kind: usd,
+     source: tick_jobs, rows: {label: ["pipeline K, run 1*", "pipeline K, run 2*"]},
+     column: cost_usd, take: sum}
+  close_run_plan_usd:
+    {what: "what a run that closes a week and is not stopped is planned to cost, all customers",
+     kind: usd, source: tick_config, at: plan.lists.all.usd.K.realistic}
   same_lists_lightgbm:
     {what: "buyers of a test week who get the same list from LightGBM in the weekly run",
      kind: count, source: tick_against_test, rows: {row: top12, compared: lightgbm},
@@ -1217,14 +1368,41 @@ numbers:
   lists_changed:
     {what: "share of the customers whose final list differs between two trainings of one week",
      kind: share, formula: 1 - lists_same / customers}
+  lists_same_articles:
+    {what: "customers whose final list holds the same articles in both, in any order", kind: count,
+     source: tick_lists, rows: {part: full-k2, compared: top12-blend}, column: measured,
+     find: '; (\d+) identical as sets'}
+  lists_other_article:
+    {what: "share of the customers whose final list holds another article in the second training",
+     kind: share, formula: 1 - lists_same_articles / customers}
   repeat_same:
     {what: "customers whose final list is the same in two trainings, after the change",
      kind: count, source: repeated_tick,
      rows: {compared: "top12-blend, every customer"}, column: measured, find: '^(\d+) of'}
+  again_{system}_{week}:
+    each: {system: {lightgbm: top12-lightgbm, blend: top12-blend}, week: {t4: T4, k: K}}
+    what: "customers whose list from {system} is the same when {week.row} is trained once more"
+    kind: count
+    source: repeated_again
+    rows: {row: "{week.row}", compared: "{system.row}, every customer"}
+    column: measured
+    find: '^(\d+) of'
+  repeat_same_lightgbm:
+    {what: "the same in the first repeat after the change, LightGBM's list", kind: count,
+     source: repeated_tick, rows: {compared: "top12-lightgbm, every customer"},
+     column: measured, find: '^(\d+) of'}
+  repeats_same_lightgbm:
+    {what: "customers whose LightGBM list is the same in every one of the three repeats",
+     kind: count, formula: "min(repeat_same_lightgbm, again_lightgbm_t4, again_lightgbm_k)"}
+  again_changed_{week}:
+    each: {week: [t4, k]}
+    what: "customers whose blend list differs when {week} is trained once more"
+    kind: word
+    formula: "customers_small - again_blend_{week}"
   update_time_ratio:
-    {what: "the time of the sequence model's repeatable update over the one before", kind: times,
+    {what: "the time of the sequence model's whole repeatable update over the one before", kind: times,
      source: update_repeatable, rows: {condition: time}, column: measured,
-     find: 'fit_seconds: [\d.]+ s against [\d.]+ s, ratio ([\d.]+)'}
+     find: '^seconds: [\d.]+ s against [\d.]+ s, ratio ([\d.]+)'}
   update_noise:
     {what: "how much the update's noise moves the blend's MAP@12, one validation week",
      kind: spread, source: update_noise, rows: {order: blend}, column: spread_relative}
@@ -1236,6 +1414,9 @@ numbers:
   release_checks:
     {what: checks that a release must pass, kind: word, source: release_checks,
      rows: {release: 2020-09-23-a1, passed: "True"}, column: check, take: count}
+  full_release_checks:
+    {what: checks that each release for every customer passed, kind: word, source: full_releases,
+     rows: {release: 2020-09-23-a1, passed: "True"}, column: check, take: count}
   service_answers:
     {what: "answers of the live service that were compared with the release", kind: count,
      source: service_check, rows: {}, column: position, take: count}
@@ -1243,7 +1424,7 @@ numbers:
     {what: how often the service looks for a new release, kind: setting, source: drill_plan,
      at: watch.poll_seconds}
   questions:
-    {what: "questions to the service while its release was changed twice", kind: count,
+    {what: "requests to the service while its release was changed twice", kind: count,
      source: drill_questions, rows: {}, column: questions}
   switch_first:
     {what: seconds from the first change of the release to the first answer of it, kind: seconds,
@@ -1441,6 +1622,50 @@ numbers:
     rows: {in_computed: "no"}
     column: billed_usd_at_rate
     take: sum
+  machines_{what}_{bill}:
+    each: {what: {computed: computed_usd, billed: billed_usd_at_rate},
+           bill: {first: bill_first, second: bill_second}}
+    what: "machine time in the days of the {bill} bill, {what}"
+    kind: usd
+    source: "{bill.row}"
+    rows: {category: [c4 machines, n1 machines]}
+    column: "{what.row}"
+    take: sum
+  machines_{what}:
+    each: {what: [computed, billed]}
+    what: "machine time in the days of both bills, {what}"
+    kind: usd
+    formula: "machines_{what}_first + machines_{what}_second"
+  machines_more:
+    {what: "machine time as billed against machine time as computed, both bills", kind: change,
+     formula: machines_billed / machines_computed - 1}
+  core_hours_{what}_first:
+    each: {what: {computed: expected_usage, billed: billed_usage}}
+    what: "core hours of the machines in the days of the first bill, {what}"
+    kind: hours
+    source: hours_first
+    rows: {item: core}
+    column: "{what.row}"
+    take: sum
+  core_hours_{what}_second:
+    each: {what: {computed: expected_usage, billed: billed_usage}}
+    what: "core hours of the machines in the days of the second bill, {what}"
+    kind: hours
+    source: hours_second
+    rows: {span: start to end, item: core}
+    column: "{what.row}"
+    take: sum
+  core_hours_more:
+    {what: "the machines' core hours as billed against those of the jobs, both bills", kind: change,
+     formula: "(core_hours_billed_first + core_hours_billed_second)
+       / (core_hours_computed_first + core_hours_computed_second) - 1"}
+  fees_{what}:
+    each: {what: {computed: computed_usd, billed: billed_usd_at_rate}}
+    what: "the fees of the pipeline runs on the second bill, {what}"
+    kind: usd
+    source: bill_second
+    rows: {category: pipeline run fees}
+    column: "{what.row}"
   gpu_computed_{bill}:
     each: {bill: {first: bill_first, second: bill_second}}
     what: "computed cost of the GPUs, for which the {bill} bill has no row"
@@ -1454,9 +1679,19 @@ numbers:
   billed_all:
     {what: "both bills, in USD at the bills' own rates", kind: usd,
      formula: billed_first + billed_second}
-  billed_more:
-    {what: "the bills against the computed cost of the same days", kind: change,
-     formula: billed_all / computed_all - 1}
+  billed_after_share_{bill}:
+    each: {bill: {first: bill_first, second: bill_second}}
+    what: "what the savings of the {bill} bill's export leave of it"
+    kind: share
+    source: "{bill.row}"
+    rows: {category: total}
+    column: billed_cost_after_savings
+    over: billed_cost
+    take: ratio
+  billed_after:
+    {what: "both bills after the savings of their exports, in USD at the bills' own rates",
+     kind: usd, formula: "billed_first * billed_after_share_first
+       + billed_second * billed_after_share_second"}
   billed_never:
     {what: "what the bills hold that no computed cost does", kind: usd,
      formula: billed_never_first + billed_never_second}
@@ -1515,6 +1750,35 @@ numbers:
     what: "computed cost over the planned one, stage {stage}"
     kind: times
     formula: "usd_{stage} / plan_{stage}"
+  # The parts that went above their highest estimate; the step of the weekly run is slow_planned.
+  search_job_seconds:
+    {what: run time of the last job of the second search of the union, kind: seconds,
+     source: jobs_s2, rows: {_file: results/v2_s2_m3*, label: "the tables (part A, second run)"},
+     column: wall_seconds}
+  search_job_plan:
+    {what: minutes that this job was planned to take at most, kind: count, source: plans_s2,
+     rows: {_file: results/v2_s2_m3*, part: A2, what: "the tables: *"},
+     column: minutes_per_job_high}
+  search_job_times:
+    {what: how many times its highest estimate this job ran, kind: times,
+     formula: search_job_seconds / 60 / search_job_plan}
+  sequence_usd:
+    {what: computed cost of the base trainings of the sequence models, kind: usd, source: jobs_s2,
+     rows: {_file: results/v2_s2_m2*, label: "part B training *"}, column: cost_usd, take: sum}
+  sequence_plan:
+    {what: the highest estimate of the cost of these trainings, kind: usd, source: plans_s2,
+     rows: {_file: results/v2_s2_m2*, part: B, what: "base training, *"}, column: usd_high,
+     take: sum}
+  sequence_cpu_seconds:
+    {what: run time of one epoch of a sequence model on the machine without a GPU, kind: seconds,
+     source: jobs_s2, rows: {_file: results/v2_s2_m2*, label: "part B speed only*"},
+     column: wall_seconds}
+  sequence_cpu_plan:
+    {what: minutes that this epoch was planned to take at most, kind: count, source: plans_s2,
+     rows: {_file: results/v2_s2_m2*, part: B (speed only)}, column: minutes_per_job_high}
+  sequence_cpu_times:
+    {what: how many times its highest estimate this epoch ran, kind: times,
+     formula: sequence_cpu_seconds / 60 / sequence_cpu_plan}
 
   # ================================================================ the clean-up
   objects_{what}:
@@ -1531,6 +1795,9 @@ numbers:
     source: images_kept
     rows: {file: "{what.row}"}
     column: rows
+  images_kept_v1:
+    {what: "images kept for v1's demo", kind: word, source: images_keep_list,
+     rows: {why: "v1's demo*"}, column: digest, take: count}
   bucket_before_gib:
     {what: the bucket before the clean-up, kind: gib, source: bucket_before,
      rows: {folder: in all}, column: gib}
@@ -1549,168 +1816,181 @@ numbers:
   registry_after_gib:
     {what: "the image registry after it, read four hours after the last image went", kind: gib,
      source: registry_size, rows: {read_at_utc: "2026-12-26T06:21Z"}, column: stored_gib}
+  registry_before_usd:
+    {what: "the image registry's storage a month at the size it had before the clean-up", kind: usd,
+     source: storage_after, rows: {what: "the registry, as it says of itself"}, column: usd_per_month}
+  registry_after_usd:
+    {what: "the image registry's storage a month after it, at about 0.10 USD per GiB-month above the
+       first 0.5 GiB", kind: usd, formula: (registry_after_gib - 0.5) * 0.1}
+  soft_deleted_usd:
+    {what: "what it costs to keep the deleted files for a week", kind: usd, source: storage_after,
+     rows: {what: "the v2 bucket's soft-deleted versions, until 2027-01-02"}, column: usd_once}
+
+# Rows that a figure draws one by one. No text of the report shows a value of them.
+series:
+  tick_tasks:
+    what: every task of the first weekly run for all customers, with its times
+    source: tick_jobs
+    rows: {label: "pipeline T4, run 1*", kind: pipeline-task}
+    columns: [display_name, created_at_utc, started_at_utc, finished_at_utc]
+  tick_run:
+    what: that run as a whole
+    source: tick_jobs
+    rows: {label: "pipeline T4, run 1*", kind: pipeline-run}
+    columns: [created_at_utc, finished_at_utc]
 
 figures:
   system:
     title: >-
       Three stages cut {{articles}} articles to {{top_k}} for each customer, and the first one
       loses about half of next week's purchases
-    chart: A flow diagram with the length of the list and the share of purchases it still holds.
-    caption: >-
-      The served system, week by week. The numbers of candidates and the shares of purchases are
-      those of the {{test_week_count}} test weeks.
+    note: >-
+      Candidates, shares and MAP@12 are those of the {{test_week_count}} test weeks. Everything is
+      computed from purchases before the first day of the week that is predicted.
+    caption: The served system, from the recall channels to the {{top_k}} articles.
     alt: >-
       Flow diagram. Recall: {{channels_served}} channels give {{candidates_test}} candidates per customer, which
       hold {{recall_union_test}} of the purchases of the week. A LightGBM pre-ranker keeps
       {{cut_served}}, which hold {{recall_panel_test}}. A LightGBM ranker and a DCNv2 score them,
       and the mean of their standardised scores gives {{top_k}} articles.
-    drawn: true
   weeks:
     title: >-
       Each stage was chosen on {{rule_weeks}} weeks of its own, and the test weeks come after all of
       them
-    chart: A strip with one box per week, coloured by what the week was used for.
-    caption: >-
-      The last weeks of the data, with the number of customers who bought in each. A model that
-      predicts a week learns from the {{window_weeks}} weeks before it.
+    note: >-
+      Each bar is one week; its height and the number above it are the customers who bought in that
+      week. A filled bar is a week on which something was chosen.
+    caption: The weeks at the end of the data, and what each was used for.
     alt: >-
       Strip of weeks from {{day_recall_first}} to {{day_kaggle_last}}: recall weeks, pre-ranking
       weeks, validation weeks, test weeks and the Kaggle week.
-    drawn: false
-    tables: [folds, kaggle_plan, outside_lock, prerank_untrained, test_week_table]
   channels_alone:
     title: >-
       Alone, the two neural models find more than half of next week's purchases within
       {{k_last}} candidates; no other channel does
-    chart: A dot plot, one row per channel, with a dot for each length of the list.
-    caption: >-
-      Each channel alone on the {{rule_weeks}} recall weeks: the share of a customer's purchases of the week
-      that are among its first {{k_first}}, {{k_second}} and {{k_last}} articles.
+    note: >-
+      The share of a customer's purchases of the week that are among the first {{k_first}},
+      {{k_second}} and {{k_last}} articles of one channel, on the {{rule_weeks}} recall weeks. A
+      channel with a * runs out of articles before that: its last dot is all it finds.
+    caption: What each of the {{channels_tried}} recall channels finds by itself.
     alt: >-
       Dot plot of {{channels_tried}} recall channels. The two-tower model finds {{recall_r6_last}}, the
       sequence model {{recall_r12_last}} and the popular articles {{recall_r1_last}} of the
       purchases with {{k_last}} candidates.
-    drawn: true
   union_gain:
     title: >-
-      Only the two-tower model is worth more than {{min_improvement}} of the union; the channel for
-      new articles pays on new articles
-    chart: >-
-      Bars from zero, one row per channel that ever won a place, at the served and at the longest
-      list.
+      At these lengths only the two-tower model is worth more than {{min_improvement}} of the union;
+      the channel for new articles pays on new articles
+    note: >-
+      How much more of the purchases the union of all {{channels_tried}} channels finds with the
+      channel than without it, when its places go to the others, on the {{rule_weeks}} recall weeks.
+      The lengths are those of the served and of the longest list. A bar to the left says that the
+      union would find more without the channel.
     caption: >-
-      What the union finds more with a channel than without it, at an equal number of candidates.
-      A bar to the left says that the union would find more without the channel.
+      The worth of each channel that won a place in the union of all {{channels_tried}} channels, at
+      an equal number of candidates.
     alt: >-
-      Bar chart. The two-tower model changes what the union finds by {{worth_r6_d800}} in the served
-      list and by {{worth_r6_d1500}} in the longest. Every other channel stays below
-      {{min_improvement}}.
-    drawn: false
-    tables: [leave_one_out]
+      Bar chart. The two-tower model changes what the union finds by {{worth_r6_d800}} at the length
+      of the served list and by {{worth_r6_d1500}} at that of the longest. Every other channel stays
+      below {{min_improvement}}.
   depth:
     title: >-
       From {{depth_served}} to {{depth_deep}} candidates the list gains purchases ({{held_more}}), but
       the {{cut_served}} that are kept hardly do ({{kept_more}})
-    chart: Two lines over the length of the list, with the computed cost of each length below.
+    note: >-
+      The share of a customer's purchases of the week, on the {{rule_weeks}} pre-ranking weeks, with
+      one model trained on the longest list. The cost of the pre-ranking steps with the longest list
+      is {{depth_usd_ratio}} times that with the shortest.
     caption: >-
-      The share of the purchases in the list, and in the {{cut_served}} articles that the pre-ranker
-      keeps of it, on the pre-ranking weeks.
+      What a longer candidate list holds, and what the pre-ranker makes of it.
     alt: >-
       Line chart. From {{depth_served}} to {{depth_deep}} candidates the list holds
       {{held_d800}} to {{held_d1500}} of the purchases, the kept articles {{kept_d800}} to
       {{kept_d1500}}.
-    drawn: false
-    tables: [prerank_lock]
   steps:
     title: >-
       From v1 to v2 in small steps, {{gain_blend_val}} on the validation weeks; the largest one is
       the features from recall channels
-    chart: >-
-      A ladder of dots, one per step, each with its score and its change against the step before.
-    caption: >-
-      MAP@12 on the validation weeks. The last two steps rest on choices that a person made after the
-      results: the number of trees, and which DCNv2 goes into the blend.
+    note: >-
+      MAP@12 on the {{rule_weeks}} validation weeks, on which these steps were chosen. Each change is
+      against the step before it, the last one against v1. The blend's value is the mean of three
+      training seeds; the others are the one seed that serves.
+    caption: The way from v1's ranker to the locked one, step by step.
     alt: >-
-      Ladder from v1 ({{map_v1_val}}) over v2's candidates ({{map_first_val}}), the features of
+      Ladder from v1 ({{map_v1_val}}) over v2's candidates with the rest like v1
+      ({{map_first_val}}), the features of
       recall channels ({{map_features_val}}) and more trees ({{map_lightgbm_val}}) to the blend
       ({{map_blend_val}}).
-    drawn: false
-    tables: [v1_validation, ranker_options, rank_lock]
   options:
     title: >-
-      Of {{options_tried}} options for the LightGBM ranker, {{options_passed}} passed the rule
-    chart: One dot per option on the change of MAP@12, with the rule's margin as a line.
-    caption: >-
-      Each option against the choice before it, on the validation weeks. An option must be at least
-      {{min_improvement}} better, and better in at least {{min_weeks}} of {{rule_weeks}} weeks.
+      Of {{options_tried}} options for the LightGBM ranker, {{options_passed}} passed the rule: the
+      features from recall channels
+    note: >-
+      The change of MAP@12 on the {{rule_weeks}} validation weeks. To pass, an option had to be at
+      least {{min_improvement}} better (the dashed line) and better in at least {{min_weeks}} of the
+      {{rule_weeks}} weeks.
+    caption: Every option of the LightGBM search, against the choice before it.
     alt: >-
       Dot plot of the options. The features from recall channels change MAP@12 by
       {{step_features}}. All new features together change it by {{option_all_features}}, but are
       better in only {{option_all_features_weeks}} weeks. Every other option stays below
       {{min_improvement}}, and every candidate as a negative changes it by
       {{option_all_negatives}}.
-    drawn: false
-    tables: [ranker_options]
   dcnv2:
     title: DCNv2 stays below LightGBM in every form and with every seed that we trained
-    chart: >-
-      One dot per training seed, one row per form of DCNv2, with the range of LightGBM's seeds as a
-      band.
-    caption: >-
-      MAP@12 on the validation weeks. Both rankers see the same features; the last two rows add an
-      embedding of the article and attention over past purchases.
+    note: >-
+      MAP@12 on the {{rule_weeks}} validation weeks, against the mean of LightGBM's three training
+      seeds. Each dot is one training, a short line the mean of a row, and the band the range of
+      LightGBM's seeds. Both rankers see the same features; the rows with the article's ID or
+      attention add that to DCNv2.
+    caption: Every form of DCNv2 that was trained, against the LightGBM ranker.
     alt: >-
       Dot plot. The best single DCNv2 is at {{map_dcnv2_val_s42}}, the lowest LightGBM at
       {{map_lightgbm_val_s44}}.
-    drawn: false
-    tables: [rank_lock, dcn_reference, dcn_option_seeds, dcn_added_seeds]
   test_weeks:
     title: >-
       v2 is ahead of v1 in every test week, and most of the gain is there with LightGBM alone
-    chart: Bars from zero, the relative change against v1, with the scores in a table below.
-    caption: >-
+    note: >-
       The change of MAP@12 against v1. On the validation weeks, DCNv2 and the blend are the means
       of three training seeds; everywhere else the one seed that serves.
+    caption: v2 against v1, week by week.
     alt: >-
       Bar chart of the change against v1. On the {{test_week_count}} test weeks together: LightGBM alone
       {{gain_lightgbm_test}}, DCNv2 alone {{gain_dcnv2_test}}, the blend {{gain_blend_test}}. On the
       Kaggle week: LightGBM alone {{gain_lightgbm_kaggle}}, the blend {{gain_blend_kaggle}}.
-    drawn: true
   predictions:
     title: >-
       Of {{expectations}} ranges written down before the results, {{expectations_held}} came true
-    chart: One row per expectation, the range as a bar and what came out as a dot.
-    caption: >-
-      The changes of MAP@12 that we expected before a result was seen, and the changes that were
-      measured.
+    note: >-
+      A bar is the range that was expected, a dot the result: filled inside the range, open outside
+      it. The longer list is {{depth_deep}} candidates per customer instead of {{depth_served}}.
+    caption: What we expected, and what came out.
     alt: >-
       Range plot. LightGBM against v1 came out at {{gain_lightgbm_test}}, above its range; the
       longer list on new articles stayed below its range twice; the others are inside.
-    drawn: false
-    tables: [evaluation_plan, kaggle_plan, depth_plan, eval_t, kaggle, depth_val, depth_test]
   tick:
     title: >-
-      A weekly run for every customer takes {{tick_seconds}}, and {{tick_scoring_share}} of its
-      machine time scores the customers
-    chart: A Gantt chart of the run's {{tick_tasks}} tasks, from the start of the run in minutes.
-    caption: >-
-      The first run for all {{customers}} customers. Each bar is one task from its creation to its
-      end; the pale part is the wait for a machine.
+      The first weekly run for every customer took {{tick_seconds}}; {{tick_scoring_share}} of its
+      machine time scored the customers
+    note: >-
+      The first run for all {{customers}} customers. Each row is one of its {{tick_tasks}} tasks; the
+      pale part is the unpaid wait for a machine. There was no served week to close yet, so two
+      tasks of the first half had nothing to do, and the two model updates only copied older models.
+    caption: One weekly run, task by task.
     alt: >-
       Gantt chart: the week before is closed, the models are trained, then {{shards}} groups of
-      customers are scored {{parallel_shards}} at a time, and the week is published.
-    drawn: false
-    tables: [tick_jobs]
+      customers are scored, a few side by side, and the week is published.
   cost:
     title: >-
-      All of v2 took {{usd_all}} USD of machine time; the bills of the same days come out at
-      {{billed_more}} against it
-    chart: Bars from zero, one per stage, with the two bills beside what they cover.
-    caption: >-
-      Computed cost is run time at list price. The first bill covers every stage before MLOps, the
-      second covers MLOps.
+      v2 cost {{usd_all}} USD by our own count. The bills hold {{billed_never}} USD that we never
+      computed, and do not show the {{gpu_computed}} USD of the GPUs
+    note: >-
+      All values in USD. Our own count is run time at list price, with the fees of the pipeline runs.
+      The bills are before the savings that their exports show, and in another currency,
+      converted at the rate that the price of one machine on them gives. The clean-up came after the
+      second bill.
+    caption: The computed cost by stage, and the two bills against it.
     alt: >-
       Bar chart of the computed cost by stage: MLOps {{usd_s6}}, ranking {{usd_s4}}, recall
-      {{usd_s2}}, final test and Kaggle {{usd_s5}}, pre-ranking {{usd_s3}} USD.
-    drawn: false
-    tables: [jobs_s1, jobs_s2, jobs_s3, jobs_s4, jobs_s5, jobs_s6, jobs_s7, bill_first, bill_second]
+      {{usd_s2}}, final test and Kaggle {{usd_s5}}, pre-ranking {{usd_s3}} USD. Below it the two
+      bills: machine time as computed, storage and the like on top, the GPUs missing.

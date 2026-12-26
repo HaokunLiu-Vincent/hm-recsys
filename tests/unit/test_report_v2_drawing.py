@@ -1,8 +1,8 @@
 """The look the figures share (hmrec.report_v2.drawing; v2-s7-m2).
 
 matplotlib is not installed where these tests run, so they check what needs no drawing: the colours
-of the systems, and the message where matplotlib is missing. `make report-check` draws the figures
-again and compares the files.
+of the systems, the names of an axis's ticks, and the message where matplotlib is missing.
+`make report-check` draws the figures again and compares the files.
 
 THE COLOURS: each system keeps one in every figure, and a reader must tell them apart without
 seeing red or green, and in grey print.
@@ -14,7 +14,16 @@ from typing import Any
 
 import pytest
 
-from hmrec.report_v2.drawing import SYSTEM_COLOURS, SYSTEM_HATCHES, load_matplotlib
+from hmrec.report_v2.drawing import (
+    MINUS,
+    OTHER,
+    PRERANKER,
+    RECALL_RAMP,
+    SYSTEM_COLOURS,
+    SYSTEM_HATCHES,
+    load_matplotlib,
+    percents,
+)
 
 # How a reader without red (protanopia) or green (deuteranopia) cones sees linear red, green and
 # blue (Machado, Oliveira and Fernandes 2009, severity 1.0).
@@ -83,6 +92,20 @@ def test_the_systems_are_told_apart_in_grey_print() -> None:
     # DCNv2 lies between v1 and LightGBM, so its bars have a hatch as well.
     assert steps["v1"] > steps["dcnv2"] > steps["lightgbm"] > steps["blend"]
     assert list(SYSTEM_HATCHES) == ["dcnv2"]
+
+
+def test_the_pre_ranker_is_told_apart_from_all_that_stands_beside_it() -> None:
+    beside = (*SYSTEM_COLOURS.values(), *RECALL_RAMP, OTHER)
+    for sight, other in itertools.product(SIGHT, beside):
+        seen = (_oklab(colour, sight) for colour in (PRERANKER, other))
+        distance = sum((a - b) ** 2 for a, b in zip(*seen, strict=True)) ** 0.5
+        assert distance >= APART_ENOUGH, (other, sight)
+
+
+def test_the_ticks_of_an_axis_are_written_like_the_numbers() -> None:
+    assert percents([0.0, 0.25, 0.5]) == ["0%", "25%", "50%"]
+    # A change has a sign, but none stands at nothing; the minus sign is the report's.
+    assert percents([-0.02, 0.0, 0.04], signed=True) == [f"{MINUS}2%", "0", "+4%"]
 
 
 def test_a_missing_matplotlib_is_said_in_words(monkeypatch: pytest.MonkeyPatch) -> None:

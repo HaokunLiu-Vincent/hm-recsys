@@ -1,4 +1,4 @@
-"""The declared numbers, sources and figures (hmrec.report_v2.settings; v2-s7-m2)."""
+"""The declared numbers, sources, series and figures (hmrec.report_v2.settings; v2-s7-m2)."""
 
 import copy
 from typing import Any
@@ -8,7 +8,6 @@ import pytest
 from hmrec.report_v2.settings import parse_report_settings
 
 CONFIG: dict[str, Any] = {
-    "outline": True,
     "sources": {
         "scores": {"file": "results/scores.csv", "holds": "the scores by week"},
         "jobs": {"file": "results/m*/jobs.csv", "files": 2, "holds": "every job"},
@@ -31,11 +30,14 @@ CONFIG: dict[str, Any] = {
         "depth": {"what": "the depth", "kind": "count", "source": "lock", "at": "depth"},
         "gain": {"what": "the gain", "kind": "change", "formula": "map_blend_t1 / map_v1_t1 - 1"},
     },
+    "series": {
+        "tasks": {"what": "every task", "source": "jobs", "rows": {"kind": "task"},
+                  "columns": ["name", "minutes"]},
+    },
     "figures": {
-        "weeks": {"title": "v2 is\n ahead", "chart": "Bars.", "caption": "By week.",
-                  "alt": "Bars by week.", "drawn": True},
-        "cost": {"title": "Cheap", "chart": "Bars.", "caption": "By stage.", "alt": "Bars.",
-                 "drawn": False, "tables": ["jobs"]},
+        "weeks": {"title": "v2 is\n ahead", "note": "One seed.", "caption": "By week.",
+                  "alt": "Bars by week."},
+        "cost": {"title": "Cheap", "note": "In USD.", "caption": "By stage.", "alt": "Bars."},
     },
 }  # fmt: skip
 
@@ -76,16 +78,27 @@ def test_a_source_may_stand_for_several_tables() -> None:
     assert sources["scores"].files == 1
 
 
-def test_a_planned_figure_names_its_tables_and_a_drawn_one_does_not() -> None:
-    drawn, planned = parse_report_settings(CONFIG).figures
-    assert (drawn.title, drawn.tables) == ("v2 is ahead", ())  # one line, whatever the config's
-    assert planned.tables == ("jobs",)
-    with pytest.raises(ValueError, match="tables"):
-        parse_report_settings(_changed("figures", "cost", "tables", value=None))
-    with pytest.raises(ValueError, match="tables"):
-        parse_report_settings(_changed("figures", "weeks", "tables", value=["jobs"]))
-    with pytest.raises(ValueError, match="not declared"):
-        parse_report_settings(_changed("figures", "cost", "tables", value=["bills"]))
+def test_the_figures_keep_the_order_of_the_config() -> None:
+    weeks, cost = parse_report_settings(CONFIG).figures
+    assert (weeks.name, weeks.title) == ("weeks", "v2 is ahead")  # one line, however it is broken
+    assert (cost.note, cost.caption, cost.alt) == ("In USD.", "By stage.", "Bars.")
+
+
+@pytest.mark.parametrize("field", ["title", "note", "caption", "alt"])
+def test_a_figure_has_every_word_a_reader_needs(field: str) -> None:
+    with pytest.raises(ValueError, match=field):
+        parse_report_settings(_changed("figures", "cost", field, value=None))
+
+
+def test_a_series_names_rows_and_columns_of_a_declared_table() -> None:
+    (tasks,) = parse_report_settings(CONFIG).series
+    assert (tasks.name, tasks.source) == ("tasks", "jobs")
+    assert tasks.rows == {"kind": ("task",)}
+    assert tasks.columns == ("name", "minutes")
+    with pytest.raises(ValueError, match="not declared.*bills"):
+        parse_report_settings(_changed("series", "tasks", "source", value="bills"))
+    with pytest.raises(ValueError, match="columns"):
+        parse_report_settings(_changed("series", "tasks", "columns", value=None))
 
 
 def test_a_key_is_declared_once() -> None:

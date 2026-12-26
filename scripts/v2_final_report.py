@@ -21,7 +21,7 @@ from hmrec.logging_utils import setup_logging
 from hmrec.paths import PROJECT_ROOT
 from hmrec.report_v2.build import (
     ReportFiles,
-    load_numbers,
+    load_material,
     read_table,
     write_figure_records,
     write_texts,
@@ -46,11 +46,12 @@ def main() -> int:
     files = ReportFiles(PROJECT_ROOT)
     if arguments.command == "text":
         built = write_texts(files)
-        logger.info("%d numbers, %d lines", len(built.numbers), built.report.count("\n"))
+        numbers, lines = len(built.material.numbers), built.report.count("\n")
+        logger.info("%d numbers, %d lines", numbers, lines)
         return 0
     if arguments.command == "figures":
-        settings, numbers = load_numbers(files)
-        figures, inputs = draw_figures(settings, numbers, files.figures)
+        settings, material = load_material(files)
+        figures, inputs = draw_figures(settings.figures, material, files.figures)
         write_figure_records(files, figures, inputs)
         logger.info("%d figures from %d inputs", len(figures), len(inputs))
         return 0
@@ -62,8 +63,8 @@ def main() -> int:
 
 def _redraw(files: ReportFiles, folder: Path) -> int:
     """Draw every figure into a folder; 1 if a file is not the committed one, byte by byte."""
-    settings, numbers = load_numbers(files)
-    figures, _ = draw_figures(settings, numbers, folder)
+    settings, material = load_material(files)
+    figures, _ = draw_figures(settings.figures, material, folder)
     different = different_files(figures, read_table(files.figure_table))
     logger.info("%d figures drawn again; not the same file: %s", len(figures), different or "none")
     return 1 if different else 0

@@ -7,6 +7,7 @@ import pytest
 from hmrec.report_v2.numbers import Number
 from hmrec.report_v2.settings import FigureSpec, Source
 from hmrec.report_v2.text import (
+    HEAD,
     ReportParts,
     fill,
     numbers_in,
@@ -28,11 +29,10 @@ SOURCES = {
     "lock": Source("configs/lock.yaml", "the settings"),
     "cost": Source("results/cost.csv", "the cost"),
 }
-DRAWN = FigureSpec("weeks", "v2 is {{gain}} ahead", "By week.", "Bars [by week]: {{gain}}.",
-                   "Bars.", True)  # fmt: skip
-PLANNED = FigureSpec("cost", "It is cheap", "By stage.", "Bars by stage.", "Bars.", False,
-                     ("cost",))  # fmt: skip
-PARTS = ReportParts(NUMBERS, (DRAWN, PLANNED), SOURCES, {"weeks": ["map_blend"]}, outline=False)
+WEEKS = FigureSpec("weeks", "v2 is {{gain}} ahead", "One seed.", "By week.",
+                   "Bars [by week]: {{gain}}.")  # fmt: skip
+COST = FigureSpec("cost", "It is cheap", "A run costs {{usd}} USD.", "By stage.", "Bars by stage.")
+PARTS = ReportParts(NUMBERS, (WEEKS, COST), SOURCES, {"weeks": ["map_blend"]})
 SOURCE_TEXT = """# A report
 
 It costs {{usd}} USD.
@@ -87,6 +87,7 @@ def test_a_number_typed_by_hand_is_found(text: str, typed: list[str]) -> None:
         "{{recall_r6_last}} of {{k_last}}, {{see:test_weeks}}",
         "<!-- 12 lines\n of a note -->",
         "points per hundred candidates",
+        "points per\n  hundred candidates",  # the line may end inside the unit
     ],
 )
 def test_a_name_with_a_digit_is_no_number(text: str) -> None:
@@ -101,14 +102,14 @@ def test_the_numbers_of_a_text_each_once() -> None:
 
 
 def test_a_part_is_named_by_its_heading() -> None:
-    assert [name for name, _ in sections(SOURCE_TEXT)] == ["head", "section 1", "Notes"]
+    assert [name for name, _ in sections(SOURCE_TEXT)] == [HEAD, "section 1", "Notes"]
 
 
 def test_where_each_number_is_shown() -> None:
-    # `gain` stands in the table of section 1 and in the figure's title; the figure was drawn
-    # from `map_blend`, which its words do not name.
+    # `gain` stands in the table of section 1 and in the title of figure 1, which was drawn from
+    # `map_blend` without naming it; `usd` stands in the note of figure 2.
     assert places_of_numbers(SOURCE_TEXT, PARTS) == {
-        "usd": ["head"],
+        "usd": [HEAD, "figure 2"],
         "map_blend": ["section 1", "figure 1"],
         "gain": ["section 1", "figure 1"],
     }
@@ -131,35 +132,22 @@ def test_the_report_holds_every_number_in_its_place() -> None:
     assert "It costs 3.64 USD." in report
     assert "- v2 scores 0.041464,\n  see Figure 2." in report
     assert "| gain | +5.88% |" in report
-    # A drawn figure is a picture with its caption; brackets would end the alternative text early.
+    # A figure is a picture with its caption; brackets would end the alternative text early.
     assert "![Bars (by week): +5.88%.](figures/weeks.png)\n\n**Figure 1.** By week." in report
-    assert "> **Figure 2, to be drawn: It is cheap**" in report
-    assert "<sub>`cost.csv`</sub>" in report  # the table it will be drawn from
+    assert "![Bars by stage.](figures/cost.png)\n\n**Figure 2.** By stage." in report
+    assert "One seed." not in report  # the note is in the picture
     assert "{{" not in report
-
-
-def test_an_outline_names_the_files_of_every_claim() -> None:
-    report = write_report(SOURCE_TEXT, replace(PARTS, outline=True))
-    assert "- v2 scores 0.041464,\n  see Figure 2.\\\n  <sub>`a.csv`</sub>\n" in report
-    assert "| gain | +5.88% |\n\n<sub>`a.csv`, `configs/lock.yaml`</sub>\n" in report
-    assert "It costs 3.64 USD.\n\n## 1." in report  # a sentence outside a bullet gets no line
 
 
 def test_the_table_of_the_sources_says_where_their_numbers_are_shown() -> None:
     report = write_report(SOURCE_TEXT + "\n{{sources}}\n", PARTS)
     assert "| `results/a.csv` | the scores | 2 | section 1, figure 1 |" in report
     assert "| `configs/lock.yaml` | the settings | 1 | section 1, figure 1 |" in report
-    # The planned figure counts for its table although it was not drawn from it yet.
-    assert "| `results/cost.csv` | the cost | 1 | figure 2, head |" in report
+    # In the report's own order: what stands above section 1 comes first.
+    assert f"| `results/cost.csv` | the cost | 1 | {HEAD}, figure 2 |" in report
 
 
 def test_the_table_of_the_forms_has_a_row_for_every_kind_that_is_shown() -> None:
     report = write_report("- {{usd}}\n\n{{forms}}\n", replace(PARTS, figures=()))
     assert "| a cost of a stage, a run or a bill | USD, two decimals | 3.64 |" in report
     assert "MAP@12" not in report  # declared, but this text does not show it
-
-
-def test_the_list_of_the_figures_says_which_are_drawn() -> None:
-    report = write_report("{{figures}}\n", PARTS)
-    assert "| 1 | v2 is +5.88% ahead | Bars. | `a.csv` | drawn: `figures/weeks.png` |" in report
-    assert "| 2 | It is cheap | Bars. | `cost.csv` | planned |" in report

@@ -7,13 +7,9 @@ The source text (docs/v2/final_report_v2.source.md) is markdown with these place
 
 and, each on a line of its own:
 
-    {{figure:test_weeks}}   the picture with its caption, or, while it is not drawn, its plan
+    {{figure:test_weeks}}   the picture with its caption
     {{sources}}             the table of the sources: every file, and where its numbers are shown
     {{forms}}               the table of the forms: how each kind of number is written
-    {{figures}}             the list of all figures
-
-While the report is an outline, every bullet and every table that holds a number is followed by
-the files the numbers come from.
 """
 
 import re
@@ -29,11 +25,10 @@ FIGURE = re.compile(r"^\{\{figure:([a-z0-9_]+)\}\}$", flags=re.MULTILINE)
 SEE = re.compile(r"\{\{see:([a-z0-9_]+)\}\}")
 ANY_PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
 HEADING = re.compile(r"^## (?:(\d+)\. )?(.+)$", flags=re.MULTILINE)
-HEAD = "head"  # the lines before the first heading
+HEAD = "before section 1"  # the lines above the first heading
 FIGURES_FOLDER = "figures"
-RESULTS = "results/"
 # The placeholders of the generated tables. They look like numbers, so no number has these names.
-TABLES = ("sources", "forms", "figures")
+TABLES = ("sources", "forms")
 
 # What holds a digit and is no number of the report: a name, or the place of something. Each is
 # taken out before the text is searched for typed numbers.
@@ -43,7 +38,7 @@ NAMES_WITH_DIGITS = (
     r"<!--.*?-->",  # a note to the writer
     r"^#{1,4} \d+(?:\.\d+)*\.? ",  # the number of a heading
     r"\b[Ss]ections? \d+(?:(?:, | and | to )\d+)*",
-    r"\bper hundred\b",  # the unit of a rate
+    r"\bper\s+hundred\b",  # the unit of a rate
     r"§\d+(?:\.\d+)*",
     r"\bv2-s[1-7]-m[0-5]\b",  # the milestones; before v1 and v2, because they begin like them
     r"\bv[12]\b",  # the two versions of the project
@@ -73,14 +68,12 @@ class ReportParts:
         figures: The figures, in the order of the report.
         sources: Short name -> source, in the order of the config.
         drawn_from: Figure -> the keys of the numbers it was drawn from.
-        outline: True to name the files of every bullet's and table's numbers after it.
     """
 
     numbers: Mapping[str, Number]
     figures: Sequence[FigureSpec]
     sources: Mapping[str, Source]
     drawn_from: Mapping[str, Sequence[str]]
-    outline: bool
 
 
 def numbers_in(text: str) -> tuple[str, ...]:
@@ -102,8 +95,8 @@ def typed_numbers(source_text: str) -> list[str]:
 def sections(source_text: str) -> list[tuple[str, str]]:
     """The parts of the report: (its name, its text).
 
-    A part is named by its heading, for example "section 7"; what stands before the first heading
-    is the "head".
+    A part is named by its heading, for example "section 7". What stands above the first heading
+    is "before section 1".
     """
     headings = list(HEADING.finditer(source_text))
     ends = [heading.start() for heading in headings] + [len(source_text)]
@@ -117,14 +110,14 @@ def sections(source_text: str) -> list[tuple[str, str]]:
 def places_of_numbers(source_text: str, parts: ReportParts) -> dict[str, list[str]]:
     """Where each number is shown: the sections of the text, and the figures.
 
-    A number in a figure's title or caption counts as shown by the figure.
+    A number in a figure's title, note or caption counts as shown by the figure.
     """
     places: dict[str, list[str]] = {}
     for heading, text in sections(source_text):
         for key in numbers_in(text):
             places.setdefault(key, []).append(heading)
     for position, figure in enumerate(parts.figures, start=1):
-        in_words = numbers_in(f"{figure.title} {figure.caption} {figure.alt} {figure.chart}")
+        in_words = numbers_in(f"{figure.title} {figure.note} {figure.caption} {figure.alt}")
         for key in dict.fromkeys([*in_words, *parts.drawn_from.get(figure.name, ())]):
             places.setdefault(key, []).append(f"figure {position}")
     return places
@@ -153,14 +146,12 @@ def write_report(source_text: str, parts: ReportParts) -> str:
                if name not in order]  # fmt: skip
     if unknown:
         raise ValueError(f"the text names figures that are not declared: {unknown}")
-    text = _with_source_lines(source_text, parts.numbers) if parts.outline else source_text
-    text = FIGURE.sub(lambda found: _figure_text(parts, order.index(found.group(1))), text)
+    text = FIGURE.sub(lambda found: _figure_text(parts, order.index(found.group(1))), source_text)
     text = SEE.sub(lambda found: f"Figure {order.index(found.group(1)) + 1}", text)
     places = places_of_numbers(source_text, parts)
     shown = [number for number in parts.numbers.values() if number.key in places]
     for name, table in (("sources", _sources_table(parts, places)),
-                        ("forms", _forms_table(shown)),
-                        ("figures", _figures_table(parts))):  # fmt: skip
+                        ("forms", _forms_table(shown))):  # fmt: skip
         text = re.sub(rf"^\{{\{{{name}\}}\}}$", lambda _, table=table: table, text,
                       flags=re.MULTILINE)  # fmt: skip
     text = fill(text, parts.numbers)
@@ -171,68 +162,19 @@ def write_report(source_text: str, parts: ReportParts) -> str:
 
 
 def _figure_text(parts: ReportParts, place: int) -> str:
-    """One figure in the report: the picture and its caption, or its plan."""
+    """One figure in the report: the picture and its caption."""
     figure = parts.figures[place]
-    if not figure.drawn:
-        return (f"> **Figure {place + 1}, to be drawn: {figure.title}**\\\n"
-                f"> {figure.chart} {figure.caption}\\\n"
-                f"> <sub>{_short_files(_files_of_figure(parts, figure))}</sub>")  # fmt: skip
-    alt = figure.alt.replace("[", "(").replace("]", ")")
+    alt = figure.alt.replace("[", "(").replace("]", ")")  # a bracket would end it early
     return (f"![{alt}]({FIGURES_FOLDER}/{figure.name}.png)\n\n"
             f"**Figure {place + 1}.** {figure.caption}")  # fmt: skip
-
-
-def _files_of_figure(parts: ReportParts, figure: FigureSpec) -> list[str]:
-    """The files a figure is drawn from, or, while it is planned, those it will be drawn from."""
-    if not figure.drawn:
-        return [parts.sources[table].file for table in figure.tables]
-    keys = parts.drawn_from.get(figure.name, ())
-    return [file for key in keys if key in parts.numbers for file in parts.numbers[key].files]
-
-
-def _with_source_lines(source_text: str, numbers: Mapping[str, Number]) -> str:
-    """The text with a line of file names after every bullet and table that holds a number."""
-    written: list[str] = []
-    block: list[str] = []
-
-    def close_block() -> None:
-        shown = [numbers[key] for key in numbers_in("\n".join(block)) if key in numbers]
-        files = _short_files(file for number in shown for file in number.files)
-        written.extend(block)
-        if files and block[0].lstrip().startswith("- "):
-            indent = " " * (len(block[0]) - len(block[0].lstrip()) + 2)
-            written[-1] += "\\"
-            written.append(f"{indent}<sub>{files}</sub>")
-        elif files and block[0].startswith("|"):
-            written.extend(["", f"<sub>{files}</sub>"])
-        block.clear()
-
-    for line in source_text.split("\n"):
-        starts_anew = line.lstrip().startswith("- ") or not line.strip() or line.startswith("#")
-        if block and starts_anew:
-            close_block()
-        if line.lstrip().startswith("- ") or line.startswith("|") or block:
-            block.append(line)
-        else:
-            written.append(line)
-    if block:
-        close_block()
-    return "\n".join(written)
-
-
-def _short_files(files: Iterable[str]) -> str:
-    """File names for a line below a claim, each once; the folder results/ is left out."""
-    return ", ".join(f"`{file.removeprefix(RESULTS)}`" for file in dict.fromkeys(files))
 
 
 def _sources_table(parts: ReportParts, places: Mapping[str, Sequence[str]]) -> str:
     """Every source file with the number of its numbers and the places that show them."""
     lines = ["| File | What it holds | Numbers | Shown in |", "|---|---|---|---|"]
-    for name, source in parts.sources.items():
+    for source in parts.sources.values():
         resting = [number for number in parts.numbers.values() if source.file in number.files]
         shown_in = {place for number in resting for place in places.get(number.key, ())}
-        shown_in |= {f"figure {position}" for position, figure in enumerate(parts.figures, start=1)
-                     if name in figure.tables}  # fmt: skip
         where = ", ".join(sorted(shown_in, key=_place_order))
         lines.append(f"| `{source.file}` | {source.holds} | {len(resting)} | {where} |")
     return "\n".join(lines)
@@ -249,19 +191,11 @@ def _forms_table(numbers: Iterable[Number]) -> str:
     return "\n".join(lines)
 
 
-def _figures_table(parts: ReportParts) -> str:
-    """Every figure with its finding, its kind of chart and its tables."""
-    lines = ["| Figure | Its finding | Its chart | Its tables | State |", "|---|---|---|---|---|"]
-    for position, figure in enumerate(parts.figures, start=1):
-        files = _short_files(_files_of_figure(parts, figure))
-        state = f"drawn: `{FIGURES_FOLDER}/{figure.name}.png`" if figure.drawn else "planned"
-        lines.append(f"| {position} | {figure.title} | {figure.chart} | {files} | {state} |")
-    return "\n".join(lines)
-
-
 def _place_order(place: str) -> tuple[int, int, str]:
-    """Sections first, then figures, each by its number; then every other place."""
+    """What stands above section 1, then the sections, then the figures, then every other place."""
     kind, _, number = place.partition(" ")
-    is_numbered = number.isdigit()
-    return (("section", "figure").index(kind) if is_numbered and kind in ("section", "figure")
-            else 2, int(number) if is_numbered else 0, place)  # fmt: skip
+    if place == HEAD:
+        return 0, 0, place
+    if number.isdigit() and kind in ("section", "figure"):
+        return ("section", "figure").index(kind) + 1, int(number), place
+    return 3, 0, place

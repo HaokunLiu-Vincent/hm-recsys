@@ -2,7 +2,8 @@
 
 A figure is a file that no test can read. So the drawing writes down everything it used:
 
-    figures/figure_inputs.csv   one row per number, word, list and title a figure asked for
+    figures/figure_inputs.csv   one row per number, word, list, series, title and note that a
+                                figure asked for
     figures/figures.csv         one row per figure: its file's sha256 and size, the sha256 of the
                                 code that drew it, and the version of matplotlib
 
@@ -13,38 +14,56 @@ changed, the drawing code changed, or the file is another one.
 import hashlib
 import struct
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from hmrec.report_v2.numbers import Number
+from hmrec.report_v2.series import series_sha256
 from hmrec.report_v2.settings import FigureSpec, Item
+from hmrec.report_v2.tables import Row
 from hmrec.report_v2.text import fill
 
 INPUT_COLUMNS = ("figure", "what", "name", "text", "value")
 FIGURE_COLUMNS = ("figure", "file", "width_px", "height_px", "inputs", "sha256", "code_sha256",
                   "matplotlib")  # fmt: skip
-NUMBER, WORD, LIST, TITLE = "number", "word", "list", "title"
+NUMBER, WORD, LIST, SERIES = "number", "word", "list", "series"
+TITLE, NOTE = "title", "note"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+@dataclass(frozen=True)
+class Material:
+    """What the figures are drawn from.
+
+    Attributes:
+        numbers: Key -> number.
+        names: The lists of the config: list -> item -> its fields.
+        series: Name -> the rows of a committed table that a figure draws one by one.
+    """
+
+    numbers: Mapping[str, Number]
+    names: Mapping[str, Mapping[str, Item]]
+    series: Mapping[str, Sequence[Row]]
 
 
 class FigureInputs:
     """Hands a figure its numbers and words, and writes down each one it takes."""
 
-    def __init__(
-        self,
-        figure: FigureSpec,
-        numbers: Mapping[str, Number],
-        names: Mapping[str, Mapping[str, Item]],
-    ) -> None:
-        """Hand out what one figure may use: the declared numbers and lists."""
+    def __init__(self, figure: FigureSpec, material: Material) -> None:
+        """Hand out what one figure may use."""
         self._figure = figure
-        self._numbers = numbers
-        self._names = names
+        self._material = material
         self._taken: dict[tuple[str, str], tuple[str, str]] = {}
 
     @property
     def title(self) -> str:
         """The figure's title, with its numbers filled in."""
-        return self._take(TITLE, "title")[0]
+        return self._take(TITLE, TITLE)[0]
+
+    @property
+    def note(self) -> str:
+        """The note below the figure, with its numbers filled in."""
+        return self._take(NOTE, NOTE)[0]
 
     def shown(self, key: str) -> str:
         """A number as the report writes it."""
@@ -62,6 +81,11 @@ class FigureInputs:
         """One field of an item, for example the plain name of a channel."""
         return self._take(WORD, f"{name}.{item}.{field}")[0]
 
+    def series(self, name: str) -> Sequence[Row]:
+        """The rows of a series, in the order of their table."""
+        self._take(SERIES, name)
+        return self._material.series[name]
+
     def rows(self) -> list[dict[str, str]]:
         """Everything the figure took, in the order it asked: dicts with the keys INPUT_COLUMNS."""
         return [
@@ -72,36 +96,32 @@ class FigureInputs:
     def _take(self, what: str, name: str) -> tuple[str, str]:
         """(text, value) of one input, written down."""
         if (what, name) not in self._taken:
-            self._taken[(what, name)] = current_input(
-                self._figure, what, name, self._numbers, self._names
-            )
+            self._taken[(what, name)] = current_input(self._figure, what, name, self._material)
         return self._taken[(what, name)]
 
 
-def current_input(
-    figure: FigureSpec,
-    what: str,
-    name: str,
-    numbers: Mapping[str, Number],
-    names: Mapping[str, Mapping[str, Item]],
-) -> tuple[str, str]:
-    """(text, value) that one input of a figure has now. The value is "" for a word."""
+def current_input(figure: FigureSpec, what: str, name: str, material: Material) -> tuple[str, str]:
+    """(text, value) that one input of a figure has now.
+
+    The value of a number is written at full precision, that of a series is the sha256 of its
+    cells, and that of a word is "".
+    """
     if what == NUMBER:
-        value = numbers[name].value
-        return numbers[name].shown, value if isinstance(value, str) else repr(value)
-    if what == TITLE:
-        return fill(figure.title, numbers), ""
+        value = material.numbers[name].value
+        return material.numbers[name].shown, value if isinstance(value, str) else repr(value)
+    if what == SERIES:
+        rows = material.series[name]
+        return f"{len(rows)} rows", series_sha256(rows)
+    if what in (TITLE, NOTE):
+        return fill(figure.title if what == TITLE else figure.note, material.numbers), ""
     if what == LIST:
-        return " ".join(names[name]), ""
+        return " ".join(material.names[name]), ""
     list_name, item, field = name.split(".")
-    return names[list_name][item][field], ""
+    return material.names[list_name][item][field], ""
 
 
 def outdated_inputs(
-    rows: Iterable[Mapping[str, str]],
-    figures: Sequence[FigureSpec],
-    numbers: Mapping[str, Number],
-    names: Mapping[str, Mapping[str, Item]],
+    rows: Iterable[Mapping[str, str]], figures: Sequence[FigureSpec], material: Material
 ) -> list[str]:
     """What changed since a figure was drawn, in words; empty if every figure still holds."""
     by_name = {figure.name: figure for figure in figures}
@@ -109,7 +129,7 @@ def outdated_inputs(
     for row in rows:
         where = f"{row['figure']}: {row['what']} {row['name']}"
         try:
-            now = current_input(by_name[row["figure"]], row["what"], row["name"], numbers, names)
+            now = current_input(by_name[row["figure"]], row["what"], row["name"], material)
         except KeyError:
             changed.append(f"{where} is not there any more")
             continue

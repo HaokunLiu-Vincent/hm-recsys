@@ -15,6 +15,7 @@ from hmrec.report_v2.drawing import (
     SMALL_SIZE,
     SURFACE,
     Page,
+    percents,
 )
 from hmrec.report_v2.figure_record import FigureInputs
 
@@ -25,7 +26,7 @@ VALUES = LABELS + PLOT + 0.54  # where the column of values ends
 ROLES = VALUES + 0.2
 HEAD = 0.42
 ROW = 0.235
-FOOT = 0.5
+FOOT = 0.22  # the ticks of the axis
 
 LENGTHS = ("at100", "at300", "last")
 LENGTH_NAMES = ("k_first", "k_second", "k_last")
@@ -38,16 +39,13 @@ RUNS_OUT = "*"
 def draw(inputs: FigureInputs) -> Page:
     """Draw the figure and return its page."""
     channels = inputs.items("channels")
-    page = Page(inputs.title, HEAD + len(channels) * ROW + FOOT)
+    page = Page(inputs.title, HEAD + len(channels) * ROW + FOOT, inputs.note)
     axes = page.axes(LABELS, HEAD, PLOT, len(channels) * ROW)
     _frame(axes, len(channels))
     for row, channel in enumerate(channels):
         _dots(axes, row, [inputs.value(f"recall_{channel}_{length}") for length in LENGTHS])
         _words(page, inputs, row, channel)
     _head(page, inputs)
-    note = (f"{RUNS_OUT} runs out of articles before {inputs.shown('k_last')} candidates: its last"
-            " dot is all it finds.")  # fmt: skip
-    page.text(MARGIN, HEAD + len(channels) * ROW + 0.25, note, size=SMALL_SIZE, colour=SECONDARY)
     return page
 
 
@@ -56,7 +54,7 @@ def _frame(axes: Any, rows: int) -> None:
     axes.set_xlim(0, FARTHEST)
     axes.set_ylim(rows, 0)
     axes.set_yticks([])
-    axes.set_xticks(TICKS, [f"{tick * 100:.0f}%" for tick in TICKS])
+    axes.set_xticks(TICKS, percents(TICKS))
     axes.vlines(TICKS[1:], 0, rows, color=GRID, linewidth=0.6, zorder=0)
     axes.vlines(0, 0, rows, color=BASELINE, linewidth=1.0, zorder=0)
 

@@ -8,7 +8,9 @@ THE COLOURS (validated with the palette checker of the chart guidelines; every p
 CVD distance of 26 or more, where 8 is enough):
     - v1, the LightGBM ranker, DCNv2 and the blend keep theirs in every figure. Their lightness
       differs too (L* 72, 52, 63, 20), and in bars DCNv2 is hatched, so grey print tells them apart;
-    - recall has a ramp of its own, one hue in three steps from light to dark;
+    - recall has a ramp of its own, one hue in three steps from light to dark, and the pre-ranker
+      one colour. It is close to LightGBM's for a reader without green cones, so a figure that
+      shows both names every mark;
     - text is ink or grey, never the colour of a mark.
 
 matplotlib is loaded here and only while a figure is drawn: it lives in the dependency group
@@ -16,6 +18,7 @@ matplotlib is loaded here and only while a figure is drawn: it lives in the depe
 """
 
 import importlib
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -38,7 +41,12 @@ BASELINE = "#c2c2c2"
 SYSTEM_COLOURS = {"v1": "#b0b0b0", "lightgbm": "#257de0", "dcnv2": "#f47230", "blend": "#0b2f63"}
 SYSTEM_HATCHES = {"dcnv2": "////"}
 RECALL_RAMP = ("#6fc4b3", "#2a9683", "#0a4a3f")
+PRERANKER = "#8212b2"
+OTHER = "#5c5c5c"  # what belongs to none of them
 WASH = "#f5f5f5"
+NOTE_GAP = 0.1  # inches between a figure's content and its note
+SWATCH = 0.095  # inches: the side of a square that names a colour
+MINUS = "\N{MINUS SIGN}"  # the sign that the report's changes have
 
 
 def load_matplotlib() -> Any:
@@ -63,12 +71,13 @@ def load_matplotlib() -> Any:
 class Page:
     """One figure: a white page of the report's width, measured in inches from its top left."""
 
-    def __init__(self, title: str, height: float) -> None:
-        """Make the page and write its title, wrapped to the page's width.
+    def __init__(self, title: str, height: float, note: str) -> None:
+        """Make the page and write its title and its note, both wrapped to the page's width.
 
         Args:
             title: The figure's finding.
-            height: The height of what is below the title, in inches.
+            height: The height of the content between the title and the note, in inches.
+            note: What a reader must know to read the figure.
         """
         load_matplotlib()
         self.plot: Any = importlib.import_module("matplotlib.pyplot")
@@ -76,9 +85,14 @@ class Page:
         lines = self.wrapped(title, TITLE_SIZE, WIDTH - 2 * MARGIN, bold=True)
         title_height = len(lines) * TITLE_SIZE * LINE_HEIGHT / POINTS_PER_INCH
         self.top = MARGIN + title_height + 0.1  # where the content begins
-        self.height = self.top + height
+        self.content = height
+        note_lines = self.wrapped(note, SMALL_SIZE, WIDTH - 2 * MARGIN)
+        note_height = len(note_lines) * SMALL_SIZE * LINE_HEIGHT / POINTS_PER_INCH
+        self.height = self.top + height + NOTE_GAP + note_height + MARGIN
         self._figure.set_size_inches(WIDTH, self.height)
         self._write(MARGIN, MARGIN, "\n".join(lines), TITLE_SIZE, INK, True, "left")
+        self._write(MARGIN, self.top + height + NOTE_GAP, "\n".join(note_lines), SMALL_SIZE,
+                    SECONDARY, False, "left")  # fmt: skip
 
     def axes(self, left: float, top: float, width: float, height: float) -> Any:
         """Axes at a place of the page, in inches; `top` counts from below the title."""
@@ -93,10 +107,9 @@ class Page:
 
     def canvas(self) -> Any:
         """Axes over the whole content, with inches as its units and y downwards."""
-        height = self.height - self.top
-        axes = self.axes(0.0, 0.0, WIDTH, height)
+        axes = self.axes(0.0, 0.0, WIDTH, self.content)
         axes.set_xlim(0, WIDTH)
-        axes.set_ylim(height, 0)
+        axes.set_ylim(self.content, 0)
         axes.set_xticks([])
         axes.set_yticks([])
         axes.patch.set_visible(False)
@@ -155,3 +168,33 @@ class Page:
         self._figure.savefig(path, dpi=PIXELS_PER_INCH, facecolor=SURFACE,
                              metadata={"Software": None})  # fmt: skip
         self.plot.close(self._figure)
+
+
+def swatch(canvas: Any, left: float, top: float, system: str) -> None:
+    """A square in the colour of a system, beside its name.
+
+    Args:
+        canvas: The page's canvas (Page.canvas), in inches.
+        left: Its left edge.
+        top: Its upper edge.
+        system: A key of SYSTEM_COLOURS.
+    """
+    square(canvas, left, top, SYSTEM_COLOURS[system], SYSTEM_HATCHES.get(system))
+
+
+def square(canvas: Any, left: float, top: float, colour: str, hatch: str | None = None) -> None:
+    """A square in any colour, beside the name of what it stands for; see `swatch`."""
+    canvas.bar(left, SWATCH, width=SWATCH, bottom=top, align="edge", color=colour,
+               edgecolor=SURFACE, linewidth=0, hatch=hatch)  # fmt: skip
+
+
+def percents(ticks: Sequence[float], signed: bool = False) -> list[str]:
+    """The names of an axis's ticks, in whole percent.
+
+    Args:
+        ticks: Shares, or relative changes.
+        signed: True for changes: "+2%", "0", with the minus sign of the report's numbers.
+    """
+    if not signed:
+        return [f"{tick * 100:.0f}%" for tick in ticks]
+    return [f"{tick * 100:+.0f}%".replace("-", MINUS) if tick else "0" for tick in ticks]

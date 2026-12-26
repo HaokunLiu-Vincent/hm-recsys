@@ -19,7 +19,15 @@ from pathlib import Path
 import pytest
 
 from hmrec.report_v2.build import BuiltTexts, ReportFiles, build_texts, read_table
-from hmrec.report_v2.figure_record import code_sha256, file_sha256, outdated_inputs, png_size
+from hmrec.report_v2.figure_record import (
+    NOTE,
+    SERIES,
+    TITLE,
+    code_sha256,
+    file_sha256,
+    outdated_inputs,
+    png_size,
+)
 from hmrec.report_v2.figures import DRAWINGS, code_files
 from hmrec.report_v2.numbers import needed_for
 from hmrec.report_v2.settings import KEY, ReportSettings
@@ -61,7 +69,7 @@ def test_the_report_is_its_source_text_with_these_numbers(built: BuiltTexts) -> 
 def test_no_number_is_typed_by_hand(built: BuiltTexts) -> None:
     assert typed_numbers(FILES.source_text.read_text(encoding="utf-8")) == []
     for figure in built.settings.figures:
-        words = f"{figure.title} {figure.caption} {figure.alt} {figure.chart}"
+        words = f"{figure.title} {figure.note} {figure.caption} {figure.alt}"
         assert typed_numbers(words) == [], f"figures.{figure.name}"
     for name, source in built.settings.sources.items():
         assert typed_numbers(source.holds) == [], f"sources.{name}"
@@ -77,14 +85,9 @@ def test_a_value_in_a_name_is_the_one_of_its_row(built: BuiltTexts) -> None:
 
 
 def test_every_number_is_used(built: BuiltTexts) -> None:
-    # While a figure is only planned, a number may wait for it: it comes from the figure's tables.
-    settings = built.settings
-    needed = needed_for(built.places, settings.numbers)
-    waiting_for = {settings.sources[table].file for figure in settings.figures
-                   for table in figure.tables}  # fmt: skip
-    unused = [key for key, number in built.numbers.items()
-              if key not in needed and not set(number.files) <= waiting_for]  # fmt: skip
-    assert unused == []
+    # Shown in the text or by a figure, or an ingredient of a number that is.
+    needed = needed_for(built.places, built.settings.numbers)
+    assert [key for key in built.material.numbers if key not in needed] == []
 
 
 # ---------------------------------------------------------------- the sources
@@ -101,17 +104,18 @@ def test_every_source_is_a_committed_record(built: BuiltTexts) -> None:
 
 
 def test_every_source_is_used(built: BuiltTexts) -> None:
-    resting = {file for number in built.numbers.values() for file in number.files}
-    planned = {table for figure in built.settings.figures for table in figure.tables}
+    of_numbers = {file for number in built.material.numbers.values() for file in number.files}
+    of_series = {series.source for series in built.settings.series}
     assert [name for name, source in built.settings.sources.items()
-            if source.file not in resting and name not in planned] == []  # fmt: skip
+            if source.file not in of_numbers and name not in of_series] == []  # fmt: skip
 
 
 def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> None:
     text = FILES.source_text.read_text(encoding="utf-8")
     channels = built.settings.names["channels"]
     assert [item["words"] for item in channels.values() if f"| {item['words']} |" not in text] == []
-    finds = [float(built.numbers[f"recall_{channel}_last"].value) for channel in channels]
+    numbers = built.material.numbers
+    finds = [float(numbers[f"recall_{channel}_last"].value) for channel in channels]
     assert finds == sorted(finds, reverse=True)
     # `last` is the longest list for which the record has a value of the channel.
     table = SourceFiles(REPO).table(built.settings.sources["channel_recall"].file)
@@ -127,21 +131,31 @@ def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> N
 def test_every_figure_stands_in_the_text_once(built: BuiltTexts) -> None:
     in_text = FIGURE.findall(FILES.source_text.read_text(encoding="utf-8"))
     assert in_text == [figure.name for figure in built.settings.figures]  # the order numbers them
-    assert {figure.name for figure in built.settings.figures if figure.drawn} == set(DRAWINGS)
+    assert in_text == list(DRAWINGS)
 
 
 def test_every_figure_was_drawn_from_the_numbers_and_words_of_now(built: BuiltTexts) -> None:
-    settings = built.settings
     rows = read_table(FILES.figure_inputs)
-    old = outdated_inputs(rows, settings.figures, built.numbers, settings.names)
-    assert old == [], AGAIN
+    assert outdated_inputs(rows, built.settings.figures, built.material) == [], AGAIN
+
+
+def test_every_picture_holds_its_title_and_its_note(built: BuiltTexts) -> None:
+    # A picture also stands alone, in the README and in a Word file. So what a reader needs to
+    # read it is drawn into it, and is not left to the caption.
+    rows = read_table(FILES.figure_inputs)
+    for word in (TITLE, NOTE):
+        holding = [row["figure"] for row in rows if row["what"] == word]
+        assert holding == [figure.name for figure in built.settings.figures], word
+
+
+def test_every_series_is_drawn(built: BuiltTexts) -> None:
+    drawn = {row["name"] for row in read_table(FILES.figure_inputs) if row["what"] == SERIES}
+    assert drawn == {series.name for series in built.settings.series}
 
 
 def test_every_figure_is_the_file_that_was_drawn(built: BuiltTexts) -> None:
     rows = read_table(FILES.figure_table)
-    assert [row["figure"] for row in rows] == [
-        figure.name for figure in built.settings.figures if figure.drawn
-    ]
+    assert [row["figure"] for row in rows] == [figure.name for figure in built.settings.figures]
     assert {row["file"] for row in rows} == {path.name for path in FILES.figures.glob("*.png")}
     for row in rows:
         file = FILES.figures / row["file"]
@@ -173,16 +187,17 @@ def test_a_changed_table_is_found(tmp_path: Path, built: BuiltTexts) -> None:
     _change_one_cell(tmp_path / built.settings.sources[spec.source].file, spec.rows or {},
                      spec.column, "0.05")  # fmt: skip
     changed = build_texts(files)
-    assert changed.numbers["map_blend_test"].shown == "0.050000"
-    assert changed.numbers["gain_blend_test"].shown != built.numbers["gain_blend_test"].shown
+    now, before = changed.material.numbers, built.material.numbers
+    assert now["map_blend_test"].shown == "0.050000"
+    assert now["gain_blend_test"].shown != before["gain_blend_test"].shown
     assert changed.report != built.report
     rows = read_table(files.figure_inputs)
-    old = outdated_inputs(rows, changed.settings.figures, changed.numbers, changed.settings.names)
+    old = outdated_inputs(rows, changed.settings.figures, changed.material)
     assert {line.partition(":")[0] for line in old} >= {"system", "test_weeks"}
 
 
 def _source_paths(settings: ReportSettings) -> list[Path]:
-    """Every file that a number or a planned figure comes from, each once."""
+    """Every file that a number or a series comes from, each once."""
     files = SourceFiles(REPO)
     paths = [path for source in settings.sources.values() for path in files.paths(source.file)]
     return list(dict.fromkeys(paths))

@@ -41,6 +41,14 @@ def test_each_kind_has_one_form(value: float | str, kind: str, text: str) -> Non
     assert shown(value, kind) == text
 
 
+def test_a_tie_is_rounded_as_a_reader_rounds_it() -> None:
+    # The float nearest to 0.245 lies below it, and Python's format would write 0.24.
+    assert f"{0.245:.2f}" == "0.24"
+    assert shown(0.245, "usd") == "0.25"
+    assert shown(1129.25, "hours") == "1129.3"
+    assert shown(-0.00125, "change") == f"{MINUS}0.13%"  # -0.125%, away from zero
+
+
 def test_a_duration_is_minutes_under_an_hour_and_hours_above() -> None:
     assert shown(421, "duration") == "7 min"  # 7.02 minutes
     assert shown(7746, "duration") == "2 h 9 min"  # 129.1 minutes

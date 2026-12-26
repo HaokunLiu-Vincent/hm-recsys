@@ -1,5 +1,6 @@
 figure,what,name,text,value
 system,title,title,"Three stages cut 105,542 articles to 12 for each customer, and the first one loses about half of next week's purchases",
+system,note,note,"Candidates, shares and MAP@12 are those of the four test weeks. Everything is computed from purchases before the first day of the week that is predicted.",
 system,word,channels.r6.words,Two-tower model,
 system,number,places_r6,700,700.0
 system,word,channels.r2.words,Repurchase,
@@ -26,8 +27,46 @@ system,number,recall_union_test,48.53%,0.4852861753768741
 system,number,recall_panel_test,38.11%,0.38106137303718146
 system,number,map_blend_test,0.041464,0.041464498867032885
 system,number,window_weeks,four,4.0
+weeks,title,title,"Each stage was chosen on four weeks of its own, and the test weeks come after all of them",
+weeks,note,note,Each bar is one week; its height and the number above it are the customers who bought in that week. A filled bar is a week on which something was chosen.,
+weeks,number,customers_d1_recall,"78,193",78193.0
+weeks,number,day_d1,3 Jun 2020,2020-06-03
+weeks,number,customers_d2_recall,"77,306",77306.0
+weeks,number,day_d2,10 Jun 2020,2020-06-10
+weeks,number,customers_d3_recall,"120,190",120190.0
+weeks,number,day_d3,17 Jun 2020,2020-06-17
+weeks,number,customers_d4_recall,"115,992",115992.0
+weeks,number,day_d4,24 Jun 2020,2020-06-24
+weeks,number,customers_f1_prerank,"85,648",85648.0
+weeks,number,day_f1,1 Jul 2020,2020-07-01
+weeks,number,customers_f2_prerank,"75,996",75996.0
+weeks,number,day_f2,8 Jul 2020,2020-07-08
+weeks,number,customers_f3_prerank,"77,277",77277.0
+weeks,number,day_f3,15 Jul 2020,2020-07-15
+weeks,number,customers_f4_prerank,"80,591",80591.0
+weeks,number,day_f4,22 Jul 2020,2020-07-22
+weeks,number,customers_v1_val,"82,802",82802.0
+weeks,number,day_v1,29 Jul 2020,2020-07-29
+weeks,number,customers_v2_val,"74,833",74833.0
+weeks,number,day_v2,5 Aug 2020,2020-08-05
+weeks,number,customers_v3_val,"71,094",71094.0
+weeks,number,day_v3,12 Aug 2020,2020-08-12
+weeks,number,customers_v4_val,"72,035",72035.0
+weeks,number,day_v4,19 Aug 2020,2020-08-19
+weeks,number,customers_t1,"80,253",80253.0
+weeks,number,day_t1,26 Aug 2020,2020-08-26
+weeks,number,customers_t2,"75,822",75822.0
+weeks,number,day_t2,2 Sep 2020,2020-09-02
+weeks,number,customers_t3,"72,019",72019.0
+weeks,number,day_t3,9 Sep 2020,2020-09-09
+weeks,number,customers_t4,"68,984",68984.0
+weeks,number,day_t4,16 Sep 2020,2020-09-16
+weeks,number,day_kaggle,23 Sep 2020,2020-09-23
+weeks,number,day_data_first,20 Sep 2018,2018-09-20
+weeks,number,window_weeks,four,4.0
 channels_alone,list,channels,r6 r12 r1 r5 r11 r8 r4 r10 r9 r7 r2 r3,
 channels_alone,title,title,"Alone, the two neural models find more than half of next week's purchases within 1,500 candidates; no other channel does",
+channels_alone,note,note,"The share of a customer's purchases of the week that are among the first 100, 300 and 1,500 articles of one channel, on the four recall weeks. A channel with a * runs out of articles before that: its last dot is all it finds.",
 channels_alone,number,recall_r6_at100,15.20%,0.15195201667763655
 channels_alone,number,recall_r6_at300,27.55%,0.27545184737391193
 channels_alone,number,recall_r6_last,56.19%,0.5618874040019431
@@ -108,7 +147,212 @@ channels_alone,number,places_r3,100,100.0
 channels_alone,number,k_last,"1,500",1500.0
 channels_alone,number,k_first,100,100.0
 channels_alone,number,k_second,300,300.0
+union_gain,list,union_channels,r6 r3 r1 r12 r7 r2 r5,
+union_gain,title,title,At these lengths only the two-tower model is worth more than 1% of the union; the channel for new articles pays on new articles,
+union_gain,note,note,"How much more of the purchases the union of all twelve channels finds with the channel than without it, when its places go to the others, on the four recall weeks. The lengths are those of the served and of the longest list. A bar to the left says that the union would find more without the channel.",
+union_gain,number,depth_served,800,800.0
+union_gain,number,depth_deep,"1,500",1500.0
+union_gain,number,min_improvement,1%,0.01
+union_gain,word,channels.r6.words,Two-tower model,
+union_gain,number,worth_r6_d800,+4.06%,0.04059513318160346
+union_gain,number,worth_r6_d1500,+3.17%,0.03168359977855073
+union_gain,word,channels.r3.words,"Same product, other colour",
+union_gain,number,worth_r3_d800,+0.45%,0.004533490201071855
+union_gain,number,worth_r3_d1500,+0.25%,0.002516307562055342
+union_gain,word,channels.r1.words,Popularity,
+union_gain,number,worth_r1_d800,+0.00%,0.0
+union_gain,number,worth_r1_d1500,+0.06%,0.0005976027741616541
+union_gain,word,channels.r12.words,Sequence model (GRU4Rec),
+union_gain,number,worth_r12_d800,−0.31%,-0.0030844433647256864
+union_gain,number,worth_r12_d1500,+0.43%,0.004279594299271494
+union_gain,word,channels.r7.words,New articles,
+union_gain,number,worth_r7_d800,−1.01%,-0.010062315511351616
+union_gain,number,worth_r7_d1500,+0.18%,0.0017890496271242284
+union_gain,word,channels.r2.words,Repurchase,
+union_gain,number,worth_r2_d800,−1.01%,-0.01014525959656154
+union_gain,number,worth_r2_d1500,+0.06%,0.0005786504866740483
+union_gain,word,channels.r5.words,Matrix factorisation (WALS),
+union_gain,number,worth_r5_d800,−1.61%,-0.016080536989555583
+union_gain,number,worth_r5_d1500,−0.10%,-0.0009544047204012029
+union_gain,number,worth_new_d800,+24.65%,0.24652725634479644
+union_gain,number,worth_new_d1500,+4.29%,0.042931623142936415
+depth,title,title,"From 800 to 1,500 candidates the list gains purchases (+12.96 points), but the 300 that are kept hardly do (+0.21 points)",
+depth,note,note,"The share of a customer's purchases of the week, on the four pre-ranking weeks, with one model trained on the longest list. The cost of the pre-ranking steps with the longest list is 1.64 times that with the shortest.",
+depth,list,depths,d800 d1000 d1200 d1500,
+depth,word,depths.d800.row,800,
+depth,word,depths.d1000.row,1000,
+depth,word,depths.d1200.row,1200,
+depth,word,depths.d1500.row,1500,
+depth,number,held_d800,44.87%,0.44873725265395376
+depth,number,held_d1000,49.36%,0.4935726660311895
+depth,number,held_d1200,53.14%,0.5314169788550176
+depth,number,held_d1500,57.84%,0.5783862232521614
+depth,number,kept_d800,32.10%,0.3210260967939131
+depth,number,kept_d1000,32.19%,0.3219441685286862
+depth,number,kept_d1200,32.23%,0.32234842555701415
+depth,number,kept_d1500,32.31%,0.32308671648061954
+depth,number,cut_served,300,300.0
+steps,title,title,"From v1 to v2 in small steps, +6.13% on the validation weeks; the largest one is the features from recall channels",
+steps,note,note,"MAP@12 on the four validation weeks, on which these steps were chosen. Each change is against the step before it, the last one against v1. The blend's value is the mean of three training seeds; the others are the one seed that serves.",
+steps,number,map_v1_val,0.032724,0.03272411917417431
+steps,number,gain_first_val,+0.96%,0.009647724191625962
+steps,number,step_candidates,+0.96%,0.009647724191625962
+steps,number,map_first_val,0.033040,0.03303983245038064
+steps,number,gain_by_rule_val,+3.64%,0.03640780073773997
+steps,number,step_features,+2.65%,0.026504369697400554
+steps,number,map_features_val,0.033916,0.0339155323843857
+steps,number,gain_lightgbm_val,+4.53%,0.04534043583964942
+steps,number,step_trees,+0.86%,0.008618842019088468
+steps,number,map_lightgbm_val,0.034208,0.034207845
+steps,number,gain_blend_val,+6.13%,0.061254385951742485
+steps,number,step_blend,+1.52%,0.015223700879140267
+steps,number,map_blend_val,0.034729,0.034728615
+options,list,ranker_options,rate0025 rate01 rate02 recall_features prerank_score pair_scores all_features standardised leaves15 leaves63 leaf125 leaf2000 negatives80 all_negatives combined,
+options,word,ranker_options.rate0025.against,first,
+options,word,ranker_options.rate01.against,first,
+options,word,ranker_options.rate02.against,first,
+options,word,ranker_options.recall_features.against,first,
+options,word,ranker_options.prerank_score.against,first,
+options,word,ranker_options.pair_scores.against,first,
+options,word,ranker_options.all_features.against,first,
+options,word,ranker_options.standardised.against,passed,
+options,word,ranker_options.leaves15.against,passed,
+options,word,ranker_options.leaves63.against,passed,
+options,word,ranker_options.leaf125.against,passed,
+options,word,ranker_options.leaf2000.against,passed,
+options,word,ranker_options.negatives80.against,passed,
+options,word,ranker_options.all_negatives.against,passed,
+options,word,ranker_options.combined.against,passed,
+options,title,title,"Of fifteen options for the LightGBM ranker, one passed the rule: the features from recall channels",
+options,note,note,"The change of MAP@12 on the four validation weeks. To pass, an option had to be at least 1% better (the dashed line) and better in at least three of the four weeks.",
+options,number,min_improvement,1%,0.01
+options,number,option_rate0025,+0.31%,0.003089890095712907
+options,number,option_rate0025_weeks,three,3.0
+options,word,ranker_options.rate0025.words,learning rate 0.025,
+options,number,rule_weeks,four,4.0
+options,number,option_rate01,−0.39%,-0.00389067816620601
+options,number,option_rate01_weeks,two,2.0
+options,word,ranker_options.rate01.words,learning rate 0.1,
+options,number,option_rate02,−1.17%,-0.011724748153775751
+options,number,option_rate02_weeks,zero,0.0
+options,word,ranker_options.rate02.words,learning rate 0.2,
+options,number,option_recall_features,+2.65%,0.026504369697400592
+options,number,option_recall_features_weeks,four,4.0
+options,number,min_weeks,three,3.0
+options,word,ranker_options.recall_features.words,the features from recall channels,
+options,number,option_prerank_score,+0.08%,0.0007634781250753119
+options,number,option_prerank_score_weeks,two,2.0
+options,word,ranker_options.prerank_score.words,the pre-ranker's score and rank,
+options,number,option_pair_scores,+0.62%,0.00624360033851262
+options,number,option_pair_scores_weeks,four,4.0
+options,word,ranker_options.pair_scores.words,two more pair scores,
+options,number,option_all_features,+1.44%,0.01438195265839952
+options,number,option_all_features_weeks,two,2.0
+options,word,ranker_options.all_features.words,all new features together,
+options,number,option_standardised,+0.38%,0.003781859574166754
+options,number,option_standardised_weeks,four,4.0
+options,word,ranker_options.standardised.words,scores standardised per customer,
+options,number,option_leaves15,+0.01%,9.042849365426368e-05
+options,number,option_leaves15_weeks,three,3.0
+options,word,ranker_options.leaves15.words,15 leaves,
+options,number,option_leaves63,+0.57%,0.0057450360589115426
+options,number,option_leaves63_weeks,two,2.0
+options,word,ranker_options.leaves63.words,63 leaves,
+options,number,option_leaf125,+0.20%,0.001967342396670899
+options,number,option_leaf125_weeks,two,2.0
+options,word,ranker_options.leaf125.words,leaves of at least 125 rows,
+options,number,option_leaf2000,+0.59%,0.005883377844512329
+options,number,option_leaf2000_weeks,four,4.0
+options,word,ranker_options.leaf2000.words,"leaves of at least 2,000 rows",
+options,number,option_negatives80,+0.06%,0.0006195545186221435
+options,number,option_negatives80_weeks,two,2.0
+options,word,ranker_options.negatives80.words,80 negatives per purchase,
+options,number,option_all_negatives,−1.40%,-0.014043112434220495
+options,number,option_all_negatives_weeks,one,1.0
+options,word,ranker_options.all_negatives.words,every candidate as a negative,
+options,number,option_combined,+0.20%,0.002013953015948795
+options,number,option_combined_weeks,four,4.0
+options,word,ranker_options.combined.words,the small gains together,
+dcnv2,list,dcn_forms,first epoch3 epoch1 rate deep_only item_id attention locked locked_id locked_attention,
+dcnv2,title,title,DCNv2 stays below LightGBM in every form and with every seed that we trained,
+dcnv2,note,note,"MAP@12 on the four validation weeks, against the mean of LightGBM's three training seeds. Each dot is one training, a short line the mean of a row, and the band the range of LightGBM's seeds. Both rankers see the same features; the rows with the article's ID or attention add that to DCNv2.",
+dcnv2,number,map_lightgbm_val_mean,0.034106,0.034106492
+dcnv2,number,map_lightgbm_val,0.034208,0.034207845
+dcnv2,number,map_lightgbm_val_s43,0.034068,0.034068392
+dcnv2,number,map_lightgbm_val_s44,0.034043,0.034043239
+dcnv2,word,dcn_forms.first.key,map_dcn_first,
+dcnv2,list,seeds,s42 s43 s44,
+dcnv2,number,map_dcn_first_s42,0.033200,0.03320007670974992
+dcnv2,number,map_dcn_first_s43,0.032838,0.03283794394096943
+dcnv2,number,map_dcn_first_s44,0.032594,0.03259365380621898
+dcnv2,word,dcn_forms.first.words,at its first settings,
+dcnv2,number,map_dcn_first,0.032877,0.03287722481897944
+dcnv2,number,against_lightgbm_first,−3.60%,-0.03604202921310573
+dcnv2,word,dcn_forms.epoch3.key,dcn_epoch3,
+dcnv2,number,dcn_epoch3_s42,0.033776,0.0337759248329836
+dcnv2,number,dcn_epoch3_s43,0.033407,0.03340677670064049
+dcnv2,number,dcn_epoch3_s44,0.033093,0.033093037088867044
+dcnv2,word,dcn_forms.epoch3.words,three epochs,
+dcnv2,number,dcn_epoch3,0.033425,0.033425246207497046
+dcnv2,number,against_lightgbm_epoch3,−2.00%,-0.019974079788181
+dcnv2,word,dcn_forms.epoch1.key,dcn_epoch1,
+dcnv2,number,dcn_epoch1_s42,0.033412,0.03341182221407103
+dcnv2,number,dcn_epoch1_s43,0.033429,0.03342939057925406
+dcnv2,number,dcn_epoch1_s44,0.033088,0.03308847006546362
+dcnv2,word,dcn_forms.epoch1.words,one epoch,
+dcnv2,number,dcn_epoch1,0.033310,0.0333098942862629
+dcnv2,number,against_lightgbm_epoch1,−2.34%,-0.02335619018622903
+dcnv2,word,dcn_forms.rate.key,dcn_rate,
+dcnv2,number,dcn_rate_s42,0.033449,0.03344931595799999
+dcnv2,number,dcn_rate_s43,0.033558,0.03355845260087851
+dcnv2,number,dcn_rate_s44,0.033099,0.03309882542779693
+dcnv2,word,dcn_forms.rate.words,"one epoch, half the learning rate",
+dcnv2,number,dcn_rate,0.033369,0.03336886466222514
+dcnv2,number,against_lightgbm_rate,−2.16%,-0.02162718281829923
+dcnv2,word,dcn_forms.deep_only.key,dcn_deep_only,
+dcnv2,number,dcn_deep_only_s42,0.032984,0.03298389140592989
+dcnv2,number,dcn_deep_only_s43,0.033118,0.03311774529140503
+dcnv2,number,dcn_deep_only_s44,0.032705,0.03270490534853335
+dcnv2,word,dcn_forms.deep_only.words,"one epoch, without cross layers",
+dcnv2,number,dcn_deep_only,0.032936,0.03293551401528942
+dcnv2,number,against_lightgbm_deep_only,−3.43%,-0.03433299398573686
+dcnv2,word,dcn_forms.item_id.key,dcn_item_id,
+dcnv2,number,dcn_item_id_s42,0.033269,0.033269231845122996
+dcnv2,number,dcn_item_id_s43,0.033365,0.033365391090244126
+dcnv2,number,dcn_item_id_s44,0.032820,0.032820272929763215
+dcnv2,word,dcn_forms.item_id.words,"one epoch, with the article's ID",
+dcnv2,number,dcn_item_id,0.033152,0.03315163195504345
+dcnv2,number,against_lightgbm_item_id,−2.80%,-0.027996430854177357
+dcnv2,word,dcn_forms.attention.key,dcn_attention,
+dcnv2,number,dcn_attention_s42,0.033102,0.03310225354153743
+dcnv2,number,dcn_attention_s43,0.033530,0.033529589697258236
+dcnv2,number,dcn_attention_s44,0.032958,0.032957656585186
+dcnv2,word,dcn_forms.attention.words,"one epoch, with ID and attention",
+dcnv2,number,dcn_attention,0.033196,0.03319649994132722
+dcnv2,number,against_lightgbm_attention,−2.67%,-0.026680904581825038
+dcnv2,word,dcn_forms.locked.key,map_dcnv2_val,
+dcnv2,number,map_dcnv2_val_s42,0.033844,0.033843637
+dcnv2,number,map_dcnv2_val_s43,0.033591,0.033590902
+dcnv2,number,map_dcnv2_val_s44,0.033467,0.033466729
+dcnv2,word,dcn_forms.locked.words,"three epochs, half the rate: locked",
+dcnv2,number,map_dcnv2_val,0.033634,0.033633756
+dcnv2,number,against_lightgbm_locked,−1.39%,-0.01386058701082482
+dcnv2,word,dcn_forms.locked_id.key,dcn_added_id,
+dcnv2,number,dcn_added_id_s42,0.033446,0.033446396388753734
+dcnv2,number,dcn_added_id_s43,0.033508,0.033508382264480586
+dcnv2,number,dcn_added_id_s44,0.032930,0.03292958082168025
+dcnv2,word,dcn_forms.locked_id.words,"the locked one, with the article's ID",
+dcnv2,number,dcn_added_id,0.033295,0.033294786
+dcnv2,number,against_lightgbm_locked_id,−2.38%,-0.023799164100488657
+dcnv2,word,dcn_forms.locked_attention.key,dcn_added_attention,
+dcnv2,number,dcn_added_attention_s42,0.033355,0.03335453625237097
+dcnv2,number,dcn_added_attention_s43,0.033272,0.03327244241525748
+dcnv2,number,dcn_added_attention_s44,0.033335,0.03333534150556398
+dcnv2,word,dcn_forms.locked_attention.words,"the locked one, with ID and attention",
+dcnv2,number,dcn_added_attention,0.033321,0.033320773
+dcnv2,number,against_lightgbm_locked_attention,−2.30%,-0.023037227047566278
 test_weeks,title,title,"v2 is ahead of v1 in every test week, and most of the gain is there with LightGBM alone",
+test_weeks,note,note,"The change of MAP@12 against v1. On the validation weeks, DCNv2 and the blend are the means of three training seeds; everywhere else the one seed that serves.",
 test_weeks,number,gain_lightgbm_val,+4.53%,0.04534043583964942
 test_weeks,number,gain_dcnv2_val,+2.78%,0.02779713705918696
 test_weeks,number,gain_blend_val,+6.13%,0.061254385951742485
@@ -167,3 +411,117 @@ test_weeks,number,map_blend_t3,0.041786,0.04178601868533188
 test_weeks,number,map_blend_t4,0.044409,0.04440912303707641
 test_weeks,number,map_blend_test,0.041464,0.041464498867032885
 test_weeks,number,kaggle_blend,0.03714,0.03714
+predictions,title,title,"Of eight ranges written down before the results, five came true",
+predictions,note,note,"A bar is the range that was expected, a dot the result: filled inside the range, open outside it. The longer list is 1,500 candidates per customer instead of 800.",
+predictions,number,expected_lightgbm_low,2%,0.02
+predictions,number,expected_lightgbm_high,4%,0.04
+predictions,number,gain_lightgbm_test,+4.43%,0.04428445828473815
+predictions,number,expected_blend_low,0.5%,0.005
+predictions,number,expected_blend_high,1.5%,0.015
+predictions,number,second_test,+1.39%,0.013862794430445913
+predictions,number,expected_kaggle_v1_low,3%,0.03
+predictions,number,expected_kaggle_v1_high,7%,0.07
+predictions,number,gain_blend_kaggle,+3.17%,0.03166666666666673
+predictions,number,expected_kaggle_lightgbm_low,0%,0.0
+predictions,number,expected_kaggle_lightgbm_high,1.5%,0.015
+predictions,number,second_kaggle,+0.38%,0.003783783783783745
+predictions,number,expected_depth_val_low,−0.5%,-0.005
+predictions,number,expected_depth_val_high,0.5%,0.005
+predictions,number,depth_change_val,+0.14%,0.0013894386447237395
+predictions,number,expected_depth_test_low,0%,0.0
+predictions,number,expected_depth_test_high,1%,0.01
+predictions,number,depth_change_test,+0.28%,0.002843710914424813
+predictions,number,expected_depth_val_new_low,1%,0.01
+predictions,number,expected_depth_val_new_high,3%,0.03
+predictions,number,depth_change_val_new,−0.66%,-0.006620901008375979
+predictions,number,expected_depth_test_new_low,1%,0.01
+predictions,number,expected_depth_test_new_high,3%,0.03
+predictions,number,depth_change_test_new,+0.09%,0.0009220271751639864
+tick,series,tick_run,1 rows,7adb870f74370216a8e4613636e952ef2234b1dd04d86309e2b2836ebf910f86
+tick,series,tick_tasks,48 rows,c1b32c20c0d1bc967f88732e5be7910603a1aa3652c6006fc04feb3d11a98e0c
+tick,list,weekly_tasks,guard ingest samples evaluate two_tower sequence factors prerank lightgbm dcnv2 groups blend decide publish,
+tick,word,weekly_tasks.guard.row,tick-guard,
+tick,word,weekly_tasks.guard.words,checks the state,
+tick,word,weekly_tasks.guard.block,close,
+tick,word,weekly_tasks.guard.model,plain,
+tick,word,weekly_tasks.ingest.row,tick-c1-ingest,
+tick,word,weekly_tasks.ingest.words,takes in the week's purchases,
+tick,word,weekly_tasks.ingest.block,close,
+tick,word,weekly_tasks.ingest.model,plain,
+tick,word,weekly_tasks.samples.row,tick-c3-samples,
+tick,word,weekly_tasks.samples.words,keeps the training rows,
+tick,word,weekly_tasks.samples.block,close,
+tick,word,weekly_tasks.samples.model,plain,
+tick,word,weekly_tasks.evaluate.row,tick-c2-evaluate,
+tick,word,weekly_tasks.evaluate.words,measures the served lists,
+tick,word,weekly_tasks.evaluate.block,close,
+tick,word,weekly_tasks.evaluate.model,plain,
+tick,word,weekly_tasks.two_tower.row,tick-c4-chain-r6,
+tick,word,weekly_tasks.two_tower.words,updates the two-tower model,
+tick,word,weekly_tasks.two_tower.block,close,
+tick,word,weekly_tasks.two_tower.model,recall,
+tick,word,weekly_tasks.sequence.row,tick-c4-chain-r12,
+tick,word,weekly_tasks.sequence.words,updates the sequence model,
+tick,word,weekly_tasks.sequence.block,close,
+tick,word,weekly_tasks.sequence.model,recall,
+tick,word,weekly_tasks.factors.row,tick-o1-base,
+tick,word,weekly_tasks.factors.words,fits matrix factorisation,
+tick,word,weekly_tasks.factors.block,open,
+tick,word,weekly_tasks.factors.model,recall,
+tick,word,weekly_tasks.prerank.row,tick-o2-prerank,
+tick,word,weekly_tasks.prerank.words,trains the pre-ranker,
+tick,word,weekly_tasks.prerank.block,open,
+tick,word,weekly_tasks.prerank.model,prerank,
+tick,word,weekly_tasks.lightgbm.row,tick-o3-lgb,
+tick,word,weekly_tasks.lightgbm.words,trains LightGBM,
+tick,word,weekly_tasks.lightgbm.block,open,
+tick,word,weekly_tasks.lightgbm.model,lightgbm,
+tick,word,weekly_tasks.dcnv2.row,tick-o4-dcn,
+tick,word,weekly_tasks.dcnv2.words,trains DCNv2,
+tick,word,weekly_tasks.dcnv2.block,open,
+tick,word,weekly_tasks.dcnv2.model,dcnv2,
+tick,word,weekly_tasks.groups.row,tick-o5-shard,
+tick,word,weekly_tasks.groups.words,"groups of customers:
+candidates, features,
+pre-ranker, LightGBM",
+tick,number,shards,eighteen,18.0
+tick,word,weekly_tasks.groups.block,groups,
+tick,word,weekly_tasks.groups.model,plain,
+tick,word,weekly_tasks.blend.row,tick-o6-dcn,
+tick,word,weekly_tasks.blend.words,"groups of customers:
+DCNv2, blend, final lists",
+tick,word,weekly_tasks.blend.block,blend,
+tick,word,weekly_tasks.blend.model,dcnv2,
+tick,word,weekly_tasks.decide.row,tick-o7-decide,
+tick,word,weekly_tasks.decide.words,decides which lists to serve,
+tick,word,weekly_tasks.decide.block,publish,
+tick,word,weekly_tasks.decide.model,plain,
+tick,word,weekly_tasks.publish.row,tick-o8-publish,
+tick,word,weekly_tasks.publish.words,checks and publishes,
+tick,word,weekly_tasks.publish.block,publish,
+tick,word,weekly_tasks.publish.model,plain,
+tick,title,title,The first weekly run for every customer took 2 h 9 min; 90.5% of its machine time scored the customers,
+tick,note,note,"The first run for all 1,371,980 customers. Each row is one of its 48 tasks; the pale part is the unpaid wait for a machine. There was no served week to close yet, so two tasks of the first half had nothing to do, and the two model updates only copied older models.",
+cost,title,title,"v2 cost 86.23 USD by our own count. The bills hold 17.80 USD that we never computed, and do not show the 11.04 USD of the GPUs",
+cost,note,note,"All values in USD. Our own count is run time at list price, with the fees of the pipeline runs. The bills are before the savings that their exports show, and in another currency, converted at the rate that the price of one machine on them gives. The clean-up came after the second bill.",
+cost,number,usd_s6,21.02,21.019567777201495
+cost,number,usd_s4,19.28,19.283517580805555
+cost,number,usd_s2,19.15,19.150481987055556
+cost,number,usd_s5,12.43,12.429093864583333
+cost,number,usd_s3,11.67,11.667723686472222
+cost,number,usd_s1,2.62,2.6164258286111113
+cost,number,usd_s7,0.07,0.06564124355555556
+cost,number,machines_computed_first,56.24,56.238688
+cost,number,gpu_computed_first,8.91,8.908555
+cost,number,computed_first,65.15,65.147243
+cost,number,machines_billed_first,56.23,56.232159
+cost,number,billed_never_first,9.57,9.565641
+cost,number,billed_first,65.80,65.797799
+cost,number,fees_computed,0.99,0.99
+cost,number,fees_billed,0.96,0.963252
+cost,number,machines_computed_second,17.90,17.897471
+cost,number,gpu_computed_second,2.13,2.131908
+cost,number,computed_second,21.02,21.019379
+cost,number,machines_billed_second,17.84,17.836779
+cost,number,billed_never_second,8.24,8.23747
+cost,number,billed_second,27.04,27.037501

@@ -3,7 +3,8 @@
     sources    each committed file that a number comes from: its short name, its path, what it holds
     names      lists that several numbers go through: the test weeks, the channels, ...
     numbers    every number once. An entry with `each` stands for one number per item of its lists
-    figures    each figure: its title (the finding), what it shows, and whether it is drawn yet
+    series     rows of a table that a figure draws one by one, for example the tasks of a run
+    figures    each figure, in the order of the report: its title (the finding) and its words
 
 In an entry with `each`, {week} is the item's own name, which makes the key, and {week.row} a field
 of the item, for example the text of a table's cell. A list of plain texts has the one field `row`,
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from hmrec.config import check_keys, get_bool, get_int, get_str, load_yaml
+from hmrec.config import check_keys, get_int, get_str, load_yaml
 from hmrec.report_v2.tables import TAKES
 
 CONFIG = "v2/final_report.yaml"
@@ -79,27 +80,41 @@ class NumberSpec:
 
 
 @dataclass(frozen=True)
+class SeriesSpec:
+    """Rows of a committed table that a figure draws one by one.
+
+    Attributes:
+        name: Its name in the drawing code.
+        what: What one row is, in words.
+        source: The short name of its table.
+        rows: Column -> the texts allowed in it.
+        columns: The columns that the figure uses.
+    """
+
+    name: str
+    what: str
+    source: str
+    rows: Mapping[str, tuple[str, ...]]
+    columns: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class FigureSpec:
-    """One figure of the report.
+    """One figure of the report. Numbers stand in its words as {{key}}.
 
     Attributes:
         name: Its name in the text, {{figure:name}}, and of its file.
-        title: Its finding, drawn above it; numbers stand in it as {{key}}.
-        caption: How to read it, below it in the report.
+        title: Its finding, drawn above it.
+        note: What a reader must know to read it, drawn below it: the picture also stands alone.
+        caption: What it shows, below it in the report.
         alt: What it shows, for a reader who cannot see it.
-        chart: Its kind of chart, in words.
-        drawn: False while it is only planned: the report then shows the plan.
-        tables: While it is planned, the short names of the sources it will be drawn from. What
-            a drawn figure was drawn from is in its record (hmrec.report_v2.figure_record).
     """
 
     name: str
     title: str
+    note: str
     caption: str
     alt: str
-    chart: str
-    drawn: bool
-    tables: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -107,17 +122,17 @@ class ReportSettings:
     """configs/v2/final_report.yaml.
 
     Attributes:
-        outline: True while the report is an outline: each claim then names its source files.
         sources: Short name -> source.
         names: List -> item -> its fields.
         numbers: Every number, in the config's order.
+        series: The rows that figures draw one by one.
         figures: Every figure, in the order of the report.
     """
 
-    outline: bool
     sources: Mapping[str, Source]
     names: Mapping[str, Mapping[str, Item]]
     numbers: tuple[NumberSpec, ...]
+    series: tuple[SeriesSpec, ...]
     figures: tuple[FigureSpec, ...]
 
 
@@ -132,7 +147,7 @@ def parse_report_settings(raw: Mapping[str, Any]) -> ReportSettings:
     Raises:
         ValueError: If a field is missing or unknown, a key is used twice, or a source is not there.
     """
-    check_keys(raw, {"outline", "sources", "names", "numbers", "figures"}, CONFIG)
+    check_keys(raw, {"sources", "names", "numbers", "series", "figures"}, CONFIG)
     sources = {name: _source(name, entry) for name, entry in raw["sources"].items()}
     names = {name: _items(entry) for name, entry in raw["names"].items()}
     numbers = [spec for key, entry in raw["numbers"].items()
@@ -141,14 +156,12 @@ def parse_report_settings(raw: Mapping[str, Any]) -> ReportSettings:
     repeated = sorted({key for key in keys if keys.count(key) > 1})
     if repeated:
         raise ValueError(f"numbers declared twice: {repeated}")
-    unknown = sorted({spec.source for spec in numbers} - {"", *sources})
+    series = tuple(_series(name, entry) for name, entry in raw["series"].items())
+    unknown = sorted({spec.source for spec in (*numbers, *series)} - {"", *sources})
     if unknown:
-        raise ValueError(f"numbers name sources that are not declared: {unknown}")
+        raise ValueError(f"numbers or series name sources that are not declared: {unknown}")
     figures = tuple(_figure(name, entry) for name, entry in raw["figures"].items())
-    unknown = sorted({table for figure in figures for table in figure.tables} - sources.keys())
-    if unknown:
-        raise ValueError(f"figures name sources that are not declared: {unknown}")
-    return ReportSettings(get_bool(raw, "outline", CONFIG), sources, names, tuple(numbers), figures)
+    return ReportSettings(sources, names, tuple(numbers), series, figures)
 
 
 def _source(name: str, raw: Mapping[str, Any]) -> Source:
@@ -234,12 +247,18 @@ def _allowed(texts: str | Sequence[str]) -> tuple[str, ...]:
     return (texts,) if isinstance(texts, str) else tuple(texts)
 
 
+def _series(name: str, raw: Mapping[str, Any]) -> SeriesSpec:
+    """One entry of `series`."""
+    where = f"series.{name}"
+    check_keys(raw, {"what", "source", "rows", "columns"}, where)
+    rows = {column: _allowed(texts) for column, texts in raw["rows"].items()}
+    return SeriesSpec(name, get_str(raw, "what", where), get_str(raw, "source", where), rows,
+                      tuple(raw["columns"]))  # fmt: skip
+
+
 def _figure(name: str, raw: Mapping[str, Any]) -> FigureSpec:
-    """One entry of `figures`. A planned one names its tables, a drawn one does not."""
+    """One entry of `figures`; each text in one line, however the config breaks it."""
     where = f"figures.{name}"
-    drawn = get_bool(raw, "drawn", where)
-    texts = ("title", "caption", "alt", "chart")
-    check_keys(raw, {*texts, "drawn"} | (set() if drawn else {"tables"}), where)
-    in_one_line = {field: " ".join(get_str(raw, field, where).split()) for field in texts}
-    tables = tuple(str(table) for table in raw.get("tables", ()))
-    return FigureSpec(name=name, drawn=drawn, tables=tables, **in_one_line)
+    texts = ("title", "note", "caption", "alt")
+    check_keys(raw, set(texts), where)
+    return FigureSpec(name, *(" ".join(get_str(raw, field, where).split()) for field in texts))

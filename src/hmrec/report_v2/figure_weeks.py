@@ -18,6 +18,7 @@ from hmrec.report_v2.drawing import (
     WASH,
     WIDTH,
     Page,
+    swatch,
 )
 from hmrec.report_v2.figure_record import FigureInputs
 
@@ -28,10 +29,9 @@ BARS_TOP, BARS_HEIGHT = 0.5, 1.75
 WEEKS_TOP = BARS_TOP + BARS_HEIGHT + 0.07
 TABLE_TOP = WEEKS_TOP + 0.38
 ROW = 0.185
-HEIGHT = TABLE_TOP + 9 * ROW + 0.36
+HEIGHT = TABLE_TOP + 9 * ROW + 0.24
 BAR, GAP = 0.175, 0.02
-SWATCH = 0.095
-NOTE_SIZE = 6.5
+HEAD_SIZE = 6.5
 
 SYSTEMS = ("lightgbm", "dcnv2", "blend")
 # The columns, by the part of a number's key that names them. DCNv2 alone was not submitted.
@@ -46,7 +46,7 @@ HIGHEST, TICKS = 0.085, (0.0, 0.02, 0.04, 0.06, 0.08)
 
 def draw(inputs: FigureInputs) -> Page:
     """Draw the figure and return its page."""
-    page = Page(inputs.title, HEIGHT)
+    page = Page(inputs.title, HEIGHT, inputs.note)
     background = page.canvas()
     _blocks(page, background)
     _bars(page, inputs)
@@ -67,12 +67,12 @@ def _blocks(page: Page, background: Any) -> None:
               (6, 7, "Kaggle", "one week, one score each"))  # fmt: skip
     for first, end, name, note in blocks:
         left, width = _column_left(first) + 0.03, (end - first) * COLUMN - 0.06
-        background.fill_between((left, left + width), 0, HEIGHT - MARGIN, color=WASH, linewidth=0,
+        background.fill_between((left, left + width), 0, HEIGHT, color=WASH, linewidth=0,
                                 zorder=0)  # fmt: skip
         middle = left + width / 2
         page.text(middle, 0.06, name, bold=True, align="center")
-        lines = "\n".join(page.wrapped(note, NOTE_SIZE, width - 0.06))
-        page.text(middle, 0.22, lines, size=NOTE_SIZE, colour=SECONDARY, align="center")
+        lines = "\n".join(page.wrapped(note, HEAD_SIZE, width - 0.06))
+        page.text(middle, 0.22, lines, size=HEAD_SIZE, colour=SECONDARY, align="center")
 
 
 def _bars(page: Page, inputs: FigureInputs) -> None:
@@ -124,9 +124,7 @@ def _table_block(page: Page, inputs: FigureInputs, background: Any, top: float, 
     page.text(MARGIN, first, heading, size=SMALL_SIZE, bold=True)
     for row, system in enumerate(systems, start=1):
         line = first + row * ROW
-        background.bar(MARGIN, SWATCH, width=SWATCH, bottom=line - 0.005, align="edge",
-                       color=SYSTEM_COLOURS[system], edgecolor=SURFACE, linewidth=0,
-                       hatch=SYSTEM_HATCHES.get(system))  # fmt: skip
+        swatch(background, MARGIN, line - 0.005, system)
         page.text(MARGIN + 0.15, line, inputs.word("system_words", system, "words"),
                   size=SMALL_SIZE)  # fmt: skip
         for column, name in enumerate(COLUMNS):
