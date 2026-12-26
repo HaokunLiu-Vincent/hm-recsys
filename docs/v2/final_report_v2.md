@@ -47,8 +47,8 @@ two rankers order what is left. Each stage was chosen on weeks of its own.
 
 <sub>v1's MAP@12 in this report is that of v1's locked system, measured again in v2's environment.
 v1's own report has 0.039194 on the test weeks. Its Kaggle score is that of its own
-submission. v2's scores are those of late submissions, which have no rank: the table says where they
-would have stood.</sub>
+submission. Every Kaggle score here is that of a late submission, which has no rank: the table says
+where it would have stood.</sub>
 
 What we found:
 
