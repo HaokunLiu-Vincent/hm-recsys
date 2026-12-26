@@ -2,8 +2,9 @@
 
 **Full report:** [`docs/v1/final_report_v1.md`](docs/v1/final_report_v1.md). This page is the project at a
 glance, then the summary of the report (§1), then how to install, get the data and run it. It
-describes v1 (tag `v0.3`). **v2 started on 2026-12-01**: its design is
-[`docs/v2/milestone_designs_v2.md`](docs/v2/milestone_designs_v2.md) and where it stands is [`docs/v2/status_v2.md`](docs/v2/status_v2.md).
+describes v1 (tag `v0.3`). **v2, the second version, has a final report of its own**:
+[`docs/v2/final_report_v2.md`](docs/v2/final_report_v2.md). Its design is
+[`docs/v2/milestone_designs_v2.md`](docs/v2/milestone_designs_v2.md), and where it stands is [`docs/v2/status_v2.md`](docs/v2/status_v2.md).
 
 ## At a glance
 
@@ -234,9 +235,10 @@ code that Claude wrote.
 
 [`docs/README.md`](docs/README.md) lists every document and says which ones are maintained.
 
-**v2** (maintained, in `docs/v2/`): the design [`docs/v2/milestone_designs_v2.md`](docs/v2/milestone_designs_v2.md), the decision
+**v2** (maintained, in `docs/v2/`): the final report [`docs/v2/final_report_v2.md`](docs/v2/final_report_v2.md), the design
+[`docs/v2/milestone_designs_v2.md`](docs/v2/milestone_designs_v2.md), the decision
 log [`docs/v2/decisions_v2.md`](docs/v2/decisions_v2.md), where v2 stands [`docs/v2/status_v2.md`](docs/v2/status_v2.md),
-and the report [`docs/v2/milestone_results_v2.md`](docs/v2/milestone_results_v2.md), which holds no result yet.
+and the record of its results, milestone by milestone, [`docs/v2/milestone_results_v2.md`](docs/v2/milestone_results_v2.md).
 
 **v1** (a closed archive, in `docs/v1/`): the design of stages 1 and 2
 [`docs/v1/proposal_v1.md`](docs/v1/proposal_v1.md); the design and record of stage 3 (MLOps on GCP)

@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and so is **stage 6** (§10.6, §10.7); §9 sets the computed costs of both against their bills. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2, the two full-customer ticks, the releases and the service (v2-s6-m2) in §10.3, the tick's fixes, its monitoring and R12's reproducibility (v2-s6-m3) in §10.4, the alert policies and the nine drills (v2-s6-m4) in §10.5, the close of stage 6 in §10.6, and the two checks of a chain's checkpoint (v2-s6-m5) in §10.7. Stage 7 is in §11: the clean-up of the cloud (v2-s7-m0) in §11.1, the documents at their final places (v2-s7-m1) in §11.2. The compute and cost of every milestone are in §9, with the two bills, the bucket's states and what is at rest after the clean-up. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and so is **stage 6** (§10.6, §10.7); §9 sets the computed costs of both against their bills. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2, the two full-customer ticks, the releases and the service (v2-s6-m2) in §10.3, the tick's fixes, its monitoring and R12's reproducibility (v2-s6-m3) in §10.4, the alert policies and the nine drills (v2-s6-m4) in §10.5, the close of stage 6 in §10.6, and the two checks of a chain's checkpoint (v2-s6-m5) in §10.7. Stage 7 is in §11: the clean-up of the cloud (v2-s7-m0) in §11.1, the documents at their final places (v2-s7-m1) in §11.2, the final report of v2 (v2-s7-m2) in §11.3. The compute and cost of every milestone are in §9, with the two bills, the bucket's states and what is at rest after the clean-up. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 > The documents got their present places on 2026-12-26 (v2-s7-m1). Older text here still writes the old paths; [`docs/README.md`](../README.md) says what each one means now.
 
 ---
@@ -106,6 +106,8 @@ Its sixth milestone, m5 (§10.7), closed that limit. Every task that opens a cha
 - **The cost**: 2 jobs, 0.07 USD computed of a cap of 1. v2: 916 jobs and 86.23 USD computed of its budget of 100.
 
 **The documents are at their final places** (v2-s7-m1, §11.2). Nine were renamed without a changed byte. One rule reads the 2,079 old paths that code, configs, results and older text still write, and a test holds it. No job ran.
+
+**The final report of v2 is written** (v2-s7-m2, §11.3): [`docs/v2/final_report_v2.md`](final_report_v2.md), with twelve figures, for a reader who has seen nothing else of this repository. A script takes every number of it from a committed file, and a test computes all of them again. No job ran.
 
 ## 2. Stage 0: documents
 
@@ -4195,6 +4197,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s7-m0** | **916** | **27.430** | **79.511** | **86.2325** | | | |
 | v2-s7-m1: the documents move to their final places | 0 (no cloud job) | 0 | 0 | 0 | none | – | – (2026-12-26) |
 | **all, to v2-s7-m1** | **916** | **27.430** | **79.511** | **86.2325** | | | |
+| v2-s7-m2: the figures and the final report | 0 (no cloud job) | 0 | 0 | 0 | none | – | – (2026-12-26 and 27) |
+| **all, to v2-s7-m2** | **916** | **27.430** | **79.511** | **86.2325** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -5676,3 +5680,41 @@ Three mistakes made on purpose in a copy of the repository were each caught: a l
 **Where an old path still meets a reader**: the emails of v2's five alert policies name the runbook by its old path, as `infra/setup.sh` wrote it. The rule reads it, and the section is the same (`docs/v2/mlops_v2.md` §12.7). `infra/` and the cloud were not to be touched.
 
 **Cost**: nothing. No job, no image, no package; the only cloud command was the reading of §11.1.
+
+### 11.3 v2-s7-m2: the figures and the final report
+
+The user's task and decisions of 2026-12-26 (`docs/v2/decisions_v2.md`). How the report is made is `docs/v2/milestone_designs_v2.md` §5.26. Nothing was measured again: the report shows what this record and the committed files already hold. No job ran, no image was built and no label was read.
+
+**What was written**: [`docs/v2/final_report_v2.md`](final_report_v2.md), for a reader who builds recommender systems and has seen nothing else of this repository. It has 1,018 lines; its sections 1 to 10 take 838 of them, and section 11 is the table of its sources. This record stays the place for the detail, and every section of the report ends with a link into it.
+
+**Table 1: its figures** (`docs/v2/figures/`; what each was drawn from is `figure_inputs.csv` there):
+
+| Figure | File | What it shows |
+|---|---|---|
+| 1 | `system.png` | the served system, with the number of candidates and what they hold at each step |
+| 2 | `weeks.png` | the weeks, and what each group of them was used for |
+| 3 | `channels_alone.png` | what each of the twelve recall channels finds by itself, in a short and in a long list |
+| 4 | `union_gain.png` | what the union of all twelve channels gains from each, at an equal number of candidates |
+| 5 | `depth.png` | what a longer list holds, what the pre-ranker makes of it, and what it costs |
+| 6 | `steps.png` | the way from v1's ranker to the locked one |
+| 7 | `options.png` | every option of the search of the LightGBM ranker |
+| 8 | `dcnv2.png` | every form of DCNv2 that was trained, each seed, against LightGBM |
+| 9 | `test_weeks.png` | v2 against v1, week by week, on the validation weeks, the test weeks and Kaggle |
+| 10 | `predictions.png` | what was expected before the results, and what came out |
+| 11 | `tick.png` | one weekly run, task by task |
+| 12 | `cost.png` | the computed cost by stage, and the two bills against it |
+
+**Where its numbers come from** (`docs/v2/final_report_v2.numbers.csv`, one row a number):
+
+- 665 numbers are declared, each with its file, row and column, or with the formula that computes it: 127 are formulas over others. The report and its figures show 581 of them; the others are what the formulas start from.
+- They come from 185 committed files, 169 of them under `results/`.
+- `tests/unit/test_report_v2_files.py` computes all of them again. It fails when the text, a table or a figure disagrees with its source, and when a number is typed by hand.
+- **The check was tried**: eight mistakes were made on purpose in a copy of the repository, one at a time, and the test caught each: a cell of a result table with another value, a task of the weekly run that ended later, a number typed into the text as digits, one typed as a word, the written report edited by hand, a figure's title changed without drawing it again, a picture replaced by another, and a number typed into the drawing code. The unchanged copy passes.
+
+**Two independent readings**: two subagents that had no part in writing the text read it against this record and were asked to refute it, one the opening and sections 1 to 6, the other sections 7 to 10. They named 35 and 32 points. Every one held at its source, and all were corrected. Some statements had been wrong (`docs/v2/decisions_v2.md`, 2026-12-27, lists them); most had said more than this record does, or had left open which weeks or which customers a value stands for.
+
+**What the report leaves out on purpose** is listed in `docs/v2/decisions_v2.md` (2026-12-27, "v2-s7-m2: phase 2 built"), each with the section of this record that has it.
+
+**What did not change**: every record under `results/` but one (phase 1 added the last reading of the registry's size to its table, §11.1), the lock files, the frozen configs, the code of a tick, `infra/`, the images and ci.
+
+**Cost**: nothing. No job, no image, no label. matplotlib is in a dependency group that only the tools' environment installs; no package is new in the lock.

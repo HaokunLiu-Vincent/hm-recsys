@@ -33,7 +33,7 @@ The documents got their present places on 2026-12-26 (v2-s7-m1). Code, configs, 
 
 ### The final report
 
-**It is an outline now** (v2-s7-m2, phase 1): every claim as a bullet, with its numbers. The text is written after the review.
+**Start here to learn what v2 is and how good it is.** The report is read on its own, in about half an hour. It was finished in v2-s7-m2 (2026-12-27). A script takes every number of it from a committed file.
 
 | File | What it is | Written by |
 |---|---|---|
@@ -51,6 +51,7 @@ Each one is written in a milestone of its own. None exists yet.
 | `docs/v2/proposal_v2.md` | The design of v2, to be read on its own |
 | a code map (its place is not decided) | Which part of the code does what |
 | the root `README.md`, written again | The project at a glance, with v2 in it |
+| a Word version of the final report | The same text and figures, made from `v2/final_report_v2.md` |
 
 ## v1: a closed archive
 

@@ -1,15 +1,13 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/v2/decisions_v2.md` and git.
-> Last written: 2026-12-26, in v2-s7-m2, while its phase 1 waits for the review.
+> Last written: 2026-12-27, at the end of v2-s7-m2.
 
 ## Milestone in progress
 
-**v2-s7-m2: the figures and the final report** (`docs/v2/milestone_designs_v2.md` §5.26; `docs/v2/decisions_v2.md`, the entries of 2026-12-26), on branch `v2-s7-m2-final-report`.
-- **Phase 1 is built and waits for the advisor's review**: the outline of `docs/v2/final_report_v2.md` with every number in its place, three of the twelve figures (`docs/v2/figures/`), and the script and tests that take every number from a committed file.
-- **Phase 2**, after the review: the other nine figures and the text.
+**None.** v2-s7-m2, the final report, is finished (2026-12-27) and merged into `main`. The next milestone of stage 7 starts on the user's task.
 
-Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents are at their final places (v2-s7-m1). The other standalone documents of stage 7 follow, each on a task of its own (`docs/README.md`, "To come in stage 7"). They read the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
+Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at their final places (v2-s7-m1), and the final report is written (v2-s7-m2). What is left of stage 7 are the design of v2 to be read on its own, a code map, a new root `README.md` and the Word version of the report (`docs/README.md`, "To come in stage 7"). They read the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
 
 ## Done
 
@@ -263,12 +261,19 @@ Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), and the documents are at 
   - **A test holds it** (`tests/unit/test_document_references.py`): the links, the rule, and every section that is cited with a document's path.
   - **Cost**: nothing. No job, no image, no package.
   - Merged into `main` on 2026-12-26 (fast-forward, no tag).
+- **v2-s7-m2: the figures and the final report** (`docs/v2/milestone_results_v2.md` §11.3; `docs/v2/milestone_designs_v2.md` §5.26; `docs/v2/decisions_v2.md`, the entries of 2026-12-26 and 27), on branch `v2-s7-m2-final-report`.
+  - **The report exists**: `docs/v2/final_report_v2.md`, 1,018 lines with twelve figures, to be read on its own in about half an hour.
+  - **A script takes every number of it from a committed file**: 665 numbers from 185 files. A test computes all of them again, and fails when the text or a figure disagrees or when a number is typed by hand.
+  - **It says no more than the readings agreed with the user**, and it keeps the advisor's seven changes after phase 1.
+  - **Its files are written by `make report`** and never edited by hand; the text is `docs/v2/final_report_v2.source.md`, the numbers and figures are declared in `configs/v2/final_report.yaml`.
+  - **Cost**: nothing. No job, no image; matplotlib is in a dependency group that only the tools' environment installs.
+  - Merged into `main` on 2026-12-27 (fast-forward, no tag).
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1 ran no job.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1 and v2-s7-m2 ran no job.
 
 ## Waits for the user
 
-- **The review of phase 1 of v2-s7-m2**: the outline of the final report, its three figures, and how its numbers are made.
+- **The review of the final report**, `docs/v2/final_report_v2.md`.
 - **The Word version of the final report** comes in a later milestone, and pandoc with it (the user's decision of 2026-12-26).
 - **The other standalone documents of stage 7** start on the user's task: the design of v2, a code map, a new root `README.md`.
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.

@@ -4026,3 +4026,56 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
   - Two figures are added: the options that were tried on the LightGBM ranker, because most did not help, and the predictions written down before the test weeks. The figure of the test weeks shows the validation weeks and Kaggle beside them, because the gain gets smaller from one to the next.
 - **Two readings that the writing corrected before anything was published**: the smaller recall channels do not earn their places at the top of the list. With as many candidates, the two-tower model alone finds about as much, in short lists too (`results/v2_s2_m3/channel_recall_at_k.csv`, `ceiling_curve.csv`); only on new articles do the others find clearly more. And v2's weekly update of that model has a higher learning rate than v1's (0.0003 against 0.0001), not a lower one.
 - **The remaining nine figures and the text follow in phase 2**, after the advisor's review.
+
+## 2026-12-26 v2-s7-m2: phase 1 approved, with seven changes; phase 2 starts
+
+- **The advisor's review**, passed on by the user: approved. The advisor checked the dependency group, looked at the three figures as pictures, read the outline whole, and recomputed the comparison of its section 4 from the recall lock and `channel_recall_at_k.csv` (43.69% against 44.28% of the purchases, 33.38% against 42.25% on new articles). The registry's reading is accepted; the user does not ask Google about it.
+- **The four changes of the task are accepted**: five channels name candidates in the served list; the best DCNv2 has neither the item embedding nor attention; the drills are thirteen rows; the two added figures stay.
+- **The three open points, answered**:
+  1. LightGBM against DCNv2 on the validation weeks stays at −1.39%, like for like: the mean of three seeds each. The record's −1.68% is named once, in small print, with what it compares: the mean of DCNv2's three seeds with the one LightGBM seed that serves.
+  2. The report keeps the last digits that it computes from unrounded values. Its section 11 says once that a last digit can differ from the record for that reason.
+  3. The generated files stay in `docs/v2/`.
+- **Seven changes for phase 2**:
+  - **A.** Section 8 said more than the record: "The same week trained twice now gives the same lists". v2-s6-m5's repeat of the same two weeks did not. The blend's list differed for 3 of 68,984 customers in one week and for 1 in the other, because DCNv2's training on a GPU is not repeatable bit for bit (`docs/v2/milestone_results_v2.md` §10.7). Both repeats are reported, also among the limits and in the table of scales.
+  - **B.** The bills: "+7.74%" is true and misleads, because it is the sum of two gaps that have nothing to do with each other. The summary and the title of the cost figure name the two (17.80 USD that was never computed, 11.04 USD computed for GPUs that no bill shows) and say that machine time itself was billed as computed.
+  - **C.** v1's score is said once to be v1's locked system measured again in v2's environment (0.039163 on the test weeks), with the value of v1's own report beside it (0.039194).
+  - **D.** What a reader needs in order to read a figure stands in the picture and not only in its caption, because the picture will also stand in the README and in the Word version.
+  - **E.** The headline of section 8 does not read as if no drill had needed another try. Two had.
+  - **F.** Sections 1 to 10 stay within about 900 lines. A paragraph holds a handful of numbers, and not those that the figure or the table beside it shows.
+  - **G.** Section 10 gets a line each on DCNv2's training, which is not repeatable bit for bit, and on the GPUs' charge, which could not be checked.
+
+## 2026-12-27 v2-s7-m2: phase 2 built: the text and all twelve figures
+
+- **The report is written**: `docs/v2/final_report_v2.md`, 1,018 lines, of which sections 1 to 10 take 838. The seven changes (A to G) are in it. It has twelve figures: the three of phase 1, drawn again with their notes, and nine new ones.
+- **The mechanism, as it stands** (`docs/v2/milestone_designs_v2.md` §5.26):
+  - A figure has a note of its own in the config, and the note is drawn into the picture below it (change D).
+  - A figure can draw a whole set of rows, called a series, such as the tasks of a weekly run. A changed cell of a series makes the figure old, as a changed number does.
+  - The outline's own form is gone, with the small print of files under its bullets. Where a number comes from stands in the report's section 11 and in `final_report_v2.numbers.csv`.
+  - 665 numbers are declared now, from 185 committed files; 127 are formulas over others, and 581 are shown.
+- **The pre-ranker has a violet of its own** (`#8212b2`). The first one could not be told from LightGBM's blue by a reader who does not see green. A test that was written with the new figures found it.
+- **Tables of the outline that are gone, because a figure shows the same**: the steps from v1's ranker, the forms of DCNv2, and the two bills.
+- **Two independent readings.** When the text was finished, two subagents that had no part in writing it read it against the record and were asked to refute it: one the opening and sections 1 to 6, the other sections 7 to 10. They named 35 and 32 points. Each was looked up at its source, every one held, and all were corrected. What had been wrong, and not only unclear:
+  - the table of section 5 named the pre-ranker trained on 1,500 candidates as the locked one; the lock holds the one trained on 800;
+  - "no fields from the future": the customer's age is such a field, and v2 uses it;
+  - the worth of the channels was called their worth in the served list; it was measured in a union of all twelve channels of the same length;
+  - "never won a place" was true of the planning run that was used, and not of the one before it; and two channels had gone in whole before the places were given out;
+  - 2,954 is the number of teams on Kaggle's final leaderboard, not of recorded scores;
+  - the first weekly run for every customer took longer than planned, and it copied the two neural recall models instead of updating them;
+  - the 618 files that a release names by their hash are its lists and rankers, not every file of the week;
+  - a bill's total was called what was charged; the savings that the exports show come off it;
+  - section 9 said that no plan had been far too low in money; some had been, and the text names them now;
+  - one time limit rested on an estimate, and not on a small run; and the clean-up ended on 26 December.
+- **A tie is rounded up now** (`hmrec.report_v2.formats`). A table's 0.245 USD stood as 0.24 in the report and as 0.25 in the record, because Python rounds the binary value. Two of all numbers sat on a tie; one of them is shown.
+- **Added to the outline**:
+  - where the system runs (Google Cloud: Vertex AI Pipelines, Cloud Storage, Cloud Run; the two machine types), because a reader who builds such systems asks for it;
+  - that a cancelled run raises no alert (`docs/v2/mlops_v2.md` §12.6);
+  - the parts that went above their highest estimate, and what the bills were after the savings that their exports show;
+  - what v2's files and images cost a month, before and after the clean-up.
+- **The root `README.md`** links to the report now, in two sentences, one of which had still said that v2's record holds no result. Its rewriting is a milestone of its own.
+- **What the report leaves out on purpose**, with the place where it stands:
+  - the two public scores of Kaggle, because the rule fixed before reads the private ones (§7.3 of the record);
+  - the search of every single recall channel but the two neural ones (§4.1 to §4.3), and most of the recall tables by slice and by week;
+  - which step runs on a GPU, and the measurements behind it (§3.3);
+  - the trial of the orchestrator, the first weekly runs at small size with their failed attempts, and the permissions that had to be added (§10.1 to §10.4);
+  - what is inside v1 (`docs/v1/final_report_v1.md`).
+- **Cost**: nothing. No job, no image, no label, no cloud command after the one reading of phase 1.
