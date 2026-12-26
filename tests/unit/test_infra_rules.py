@@ -543,7 +543,9 @@ def test_setup_has_a_policy_for_each_kind_of_v2s_tick_and_one_for_a_failed_run(
     old_titles = re.findall(r'^log_alert_policy \w+ "([^"]+)"', text, flags=re.MULTILINE)
     assert all(name.startswith("hmrec: ") for name in names.values())
     assert not set(names.values()) & {f"hmrec: {title}" for title in old_titles}
-    design = (REPO / "docs" / "mlops_v2.md").read_text(encoding="utf-8")
+    # Found by its name: the documents move into docs/v2/ in the next commit (v2-s7-m1).
+    (design_file,) = (REPO / "docs").rglob("mlops_v2.md")
+    design = design_file.read_text(encoding="utf-8")
     assert re.search(r"^### 12\.7 The runbook", design, flags=re.MULTILINE)
     for kind, name in names.items():
         policy = json.loads((tmp_path / f"{kind}.json").read_text(encoding="utf-8"))

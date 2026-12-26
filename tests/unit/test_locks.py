@@ -215,7 +215,8 @@ def test_ranker_lock_holds_the_final_configuration() -> None:
 # of an entry, and a lock file is never modified (AGENTS.md §3.3). The Chinese archive of
 # the log was deleted when the log was closed; the closing entry holds a table that
 # resolves every quoted title to the date and English title of the same entry.
-DECISION_LOG = LOCKS.parents[1] / "docs" / "v1" / "decisions.md"
+# Found by its name: the log is renamed in the next commit (v2-s7-m1).
+(DECISION_LOG,) = (LOCKS.parents[1] / "docs" / "v1").glob("decisions*.md")
 CLOSING_ENTRY = (
     "## 2026-12-01 v1 closed: the documents consolidated and archived under `docs/v1/`; "
     "the Chinese archive deleted; this log is closed"

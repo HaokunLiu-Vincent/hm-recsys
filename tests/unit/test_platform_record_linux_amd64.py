@@ -59,7 +59,9 @@ def test_the_decision_entry_exists() -> None:
     prefix = "docs/decisions.md "
     assert record.decision_record.startswith(prefix)
     title = "## " + record.decision_record.removeprefix(prefix)
-    assert title in (REPO / "docs" / "v1" / "decisions.md").read_text(encoding="utf-8").splitlines()
+    # Found by its name: the log is renamed in the next commit (v2-s7-m1).
+    (decision_log,) = (REPO / "docs" / "v1").glob("decisions*.md")
+    assert title in decision_log.read_text(encoding="utf-8").splitlines()
 
 
 def test_the_calibration_basis_is_the_committed_tables_of_m13() -> None:
