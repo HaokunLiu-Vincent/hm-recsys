@@ -1,0 +1,169 @@
+figure,what,name,text,value
+system,title,title,"Three stages cut 105,542 articles to 12 for each customer, and the first one loses about half of next week's purchases",
+system,word,channels.r6.words,Two-tower model,
+system,number,places_r6,700,700.0
+system,word,channels.r2.words,Repurchase,
+system,number,places_r2,100,100.0
+system,word,channels.r3.words,"Same product, other colour",
+system,number,places_r3,100,100.0
+system,word,channels.r5.words,Matrix factorisation (WALS),
+system,number,places_r5,50,50.0
+system,word,channels.r7.words,New articles,
+system,number,places_r7,50,50.0
+system,word,channels.r12.words,Sequence model (GRU4Rec),
+system,word,channels.r4.words,Co-purchase,
+system,word,channels.r1.words,Popularity,
+system,word,channels.r11.words,Trending,
+system,number,prerank_trees,50,50.0
+system,number,prerank_features,38,38.0
+system,number,cut_served,300,300.0
+system,number,ranker_trees,600,600.0
+system,number,ranker_features,69,69.0
+system,number,articles,"105,542",105542.0
+system,number,candidates_test,772,771.9395041032994
+system,number,top_k,12,12.0
+system,number,recall_union_test,48.53%,0.4852861753768741
+system,number,recall_panel_test,38.11%,0.38106137303718146
+system,number,map_blend_test,0.041464,0.041464498867032885
+system,number,window_weeks,four,4.0
+channels_alone,list,channels,r6 r12 r1 r5 r11 r8 r4 r10 r9 r7 r2 r3,
+channels_alone,title,title,"Alone, the two neural models find more than half of next week's purchases within 1,500 candidates; no other channel does",
+channels_alone,number,recall_r6_at100,15.20%,0.15195201667763655
+channels_alone,number,recall_r6_at300,27.55%,0.27545184737391193
+channels_alone,number,recall_r6_last,56.19%,0.5618874040019431
+channels_alone,word,channels.r6.last,1500,
+channels_alone,word,channels.r6.words,Two-tower model,
+channels_alone,word,channels.r6.role,places,
+channels_alone,number,places_r6,700,700.0
+channels_alone,number,recall_r12_at100,14.35%,0.1435423631486037
+channels_alone,number,recall_r12_at300,25.63%,0.2562519033820844
+channels_alone,number,recall_r12_last,51.69%,0.5169090076973315
+channels_alone,word,channels.r12.last,1500,
+channels_alone,word,channels.r12.words,Sequence model (GRU4Rec),
+channels_alone,word,channels.r12.role,feature,
+channels_alone,number,recall_r1_at100,7.39%,0.07388282594529487
+channels_alone,number,recall_r1_at300,16.52%,0.16520404754750367
+channels_alone,number,recall_r1_last,43.79%,0.4378821140056028
+channels_alone,word,channels.r1.last,1500,
+channels_alone,word,channels.r1.words,Popularity,
+channels_alone,word,channels.r1.role,feature,
+channels_alone,number,recall_r5_at100,10.81%,0.10807054116439878
+channels_alone,number,recall_r5_at300,17.06%,0.17064521511294048
+channels_alone,number,recall_r5_last,32.64%,0.32643352547803806
+channels_alone,word,channels.r5.last,1500,
+channels_alone,word,channels.r5.words,Matrix factorisation (WALS),
+channels_alone,word,channels.r5.role,places,
+channels_alone,number,places_r5,50,50.0
+channels_alone,number,recall_r11_at100,3.00%,0.029964675575572686
+channels_alone,number,recall_r11_at300,8.54%,0.08541989773483577
+channels_alone,number,recall_r11_last,32.46%,0.3245825102633304
+channels_alone,word,channels.r11.last,1500,
+channels_alone,word,channels.r11.words,Trending,
+channels_alone,word,channels.r11.role,feature,
+channels_alone,number,recall_r8_at100,7.82%,0.07817985541464192
+channels_alone,number,recall_r8_at300,15.20%,0.15198904866422464
+channels_alone,number,recall_r8_last,30.05%,0.30051764006500375
+channels_alone,word,channels.r8.last,1500,
+channels_alone,word,channels.r8.words,Popularity by department,
+channels_alone,word,channels.r8.role,out,
+channels_alone,number,recall_r4_at100,9.33%,0.09332095646014905
+channels_alone,number,recall_r4_at300,15.15%,0.15154929644283233
+channels_alone,number,recall_r4_last,25.06%,0.25060382013277716
+channels_alone,word,channels.r4.last,1500,
+channels_alone,word,channels.r4.words,Co-purchase,
+channels_alone,word,channels.r4.role,feature,
+channels_alone,number,recall_r10_at100,6.07%,0.06067124059670094
+channels_alone,number,recall_r10_at300,11.23%,0.11234137833544844
+channels_alone,number,recall_r10_last,23.08%,0.23076277645676754
+channels_alone,word,channels.r10.last,1500,
+channels_alone,word,channels.r10.words,Next purchases,
+channels_alone,word,channels.r10.role,out,
+channels_alone,number,recall_r9_at100,5.94%,0.05944974996072797
+channels_alone,number,recall_r9_at300,8.87%,0.08869653970053996
+channels_alone,number,recall_r9_last,18.61%,0.1860551074279644
+channels_alone,word,channels.r9.last,1500,
+channels_alone,word,channels.r9.words,Picture and text,
+channels_alone,word,channels.r9.role,out,
+channels_alone,number,recall_r7_at100,3.18%,0.03177341244306506
+channels_alone,number,recall_r7_at300,4.66%,0.046554616816407546
+channels_alone,number,recall_r7_last,5.46%,0.05460620670020102
+channels_alone,word,channels.r7.last,1000,
+channels_alone,word,channels.r7.words,New articles,
+channels_alone,word,channels.r7.role,places,
+channels_alone,number,places_r7,50,50.0
+channels_alone,number,recall_r2_at100,4.43%,0.044349448618267
+channels_alone,number,recall_r2_at300,4.45%,0.04447743216680582
+channels_alone,number,recall_r2_last,4.45%,0.04447855753326009
+channels_alone,word,channels.r2.last,800,
+channels_alone,word,channels.r2.words,Repurchase,
+channels_alone,word,channels.r2.role,places,
+channels_alone,number,places_r2,100,100.0
+channels_alone,number,recall_r3_at100,3.44%,0.03438360329803292
+channels_alone,number,recall_r3_at300,3.48%,0.034807167463844504
+channels_alone,number,recall_r3_last,3.48%,0.034811198126421444
+channels_alone,word,channels.r3.last,800,
+channels_alone,word,channels.r3.words,"Same product, other colour",
+channels_alone,word,channels.r3.role,places,
+channels_alone,number,places_r3,100,100.0
+channels_alone,number,k_last,"1,500",1500.0
+channels_alone,number,k_first,100,100.0
+channels_alone,number,k_second,300,300.0
+test_weeks,title,title,"v2 is ahead of v1 in every test week, and most of the gain is there with LightGBM alone",
+test_weeks,number,gain_lightgbm_val,+4.53%,0.04534043583964942
+test_weeks,number,gain_dcnv2_val,+2.78%,0.02779713705918696
+test_weeks,number,gain_blend_val,+6.13%,0.061254385951742485
+test_weeks,number,gain_lightgbm_t1,+5.00%,0.04996187573412736
+test_weeks,number,gain_dcnv2_t1,+1.92%,0.019234338495194958
+test_weeks,number,gain_blend_t1,+7.69%,0.076921658596393
+test_weeks,number,gain_lightgbm_t2,+3.53%,0.03530108106198826
+test_weeks,number,gain_dcnv2_t2,+1.00%,0.009971499027294772
+test_weeks,number,gain_blend_t2,+4.80%,0.04800882421321373
+test_weeks,number,gain_lightgbm_t3,+5.09%,0.05086732298487506
+test_weeks,number,gain_dcnv2_t3,+1.59%,0.01586234886778204
+test_weeks,number,gain_blend_t3,+5.87%,0.058681918687082835
+test_weeks,number,gain_lightgbm_t4,+4.18%,0.04180357718817107
+test_weeks,number,gain_dcnv2_t4,+2.97%,0.029686426746047045
+test_weeks,number,gain_blend_t4,+5.26%,0.05255280924249428
+test_weeks,number,gain_lightgbm_test,+4.43%,0.04428445828473815
+test_weeks,number,gain_dcnv2_test,+1.86%,0.018587897241290285
+test_weeks,number,gain_blend_test,+5.88%,0.058761159056848866
+test_weeks,number,gain_lightgbm_kaggle,+2.78%,0.0277777777777779
+test_weeks,number,gain_blend_kaggle,+3.17%,0.03166666666666673
+test_weeks,number,rule_weeks,four,4.0
+test_weeks,number,day_t1,26 Aug 2020,2020-08-26
+test_weeks,number,day_t2,2 Sep 2020,2020-09-02
+test_weeks,number,day_t3,9 Sep 2020,2020-09-09
+test_weeks,number,day_t4,16 Sep 2020,2020-09-16
+test_weeks,number,test_week_count,four,4.0
+test_weeks,number,day_kaggle,23 Sep 2020,2020-09-23
+test_weeks,word,system_words.lightgbm.words,LightGBM alone,
+test_weeks,word,system_words.dcnv2.words,DCNv2 alone,
+test_weeks,word,system_words.blend.words,Blend (served),
+test_weeks,word,system_words.v1.words,v1,
+test_weeks,number,map_v1_val,0.032724,0.03272411917417431
+test_weeks,number,map_v1_t1,0.035139,0.03513866949998294
+test_weeks,number,map_v1_t2,0.040376,0.04037625102374365
+test_weeks,number,map_v1_t3,0.039470,0.03946985203747744
+test_weeks,number,map_v1_t4,0.042192,0.04219182415088224
+test_weeks,number,map_v1_test,0.039163,0.03916322251939212
+test_weeks,number,kaggle_v1,0.03600,0.036
+test_weeks,number,map_lightgbm_val,0.034208,0.034207845
+test_weeks,number,map_lightgbm_t1,0.036894,0.03689426333900366
+test_weeks,number,map_lightgbm_t2,0.041802,0.04180157633411201
+test_weeks,number,map_lightgbm_t3,0.041478,0.04147757774923303
+test_weeks,number,map_lightgbm_t4,0.043956,0.04395559332848339
+test_weeks,number,map_lightgbm_test,0.040898,0.040897544613348054
+test_weeks,number,kaggle_lightgbm,0.03700,0.037
+test_weeks,number,map_dcnv2_val,0.033634,0.033633756
+test_weeks,number,map_dcnv2_t1,0.035815,0.0358145385634164
+test_weeks,number,map_dcnv2_t2,0.040779,0.04077886277155272
+test_weeks,number,map_dcnv2_t3,0.040096,0.04009593660025564
+test_weeks,number,map_dcnv2_t4,0.043444,0.0434443486478195
+test_weeks,number,map_dcnv2_test,0.039891,0.039891184475220366
+test_weeks,number,map_blend_val,0.034729,0.034728615
+test_weeks,number,map_blend_t1,0.037842,0.03784159423879212
+test_weeks,number,map_blend_t2,0.042315,0.042314667361531146
+test_weeks,number,map_blend_t3,0.041786,0.04178601868533188
+test_weeks,number,map_blend_t4,0.044409,0.04440912303707641
+test_weeks,number,map_blend_test,0.041464,0.041464498867032885
+test_weeks,number,kaggle_blend,0.03714,0.03714

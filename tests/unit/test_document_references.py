@@ -44,7 +44,6 @@ V1_CLOSING_ENTRY = "\n## 2026-12-01 v1 closed"
 # Documents the living pages name although they are not there, and why.
 NOT_THERE = {
     "docs/decisions.zh-CN.md",  # v1's Chinese archive, deleted on 2026-12-01 (AGENTS.md §11)
-    "docs/v2/final_report_v2.md",  # to come in stage 7 (docs/README.md)
     "docs/v2/proposal_v2.md",  # to come in stage 7 (docs/README.md)
 }
 # Cited sections that the rule does not lead to, and why.

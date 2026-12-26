@@ -13,6 +13,7 @@ export OMP_NUM_THREADS := 6
 .PHONY: weekly image-weekly replay-compare image-replay-compare
 .PHONY: service-image-build service-image-run serve serving-set rollback
 .PHONY: setup-orchestration orchestration-test orchestration-check
+.PHONY: report report-check
 
 ## setup: create / update .venv from uv.lock (the dev group and the serving group)
 # --group serving: FastAPI and uvicorn, for the tests of the recommendation service (M14).
@@ -323,6 +324,8 @@ rollback:
 #   make mlflow-check      every metric in the store against its source
 #   make mlflow-ui         serve the local MLflow UI (configs/m11_versioning.yaml: host, port)
 #   make test-tools        the tracking tests with MLflow installed (a real SQLite store)
+#   make report            draw the figures of v2's final report and write its text
+#   make report-check      draw every figure again and compare it with the committed file
 #
 # Neither tool reports usage to its maker from this repository: DVC's analytics are off in
 # .dvc/config and here; MLflow's telemetry is switched off here and in hmrec.tracking.store.
@@ -366,6 +369,16 @@ mlflow-check:
 ## mlflow-ui: serve the local MLflow UI (stop with Ctrl-C)
 mlflow-ui:
 	$(TOOLS_RUN) python scripts/m11_mlflow.py ui
+
+## report: the figures of v2's final report, then its text and its table of numbers
+# The figures come first: the table says which figure shows a number.
+report:
+	$(TOOLS_RUN) python scripts/v2_final_report.py figures
+	$(TOOLS_RUN) python scripts/v2_final_report.py text
+
+## report-check: draw every figure again into a temporary folder and compare the files
+report-check:
+	$(TOOLS_RUN) python scripts/v2_final_report.py redraw
 
 ## test-tools: the tracking tests where MLflow is installed (sync into a real SQLite store)
 test-tools:

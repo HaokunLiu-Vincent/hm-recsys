@@ -1,0 +1,221 @@
+"""v2's final report against the committed files its numbers come from (v2-s7-m2).
+
+This is the test that fails when a table and the report disagree. It computes every number again
+from its source, fills the text again and compares both with the committed files, and it finds a
+figure that is older than a number, a word or the code it was drawn from. If it fails after a
+change that was meant, `make report` writes the files again.
+
+    configs/v2/final_report.yaml  ->  final_report_v2.numbers.csv  ->  final_report_v2.md
+                                  ->  figures/*.png, figures.csv, figure_inputs.csv
+"""
+
+import ast
+import csv
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from hmrec.report_v2.build import BuiltTexts, ReportFiles, build_texts, read_table
+from hmrec.report_v2.figure_record import code_sha256, file_sha256, outdated_inputs, png_size
+from hmrec.report_v2.figures import DRAWINGS, code_files
+from hmrec.report_v2.numbers import needed_for
+from hmrec.report_v2.settings import KEY, ReportSettings
+from hmrec.report_v2.tables import SourceFiles
+from hmrec.report_v2.text import FIGURE, typed_numbers
+
+REPO = Path(__file__).resolve().parents[2]
+FILES = ReportFiles(REPO)
+AGAIN = "run `make report` if the change was meant"
+COLOUR = re.compile(r"#[0-9a-f]{6}")
+
+
+@pytest.fixture(scope="module")
+def built() -> BuiltTexts:
+    """The report and its numbers as the committed sources give them now."""
+    return build_texts(FILES)
+
+
+# ---------------------------------------------------------------- the numbers and the text
+
+
+def test_every_number_is_what_its_source_says(built: BuiltTexts) -> None:
+    committed = {row["key"]: row for row in read_table(FILES.numbers)}
+    now = {row["key"]: row for row in csv.DictReader(built.numbers_table.splitlines())}
+    changed = [f"{key}: {committed.get(key, {}).get('shown')} -> {row['shown']}"
+               for key, row in now.items() if committed.get(key) != row]  # fmt: skip
+    assert not changed, f"{AGAIN}: {changed}"
+    assert FILES.numbers.read_text(encoding="utf-8") == built.numbers_table, AGAIN
+
+
+def test_the_report_is_its_source_text_with_these_numbers(built: BuiltTexts) -> None:
+    committed = FILES.report.read_text(encoding="utf-8").splitlines()
+    now = built.report.splitlines()
+    changed = [line for line in now if line not in committed]
+    assert not changed, f"{AGAIN}: {changed[:5]}"
+    assert committed == now, AGAIN
+
+
+def test_no_number_is_typed_by_hand(built: BuiltTexts) -> None:
+    assert typed_numbers(FILES.source_text.read_text(encoding="utf-8")) == []
+    for figure in built.settings.figures:
+        words = f"{figure.title} {figure.caption} {figure.alt} {figure.chart}"
+        assert typed_numbers(words) == [], f"figures.{figure.name}"
+    for name, source in built.settings.sources.items():
+        assert typed_numbers(source.holds) == [], f"sources.{name}"
+
+
+def test_a_value_in_a_name_is_the_one_of_its_row(built: BuiltTexts) -> None:
+    # "leaves of at least 2,000 rows" names the option S3-mdl2000@500, "learning rate 0.1" the
+    # option S1-lr0p1@200: such a value is part of a name, and the row it stands for has it too.
+    for items in built.settings.names.values():
+        for item in items.values():
+            for value in typed_numbers(f"{item.get('words', '')} {item.get('against', '')}"):
+                assert value.replace(",", "").replace(".", "p") in item["row"], item
+
+
+def test_every_number_is_used(built: BuiltTexts) -> None:
+    # While a figure is only planned, a number may wait for it: it comes from the figure's tables.
+    settings = built.settings
+    needed = needed_for(built.places, settings.numbers)
+    waiting_for = {settings.sources[table].file for figure in settings.figures
+                   for table in figure.tables}  # fmt: skip
+    unused = [key for key, number in built.numbers.items()
+              if key not in needed and not set(number.files) <= waiting_for]  # fmt: skip
+    assert unused == []
+
+
+# ---------------------------------------------------------------- the sources
+
+
+def test_every_source_is_a_committed_record(built: BuiltTexts) -> None:
+    paths = [path.relative_to(REPO).as_posix() for path in _source_paths(built.settings)]
+    assert not [path for path in paths if not path.startswith(("results/", "configs/"))]
+    if not (REPO / ".git").exists():  # a container image holds no .git
+        return
+    listed = subprocess.run(["git", "ls-files", "results", "configs"], cwd=REPO, check=True,
+                            capture_output=True, text=True)  # fmt: skip
+    assert set(paths) <= set(listed.stdout.splitlines())
+
+
+def test_every_source_is_used(built: BuiltTexts) -> None:
+    resting = {file for number in built.numbers.values() for file in number.files}
+    planned = {table for figure in built.settings.figures for table in figure.tables}
+    assert [name for name, source in built.settings.sources.items()
+            if source.file not in resting and name not in planned] == []  # fmt: skip
+
+
+def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> None:
+    text = FILES.source_text.read_text(encoding="utf-8")
+    channels = built.settings.names["channels"]
+    assert [item["words"] for item in channels.values() if f"| {item['words']} |" not in text] == []
+    finds = [float(built.numbers[f"recall_{channel}_last"].value) for channel in channels]
+    assert finds == sorted(finds, reverse=True)
+    # `last` is the longest list for which the record has a value of the channel.
+    table = SourceFiles(REPO).table(built.settings.sources["channel_recall"].file)
+    for channel in channels.values():
+        filled = [int(row["k"]) for row in table if row["channel"] == channel["row"]
+                  and row["scope"] == "pooled" and row["recall"]]  # fmt: skip
+        assert max(filled) == int(channel["last"]), channel["row"]
+
+
+# ---------------------------------------------------------------- the figures
+
+
+def test_every_figure_stands_in_the_text_once(built: BuiltTexts) -> None:
+    in_text = FIGURE.findall(FILES.source_text.read_text(encoding="utf-8"))
+    assert in_text == [figure.name for figure in built.settings.figures]  # the order numbers them
+    assert {figure.name for figure in built.settings.figures if figure.drawn} == set(DRAWINGS)
+
+
+def test_every_figure_was_drawn_from_the_numbers_and_words_of_now(built: BuiltTexts) -> None:
+    settings = built.settings
+    rows = read_table(FILES.figure_inputs)
+    old = outdated_inputs(rows, settings.figures, built.numbers, settings.names)
+    assert old == [], AGAIN
+
+
+def test_every_figure_is_the_file_that_was_drawn(built: BuiltTexts) -> None:
+    rows = read_table(FILES.figure_table)
+    assert [row["figure"] for row in rows] == [
+        figure.name for figure in built.settings.figures if figure.drawn
+    ]
+    assert {row["file"] for row in rows} == {path.name for path in FILES.figures.glob("*.png")}
+    for row in rows:
+        file = FILES.figures / row["file"]
+        assert file_sha256(file) == row["sha256"], row["figure"]
+        assert png_size(file) == (int(row["width_px"]), int(row["height_px"])), row["figure"]
+        assert code_sha256(code_files(row["figure"])) == row["code_sha256"], AGAIN
+
+
+def test_the_drawing_code_types_no_number() -> None:
+    # The scale of an axis is made from numbers in the code; every other digit in a picture is
+    # taken from the numbers, so no text of the code holds one.
+    for name in DRAWINGS:
+        texts = _texts_of(code_files(name)[1])
+        assert [text for text in texts if typed_numbers(text)] == [], name
+
+
+# ---------------------------------------------------------------- the check itself
+
+
+def test_a_changed_table_is_found(tmp_path: Path, built: BuiltTexts) -> None:
+    for path in (*_source_paths(built.settings), FILES.source_text, FILES.figure_inputs,
+                 FILES.configs / "v2" / "final_report.yaml"):  # fmt: skip
+        copy = tmp_path / path.relative_to(REPO)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, copy)
+    files = ReportFiles(tmp_path)
+    assert build_texts(files).report == built.report  # the copy is complete
+    (spec,) = (spec for spec in built.settings.numbers if spec.key == "map_blend_test")
+    _change_one_cell(tmp_path / built.settings.sources[spec.source].file, spec.rows or {},
+                     spec.column, "0.05")  # fmt: skip
+    changed = build_texts(files)
+    assert changed.numbers["map_blend_test"].shown == "0.050000"
+    assert changed.numbers["gain_blend_test"].shown != built.numbers["gain_blend_test"].shown
+    assert changed.report != built.report
+    rows = read_table(files.figure_inputs)
+    old = outdated_inputs(rows, changed.settings.figures, changed.numbers, changed.settings.names)
+    assert {line.partition(":")[0] for line in old} >= {"system", "test_weeks"}
+
+
+def _source_paths(settings: ReportSettings) -> list[Path]:
+    """Every file that a number or a planned figure comes from, each once."""
+    files = SourceFiles(REPO)
+    paths = [path for source in settings.sources.values() for path in files.paths(source.file)]
+    return list(dict.fromkeys(paths))
+
+
+def _change_one_cell(path: Path, rows: object, column: str, text: str) -> None:
+    """Write another text into the one cell of a table that these conditions name."""
+    assert isinstance(rows, dict)
+    with path.open(newline="", encoding="utf-8") as handle:
+        table = list(csv.DictReader(handle))
+    (found,) = (row for row in table if all(row[name] in allowed for name, allowed in rows.items()))
+    found[column] = text
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(table[0]))
+        writer.writeheader()
+        writer.writerows(table)
+
+
+def _texts_of(path: Path) -> list[str]:
+    """The texts in a module's code that a picture could show.
+
+    Left out: its docstrings, the keys of numbers and lists, colours, and the form of an axis's
+    ticks (the ".0f" of f"{tick:.0f}").
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    forms = {id(part) for node in ast.walk(tree)
+             if isinstance(node, ast.FormattedValue) and node.format_spec is not None
+             for part in ast.walk(node.format_spec)}  # fmt: skip
+    documented = (ast.Module, ast.FunctionDef, ast.ClassDef)
+    docstrings = {ast.get_docstring(node, clean=False) for node in ast.walk(tree)
+                  if isinstance(node, documented)}  # fmt: skip
+    texts = [node.value for node in ast.walk(tree)
+             if isinstance(node, ast.Constant) and isinstance(node.value, str)
+             and id(node) not in forms]  # fmt: skip
+    return [text for text in texts if text not in docstrings and not KEY.fullmatch(text)
+            and not COLOUR.fullmatch(text)]  # fmt: skip
