@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
 from hmrec.stage6_close.resources import POLICY, SERVICE, TABLE
 from hmrec.stage7_cleanup import after, deletion, images, judge, lists, resources
 from hmrec.stage7_cleanup.lists import Listed
@@ -54,7 +53,7 @@ def write_play(records: Path) -> None:
         for live, versions in looks
     ])  # fmt: skip
     write(images.KEEP_FILE, images.IMAGE_COLUMNS, [{"digest": "sha256:1"}])
-    write(judge.REGISTRY_FILE, REGISTRY_COLUMNS, [{"digest": "sha256:1"}])
+    write(judge.REGISTRY_FILE, images.AFTER_COLUMNS, [{"digest": "sha256:1"}])
     names = [(SERVICE, "live"), (TABLE, "articles"), *((POLICY, f"p{n}") for n in range(10))]
     stays = [{"kind": kind, "name": name, "state": "enabled"} for kind, name in names]
     drill = {"kind": SERVICE, "name": "drill", "state": "enabled"}
@@ -148,11 +147,10 @@ def test_an_earlier_look_has_tables_of_its_own(records: Path) -> None:
     assert not {"the_answers", "a_new_instance", "the_pointer"} & set(verdicts(records, KEPT, []))
 
 
-def test_the_judge_reads_the_tables_as_stage_6_writes_them() -> None:
-    # The commands that wrote v2-s6-m5's two lists make them again for the last look.
+def test_the_judge_reads_the_resources_as_stage_6_writes_them() -> None:
+    # The command that wrote v2-s6-m5's list makes it again for every look.
     written = Path(__file__).resolve().parents[2] / "results" / "v2_s6_m5"
     assert lists.read_table(written / judge.CLOUD_FILE, judge.CLOUD_COLUMNS)
-    assert lists.read_table(written / judge.REGISTRY_FILE, judge.REGISTRY_COLUMNS)
 
 
 def test_the_live_service_has_one_row_a_time(records: Path) -> None:

@@ -42,6 +42,16 @@ FOLDER_COLUMNS = (
     "gib_deleted",
 )
 LISTS_COLUMNS = ("file", "rows", "bytes_of_the_rows", "sha256", "listed_at_utc")
+HOLDS_FILE = "bucket_after.csv"
+HOLDS_COLUMNS = (
+    "folder",
+    "objects",
+    "bytes",
+    "gib",
+    "usd_per_month",
+    "written_by_phase_2",
+    "listed_at_utc",
+)
 # The folder of the keys that lie in none: the markers `states/` and `scratch/` themselves.
 NO_FOLDER = "(the markers states/ and scratch/ themselves)"
 IN_ALL = "in all"
@@ -222,6 +232,36 @@ def folder_rows(stays: Sequence[Listed], goes: Sequence[Listed]) -> list[dict[st
 
     rows = [row(name, *by_folder[name]) for name in names]
     return [*rows, {**row(IN_ALL, stays, goes), "goes": ""}]
+
+
+def holds_rows(
+    now: Sequence[Listed], written: Sequence[Listed], usd_per_gib_month: float, listed_at: str
+) -> list[dict[str, str]]:
+    """bucket_after.csv: one row per folder of the bucket after the deletion, and their total.
+
+    Args:
+        now: Every object of the bucket, from a new listing.
+        written: The objects that phase 2 itself wrote and that stay.
+        usd_per_gib_month: The list price of the storage.
+        listed_at: When the bucket was listed (UTC).
+    """
+    from_phase_2 = {one.key for one in written}
+
+    def row(name: str, objects: Sequence[Listed]) -> dict[str, str]:
+        gib = total_bytes(objects) / BYTES_PER_GIB
+        return {
+            "folder": name,
+            "objects": str(len(objects)),
+            "bytes": str(total_bytes(objects)),
+            "gib": repr(round(gib, 3)),
+            "usd_per_month": repr(round(gib * usd_per_gib_month, 4)),
+            "written_by_phase_2": str(sum(one.key in from_phase_2 for one in objects)),
+            "listed_at_utc": listed_at,
+        }
+
+    names = sorted({folder_of(one.key) for one in now})
+    rows = [row(name, [one for one in now if folder_of(one.key) == name]) for name in names]
+    return [*rows, row(IN_ALL, now)]
 
 
 def second_list(

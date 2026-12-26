@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from hmrec.stage6_close.images import parse_images
 from hmrec.stage6_close.resources import POLICY, SERVICE, TABLE
 from hmrec.stage7_cleanup import images, lists, resources
 from hmrec.stage7_cleanup.settings import Goes, KeptImages, file_sha256, load_stage7_cleanup
@@ -32,6 +33,19 @@ def test_an_image_stays_by_a_rule_and_goes_without_one() -> None:
     assert [(row["digest"], row["why"]) for row in stays] == [("d1", "the demo"),
                                                               ("d2", "the current")]  # fmt: skip
     assert [row["digest"] for row in goes] == ["d3"] and stays[0]["runs_now"] == "a job"
+
+
+def test_the_registry_afterwards_is_the_listing_and_nothing_more() -> None:
+    # As v2-images-list prints it: gcloud's own lines stand between the images.
+    old, new = (f"sha256:{letter * 64}" for letter in "ab")
+    lines = ["Listing items under a repository", f"x/pipeline-gpu,{new},t2,2026-12-24T10:00:00Z,7",
+             "", f"x/pipeline,{old},t1,2026-11-22T10:00:00Z,5"]  # fmt: skip
+    rows = images.after_rows(parse_images(lines), "2026-12-26T00:00:00+00:00")
+    assert [(row["image"], row["digest"], row["bytes"]) for row in rows] == [
+        ("pipeline", old, "5"),
+        ("GPU", new, "7"),
+    ]
+    assert set(rows[0]) == set(images.AFTER_COLUMNS)
 
 
 def test_an_image_that_runs_goes_only_with_what_runs_it() -> None:

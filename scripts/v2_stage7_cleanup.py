@@ -40,6 +40,11 @@ Phase 2, after each of its steps: a new listing against what the lists still pro
                                                 folders that go: objects_delete_second.csv,
                                                 lists_second.csv
 
+    ... bucket-after --listings <folder> --loose <file> --written <file>   what the bucket holds at
+                                                the end, by folder: bucket_after.csv
+    ... registry-after --listing <file>         what the registry holds at the end, from the
+                                                answer of v2-images-list: registry_after.csv
+
 The checks after the deletion (phase 2); each answer was saved by a read-only command. With
 `--look <name>` an earlier look keeps its tables in a folder of its own, results/v2_s7_m0/<name>/;
 the last look has none:
@@ -85,6 +90,7 @@ from hmrec.logging_utils import get_logger, setup_logging
 from hmrec.paths import ProjectPaths, get_paths
 from hmrec.stage6_close.bucket import FOLDERS_FILE, KEEP_COLUMNS, read_named_files
 from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
+from hmrec.stage6_close.images import parse_images
 from hmrec.stage6_close.resources import RESOURCE_COLUMNS as CLOUD_COLUMNS
 from hmrec.stage6_close.resources import TABLE, running_images
 from hmrec.stage6_close.settings import load_stage6_close
@@ -164,7 +170,9 @@ def parse_args() -> argparse.Namespace:
     command("written", "listings", "loose", "keys", "out").add_argument("--by", required=True)
     command("second-list", "listings", "loose", "written")
     judged = command("judge", "listings", "loose")
-    for added in (step, judged):
+    holds = command("bucket-after", "listings", "loose")
+    command("registry-after", "listing")
+    for added in (step, judged, holds):
         help_text = "what phase 2 wrote and is still there (may be repeated)"
         added.add_argument("--written", type=Path, action="append", default=[], help=help_text)
     for added in (command("live", "pointer", "health"), command("counts", "answer")):
@@ -555,6 +563,23 @@ def run_second_list(records: Path, args: argparse.Namespace) -> None:
     show(rows)
 
 
+def run_bucket_after(project: ProjectPaths, records: Path, args: argparse.Namespace) -> None:
+    """bucket_after.csv: what the bucket holds at the end, by folder."""
+    price = load_stage6_close(project.v2_configs_dir).usd_per_gib_month
+    listed_at = made_at(args.listings / FOLDERS_FILE)
+    rows = lists.holds_rows(objects_now(args), written_so_far(args), price, listed_at)
+    lists.write_table(records / lists.HOLDS_FILE, lists.HOLDS_COLUMNS, rows)
+    show(rows)
+
+
+def run_registry_after(records: Path, listing: Path) -> None:
+    """registry_after.csv: what the registry holds at the end."""
+    registry = parse_images(listing.read_text(encoding="utf-8").splitlines())
+    rows = images.after_rows(registry, made_at(listing))
+    lists.write_table(records / images.AFTER_FILE, images.AFTER_COLUMNS, rows)
+    show(rows)
+
+
 def run_judge(project: ProjectPaths, records: Path, args: argparse.Namespace) -> bool:
     """The rows that can be judged by now, into the look's after.csv; True if they held.
 
@@ -701,6 +726,10 @@ def main() -> int:
             run_written(records, args)
         case "second-list":
             run_second_list(records, args)
+        case "bucket-after":
+            run_bucket_after(project, records, args)
+        case "registry-after":
+            run_registry_after(records, args.listing)
         case "judge":
             passed = run_judge(project, records, args)
         case "plan-deletion":

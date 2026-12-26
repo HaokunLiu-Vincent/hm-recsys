@@ -14,6 +14,10 @@ from collections.abc import Mapping, Sequence
 from hmrec.stage7_cleanup.settings import Goes, KeptImages
 
 KEEP_FILE, DELETE_FILE = "images_keep.csv", "images_delete.csv"
+# The registry after the deletion, as listed. Stage 6's own table (registry_images.csv) cannot be
+# made any more: its config asks for the images of commits that the user has given up.
+AFTER_FILE = "registry_after.csv"
+AFTER_COLUMNS = ("image", "digest", "tags", "created_utc", "bytes", "listed_at_utc")
 IMAGE_COLUMNS = (
     "image",
     "digest",
@@ -25,6 +29,17 @@ IMAGE_COLUMNS = (
     "runs_now",
     "why",
 )
+
+
+def after_rows(registry: Sequence[Mapping[str, str]], listed_at: str) -> list[dict[str, str]]:
+    """registry_after.csv: one row per image that is still in the registry, oldest first.
+
+    Args:
+        registry: The images of a new listing (hmrec.stage6_close.images.parse_images).
+        listed_at: When it was made (UTC).
+    """
+    oldest_first = sorted(registry, key=lambda one: (one["created_utc"], one["digest"]))
+    return [{**one, "listed_at_utc": listed_at} for one in oldest_first]
 
 
 def reason(image: Mapping[str, str], rules: Sequence[KeptImages]) -> str:

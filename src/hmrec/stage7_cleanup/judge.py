@@ -17,7 +17,7 @@ was read before the first deletion is always the milestone's own table.
     service_check.csv      * the answers of the live service (scripts/v2_service_check.py)
     service_instances.csv  * the instances that answered them (v2-service-instances)
     restore_test.csv       four looks at one object (v2-object-state)
-    registry_images.csv    * the registry after the deletion (scripts/v2_stage6_close.py images)
+    registry_after.csv     * the registry after the deletion (v2-images-list)
     cloud_resources.csv    * the services, jobs, policies and tables after it
     table_counts.csv       * the rows of every kept BigQuery table, before and after
     incidents.csv          * the incidents of the alert policies (v2-incidents)
@@ -30,7 +30,6 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-from hmrec.stage6_close.images import IMAGE_COLUMNS as REGISTRY_COLUMNS
 from hmrec.stage6_close.resources import RESOURCE_COLUMNS as ANSWER_COLUMNS
 from hmrec.stage7_cleanup import after, images, lists
 from hmrec.stage7_cleanup.deletion import RUN_COLUMNS, RUNS_FILE
@@ -41,7 +40,7 @@ from hmrec.stage7_cleanup.settings import Stage7Cleanup
 RESTORE_FILE = "restore_test.csv"
 LIVE_FILE, ANSWERS_FILE = "live_service.csv", "service_check.csv"
 INSTANCES_FILE = "service_instances.csv"
-REGISTRY_FILE, CLOUD_FILE = "registry_images.csv", "cloud_resources.csv"
+REGISTRY_FILE, CLOUD_FILE = images.AFTER_FILE, "cloud_resources.csv"
 COUNTS_FILE, INCIDENTS_FILE = "table_counts.csv", "incidents.csv"
 # As scripts/v2_stage6_close.py resources writes the table: what the cloud answered, and when.
 CLOUD_COLUMNS = (*ANSWER_COLUMNS, "measured_at_utc")
@@ -200,7 +199,7 @@ def judge_rows(
         "the_registry": (
             (look / REGISTRY_FILE,),
             lambda: after.registry_seen(
-                digests(look / REGISTRY_FILE, REGISTRY_COLUMNS),
+                digests(look / REGISTRY_FILE, images.AFTER_COLUMNS),
                 digests(records / images.KEEP_FILE, images.IMAGE_COLUMNS),
             ),
         ),

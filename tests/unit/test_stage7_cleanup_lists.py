@@ -122,6 +122,25 @@ def test_the_second_list_holds_what_phase_2_wrote_into_a_folder_that_goes() -> N
             lists.second_list(written, bucket, folders)
 
 
+def test_what_the_bucket_holds_is_counted_by_folder(tmp_path: Path) -> None:
+    """At a price of one dollar a byte a month the cost of a folder is its bytes: 0 + 5 + 7 = 12."""
+    listed = lists.read_bucket(*write_listings(tmp_path / "listings"))
+    now = [one for objects in listed.values() for one in objects]
+    written = [one for one in now if one.key == "states/one/results/a.csv"]
+    rows = lists.holds_rows(now, written, 2.0**30, "2026-12-26T00:00:00+00:00")
+    assert [
+        (row["folder"], row["objects"], row["bytes"], row["usd_per_month"]) for row in rows
+    ] == [
+        (lists.NO_FOLDER, "2", "0", "0.0"),
+        ("pipelines", "1", "13", "13.0"),
+        ("states/one", "3", "12", "12.0"),
+        ("states/two", "1", "11", "11.0"),
+        (lists.IN_ALL, "7", "36", "36.0"),
+    ]
+    assert [row["written_by_phase_2"] for row in rows] == ["0", "0", "1", "0", "1"]
+    assert set(rows[0]) == set(lists.HOLDS_COLUMNS)
+
+
 def test_a_key_outside_the_states_may_not_go(tmp_path: Path) -> None:
     bucket = lists.read_bucket(*write_listings(tmp_path))
     with pytest.raises(ValueError, match="may not be on the delete list"):
