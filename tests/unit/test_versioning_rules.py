@@ -29,6 +29,7 @@ BUCKET_URL = re.compile("gs" + r"://[A-Za-z0-9]")
 TEXT_SUFFIXES = {".py", ".md", ".yaml", ".yml", ".toml", ".json", ".csv", ".txt", ".lock", ""}
 VERSIONING_GROUP = "versioning"
 TRACKING_GROUP = "tracking"
+FIGURES_GROUP = "figures"
 NEW_MODULES = (
     SRC / "data_manifest.py",
     SRC / "bootstrap_state.py",
@@ -67,6 +68,26 @@ def test_dvc_and_mlflow_are_in_groups_of_their_own() -> None:
     runtime_and_dev = _requirement_names(project["project"]["dependencies"] + groups["dev"])
     assert not runtime_and_dev & {"dvc", "mlflow"}
     assert "default-groups" not in project.get("tool", {}).get("uv", {})
+
+
+def test_matplotlib_is_in_a_group_of_its_own_that_only_the_tools_environment_installs() -> None:
+    project = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
+    groups = project["dependency-groups"]
+    assert _requirement_names(groups[FIGURES_GROUP]) == {"matplotlib"}
+    others = [requirement for name, group in groups.items() if name != FIGURES_GROUP
+              for requirement in group]  # fmt: skip
+    extras = [one for extra in project["project"]["optional-dependencies"].values()
+              for one in extra]  # fmt: skip
+    everywhere = _requirement_names([*project["project"]["dependencies"], *others, *extras])
+    assert "matplotlib" not in everywhere
+    # What installs packages names its groups one by one, and only the tools' line names this one.
+    makefile = (REPO / "Makefile").read_text(encoding="utf-8")
+    named = [line for line in makefile.splitlines() if f"--group {FIGURES_GROUP}" in line]
+    assert named == [line for line in makefile.splitlines() if line.startswith("TOOLS_GROUPS =")]
+    others = [*REPO.glob("Dockerfile*"), *(REPO / ".github").rglob("*.yml")]
+    if (REPO / ".git").exists():  # a checkout: an image holds neither a Dockerfile nor .github/
+        assert len(others) >= 6
+    assert not any(FIGURES_GROUP in path.read_text(encoding="utf-8") for path in others)
 
 
 def test_no_bucket_url_in_the_code_tree() -> None:

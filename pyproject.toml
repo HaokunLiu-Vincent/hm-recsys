@@ -48,6 +48,12 @@ dev = [
     "ruff>=0.5",
     "pyright>=1.1.380",
 ]
+# The figures of v2's final report (docs/v2/milestone_designs_v2.md §5.26). Only .venv-tools
+# installs this group (`make setup-tools`): no image and no ci job does, and the code loads
+# matplotlib only where it draws (hmrec.report_v2.drawing).
+figures = [
+    "matplotlib>=3.11.2",
+]
 # The recommendation service of M14 (docs/v1/mlops.md §9). Its image installs ONLY this
 # group (Dockerfile.serving: `uv sync --only-group serving`), so numpy is named here
 # too: the service needs nothing else of the project's dependencies.

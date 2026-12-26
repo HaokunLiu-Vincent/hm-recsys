@@ -1319,6 +1319,9 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+figures = [
+    { name = "matplotlib" },
+]
 serving = [
     { name = "fastapi" },
     { name = "numpy" },
@@ -1356,6 +1359,7 @@ dev = [
     { name = "pytest", specifier = ">=8.0" },
     { name = "ruff", specifier = ">=0.5" },
 ]
+figures = [{ name = "matplotlib", specifier = ">=3.11.2" }]
 serving = [
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "numpy", specifier = ">=2.5.4" },

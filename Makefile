@@ -312,7 +312,8 @@ rollback:
 # checker reads LightGBM's optional types differently (found on 2026-11-22: `make lint`
 # then reports an error in M7 code that did not change).
 #
-#   make setup-tools       create / update .venv-tools (the project + both groups)
+#   make setup-tools       create / update .venv-tools (the project + these two groups and
+#                          "figures", which draws the figures of v2's final report)
 #   make dvc ARGS="pull"   run a DVC command (README, "Data")
 #   make data-manifest     write configs/data_manifest.json from the DVC-tracked files
 #   make data-verify       compare the DVC-tracked files on disk with the manifest
@@ -330,10 +331,10 @@ export MLFLOW_DISABLE_TELEMETRY := true
 export DO_NOT_TRACK := true
 export MLFLOW_DISABLE_AGENT_HINT := 1
 TOOLS_ENVIRONMENT = .venv-tools
-TOOLS_GROUPS = --group versioning --group tracking
+TOOLS_GROUPS = --group versioning --group tracking --group figures
 TOOLS_RUN = UV_PROJECT_ENVIRONMENT=$(TOOLS_ENVIRONMENT) uv run $(TOOLS_GROUPS)
 
-## setup-tools: create / update .venv-tools with DVC and MLflow (never touches .venv)
+## setup-tools: create / update .venv-tools with DVC, MLflow and matplotlib (never touches .venv)
 setup-tools:
 	UV_PROJECT_ENVIRONMENT=$(TOOLS_ENVIRONMENT) uv sync $(TOOLS_GROUPS)
 
