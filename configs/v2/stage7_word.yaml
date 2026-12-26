@@ -12,7 +12,13 @@ words: |
   `a51a54c8fb0ec0dd04b76658612249fdf9d6427bd281fe51a4247c890dcf6512` may be deleted. That covers the
   drill service and the seven BigQuery tables of `resources.csv`. It holds for lists with exactly
   these sha256 and for nothing else.
+
+  The second word, of the same day, after the lists above were deleted: Yes. The three objects of
+  `objects_delete_second.csv` with the sha256
+  `c7b975bb2523d8456f792ae8572f17bd03a630dc348d84a13edac82ad39d24c2` may be deleted. This holds for a
+  list with exactly this sha256 and for nothing else.
 # List -> the sha256 it was named with.
 lists:
   objects_delete.csv: "9af6b75905539022bf31c9da1c2edad8bf8b29bcaa8e5091bed47252ee7b89a3"
   images_delete.csv: "a51a54c8fb0ec0dd04b76658612249fdf9d6427bd281fe51a4247c890dcf6512"
+  objects_delete_second.csv: "c7b975bb2523d8456f792ae8572f17bd03a630dc348d84a13edac82ad39d24c2"
