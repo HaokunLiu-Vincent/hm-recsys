@@ -7,3 +7,5 @@ plan_order,what,started_at_utc,ended_at_utc,minutes,planned_minutes
 7,the live service's look,2026-12-25T15:57:29Z,2026-12-25T16:00:29Z,3.0,10
 ,the drill service (its minutes are in the plan of the tables),2026-12-25T15:18:23Z,2026-12-25T15:18:36Z,0.2,
 8,"the seven BigQuery tables, and the look at services, tables, policies and incidents",2026-12-25T16:00:46Z,2026-12-25T16:02:44Z,2.0,4
+9,"the images, by the owner's run of infra/delete_images.sh: from the first to the last of the 108 deletions in the project's audit log",2026-12-26T01:44:49Z,2026-12-26T02:06:11Z,21.4,12
+10,"the end: the second small list, a listing, the registry, the live service, the services, tables, policies and incidents, and the soft-deleted versions",2026-12-26T02:11:10Z,2026-12-26T02:21:40Z,10.5,10

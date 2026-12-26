@@ -1,0 +1,6 @@
+what,gib,usd_per_month,usd_once,basis
+the v2 bucket now,13.286,0.27,,bucket_after.csv; 0.020 USD per GiB-month (configs/v2/stage6_close.yaml)
+"the v2 bucket's soft-deleted versions, until 2027-01-02",693.860,,3.19,"soft_deleted_after.csv, listed on 2026-12-26 at 02:21 UTC; the cost as planned (storage_plan.csv)"
+"the registry, as it says of itself",173.039,17.25,,"185,799,472,980 bytes stored on 2026-12-26 at 02:17 and at 02:22 UTC, after the last image went at 02:06; Google's page says unreferenced layers are deleted daily; about 0.10 USD per GiB-month above the first 0.5 GiB (infra/README.md, read on 2026-11-22)"
+"the registry, at most, once those layers are gone",11.672,1.12,,"registry_after.csv: the sizes of the 15 images added up; they share layers, so less is stored; the same price"
+"v1's bucket, not touched",35.171,0.70,,"infra/operate.sh state-size on 2026-12-26: inputs, pipeline state and DVC data added up; 0.020 USD per GiB-month"

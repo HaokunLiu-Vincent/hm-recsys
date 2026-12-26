@@ -6,3 +6,4 @@ phase 2: before anything is deleted,2026-12-25T15:15:26+00:00,60385,759221407626
 after retention on the pipeline,2026-12-25T15:46:08+00:00,56183,663861092113,4208,95360832505,"56183 objects: 56177 of 56177 listed ones unchanged, 0 missing, 0 changed; 6 written by phase 2; 0 others",True
 "after the list's first folder, scratch/s6m1-probe",2026-12-25T15:48:02+00:00,56169,663861090090,4222,95360834528,"56169 objects: 56163 of 56163 listed ones unchanged, 0 missing, 0 changed; 6 written by phase 2; 0 others",True
 after the whole delete list,2026-12-25T15:57:03+00:00,5795,14265401950,54596,744956522668,"5795 objects: 5789 of 5789 listed ones unchanged, 0 missing, 0 changed; 6 written by phase 2; 0 others",True
+after the second list,2026-12-26T02:11:53+00:00,5792,14265360091,54596,744956522668,"5792 objects: 5789 of 5789 listed ones unchanged, 0 missing, 0 changed; 3 written by phase 2; 0 others",True
