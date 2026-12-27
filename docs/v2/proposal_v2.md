@@ -4,8 +4,7 @@ configs/v2/final_report.yaml. Do not edit it here: change the source text, then 
 # v2 of a fashion recommender: the design, as it was built
 
 This document is for a reader who wants to change or rebuild a part of v2, or to know exactly how
-one part works. It assumes the [summary of the final report](final_report_v2.md#1-summary), and no
-more.
+one part works. It assumes only the [summary of the final report](final_report_v2.md#1-summary).
 
 - **What it describes**: the system as it was built and locked, in the present tense.
 - **What it is not**: results. They are in the [final report](final_report_v2.md). Where a choice
@@ -15,8 +14,8 @@ more.
   of the weekly run. This document sums both up.
 - **How to check it**: each section ends with the code, the configs and the locks that it describes.
   A script takes every number from those files, or from a committed result table.
-- **Its state**: an outline. The claims stand as bullets and tables, and the text follows after a
-  review.
+- **How it is ordered**: sections 4 to 6 follow an article through the three stages, and from
+  section 8 on the text follows a week through its run.
 
 Contents: [what v2 is for](#1-what-v2-is-for) · [the protocol](#2-the-protocol) ·
 [the data and the state](#3-the-data-and-the-state) · [recall](#4-recall) ·
@@ -40,16 +39,14 @@ made again and undone.**
 - A better weekly list than v1's, measured by MAP@12 on weeks on which v2 chose nothing.
 - A cascade in place of one ranker behind a short list. Recall is wide and cheap. Each later stage
   sees fewer articles and spends more on each.
-- The data choose the final ranker: LightGBM, DCNv2, or a blend of the two. None was the favourite
-  in advance.
+- The data choose the final ranker, without a favourite: LightGBM, DCNv2, or a blend of the two.
 - One weekly run for every customer. It trains, scores, publishes, and measures the week that just
   closed. What it makes is published, rolled back or withdrawn as a whole.
 
 ### What it does not try to do
 
 - It runs no model when a customer arrives. The service looks a finished list up.
-- Of what customers do, it knows only purchases. The data hold no stock, no page views, and nothing
-  of what a customer was shown.
+- The data hold purchases, but no page views, no stock, and nothing a customer was shown.
 - It runs no experiment on customers. Every result is measured on past weeks.
 - It does not choose its settings again by itself. A new setting needs a new lock.
 
@@ -60,8 +57,7 @@ made again and undone.**
   do nothing without v2's settings. v2 imports v1's functions where they compute the same thing.
 - **The heavy work runs on rented machines, by the minute.** Every job has a machine type, a time
   limit and an estimate of its cost (section 12).
-- **The repository is public, and the data are not in it.** No file holds a customer's purchases, a
-  bucket's name or a key.
+- **The repository is public.** No file holds a customer's purchases, a bucket's name or a key.
 - **A locked choice is not made again.** Each stage builds on the locked output of the one before.
 
 | Locks that this section describes |
@@ -79,13 +75,15 @@ its results. Where a person chose after seeing them, the lock says so.**
 
 ### The weeks
 
-- A week starts on a Wednesday. Its first day is the cut: what lies before it is history, and the
-  purchases of the week itself are the answers.
+- **Each stage has weeks of its own, later than those of the stage before.** A choice looks better
+  than it is on the weeks that made it. Later weeks show what it is worth.
+- A week starts on a Wednesday, because the data end on a Tuesday and Kaggle's week starts the day
+  after. Its first day is the cut: what lies before it is history, and the purchases of the week
+  itself are the answers.
 - One customer in one week is one question to the system. The code calls it a query. On past weeks
   these are the customers who bought something, in the weekly run all customers.
 - To predict a week, the pre-ranker and both rankers learn from the four weeks before it. So the
-  windows overlap: the first pre-ranker learns from the recall weeks, and the first ranker from the
-  pre-ranking weeks.
+  first pre-ranker learns from the recall weeks, and the first ranker from the pre-ranking weeks.
 
 | Weeks | In the code | Days | What is chosen on them | By which measure |
 |---|---|---|---|---|
@@ -99,6 +97,9 @@ its results. Where a person chose after seeing them, the lock says so.**
 showed there. v2 opened them after its locks and chose nothing on them.
 
 ### What keeps the answers out
+
+If one purchase of the week itself slips into a feature, every result built on it looks too good,
+and nothing in the result shows why. So code holds most of these rules:
 
 | Rule | What enforces it |
 |---|---|
@@ -114,30 +115,29 @@ showed there. v2 opened them after its locks and chose nothing on them.
   four weeks together, and better in at least three of them.
 - **Several options may pass.** Recall then takes the best one. The later stages prefer what is
   simpler or cheaper: among the options within 1% of the best, the first in the order of the config.
-  For trees, epochs and the length of a list, they take the smallest number that is close enough to
-  the best.
+  For trees, epochs and list length, they take the smallest number close enough to the best.
 - **Where training is random, its noise is measured first.** An option of the two neural recall
   models also has to win by more than the spread of their seeds. The search of the LightGBM ranker
   used the larger of 1% and that spread. Each option of DCNv2 is judged by the mean of three seeds.
-- The weekly updates of these two models have only three such weeks, because none comes before the
-  first one. Two of the three have to be better.
+- The weekly updates of those recall models have only three such weeks, because none comes before
+  the first one. Two of the three have to be better.
 - **A person still decided some things after seeing results of the selection weeks:**
   - **in recall**, how the channels share the places was planned anew after a first result, and the
     settings of the trending channel were picked by hand;
   - **in pre-ranking**, the locked model is a combination that was added after the search;
-  - **in ranking**, the number of trees, and the DCNv2 of the blend, which was picked among
-    eight whose blends had been reported.
+  - **in ranking**, the number of trees, and the DCNv2 of the blend, which was picked among eight
+    whose blends had been reported.
 
 ### The locks
 
-- A lock is one file for one stage. It holds what was chosen, the settings in force or the file that
-  holds them, the hashes of its models and of the tables it was written from, and what was measured.
+- A lock is one file for one stage, and what the next stage builds on. It holds what was chosen, the
+  settings in force or the file that holds them, the hashes of its models and of the tables it was
+  written from, and what was measured.
 - A script writes it once, from committed tables and configs. No lock is edited or replaced.
 - A job then applies the lock to the same weeks again, with the lists or the models that exist, and
   compares the result with the tables. It trains nothing.
 - Later code takes what was chosen from the lock. Settings that nobody chose stay in the stage's
-  config. The weekly run compares the hashes of the locks, and of the configs on its list, before
-  anything else.
+  config. The weekly run first compares the hashes of the locks and of the configs on its list.
 - Three of v1's locks still count. They hold the settings of v1's channels, most settings of its
   two-tower model, and the parameters of its LightGBM ranker.
 
@@ -167,11 +167,9 @@ reads it only through that record.**
 | Customers | 1,371,980 customers with their age on the day of the export. Membership and newsletter settings are from that day too, and v2 leaves them out |
 | Pictures and texts | one vector of 512 numbers for an article's picture (`CLIP ViT-B/32`) and one of 384 for its description (`all-MiniLM-L6-v2`), made outside this project |
 
-- The tables are prepared once. Long ids become small numbers, and days are counted from the first
-  day of the data.
+- The tables are prepared once. Long ids become small numbers, and dates the days since the first.
 - The prepared tables carry the hash of their settings. A reader with other settings is refused.
-- An age counts as one of five ranges. A missing age and an impossible one each have a range of
-  their own.
+- An age counts as one of five ranges. A missing and an impossible age have ranges of their own.
 - An article is **active** in a week if it sold at least three times in the 28 days before. Most
   channels offer active articles only.
 
@@ -180,14 +178,13 @@ reads it only through that record.**
 - The code calls a week's first day its anchor. Everything is computed as of an anchor.
 - A query's number holds its week, so no two weeks share one. The rest of it is the customer's place
   among the buyers on past weeks, and the customer's own number in the weekly run.
-- The calendar file ends with the last test week. Code that needs the Kaggle week adds it to its own
-  view.
+- The calendar file ends with the last test week. Code for the Kaggle week adds it to its own view.
 
 ### The folders of one weekly run
 
 A **state** is one folder of the bucket. States of earlier stages are read, never written. This is
 the work state of one weekly run: `{week}` is the week it predicts, `{closed}` the week that just
-ended, `{group}` one group of customers.
+ended, `{group}` one group of customers. On the right is the task that writes it (section 8).
 
 ```
 inputs/                           the run's own purchases, all before the anchor     c1-ingest
@@ -215,10 +212,10 @@ ranking/{closed}/samples          the same for the two rankers                  
 
 ### Records and hashes
 
-- A step writes its files in a place of its own, moves them to where they belong, and writes the
-  record last. Files without their record stop the next run, and a person looks at them.
-- A finished output is never written again. Only result tables grow by rows, and they have no
-  record.
+- A step writes its files aside, moves them to where they belong, and writes the record last. The
+  bucket moves files, not folders, so a step can end halfway, and only the record says that all are
+  there. Files without their record stop the next run, and a person looks at them.
+- A finished output is never written again. Only result tables grow by rows, without a record.
 - A record names a file by its place in its state, or by its place in the bucket if it lies in
   another state. It never names the bucket.
 - A job copies the inputs to its own disk and compares each file with a committed list of hashes.
@@ -237,6 +234,9 @@ ranking/{closed}/samples          the same for the two rankers                  
 places belong to one neural model.**
 
 ### What every channel does
+
+What no channel names, no later stage can bring back. So this stage is judged by the purchases that
+it finds, and not yet by their order.
 
 - A channel gets the queries of a week and the history before it. It returns a ranked list of
   articles for each customer, with a rank and a score.
@@ -294,13 +294,11 @@ places belong to one neural model.**
 ### The sequence model
 
 - It is a GRU4Rec: a recurrent layer reads the last 50 purchases in their order, and its last state
-  is the customer's vector. It knows nothing else of the customer. A customer without a purchase has
-  no vector.
+  is the customer's vector. It knows nothing else. A customer without a purchase has no vector.
 - Its article's side has the design of the two-tower model's, with weights of its own. The loss is
   the same, with batches of 1,024 rows and temperature 0.05.
 - Its base model took five epochs at 0.001 on the same days. Its weekly update takes one epoch at
-  0.0001, also with 50% older rows. The rate stays the same within a training, and no customer is
-  held out.
+  0.0001, also with 50% older rows. The rate is constant, and no customer is held out.
 - **It names no candidate.** Its first 50 places would add only 0.27 articles per customer to the
   longest list. Its dot product is a feature of the pre-ranker and of both rankers.
 
@@ -311,12 +309,11 @@ places belong to one neural model.**
   pass on purchases of new articles.
 - **Who gets places.** Repurchase and the same-product channel start with 100 places each, which
   hold most of what they can find. Then 50 places at a time go to the channel that adds the most
-  purchases found for each article added, over the recall weeks together. A step is never taken
-  back.
+  purchases found for each article added, over the recall weeks together. No step is undone.
 - **One computation for every length.** The lock holds the lengths 800, 1,000, 1,200 and 1,500. No
   channel has more places in a shorter list than in a longer one. So the lists are made once, with
-  the places of the longest, joined, and then cut. The pre-ranking stage chose among the lengths
-  (section 5).
+  the places of the longest, joined, and then cut. A person took the longest from the curve of
+  recall against length, as planned; the rule chose the served one (section 5).
 - **The limit of this stage**: the channels and their places were chosen on the recall weeks only,
   by the share of purchases that the union finds under the same limit of candidates. Whether a
   channel's candidates end up in the final list was not part of the choice.
@@ -348,8 +345,10 @@ places belong to one neural model.**
 
 ## 5. Pre-ranking
 
-**A small LightGBM reads 38 cheap features of every candidate and keeps the best 300 for each
-customer.**
+**A small LightGBM reads 38 cheap features of every candidate and keeps each customer's best 300.**
+
+It cuts the list before the features get expensive: those of the rankers are computed only for the
+articles that it keeps. The number 300 was fixed in the plan and is not the result of a search.
 
 ### Its table
 
@@ -370,19 +369,17 @@ customer.**
 - A channel's score exists only for the articles that it named. The dot products are computed for
   every candidate whose customer and article both have a vector.
 - 30 features formed the first version. The last two rows of the table are eight more. Of these the
-  rule kept one, the co-purchase score. The others came with the settings that we took after the
-  results.
+  rule kept one, the co-purchase score. The rest came with settings taken after the results.
 
 ### Its training rows
 
 - They come from the four weeks before the predicted one, and from the longest list of each, 1,500.
-- Every purchase on that list is a row. For each of them, 40 articles of the list that the same
-  customer did not buy are drawn. **Then only the rows inside the served 800 stay**, about half of
-  all.
+- Every purchase on that list is a row. For each, 40 articles of the list that the customer did not
+  buy are drawn. **Then only the rows inside the served 800 stay**, about half of all. So one draw
+  served every length that was compared, and it is still made this way.
 - A customer of whose purchases the longest list holds none gives no row.
 - The draw goes on to 160 in a fixed order, so a smaller number is the beginning of the same draw.
-  It depends on the query's number and one seed. For the same candidates it is the same in every
-  run.
+  It depends only on the candidates, the query's number and one seed.
 
 ### The model and the cut
 
@@ -391,8 +388,7 @@ customer.**
   trained from nothing every week.
 - We took these settings after the results were seen. The rule had chosen others, which kept fewer
   purchases ([final report](final_report_v2.md#where-our-rule-chose-wrongly)).
-- The model scores the list of length 800 and keeps the first 300. A tie goes to the smaller article
-  number.
+- It scores the list of length 800 and keeps the first 300. Ties are broken as in recall.
 - 800 is the shortest length that no longer one beat by the rule. For new articles, and for
   customers without an earlier purchase, the share kept had to reach 0.8 times the overall share.
 
@@ -416,22 +412,20 @@ of their standardised scores.**
 | `f2` | 2 | the score and the rank of the pre-ranker | no |
 | `f3` | 2 | the scores of two channels without places | no |
 
-- The columns were fixed before the first result. The four unused ones are options that did not pass
-  the rule.
+- The columns were fixed before the first result. The four unused ones did not pass the rule.
 
 ### The training rows
 
 - The kept articles of the four weeks before the predicted one. Every purchase among them is a row,
   with up to 40 others of the same customer drawn for each.
 - A customer without a purchase among the 300 gives no row.
-- Both rankers learn from the same rows.
+- Both rankers learn from the same rows, so a difference between them does not come from the data.
 
 ### LightGBM
 
 - Its parameters are v1's, read from v1's lock: lambdarank over the first 30 places, learning rate
   0.05, 31 leaves with at least 500 rows. Each tree sees 80% of the features and 80% of the rows.
-- It is trained to 1,000 trees and read at 600. We chose that number after the results; the rule had
-  read 400.
+- It is trained to 1,000 trees and read at 600, chosen after the results. The rule read 400.
 
 ### DCNv2, as built
 
@@ -445,8 +439,7 @@ of their standardised scores.**
 | Loss | 0.7 times a loss over the customer's rows, plus 0.3 times a yes-or-no loss for each row. The first is the logarithm of the sum of exp(score) over the rows, less the mean score of the bought ones |
 | Training | three epochs of AdamW, weight decay 0.0001, on one GPU. The rate starts at 0.0005 and falls along a cosine, once an epoch. Before each epoch the customers of all four weeks are shuffled together, and a batch holds whole customers, up to 4,096 rows. The weights after the last epoch are used |
 
-- It has 116,061 parameters. One seed sets the first weights, the dropout and the order of the
-  customers.
+- It has 116,061 parameters. One seed sets first weights, dropout and the order of the customers.
 - An embedding of the article's ID and attention over past purchases were tried. Both exist in the
   code and are off ([final report](final_report_v2.md#lightgbm-against-dcnv2)).
 - We chose this DCNv2 after the results. The rule had chosen one epoch, at twice the rate.
@@ -461,11 +454,9 @@ of their standardised scores.**
   standard deviation, that of these articles and not an estimate for more. If a ranker gives a
   customer's articles all the same score, it counts as zero. The raw scores of the two lie on
   different scales.
-- The two are added with weight 0.5 each. The first 12 are served, and a tie goes to the smaller
-  article number.
+- The two are added with weight 0.5 each. The first 12 are served, ties broken as before.
 - The choice was made on three seeds of DCNv2, and one of them serves.
-- The lock names LightGBM alone as the alternative. It is served when DCNv2 is not there
-  (section 9).
+- The lock names LightGBM alone as the alternative, for a week without DCNv2 (section 9).
 
 | Code that this section describes | Configs | Locks |
 |---|---|---|
@@ -481,8 +472,7 @@ through a few doors, and each writes the read down first.**
 - For one customer and one week, go down the list. At each article that was bought, note the share
   of bought ones up to there. Add these notes and divide by the number of different articles bought,
   or by 12 if it is smaller.
-- An article bought twice in the week counts once. A customer without a list scores zero and stays
-  in the mean.
+- An article bought twice counts once. A customer without a list scores zero and stays in the mean.
 - The mean runs over all customers of all weeks together, so a week with more buyers weighs more.
   For one week this is Kaggle's definition.
 
@@ -536,10 +526,10 @@ files, and decides what to publish.**
 
 ### The tasks
 
-A run for every customer has 49 tasks of fifteen kinds today. **Two such runs were made, and they had
-48**, because `o4-ready` came after them. So did the repeatable update of the sequence model, the
-check `trace`, the question to a model's file (section 10) and the limits of section 11. These ran
-with 68,984 customers. The final report lists
+A run for every customer has 49 tasks of fifteen kinds today. **Two such runs were made, and they
+had 48**, because `o4-ready` came after them. So did the repeatable update of the sequence model,
+the check `trace`, the question to a model's file (section 10) and the limits of section 11. These
+ran with 68,984 customers. The final report lists
 [what was shown at which scale](final_report_v2.md#at-which-scale-each-property-was-shown).
 
 | Task | What it does | Waits for | Machine | Limit, minutes |
@@ -561,7 +551,8 @@ with 68,984 customers. The final report lists
 | `o8-publish` | checks the release, publishes it, writes the monitoring | `o7-decide` | CPU | 60 |
 
 - The tasks that begin with "c" close the week that ended. Those that begin with "o" open the next
-  one, and none of them starts before all of the first have ended well.
+  one. They need the closed week's training rows and the updated models, so none of them starts
+  before all of the first have ended well.
 - Each task is a container on a machine of its own. The orchestrator is Vertex AI Pipelines. It
   decides the order, and the project's own records decide what is finished.
 - **The first run of a state** has no week to close and nothing to update. It starts from models,
@@ -569,12 +560,13 @@ with 68,984 customers. The final report lists
 
 ### The groups of customers
 
-- The customers are cut into eighteen groups of at most 76,222, and four groups are in work at a
-  time. The region allows three of the CPU machines at once, so a further one waits.
+- The customers are cut into eighteen groups of at most 76,222. That is about one week's buyers, the
+  size at which the time and the memory of every step had been measured. At most four groups are in
+  work at a time: the region allows three of the CPU machines at once, and a further one waits.
 - For the code a group is a week of its own, with all its folders. So the functions of the final
   test run on it unchanged.
-- When a week closes, its buyers are spread over all groups. Their rows are moved together, and
-  nothing is computed again.
+- When a week closes, its buyers are spread over all groups. `c3-samples` moves their rows and lists
+  together, and computes no feature again. `c2-evaluate` measures those lists, so it comes second.
 
 ### The clock
 
@@ -592,8 +584,7 @@ with 68,984 customers. The final report lists
 - An attempt goes on only with the code and the images that opened it. With new code the week starts
   again as a new attempt, and closing the old one is a person's decision.
 - No two tasks that can run at the same time write the same file.
-- Every try writes a record when it starts. So the next run finds a try that was killed, and writes
-  that down.
+- Every try writes a record when it starts. So the next run finds a killed try and writes it down.
 - If the platform starts a container twice, the second one leaves without doing anything.
 
 ### What makes two runs of one week equal
@@ -601,10 +592,8 @@ with 68,984 customers. The final report lists
 - Both weekly updates use deterministic algorithms and a seed of their week. Run twice, they gave
   the same weights to the last bit.
 - LightGBM gives the same model on the same machine type with the same number of threads.
-- Two fits of matrix factorisation can differ in the last digits. So a run fits once, and every
-  group reads that fit.
-- DCNv2 is trained on a GPU and cannot be repeated to the last bit. So the served list of a few
-  customers can change.
+- Two fits of matrix factorisation can differ in the last digits. So a run fits once for all groups.
+- DCNv2's training on a GPU cannot be repeated to the last bit. So a few served lists can change.
 
 | Code that this section describes | Configs |
 |---|---|
@@ -664,7 +653,8 @@ If one fails, nothing is published, the service keeps what it has, and the attem
 
 ### A week without DCNv2
 
-- If DCNv2 fails, every customer gets LightGBM's list. No release mixes the two.
+- If DCNv2 fails, every customer gets LightGBM's list. No release mixes the two, so a week has one
+  served order to be measured by.
 - The files decide, not the orchestrator: a task looks which lists are complete for every group. If
   LightGBM's are not complete either, nothing is published.
 - The release is marked as degraded, an alert is sent, and the run still counts as failed.
@@ -705,8 +695,7 @@ week to week are also asked what they are.**
 
 - Every week three of them are trained from nothing, and matrix factorisation is fitted again. The
   other two are updated, so a wrong update would live on in every later week.
-- **A release moves as one.** A rollback changes all lists at once, and the models stay with their
-  release.
+- **A release moves as one.** A rollback changes all lists at once, and no model leaves its release.
 - **A feature leads back to its model.** The record of each table names the vectors it was computed
   from and the models behind them. The co-purchase score has no model. Its lists of partners are
   named instead.
@@ -714,8 +703,7 @@ week to week are also asked what they are.**
   updates old stood under the new one's name, and every record agreed. All checks passed, and the
   rehearsal release was published. Only the monitoring flagged it, and it would not have flagged a
   model one to three updates old.
-- **Since then the file is asked for its own week**, and an update that changed no weight stops the
-  run.
+- **Since then the file is asked for its week**, and an update that changed no weight stops the run.
 - **What the two do not see**: an update on the wrong rows that saves the right week, and a file
   whose own words were changed. Neither says that an update was a good one.
 - **The earlier, the cheaper.** With every customer, a wrong update costs about 0.25 USD if the
@@ -734,6 +722,9 @@ week to week are also asked what they are.**
 
 **A run measures the week it makes and the week that closed. A value outside its limit is written
 down, and some of them send an email. Only a failed check or a failed task stops a run.**
+
+The checks of section 9 ask whether a release is complete and belongs together. The signals here ask
+whether it behaves like the weeks before it.
 
 ### The scores that feed the rankers, in layers
 
@@ -794,8 +785,7 @@ down, and some of them send an email. Only a failed check or a failed task stops
 
 ## 12. Compute and cost
 
-**Everything runs on a machine without a GPU, except the training of neural networks and the scores
-of DCNv2.**
+**Everything runs on a CPU machine, except training the neural networks and scoring with DCNv2.**
 
 | Step | Machine | Why |
 |---|---|---|
@@ -839,8 +829,7 @@ of DCNv2.**
 ## 13. The code
 
 **One code tree serves v1 and v2. A stage imports the code of the stages before it and never that of
-a later one.** [The code map](../code_map.md) says of every file what it does, and with which files
-to begin.
+a later one.** [The code map](../code_map.md) says what every file does, and with which to begin.
 
 - **The layers**, from the top: scripts that read arguments, call a function and write its result;
   the packages of the stages and tasks; shared functions for dates, metrics, vectors, locks and
@@ -878,8 +867,7 @@ that we designed and did not write.**
 - An alert when a run is cancelled.
 - Alerts on the errors and the response times of the service, and a test under load.
 - An experiment on customers, and measures of what they do with a list.
-- Limits for the watched scores from weeks with every customer. Today's come from weeks with buyers
-  only.
+- Limits for the watched scores from weeks with every customer. Today's come from buyers alone.
 - A rule for when to choose the settings again.
 - A regular test of what each watched score is worth to the rankers.
 
