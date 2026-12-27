@@ -51,10 +51,10 @@ missing here, or when its first line has changed.
 | [Machines, images and jobs](#machines-images-and-jobs) | 32 | 13 | 4 |
 | [The cloud: set-up, costs and clean-up](#the-cloud-set-up-costs-and-clean-up) | 40 | 1 | 6 |
 | [Shared tools](#shared-tools) | 7 | 7 | 1 |
-| [The documents](#the-documents) | 32 |  | 2 |
+| [The documents](#the-documents) | 35 |  | 3 |
 | [v1: its experiments and its final evaluation](#v1-its-experiments-and-its-final-evaluation) | 98 |  | 10 |
 | [v1: its weekly pipeline and its service](#v1-its-weekly-pipeline-and-its-service) | 50 |  | 4 |
-| **Together** | **787** | **288** | **84** |
+| **Together** | **790** | **288** | **85** |
 
 ## Where to begin reading
 
@@ -1232,7 +1232,8 @@ read the locks of v1, and write tables and records.
 ## The documents
 
 The report, the design document and the front page take each number from a committed file, and their
-figures are drawn by script. This map is written by script too.
+figures are drawn by script. pandoc makes the report's Word version from its Markdown file. This map
+is written by script too.
 
 ### Texts with numbers, and figures
 
@@ -1263,6 +1264,9 @@ figures are drawn by script. This map is written by script too.
 |  | [`report_v2/figure_union.py`](../src/hmrec/report_v2/figure_union.py) | The figure `union_gain`: what each channel is worth to the union (v2-s7-m2). |
 |  | [`report_v2/figure_weeks.py`](../src/hmrec/report_v2/figure_weeks.py) | The figure `test_weeks`: v2 against v1, week by week, with the scores below (v2-s7-m2). |
 |  | [`report_v2/figure_record.py`](../src/hmrec/report_v2/figure_record.py) | What each figure was drawn from, and whether it still holds (v2-s7-m2). |
+|  | [`report_v2/word.py`](../src/hmrec/report_v2/word.py) | The Word version of the final report: the text that pandoc writes it from (v2-s7-m3). |
+|  | [`report_v2/word_look.py`](../src/hmrec/report_v2/word_look.py) | How the Word version of the final report looks (v2-s7-m3). |
+|  | [`report_v2/word_record.py`](../src/hmrec/report_v2/word_record.py) | What the Word version of the final report was made from, and what is in it (v2-s7-m3). |
 |  | [`scripts/v2_final_report.py`](../scripts/v2_final_report.py) | CLI for the texts of v2 whose numbers have a source, on the laptop (hmrec.report_v2; v2-s7-m2). |
 
 ### This map
@@ -1281,6 +1285,7 @@ figures are drawn by script. This map is written by script too.
 | | File | What it says of itself |
 |---|---|---|
 |  | [`configs/v2/final_report.yaml`](../configs/v2/final_report.yaml) | Where every number and figure of v2's texts comes from (v2-s7-m2 and v2-s7-m3; docs/v2/milestone_designs_v2.md §5.26 and §5.27). |
+|  | [`configs/v2/final_report_word.yaml`](../configs/v2/final_report_word.yaml) | The Word version of v2's final report, made by `make report-word` (v2-s7-m3; docs/v2/milestone_designs_v2.md §5.27). |
 |  | [`configs/code_map.yaml`](../configs/code_map.yaml) | The map of the code, docs/code_map.md (v2-s7-m3; docs/v2/milestone_designs_v2.md §5.27). |
 
 ## v1: its experiments and its final evaluation

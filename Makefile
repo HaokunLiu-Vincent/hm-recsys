@@ -13,7 +13,7 @@ export OMP_NUM_THREADS := 6
 .PHONY: weekly image-weekly replay-compare image-replay-compare
 .PHONY: service-image-build service-image-run serve serving-set rollback
 .PHONY: setup-orchestration orchestration-test orchestration-check
-.PHONY: report report-check code-map
+.PHONY: report report-check report-word code-map
 
 ## setup: create / update .venv from uv.lock (the dev group and the serving group)
 # --group serving: FastAPI and uvicorn, for the tests of the recommendation service (M14).
@@ -332,6 +332,7 @@ rollback:
 #   make test-tools        the tracking tests with MLflow installed (a real SQLite store)
 #   make report            draw the figures of v2's final report and write its text
 #   make report-check      draw every figure again and compare it with the committed file
+#   make report-word       the Word version of that report (runs in .venv; needs pandoc)
 #
 # Neither tool reports usage to its maker from this repository: DVC's analytics are off in
 # .dvc/config and here; MLflow's telemetry is switched off here and in hmrec.tracking.store.
@@ -385,6 +386,11 @@ report:
 ## report-check: draw every figure again into a temporary folder and compare the files
 report-check:
 	$(TOOLS_RUN) python scripts/v2_final_report.py redraw
+
+## report-word: the Word version of v2's final report, with its record (brew install pandoc)
+# ARGS="--into <folder>" writes the file there and leaves the committed one as it is.
+report-word:
+	uv run python scripts/v2_final_report.py word $(ARGS)
 
 ## test-tools: the tracking tests where MLflow is installed (sync into a real SQLite store)
 test-tools:

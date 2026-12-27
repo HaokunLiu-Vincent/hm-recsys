@@ -1458,6 +1458,14 @@ The user's task and decisions of 2026-12-27 (`docs/v2/decisions_v2.md`). It read
   | Data, and the layout of the data | `docs/running.md`; `README.md` keeps one row of a table | it says plainly that the vectors of the articles' pictures and texts are not in the repository and cannot be made with it |
   | Milestones and scripts of v1 | `docs/running.md` | v2's scripts stand in the code map |
   | The copyright line | `README.md` | |
+- **The Word version of the final report** is made by one command, `make report-word`, from the report's Markdown file, with pandoc 3.15. pandoc is on the laptop only (Homebrew): no image and no ci job has it.
+  - **Three modules prepare and check the file, and the script calls pandoc**: `hmrec.report_v2.word` changes the text on its way, `word_look` the paper and the styles, and `word_record` keeps the record and reads what is in the file. The settings are `configs/v2/final_report_word.yaml`.
+  - **What changes on the way.** A link to a file of this repository leads to that file on GitHub, on `main`. A picture and its caption become one figure, so they stay on one page, and the picture's description is its alternative text. A table's columns are as wide as their texts need, so no number breaks. The first page says that the Markdown file is the original, and where it lies.
+  - **The look.** pandoc's default look fails on A4: it names no paper, all columns of a table are equally wide, and tables have the size of the text. So the script changes pandoc's own reference document each time: A4, 10.5 points, 8.5 in tables, thin lines between a table's rows, page numbers. No Word file is kept as a pattern.
+  - **Before the file is written, it is read again**: it must hold the letters of the report and nothing else, exactly the report's figures, no person in its properties, and no path of a computer.
+  - **The record** is `docs/v2/final_report_v2.word.csv`: the sha256 of the report, of each figure, of the settings and the two modules that shape the file, and of the Word file, and pandoc's version. A test compares it with the files, as for the figures. Two builds give the same bytes on one machine with one version of pandoc, because the day in the file's properties stands in the settings.
+  - **A Word file is an archive**, so a search in its bytes finds no name in it. The publication-rule test now opens the Word files that git tracks and searches their parts (`tests/unit/test_infra_rules.py`).
+  - Phase 1 makes a trial in an ignored folder. The committed file, its record and the test on both come in phase 2.
 
 ## 6. What is not decided yet
 

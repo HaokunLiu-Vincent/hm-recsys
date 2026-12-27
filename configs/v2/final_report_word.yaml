@@ -1,0 +1,27 @@
+# The Word version of v2's final report, made by `make report-word` (v2-s7-m3;
+# docs/v2/milestone_designs_v2.md §5.27). Read by hmrec.report_v2.word only.
+
+text: docs/v2/final_report_v2.md  # the original
+file: docs/v2/final_report_v2.docx
+record: docs/v2/final_report_v2.word.csv
+
+# A link to a file of this repository becomes a link to it on GitHub, on this branch.
+repository: https://github.com/HaokunLiu-Vincent/hm-recsys
+branch: main
+
+# Stands on the first page, below the title. {original} becomes the path of the original and leads
+# to it on GitHub.
+note: >-
+  This Word file is a copy. The original of the report is the Markdown file {original} in the
+  project's repository on GitHub. A script made the copy from it, and nothing was changed by hand.
+
+# The day that the file's properties name. It stands here, and is not the day of the build, so that
+# two builds of the same report give the same bytes.
+day: 2026-12-27
+language: en-GB  # what Word checks the spelling by
+
+paper_cm: [21.0, 29.7]  # A4: its width and its height
+margin_cm: 2.2
+title_points: 22  # so that the title stays on one line
+text_points: 10.5
+table_points: 8.5  # also that of small print

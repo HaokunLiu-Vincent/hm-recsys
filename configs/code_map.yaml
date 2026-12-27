@@ -913,8 +913,9 @@ parts:
 
   - title: The documents
     text: >-
-      The report, the design document and the front page take each number from a committed file, and their
-      figures are drawn by script. This map is written by script too.
+      The report, the design document and the front page take each number from a committed file, and
+      their figures are drawn by script. pandoc makes the report's Word version from its Markdown
+      file. This map is written by script too.
     groups:
       - title: Texts with numbers, and figures
         files:
@@ -932,6 +933,9 @@ parts:
           - src/hmrec/report_v2/figures.py
           - src/hmrec/report_v2/figure_*.py
           - src/hmrec/report_v2/figure_record.py
+          - src/hmrec/report_v2/word.py
+          - src/hmrec/report_v2/word_look.py
+          - src/hmrec/report_v2/word_record.py
           - scripts/v2_final_report.py
       - title: This map
         files:
@@ -943,6 +947,7 @@ parts:
           - scripts/code_map.py
     configs:
       - configs/v2/final_report.yaml
+      - configs/v2/final_report_word.yaml
       - configs/code_map.yaml
 
   # ------------------------------------------------------------------ v1's own parts

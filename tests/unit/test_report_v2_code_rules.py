@@ -46,6 +46,9 @@ MODULES = (
     "settings.py",
     "tables.py",
     "text.py",
+    "word.py",
+    "word_look.py",
+    "word_record.py",
 )
 SCRIPT = REPO / "scripts" / "v2_final_report.py"
 ALLOWED = ("hmrec.config", "hmrec.report_v2")

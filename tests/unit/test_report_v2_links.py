@@ -2,7 +2,7 @@
 
 import pytest
 
-from hmrec.report_v2.links import moved, path_from_root, seen_from
+from hmrec.report_v2.links import moved, path_from_root, pictures, seen_from
 
 DESIGN = "docs/v2/design.md"
 
@@ -45,3 +45,5 @@ echo "[no link](v2/report.md)"
 """
     )
     assert moved(text, "docs/readme.source.md", "docs/other.md") == text  # the same folder
+    assert pictures(text) == ["v2/figures/a.png"]
+    assert pictures("```\n![no picture](b.png)\n```\n") == []

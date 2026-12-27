@@ -1,7 +1,7 @@
 """Static rules of the cloud scripts and the workflows (stage 3, M13 and M14; AGENTS.md §12).
 
     1. The repository is public: the names of the cloud project (infra/.env, which
-       git ignores) are in no tracked file.
+       git ignores) are in no tracked file, and in no part of a tracked Word file.
     2. infra/setup.sh grants nothing at the level of Owner or Editor (it only
        REMOVES the Editor role Google gives the Compute Engine default service
        account), creates no key file, makes nothing public, and every grant has a
@@ -28,12 +28,14 @@ allow-list), so inside an image there is nothing to check: every test has an
 explicit branch for that case and says why it holds there.
 """
 
+import io
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Any
@@ -99,6 +101,20 @@ def _private_values(env_file: Path) -> list[str]:
     return private
 
 
+def _with_parts(content: bytes) -> bytes:
+    """The bytes of a file, followed by those of its parts if it is an archive.
+
+    A Word file is a .zip file: its parts are compressed, so a search in the bytes of the file
+    itself finds nothing that they hold.
+    """
+    if not content.startswith(b"PK\x03\x04"):
+        return content
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        names = archive.namelist()
+        return b"\n".join([content, *(name.encode("utf-8") for name in names),
+                           *(archive.read(name) for name in names)])  # fmt: skip
+
+
 def _code_lines(path: Path) -> list[str]:
     """The lines of a shell script that are not comments."""
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -147,7 +163,7 @@ def test_the_names_of_the_cloud_project_are_in_no_tracked_file() -> None:
         path = REPO / name
         if name == "" or not path.is_file():
             continue
-        content = path.read_bytes()
+        content = _with_parts(path.read_bytes())
         for value in private:
             if value.encode("utf-8") in content:
                 # The value itself is not put into the message: a test log may be published.
@@ -171,8 +187,9 @@ def test_the_names_of_the_cloud_project_are_in_nothing_staged_for_a_commit(
         return
     # The values reach git through a file, never on the command line: a failed assertion
     # prints the command it ran, and a test log may be published.
+    private = _private_values(env_file)
     patterns = tmp_path / "private_values.txt"
-    patterns.write_text("\n".join(_private_values(env_file)) + "\n", encoding="utf-8")
+    patterns.write_text("\n".join(private) + "\n", encoding="utf-8")
     search = subprocess.run(
         ["git", "grep", "--cached", "--fixed-strings", "--files-with-matches", "-z"]
         + ["-f", str(patterns)],
@@ -184,8 +201,29 @@ def test_the_names_of_the_cloud_project_are_in_nothing_staged_for_a_commit(
     # git grep exits with 1 when nothing matches, 0 when something does, above 1 on an error.
     assert search.returncode in (0, 1), "git grep could not search the index"
     staged = [name for name in search.stdout.split("\0") if name != ""]
+    # git grep does not look into the parts of a Word file.
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.docx"],
+        cwd=REPO, check=True, capture_output=True, text=True,
+    )  # fmt: skip
+    for name in filter(None, listing.stdout.split("\0")):
+        blob = subprocess.run(
+            ["git", "cat-file", "blob", f":{name}"], cwd=REPO, check=True, capture_output=True
+        )
+        content = _with_parts(blob.stdout)
+        staged += [name for value in private if value.encode("utf-8") in content]
     found = [f"{name} holds a private value of infra/.env" for name in staged]
     assert found == []
+
+
+def test_a_private_name_inside_a_word_file_would_be_found() -> None:
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", "<w:t>a-private-name</w:t>" * 20)
+    content = file.getvalue()
+    assert b"a-private-name" not in content  # what the search of the file alone would say
+    assert b"a-private-name" in _with_parts(content)
+    assert _with_parts(b"any other file") == b"any other file"
 
 
 def test_the_pre_commit_hook_runs_the_publication_rule_tests() -> None:

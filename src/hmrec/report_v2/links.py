@@ -10,6 +10,7 @@ from posixpath import dirname, join, normpath, relpath
 
 # The target of [a link](target) and of ![a picture](target); no target here holds a bracket.
 TARGET = re.compile(r"(?<=\]\()[^()<>\s]+(?=\))")
+PICTURE = re.compile(r"!\[[^\[\]]*\]\(([^()<>\s]+)\)")
 # A block of code, with its first and last line. What looks like a link inside it is none.
 CODE_BLOCK = re.compile(r"^```.*?^```$", flags=re.MULTILINE | re.DOTALL)
 WEB_ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*:", flags=re.IGNORECASE)
@@ -28,6 +29,11 @@ def with_links(text: str, change: Callable[[str], str]) -> str:
 def _changed(text: str, change: Callable[[str], str]) -> str:
     """The same for a text without a block of code."""
     return TARGET.sub(lambda found: change(found.group()), text)
+
+
+def pictures(text: str) -> list[str]:
+    """The targets of the pictures that a text shows, in their order."""
+    return PICTURE.findall(CODE_BLOCK.sub("", text))
 
 
 def leads_into_the_repository(target: str) -> bool:
