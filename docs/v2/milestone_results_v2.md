@@ -1608,7 +1608,20 @@ Part A's second run ran on 2026-12-05 as five CPU jobs on `c4-highcpu-16`: one j
 | 1,500 | R5 | 50 | 1,493.5 | 0.5732 | -0.10% | 0 |
 | 1,500 | R6 | 1,200 | 1,488.3 | 0.5551 | +3.17% | 4 |
 
-- R1 and R4 have no place in the curve at 800 or 1,000, and R4 none at any budget: a channel without places is not in a locked union. Without R5, the union at 800 and at 1,500 is higher than with it (−1.61% and −0.10%); without R2 at 800 too (−1.01%).
+- R1 and R4 have no place in the curve at 800 or 1,000, and R4 none at any budget: a channel without places is not in a locked union. Without R5, the union at 800 and at 1,500 is higher than with it (−1.61% and −0.10%); without R2 at 800 too (−1.01%). The note below says why this is no harm done by R5 or R2.
+
+**How Tables 16 and 17 are to be read** (a note of 2026-12-27, v2-s7-m3). Both compare two unions at the same *budget*, each at its last step not above it, so the two lists are not equally long. At 800 the curve's union holds 768.3 candidates per query, and the one without R5 holds 799.1, 30.8 more. **Read at an equal length, no channel lowers the union**, and no verdict of Table 16 changes:
+
+| Budget | R1 | R2 | R3 | R5 | R6 | R7 | R7 on its slice | R12 |
+|---|---|---|---|---|---|---|---|---|
+| 800 | +0.00% | +0.26% | +0.20% | +0.04% | +3.87% | +0.33% | +25.59% | +0.57% |
+| 1,000 | +0.00% | +0.25% | +0.19% | +0.05% | +3.66% | +0.40% | +17.36% | +0.59% |
+| 1,200 | +0.00% | +0.22% | +0.17% | +0.05% | +3.41% | +0.37% | +13.47% | +0.61% |
+| 1,500 | +0.02% | +0.17% | +0.14% | +0.03% | +3.17% | +0.30% | +4.37% | +0.55% |
+
+- Derived: the curve's recall at the number of candidates of the union without the channel, on a straight line between the two steps around it (`ceiling_curve.csv`), over the recall of that union (`ceiling_leave_one_out.csv`), minus 1. `docs/v2/final_report_v2.numbers.csv` computes the rows of 800 and 1,500 (`worth_*`).
+- R12 stays below the 1% of the rule at every budget. R7 passes on its slice at every budget (higher in 4, 4, 4 and 3 weeks); on the whole union it no longer passes at 1,000. R4 and R8–R11 have no place in the curve at these budgets, so nothing changes for them.
+- The lock is unchanged. The first run (Tables 3 and 4) compares in the same way and was not read again: the lock does not rest on it.
 
 **Table 18: add one in** (`ceiling_add_one_in.csv`; from R1–R6, the channel that adds most is added, then the next, each union allocated to the budget):
 
@@ -4077,7 +4090,7 @@ Written before any result of v2; the section grows with the results.
 - **The windows of R8 and R10** (the user's decision 4 of 2026-12-03, evening): the selected windows of R8 (365 days) and R10 (180 days) are the longest of their grids (§4.1, Tables 3 and 5), so a longer window might be better. By the rule, the grids are not extended after the results.
 - **The union was chosen on the weeks it is reported on, after a redesign** (v2-s2-m3, §4.4): part A ran twice on D1–D4, and the second run's design was chosen after the first run's results were seen (`docs/decisions.md`, 2026-12-05). The union's recall on other weeks is first seen on the F and V weeks.
 - **The ceiling of the second run is on the quota, not on the rows** (§4.4, Tables 13 and 14): the limits inside the configurations, unchanged by the task, keep R4 (936.7 rows per query at 1,500), R10 (939.9), R8 (1,184.4), R5 (1,228.1), R9 and R12 (1,386.4) below 1,500 rows, and R2, R3 and R7 run out at 715, 746 and 954 rows at most.
-- **The allocation is greedy** (§4.4, Table 17): a step is never taken back, so the curve is not the best union at every budget. At 800 the union without R5 is 1.61% higher than the curve's union with it, and without R2 1.01% higher; at 1,500 the union without R5 is 0.10% higher.
+- **The allocation is greedy** (§4.4): a step is never taken back, so another division of the places may find more at the same length. None was searched. Until 2026-12-27 this line named R5 and R2 as evidence, with Table 17's −1.61% and −1.01%. Those compare lists of unequal length; at an equal length both channels add a little (the note below Table 17).
 - **The union's gain is in its candidates, not in its first 300** (§4.4, Tables 10 and 23): the RRF Recall@300 of all twelve channels is 0.2721–0.2868, against R6 alone's 0.2755, and the locked union's is 0.2525. Whether the pre-ranker and the ranker turn the union's higher recall into MAP@12 is for stages 3 and 4.
 - **The budget is an upper bound, not a choice made on the D weeks** (§4.4, "The choice (2026-12-06) and why", f): the curve has no knee (its gain per 100 added candidates falls slowly, from 0.0253 at 800 to 0.0137 at 1,500), so the lock holds four nested depths and stage 3 decides the depth on the F weeks. Nothing above 1,500 was evaluated.
 - **Every verdict of the lock is on recall, not on MAP@12.** No ranker has scored the candidates yet; the pre-ranker is measured by its Recall@300 (§5). A channel left out of the union may still be a good feature source: R4, R5, R9 and R12 have high MAP@12 in their own order (0.0133–0.0173, `channel_coverage.csv`) although they add few candidates.

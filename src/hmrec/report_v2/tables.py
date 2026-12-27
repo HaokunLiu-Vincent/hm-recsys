@@ -1,8 +1,9 @@
 """Reading one value from a committed table, lock or config (v2-s7-m2).
 
-A number of the report names its source in configs/v2/final_report.yaml in one of two ways:
+A number of the report names its source in configs/v2/final_report.yaml in one of three ways:
 
     a table (.csv)            rows: {week: T1, name: blend}, column: value, take: value
+    a curve in a table        rows: {}, column: recall, along: candidates, place: <another number>
     a document (.yaml, .json) at: measured.lightgbm.spread.relative, take: value
 
 `take` says what is made of the cells that are found: the one value, or their sum, mean, min, max,
@@ -16,6 +17,7 @@ as one: the file's name then holds a *, and the column FILE_COLUMN says which fi
 import csv
 import json
 import re
+from bisect import bisect_left
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from statistics import fmean
@@ -156,6 +158,32 @@ def taken(rows: Sequence[Row], take: str, column: str, over: str) -> float | str
     if take == "ratio":
         return _floats(rows, column, sum) / _floats(rows, over, sum)
     return _floats(rows, column, AGGREGATES[take])
+
+
+def on_the_line(rows: Sequence[Row], column: str, along: str, place: float) -> float:
+    """The value of a column at a place between two rows of a curve, on a straight line.
+
+    Args:
+        rows: The rows of the curve, in any order.
+        column: The column of the value.
+        along: The column that says where on the curve a row stands.
+        place: Where to read, in the unit of `along`.
+
+    Raises:
+        ValueError: If a column is not there, two rows stand at one place, or `place` lies outside
+            the curve: nothing is read beyond its ends.
+    """
+    if not {column, along} <= set(rows[0]):
+        raise ValueError(f"no column {column!r} or {along!r}; the columns are {list(rows[0])}")
+    points = sorted((float(row[along]), float(row[column])) for row in rows)
+    places = [at for at, _ in points]
+    if len(set(places)) != len(places):
+        raise ValueError(f"two rows have the same {along}")
+    if len(places) == 1 or not places[0] <= place <= places[-1]:
+        raise ValueError(f"{along} = {place} lies outside the curve, {places[0]} to {places[-1]}")
+    after = max(bisect_left(places, place), 1)
+    (low, first), (high, second) = points[after - 1], points[after]
+    return first + (second - first) * (place - low) / (high - low)
 
 
 def value_at(document: Any, path: str, take: str) -> float | str:

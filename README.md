@@ -75,7 +75,7 @@ is that of a late submission, which has no rank: the table says where it would h
 
 ## How it runs every week
 
-![Gantt chart: the week before is closed, the models are trained, then eighteen groups of customers are scored, a few side by side, and the week is published.](docs/v2/figures/tick.png)
+![Gantt chart: first the tasks that close the week before, short in this first run, then the training of the models, then eighteen groups of customers, a few side by side, and last the publishing.](docs/v2/figures/tick.png)
 
 **Figure 2.** One weekly run, task by task.
 

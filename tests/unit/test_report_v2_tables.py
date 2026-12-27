@@ -10,6 +10,7 @@ from hmrec.report_v2.tables import (
     SourceFiles,
     matching_rows,
     number_inside,
+    on_the_line,
     taken,
     value_at,
 )
@@ -64,6 +65,33 @@ def test_one_value_must_be_the_only_one() -> None:
         taken(ROWS[:2], "value", "hits", "")
     with pytest.raises(ValueError, match="no column"):
         taken(ROWS, "sum", "clicks", "")
+
+
+def test_a_curve_is_read_on_a_straight_line_between_two_rows() -> None:
+    # A list of 100 articles finds 0.20 of the purchases, one of 300 finds 0.30: one of 250 lies
+    # three quarters of the way, 0.275. The rows need not be in order.
+    curve = [
+        {"length": "300", "found": "0.30"},
+        {"length": "100", "found": "0.20"},
+        {"length": "400", "found": "0.32"},
+    ]
+    assert on_the_line(curve, "found", "length", 250.0) == pytest.approx(0.275)
+    assert on_the_line(curve, "found", "length", 100.0) == 0.20
+    assert on_the_line(curve, "found", "length", 300.0) == 0.30
+    assert on_the_line(curve, "found", "length", 400.0) == 0.32
+
+
+def test_nothing_is_read_beyond_the_ends_of_a_curve() -> None:
+    curve = [{"length": "100", "found": "0.20"}, {"length": "300", "found": "0.30"}]
+    for place in (99.0, 301.0):
+        with pytest.raises(ValueError, match="outside the curve"):
+            on_the_line(curve, "found", "length", place)
+    with pytest.raises(ValueError, match="outside the curve"):
+        on_the_line(curve[:1], "found", "length", 100.0)
+    with pytest.raises(ValueError, match="the same length"):
+        on_the_line([*curve, {"length": "300", "found": "0.31"}], "found", "length", 200.0)
+    with pytest.raises(ValueError, match="no column 'share'"):
+        on_the_line(curve, "share", "length", 200.0)
 
 
 def test_a_path_into_a_document() -> None:

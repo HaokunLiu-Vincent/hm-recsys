@@ -796,8 +796,8 @@ that we designed and did not write.**
 ### What we would change
 
 - **Serve LightGBM alone first.** The second ranker costs {{cost_ratio}} times as much and adds little.
-- **Let the choice of places take a step back.** Ours only adds. At the served length the union with
-  matrix factorisation finds {{worth_r5_d800}} against the one without it.
+- **Let the choice of places take a step back.** Ours only adds, so another division of the places may
+  find more. We searched none.
 - **Try small gains together.** Several options of the pre-ranker each stayed below the rule's
   {{min_improvement}} and were dropped. Together they gave {{prerank_locked_gain}}.
 - **Choose the settings of v1's channels again.** They were chosen for v1's shorter lists.

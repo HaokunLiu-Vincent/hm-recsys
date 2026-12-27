@@ -506,7 +506,7 @@ passes a door that writes the read down.**
 kinds. Every value of the system comes from the code of the final test. What is new only moves files,
 checks them, records them and decides what to publish.**
 
-![Gantt chart: the week before is closed, the models are trained, then eighteen groups of customers are scored, a few side by side, and the week is published.](figures/tick.png)
+![Gantt chart: first the tasks that close the week before, short in this first run, then the training of the models, then eighteen groups of customers, a few side by side, and last the publishing.](figures/tick.png)
 
 **Figure 3.** One weekly run, task by task.
 
@@ -818,8 +818,8 @@ that we designed and did not write.**
 ### What we would change
 
 - **Serve LightGBM alone first.** The second ranker costs 2.26 times as much and adds little.
-- **Let the choice of places take a step back.** Ours only adds. At the served length the union with
-  matrix factorisation finds −1.61% against the one without it.
+- **Let the choice of places take a step back.** Ours only adds, so another division of the places may
+  find more. We searched none.
 - **Try small gains together.** Several options of the pre-ranker each stayed below the rule's
   1% and were dropped. Together they gave +3.41%.
 - **Choose the settings of v1's channels again.** They were chosen for v1's shorter lists.

@@ -272,11 +272,12 @@ In a long list popularity comes closer. So part of what any long list finds is s
 
 ### The channels together
 
-Repurchase and same product went in whole at the start. The other places were given out
-50 at a time, each time to the channel that finds most new purchases per new
-candidate. An article that another channel already names costs nothing.
+Repurchase and same product got 100 places each at the start, more than most customers
+need. The other places were given out 50 at a time, each time to the channel that
+finds most new purchases per new candidate. An article that another channel already names costs
+nothing.
 
-![Bar chart. The two-tower model changes what the union finds by +4.06% at the length of the served list and by +3.17% at that of the longest. Every other channel stays below 1%.](figures/union_gain.png)
+![Bar chart. The two-tower model changes what the union finds by +3.87% at the length of the served list and by +3.17% at that of the longest. Every other channel stays below 1%.](figures/union_gain.png)
 
 **Figure 4.** The worth of each channel that won a place in the union of all twelve channels, at an equal number of candidates.
 
@@ -295,17 +296,19 @@ The one for new articles stayed because it pays on new articles.
 784.
 
 **Why several channels at all?** In the served list they find hardly more together than the two-tower
-model would find alone with as many candidates (+0.58 points). Their use is elsewhere:
+model would find alone with 800 candidates (+0.58 points). Their use is
+elsewhere:
 
 - On new articles, first sold in the 28 days before the week, they find
   42.25% of the purchases, against its 33.38%.
 - Repurchases are few but precise. Their own order scores 0.020214 MAP@12 on the recall weeks,
   the best of all channels. The two-tower model's own order scores 0.015000.
 
-**The places are not the best possible ones.** They were given step by step, and a step is never
-taken back. In a union of all twelve channels as long as the served list, matrix
-factorisation, repurchase and new articles even cost the union some of what it finds
-(−1.61%, −1.01% and −1.01%, Figure 4).
+**No channel with places does harm, but most of them add little.** Take one out, give its places to
+the others, and a list of the same length finds less (Figure 4). For matrix factorisation
+the difference is next to nothing: +0.04% at about the length of the served list. The
+places were given step by step, and a step is never taken back, so another division may find a little
+more.
 
 ### What was locked, and why
 
@@ -320,8 +323,8 @@ not because it is weak alone.
   +0.71 points and +1.32 points per hundred new candidates. The last places of the two-tower
   model add +1.43 points, so the places went there. The margins are small.
 - **Good, but little new**: the sequence model. It won places early, but at an equal number of
-  candidates the union finds about as much without it (Figure 4). Of its first
-  50 articles only 0.27 per customer are new to the longest list.
+  candidates it adds less than the rule asks (Figure 4). Of its first 50
+  articles only 0.27 per customer are new to the longest list.
 
 **A channel without places can still bring a feature.** The lock decides which articles are
 candidates, not which scores describe them. The scores of the sequence model and of co-purchase say
@@ -582,7 +585,7 @@ had needed another try.**
 
 ### One weekly run
 
-![Gantt chart: the week before is closed, the models are trained, then eighteen groups of customers are scored, a few side by side, and the week is published.](figures/tick.png)
+![Gantt chart: first the tasks that close the week before, short in this first run, then the training of the models, then eighteen groups of customers, a few side by side, and last the publishing.](figures/tick.png)
 
 **Figure 11.** One weekly run, task by task.
 
@@ -865,7 +868,8 @@ Detail: [the record's limitations](milestone_results_v2.md#8-limitations).
 - **The script** is `scripts/v2_final_report.py`. The text that it fills is
   [`final_report_v2.source.md`](final_report_v2.source.md).
   [`configs/v2/final_report.yaml`](../../configs/v2/final_report.yaml) says for each number the
-  file, the row and the column, or the formula.
+  file, the row and the column, or the formula. A few are read between two rows of a curve, on a
+  straight line.
 - **Every number, one by one**, is in [`final_report_v2.numbers.csv`](final_report_v2.numbers.csv):
   its value at full precision, where it was taken from and where it is shown.
 - **What each figure was drawn from** is in
@@ -886,12 +890,13 @@ The files:
 | `configs/v2/final_eval.yaml` | the metric, the readings and the predictions of the test weeks, fixed before them | 6 | section 1, section 3, section 6, figure 1, figure 10 |
 | `configs/v2/kaggle.yaml` | the Kaggle week, its two submissions, the readings and predictions fixed before them | 8 | section 2, section 7, figure 2, figure 9, figure 10 |
 | `configs/v2/recall.lock.yaml` | the locked channels, and how many candidates each gives at each length of the list | 21 | section 1, section 3, section 4, section 5, section 6, section 7, figure 1, figure 3, figure 4, figure 5, figure 10 |
-| `configs/v2/prerank.lock.yaml` | the locked pre-ranker, its features, its depth and its cost | 25 | section 1, section 2, section 3, section 5, section 7, figure 1, figure 2, figure 4, figure 5, figure 10 |
+| `configs/v2/prerank.lock.yaml` | the locked pre-ranker, its features, its depth and its cost | 25 | section 1, section 2, section 3, section 4, section 5, section 7, figure 1, figure 2, figure 4, figure 5, figure 10 |
 | `configs/v2/rank.lock.yaml` | the locked rankers, their settings, their seeds on the validation weeks, their cost | 42 | section 1, section 2, section 3, section 6, section 7, figure 1, figure 6, figure 8, figure 9 |
 | `configs/v2/ranking_columns.yaml` | every feature of the rankers with its group and definition | 1 | section 1, section 6 |
 | `results/v2_s2_m3/channel_recall_at_k.csv` | each channel alone, by the number of candidates | 43 | section 1, section 4, figure 3, figure 4 |
 | `results/v2_s2_m3/channel_coverage.csv` | MAP@12 of each channel's own order | 2 | section 4 |
-| `results/v2_s2_m3/ceiling_leave_one_out.csv` | the union with and without each channel, at an equal number of candidates | 16 | section 4, figure 4 |
+| `results/v2_s2_m3/ceiling_leave_one_out.csv` | the union without each channel, at its last step below each limit of candidates | 62 | section 4, figure 4 |
+| `results/v2_s2_m3/ceiling_curve.csv` | the union of all channels that were tried, step by step as its places were given out | 32 | section 4, figure 4 |
 | `results/v2_s2_m3/outside_lock.csv` | what each channel outside the union would add to it | 10 | section 2, section 4, figure 2 |
 | `results/v2_s2_m3/single_vs_union.csv` | one channel, all but one, and all of them, at an equal number of candidates | 2 | section 4 |
 | `results/v2_s2_m3/ceiling_reference.csv` | the union of v1's channels at v1's numbers of candidates | 2 | section 4 |
@@ -977,6 +982,7 @@ The files:
 | `results/v2_s6_m5/billing_compare.csv` | the bill of MLOps, against the computed cost | 25 | section 1, section 9, figure 12 |
 | `results/v2_s5_m4/billing_hours.csv` | the machine hours of the first bill, against those of the jobs | 3 | section 9 |
 | `results/v2_s6_m5/billing_hours.csv` | the machine hours of the second bill, against those of the jobs | 3 | section 9 |
+| `configs/v2/union_search.yaml` | how places were given to the channels | 1 | section 4 |
 
 How each kind of number is written:
 
@@ -984,7 +990,7 @@ How each kind of number is written:
 |---|---|---|
 | MAP@12 | six decimals | 0.020214 |
 | a Kaggle score | five decimals, as Kaggle gives it | 0.03714 |
-| a relative change | percent, two decimals, with its sign | +4.06% |
+| a relative change | percent, two decimals, with its sign | +3.87% |
 | a spread | percent, two decimals, no sign | 1.58% |
 | a share of the purchases found (recall) | percent, two decimals, no sign | 15.20% |
 | a difference of two such shares | points, two decimals, with its sign | +0.71 points |

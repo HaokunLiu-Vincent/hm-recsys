@@ -29,6 +29,7 @@ FIELD = re.compile(r"\{([a-z_]+)(?:\.([a-z_]+))?\}")
 # The fields of a number's entry, beside what it is (`what`, `kind`) and `each`.
 FROM_TABLE = ("source", "rows", "column", "over", "take", "find")
 FROM_DOCUMENT = ("source", "at", "take", "find")
+FROM_CURVE = ("source", "rows", "column", "along", "place")
 FROM_FORMULA = ("formula",)
 
 # One item of a list: its fields, for example {"row": "T1", "words": "the first test week"}.
@@ -78,6 +79,8 @@ class NumberSpec:
         rows: For a table: column -> the texts allowed in it.
         column: For a table: the column of the value.
         over: For take "ratio": the column whose sum divides.
+        along: For a table whose rows are points of a curve: the column that says where a point is.
+        place: The key of the number that says where on the curve to read, between two rows.
         at: For a document: the path to the value.
         take: What is made of the cells found (hmrec.report_v2.tables.TAKES).
         find: For a value written in words: a regular expression whose one group is the number.
@@ -91,6 +94,8 @@ class NumberSpec:
     rows: Mapping[str, tuple[str, ...]] | None = None
     column: str = ""
     over: str = ""
+    along: str = ""
+    place: str = ""
     at: str = ""
     take: str = "value"
     find: str = ""
@@ -249,18 +254,20 @@ def _filled_all(value: Any, chosen: Mapping[str, tuple[str, Item]]) -> Any:
 
 
 def _number_spec(key: str, raw: Mapping[str, Any]) -> NumberSpec:
-    """One number, its fields checked against the three ways to declare it."""
+    """One number, its fields checked against the four ways to declare it."""
     where = f"numbers.{key}"
     if KEY.fullmatch(key) is None:
         raise ValueError(f"{where}: a key is made of a-z, 0-9 and _")
     given = set(raw) - {"what", "kind"}
     for allowed, needed in ((FROM_FORMULA, {"formula"}), (FROM_DOCUMENT, {"source", "at"}),
+                            (FROM_CURVE, set(FROM_CURVE)),
                             (FROM_TABLE, {"source", "rows"})):  # fmt: skip
         if needed <= given <= set(allowed):
             break
     else:
         raise ValueError(
-            f"{where}: {sorted(given)} is neither a formula, a path nor a table's cell"
+            f"{where}: {sorted(given)} is neither a formula, a path nor a table's cell, nor a"
+            " place on a curve"
         )
     if raw.get("take", "value") not in TAKES:
         raise ValueError(f"{where}: take is one of {TAKES}, not {raw['take']!r}")

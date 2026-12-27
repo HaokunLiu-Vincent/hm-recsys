@@ -52,7 +52,10 @@ sources:
     holds: "MAP@12 of each channel's own order"
   leave_one_out:
     file: results/v2_s2_m3/ceiling_leave_one_out.csv
-    holds: the union with and without each channel, at an equal number of candidates
+    holds: the union without each channel, at its last step below each limit of candidates
+  union_curve:
+    file: results/v2_s2_m3/ceiling_curve.csv
+    holds: the union of all channels that were tried, step by step as its places were given out
   outside_lock:
     file: results/v2_s2_m3/outside_lock.csv
     holds: what each channel outside the union would add to it
@@ -422,8 +425,8 @@ names:
     r2: {row: r2_repurchase, last: 800, role: places, words: Repurchase}
     r3: {row: r3_sibling, last: 800, role: places, words: "Same product, other colour"}
   # The channels that ever won a place in the union, by their worth in the served list.
-  union_channels: {r6: r6_twotower, r3: r3_sibling, r1: r1_popularity, r12: r12_sequential,
-                   r7: r7_coldstart, r2: r2_repurchase, r5: r5_wals}
+  union_channels: {r6: r6_twotower, r12: r12_sequential, r7: r7_coldstart, r2: r2_repurchase,
+                   r3: r3_sibling, r5: r5_wals, r1: r1_popularity}
   depths: {d800: "800", d1000: "1000", d1200: "1200", d1500: "1500"}
   mlp_seeds: {s42: C1-seed42, s43: C1-seed43, s44: C1-seed44}
   lightgbm_seeds: {s42: S2-f1, s43: S2-f1-seed43, s44: S2-f1-seed44}
@@ -714,21 +717,63 @@ numbers:
     {what: share of purchases that the channels find without the two-tower model at the deepest
        list, kind: recall, source: single_vs_union,
      rows: {budget: "1500", kind: without, channel: r6_twotower}, column: recall}
+  # What a channel is worth to the union. The table of the search compares two unions that each
+  # stopped at their last step below the same limit, and one can be up to 31 candidates longer than
+  # the other. That made three channels look harmful. So the union with the channel is read at the
+  # length of the one without it: on the curve of its steps, on a straight line between two of them.
+  length_without_{channel}_{depth}:
+    each: {channel: union_channels, depth: {d800: "800", d1500: "1500"}}
+    what: "candidates per customer of the union without {channel.row} (limit {depth.row})"
+    kind: per_customer
+    source: leave_one_out
+    rows: {budget: "{depth.row}", channel: "{channel.row}"}
+    column: candidates
+  recall_without_{channel}_{depth}:
+    each: {channel: union_channels, depth: {d800: "800", d1500: "1500"}}
+    what: "share of purchases that the union without {channel.row} finds (limit {depth.row})"
+    kind: recall
+    source: leave_one_out
+    rows: {budget: "{depth.row}", channel: "{channel.row}"}
+    column: recall
+  recall_with_{channel}_{depth}:
+    each: {channel: union_channels, depth: {d800: "800", d1500: "1500"}}
+    what: "share of purchases that the union of all twelve channels finds, as long as the one
+      without {channel.row} (limit {depth.row})"
+    kind: recall
+    source: union_curve
+    rows: {}
+    column: recall
+    along: candidates
+    place: "length_without_{channel}_{depth}"
   worth_{channel}_{depth}:
     each: {channel: union_channels, depth: {d800: "800", d1500: "1500"}}
     what: "how much more the union finds with {channel.row} than without it, at the same number of
-      candidates (depth {depth.row})"
+      candidates (limit {depth.row})"
     kind: change
-    source: leave_one_out
-    rows: {budget: "{depth.row}", channel: "{channel.row}"}
-    column: rule_relative
-  worth_new_{depth}:
+    formula: "recall_with_{channel}_{depth} / recall_without_{channel}_{depth} - 1"
+  new_without_{depth}:
     each: {depth: {d800: "800", d1500: "1500"}}
-    what: "the same for the new-article channel, on purchases of new articles (depth {depth.row})"
-    kind: change
+    what: "share of the purchases of new articles that the union without the new-article channel
+      finds (limit {depth.row})"
+    kind: recall
     source: leave_one_out
     rows: {budget: "{depth.row}", channel: r7_coldstart}
-    column: slice_relative
+    column: new_article
+  new_with_{depth}:
+    each: {depth: {d800: "800", d1500: "1500"}}
+    what: "the same for the union of all twelve channels, as long as that one (limit {depth.row})"
+    kind: recall
+    source: union_curve
+    rows: {}
+    column: new_article
+    along: candidates
+    place: "length_without_r7_{depth}"
+  worth_new_{depth}:
+    each: {depth: {d800: "800", d1500: "1500"}}
+    what: "how much more the union finds with the new-article channel than without it, on purchases
+      of new articles, at the same number of candidates (limit {depth.row})"
+    kind: change
+    formula: "new_with_{depth} / new_without_{depth} - 1"
   outside_{end}:
     each: {end: {least: min, most: max}}
     what: "what the first 50 places of a channel that never won one add to the locked union, per
@@ -2341,8 +2386,8 @@ figures:
     note: >-
       How much more of the purchases the union of all {{channels_tried}} channels finds with the
       channel than without it, when its places go to the others, on the {{rule_weeks}} recall weeks.
-      The lengths are those of the served and of the longest list. A bar to the left says that the
-      union would find more without the channel.
+      The lengths are about those of the served and of the longest list. In each comparison both
+      unions are equally long: the one with the channel is read between two of its steps.
     caption: >-
       The worth of each channel that won a place in the union of all {{channels_tried}} channels, at
       an equal number of candidates.
@@ -2435,8 +2480,9 @@ figures:
       tasks of the first half had nothing to do, and the two model updates only copied older models.
     caption: One weekly run, task by task.
     alt: >-
-      Gantt chart: the week before is closed, the models are trained, then {{shards}} groups of
-      customers are scored, a few side by side, and the week is published.
+      Gantt chart: first the tasks that close the week before, short in this first run, then the
+      training of the models, then {{shards}} groups of customers, a few side by side, and last the
+      publishing.
   cost:
     title: >-
       v2 cost {{usd_all}} USD by our own count. The bills hold {{billed_never}} USD that we never

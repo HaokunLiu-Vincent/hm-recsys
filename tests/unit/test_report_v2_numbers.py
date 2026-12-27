@@ -70,6 +70,26 @@ def test_an_error_names_the_number(files: SourceFiles) -> None:
         compute_numbers([GAIN, BLEND], SOURCES, files)
 
 
+def test_a_number_may_be_read_on_a_curve_at_a_place_that_another_number_gives(
+    files: SourceFiles,
+) -> None:
+    # v1's rows are a curve here: at 10 queries 0.40, at 20 queries 0.72. At 15, half way: 0.56.
+    place = NumberSpec(key="place", what="where", kind="times", formula="depth / 100")
+    on_curve = NumberSpec(key="on_curve", what="the sum there", kind="share", source="scores",
+                          rows={"name": ("v1",)}, column="ap_sum", along="queries",
+                          place="place")  # fmt: skip
+    numbers = compute_numbers([on_curve, place, DEPTH], SOURCES, files)
+    assert numbers["on_curve"].value == pytest.approx(0.56)
+    assert numbers["on_curve"].files == ("results/scores.csv", "configs/lock.yaml")
+    assert numbers["on_curve"].taken == (
+        "ap_sum at queries = place, on a straight line between two of the rows where name=v1"
+    )
+    # Its place is needed with it, and what the place is computed from.
+    assert needed_for(["on_curve"], [on_curve, place, DEPTH]) == {"on_curve", "place", "depth"}
+    with pytest.raises(ValueError, match=r"numbers\.on_curve: no number is declared as"):
+        compute_numbers([on_curve], SOURCES, files)
+
+
 def test_formulas_in_a_circle_are_refused(files: SourceFiles) -> None:
     first = NumberSpec(key="first", what="?", kind="times", formula="second + 1")
     second = NumberSpec(key="second", what="?", kind="times", formula="first - 1")

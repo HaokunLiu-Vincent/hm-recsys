@@ -263,9 +263,10 @@ In a long list popularity comes closer. So part of what any long list finds is s
 
 ### The channels together
 
-Repurchase and same product went in whole at the start. The other places were given out
-{{outside_places}} at a time, each time to the channel that finds most new purchases per new
-candidate. An article that another channel already names costs nothing.
+Repurchase and same product got {{places_r2}} places each at the start, more than most customers
+need. The other places were given out {{places_step}} at a time, each time to the channel that
+finds most new purchases per new candidate. An article that another channel already names costs
+nothing.
 
 {{figure:union_gain}}
 
@@ -284,17 +285,19 @@ The one for new articles stayed because it pays on new articles.
 {{union_candidates_d800}}.
 
 **Why several channels at all?** In the served list they find hardly more together than the two-tower
-model would find alone with as many candidates ({{union_over_two_tower}}). Their use is elsewhere:
+model would find alone with {{depth_served}} candidates ({{union_over_two_tower}}). Their use is
+elsewhere:
 
 - On new articles, first sold in the {{new_article_days}} days before the week, they find
   {{union_new}} of the purchases, against its {{two_tower_new}}.
 - Repurchases are few but precise. Their own order scores {{own_map_r2}} MAP@12 on the recall weeks,
   the best of all channels. The two-tower model's own order scores {{own_map_r6}}.
 
-**The places are not the best possible ones.** They were given step by step, and a step is never
-taken back. In a union of all {{channels_tried}} channels as long as the served list, matrix
-factorisation, repurchase and new articles even cost the union some of what it finds
-({{worth_r5_d800}}, {{worth_r2_d800}} and {{worth_r7_d800}}, {{see:union_gain}}).
+**No channel with places does harm, but most of them add little.** Take one out, give its places to
+the others, and a list of the same length finds less ({{see:union_gain}}). For matrix factorisation
+the difference is next to nothing: {{worth_r5_d800}} at about the length of the served list. The
+places were given step by step, and a step is never taken back, so another division may find a little
+more.
 
 ### What was locked, and why
 
@@ -309,8 +312,8 @@ not because it is weak alone.
   {{outside_least}} and {{outside_most}} per hundred new candidates. The last places of the two-tower
   model add {{two_tower_last_gain}}, so the places went there. The margins are small.
 - **Good, but little new**: the sequence model. It won places early, but at an equal number of
-  candidates the union finds about as much without it ({{see:union_gain}}). Of its first
-  {{outside_places}} articles only {{outside_r12_rows}} per customer are new to the longest list.
+  candidates it adds less than the rule asks ({{see:union_gain}}). Of its first {{outside_places}}
+  articles only {{outside_r12_rows}} per customer are new to the longest list.
 
 **A channel without places can still bring a feature.** The lock decides which articles are
 candidates, not which scores describe them. The scores of the sequence model and of co-purchase say
@@ -838,7 +841,8 @@ Detail: [the record's limitations](milestone_results_v2.md#8-limitations).
 - **The script** is `scripts/v2_final_report.py`. The text that it fills is
   [`final_report_v2.source.md`](final_report_v2.source.md).
   [`configs/v2/final_report.yaml`](../../configs/v2/final_report.yaml) says for each number the
-  file, the row and the column, or the formula.
+  file, the row and the column, or the formula. A few are read between two rows of a curve, on a
+  straight line.
 - **Every number, one by one**, is in [`final_report_v2.numbers.csv`](final_report_v2.numbers.csv):
   its value at full precision, where it was taken from and where it is shown.
 - **What each figure was drawn from** is in

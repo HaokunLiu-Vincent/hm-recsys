@@ -1,7 +1,8 @@
 """Every declared number, computed from its source (v2-s7-m2).
 
-A number is the cell of a committed table, or a formula over other numbers. This module computes
-them all at full precision and writes each in the form of its kind; nothing is rounded before that.
+A number is the cell of a committed table, a place on a curve between two rows of one, or a formula
+over other numbers. This module computes them all at full precision and writes each in the form of
+its kind; nothing is rounded before that.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -14,6 +15,7 @@ from hmrec.report_v2.tables import (
     SourceFiles,
     matching_rows,
     number_inside,
+    on_the_line,
     taken,
     value_at,
 )
@@ -77,24 +79,24 @@ def _compute(
     done: dict[str, Number],
     open_keys: tuple[str, ...],
 ) -> Number:
-    """Compute one number, and first those its formula names."""
+    """Compute one number, and first those that it is computed from."""
     if spec.key in done:
         return done[spec.key]
     if spec.key in open_keys:
         raise ValueError(f"formulas go in a circle: {' -> '.join([*open_keys, spec.key])}")
     try:
+        unknown = [key for key in _parts_of(spec) if key not in by_key]
+        if unknown:
+            raise ValueError(f"no number is declared as {unknown}")
+        parts = [_compute(by_key[key], by_key, sources, files, done, (*open_keys, spec.key))
+                 for key in _parts_of(spec)]  # fmt: skip
         if spec.formula:
-            unknown = [key for key in keys_in(spec.formula) if key not in by_key]
-            if unknown:
-                raise ValueError(f"no number is declared as {unknown}")
-            parts = [_compute(by_key[key], by_key, sources, files, done, (*open_keys, spec.key))
-                     for key in keys_in(spec.formula)]  # fmt: skip
-            value: float | str = evaluate(spec.formula, _floats(parts))
-            rests_on = tuple(dict.fromkeys(file for part in parts for file in part.files))
+            read: float | str = evaluate(spec.formula, _floats(parts))
         else:
-            read = _read(spec, sources[spec.source], files)
-            value = str(read) if spec.kind in TEXT_KINDS else float(read)
-            rests_on = (sources[spec.source].file,)
+            read = _read(spec, sources[spec.source], files, _floats(parts))
+        value = str(read) if spec.kind in TEXT_KINDS else float(read)
+        own = (sources[spec.source].file,) if spec.source else ()
+        rests_on = tuple(dict.fromkeys([*own, *(file for part in parts for file in part.files)]))
         text = shown(value, spec.kind)
     except (ValueError, KeyError, ZeroDivisionError) as error:
         raise ValueError(f"numbers.{spec.key}: {error}") from error
@@ -104,12 +106,23 @@ def _compute(
     return done[spec.key]
 
 
-def _read(spec: NumberSpec, source: Source, files: SourceFiles) -> float | str:
-    """The value of a number that a committed file holds."""
+def _parts_of(spec: NumberSpec) -> tuple[str, ...]:
+    """The keys of the numbers that a number is computed from: its formula's, or its place's."""
+    if spec.formula:
+        return keys_in(spec.formula)
+    return (spec.place,) if spec.place else ()
+
+
+def _read(
+    spec: NumberSpec, source: Source, files: SourceFiles, parts: Mapping[str, float]
+) -> float | str:
+    """The value of a number that a committed file holds; `parts` holds its place on a curve."""
     if spec.rows is None:
         read = value_at(files.document(source.file), spec.at, spec.take)
     else:
         rows = matching_rows(files.table(source.file, source.files), spec.rows)
+        if spec.place:
+            return on_the_line(rows, spec.column, spec.along, parts[spec.place])
         read = taken(rows, spec.take, spec.column, spec.over)
     return number_inside(str(read), spec.find) if spec.find else read
 
@@ -123,15 +136,15 @@ def _floats(parts: Iterable[Number]) -> dict[str, float]:
 
 
 def needed_for(shown_keys: Iterable[str], specs: Sequence[NumberSpec]) -> set[str]:
-    """The numbers that are shown, and every number that their formulas are made of."""
-    formulas = {spec.key: spec.formula for spec in specs}
+    """The numbers that are shown, and every number that they are computed from."""
+    parts = {spec.key: _parts_of(spec) for spec in specs}
     needed: set[str] = set()
     to_follow = list(shown_keys)
     while to_follow:
         key = to_follow.pop()
         if key not in needed:
             needed.add(key)
-            to_follow += keys_in(formulas[key]) if formulas[key] else ()
+            to_follow += parts[key]
     return needed
 
 
@@ -143,6 +156,9 @@ def _taken_words(spec: NumberSpec) -> str:
     if spec.rows is None:
         return (spec.at if spec.take == "value" else f"{spec.take} of {spec.at}") + found_by
     where = ", ".join(f"{column}={'|'.join(texts)}" for column, texts in spec.rows.items())
+    if spec.place:
+        return (f"{spec.column} at {spec.along} = {spec.place}, on a straight line between two of"
+                f" the rows where {where or 'any'}")  # fmt: skip
     if spec.take == "value":
         return f"{spec.column} where {where or 'the only row'}{found_by}"
     if spec.take == "count":

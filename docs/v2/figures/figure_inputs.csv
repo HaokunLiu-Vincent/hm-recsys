@@ -147,35 +147,35 @@ channels_alone,number,places_r3,100,100.0
 channels_alone,number,k_last,"1,500",1500.0
 channels_alone,number,k_first,100,100.0
 channels_alone,number,k_second,300,300.0
-union_gain,list,union_channels,r6 r3 r1 r12 r7 r2 r5,
+union_gain,list,union_channels,r6 r12 r7 r2 r3 r5 r1,
 union_gain,title,title,At these lengths only the two-tower model is worth more than 1% of the union; the channel for new articles pays on new articles,
-union_gain,note,note,"How much more of the purchases the union of all twelve channels finds with the channel than without it, when its places go to the others, on the four recall weeks. The lengths are those of the served and of the longest list. A bar to the left says that the union would find more without the channel.",
+union_gain,note,note,"How much more of the purchases the union of all twelve channels finds with the channel than without it, when its places go to the others, on the four recall weeks. The lengths are about those of the served and of the longest list. In each comparison both unions are equally long: the one with the channel is read between two of its steps.",
 union_gain,number,depth_served,800,800.0
 union_gain,number,depth_deep,"1,500",1500.0
 union_gain,number,min_improvement,1%,0.01
 union_gain,word,channels.r6.words,Two-tower model,
-union_gain,number,worth_r6_d800,+4.06%,0.04059513318160346
-union_gain,number,worth_r6_d1500,+3.17%,0.03168359977855073
+union_gain,number,worth_r6_d800,+3.87%,0.03867671771550607
+union_gain,number,worth_r6_d1500,+3.17%,0.03166060386357916
+union_gain,word,channels.r12.words,Sequence model (GRU4Rec),
+union_gain,number,worth_r12_d800,+0.57%,0.005697408720654051
+union_gain,number,worth_r12_d1500,+0.55%,0.005538587750775648
+union_gain,word,channels.r7.words,New articles,
+union_gain,number,worth_r7_d800,+0.33%,0.003330057714370227
+union_gain,number,worth_r7_d1500,+0.30%,0.002981951227731372
+union_gain,word,channels.r2.words,Repurchase,
+union_gain,number,worth_r2_d800,+0.26%,0.0025830403273372493
+union_gain,number,worth_r2_d1500,+0.17%,0.0017375436705695524
 union_gain,word,channels.r3.words,"Same product, other colour",
-union_gain,number,worth_r3_d800,+0.45%,0.004533490201071855
-union_gain,number,worth_r3_d1500,+0.25%,0.002516307562055342
+union_gain,number,worth_r3_d800,+0.20%,0.001988792299104869
+union_gain,number,worth_r3_d1500,+0.14%,0.0014208576247032312
+union_gain,word,channels.r5.words,Matrix factorisation (WALS),
+union_gain,number,worth_r5_d800,+0.04%,0.0003994188504268248
+union_gain,number,worth_r5_d1500,+0.03%,0.00030793130140671643
 union_gain,word,channels.r1.words,Popularity,
 union_gain,number,worth_r1_d800,+0.00%,0.0
-union_gain,number,worth_r1_d1500,+0.06%,0.0005976027741616541
-union_gain,word,channels.r12.words,Sequence model (GRU4Rec),
-union_gain,number,worth_r12_d800,−0.31%,-0.0030844433647256864
-union_gain,number,worth_r12_d1500,+0.43%,0.004279594299271494
-union_gain,word,channels.r7.words,New articles,
-union_gain,number,worth_r7_d800,−1.01%,-0.010062315511351616
-union_gain,number,worth_r7_d1500,+0.18%,0.0017890496271242284
-union_gain,word,channels.r2.words,Repurchase,
-union_gain,number,worth_r2_d800,−1.01%,-0.01014525959656154
-union_gain,number,worth_r2_d1500,+0.06%,0.0005786504866740483
-union_gain,word,channels.r5.words,Matrix factorisation (WALS),
-union_gain,number,worth_r5_d800,−1.61%,-0.016080536989555583
-union_gain,number,worth_r5_d1500,−0.10%,-0.0009544047204012029
-union_gain,number,worth_new_d800,+24.65%,0.24652725634479644
-union_gain,number,worth_new_d1500,+4.29%,0.042931623142936415
+union_gain,number,worth_r1_d1500,+0.02%,0.00021140310355782788
+union_gain,number,worth_new_d800,+25.59%,0.2559356236171677
+union_gain,number,worth_new_d1500,+4.37%,0.043685690814012634
 depth,title,title,"From 800 to 1,500 candidates the list gains purchases (+12.96 points), but the 300 that are kept hardly do (+0.21 points)",
 depth,note,note,"The share of a customer's purchases of the week, on the four pre-ranking weeks, with one model trained on the longest list. On the validation weeks, the pre-ranking steps cost 1.64 times as much with the longest list as with the shortest.",
 depth,list,depths,d800 d1000 d1200 d1500,

@@ -33,7 +33,7 @@ SECOND_HEAD = 0.24
 DEPTHS = ("d800", "d1500")
 LENGTHS = ("depth_served", "depth_deep")
 COLOURS = (RECALL_RAMP[1], RECALL_RAMP[2])
-ALL, ALL_TICKS = (-0.02, 0.045), (-0.02, -0.01, 0.0, 0.01, 0.02, 0.03, 0.04)
+ALL, ALL_TICKS = (0.0, 0.045), (0.0, 0.01, 0.02, 0.03, 0.04)
 NEW, NEW_TICKS = (0.0, 0.26), (0.0, 0.05, 0.1, 0.15, 0.2, 0.25)
 
 

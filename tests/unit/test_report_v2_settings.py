@@ -123,12 +123,13 @@ def test_a_key_is_declared_once() -> None:
         ({"formula": "1 + 1", "source": "lock"}, "neither a formula, a path nor a table's cell"),
         ({"source": "scores", "column": "value"}, "neither a formula, a path nor a table's cell"),
         ({"source": "lock", "at": "depth", "column": "value"}, "neither a formula"),
+        ({"source": "scores", "rows": {}, "column": "value", "along": "week"}, "nor a place on"),
         ({"source": "scores", "rows": {}, "take": "median"}, "take is one of"),
         ({"source": "bills", "at": "usd"}, "not declared"),
         ({"source": "lock", "at": "{week.row}"}, "is not in `each`"),
     ],
 )
-def test_a_number_is_declared_in_one_of_three_ways(entry: dict[str, Any], message: str) -> None:
+def test_a_number_is_declared_in_one_of_four_ways(entry: dict[str, Any], message: str) -> None:
     number = {"what": "a number", "kind": "count", **entry}
     with pytest.raises(ValueError, match=message):
         parse_report_settings(_changed("numbers", "depth", value=number))
