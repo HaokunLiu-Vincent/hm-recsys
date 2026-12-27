@@ -1,4 +1,4 @@
-"""The declared numbers, sources, series and figures (hmrec.report_v2.settings; v2-s7-m2)."""
+"""The declared texts, numbers, sources, series and figures (hmrec.report_v2.settings; v2-s7-m2)."""
 
 import copy
 from typing import Any
@@ -8,6 +8,8 @@ import pytest
 from hmrec.report_v2.settings import parse_report_settings
 
 CONFIG: dict[str, Any] = {
+    "texts": {"report": {"source": "docs/report.source.md", "file": "docs/report.md"},
+              "readme": {"source": "docs/readme.source.md", "file": "README.md"}},
     "sources": {
         "scores": {"file": "results/scores.csv", "holds": "the scores by week"},
         "jobs": {"file": "results/m*/jobs.csv", "files": 2, "holds": "every job"},
@@ -70,6 +72,14 @@ def test_a_list_of_names_has_fields_and_a_plain_text_is_its_row() -> None:
     assert names["channels"]["r6"]["words"] == "Two-tower model"
     assert names["systems"]["blend"]["row"] == "blend"
     assert names["weeks"]["t2"]["row"] == "T2"
+
+
+def test_a_text_says_where_its_source_text_and_its_file_lie() -> None:
+    readme = parse_report_settings(CONFIG).texts["readme"]
+    assert (readme.name, readme.source, readme.file) == (
+        "readme", "docs/readme.source.md", "README.md")  # fmt: skip
+    with pytest.raises(ValueError, match="file"):
+        parse_report_settings(_changed("texts", "readme", "file", value=None))
 
 
 def test_a_source_may_stand_for_several_tables() -> None:

@@ -1,13 +1,15 @@
-"""The report's text: its placeholders, its check for typed numbers, and its writing (v2-s7-m2).
+"""A text with numbers: its placeholders, its check for typed numbers, its writing (v2-s7-m2, m3).
 
-The source text (docs/v2/final_report_v2.source.md) is markdown with these placeholders:
+A source text, for example docs/v2/final_report_v2.source.md, is markdown with these placeholders:
 
     {{map_blend_test}}      a number, in the form of its kind
-    {{see:test_weeks}}      "Figure 9": the figure's number in the report
+    {{see:test_weeks}}      "Figure 9": the figure's number in this text
 
 and, each on a line of its own:
 
     {{figure:test_weeks}}   the picture with its caption
+    {{describes: configs/v2/recall.lock.yaml, src/hmrec/recall/}}
+                            the files that a section describes, as links; it may go over lines
     {{sources}}             the table of the sources: every file, and where its numbers are shown
     {{forms}}               the table of the forms: how each kind of number is written
 """
@@ -17,22 +19,27 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from hmrec.report_v2.formats import KINDS, WORDS
-from hmrec.report_v2.numbers import Number
-from hmrec.report_v2.settings import FigureSpec, Source
+from hmrec.report_v2.links import moved, seen_from
+from hmrec.report_v2.numbers import Number, needed_for
+from hmrec.report_v2.settings import FigureSpec, NumberSpec, Source, TextSpec
 
 NUMBER = re.compile(r"\{\{([a-z][a-z0-9_]*)\}\}")
 FIGURE = re.compile(r"^\{\{figure:([a-z0-9_]+)\}\}$", flags=re.MULTILINE)
 SEE = re.compile(r"\{\{see:([a-z0-9_]+)\}\}")
+DESCRIBES = re.compile(r"^\{\{describes:([^}]+)\}\}$", flags=re.MULTILINE)
 ANY_PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
 HEADING = re.compile(r"^## (?:(\d+)\. )?(.+)$", flags=re.MULTILINE)
 HEAD = "before section 1"  # the lines above the first heading
-FIGURES_FOLDER = "figures"
+FIGURES_FOLDER = "docs/v2/figures"  # from the root of the repository
+# The files that a section describes, in the order in which its last lines name them.
+CODE, CONFIGS, LOCKS = "Code", "Configs", "Locks"
 # The placeholders of the generated tables. They look like numbers, so no number has these names.
 TABLES = ("sources", "forms")
 
-# What holds a digit and is no number of the report: a name, or the place of something. Each is
-# taken out before the text is searched for typed numbers.
+# What holds a digit and is no number of a text: a name, or the place of something. Each is taken
+# out before the text is searched for typed numbers.
 NAMES_WITH_DIGITS = (
+    r"^```.*?^```$",  # a block of commands
     r"`[^`\n]+`",  # a file, a column, a setting's name
     r"\]\([^)\s]+\)",  # the target of a link
     r"<!--.*?-->",  # a note to the writer
@@ -60,18 +67,20 @@ TYPED = re.compile(
 
 
 @dataclass(frozen=True)
-class ReportParts:
-    """What the placeholders of the source text are filled from.
+class TextParts:
+    """What the placeholders of every source text are filled from.
 
     Attributes:
         numbers: Key -> number.
-        figures: The figures, in the order of the report.
+        specs: How each number is declared.
+        figures: Name -> figure.
         sources: Short name -> source, in the order of the config.
         drawn_from: Figure -> the keys of the numbers it was drawn from.
     """
 
     numbers: Mapping[str, Number]
-    figures: Sequence[FigureSpec]
+    specs: Sequence[NumberSpec]
+    figures: Mapping[str, FigureSpec]
     sources: Mapping[str, Source]
     drawn_from: Mapping[str, Sequence[str]]
 
@@ -84,7 +93,7 @@ def numbers_in(text: str) -> tuple[str, ...]:
 def typed_numbers(source_text: str) -> list[str]:
     """Every number of the source text that is typed by hand: no placeholder and no name.
 
-    Such a number has no source, so the report may hold none.
+    Such a number has no source, so a text may hold none.
     """
     text = ANY_PLACEHOLDER.sub(" ", source_text)
     for name in NAMES_WITH_DIGITS:
@@ -93,7 +102,7 @@ def typed_numbers(source_text: str) -> list[str]:
 
 
 def sections(source_text: str) -> list[tuple[str, str]]:
-    """The parts of the report: (its name, its text).
+    """The parts of a text: (its name, its text).
 
     A part is named by its heading, for example "section 7". What stands above the first heading
     is "before section 1".
@@ -107,8 +116,24 @@ def sections(source_text: str) -> list[tuple[str, str]]:
     return parts
 
 
-def places_of_numbers(source_text: str, parts: ReportParts) -> dict[str, list[str]]:
-    """Where each number is shown: the sections of the text, and the figures.
+def figures_in(source_text: str) -> tuple[str, ...]:
+    """The figures that a text shows, in its order. Their places in it are their numbers."""
+    return tuple(FIGURE.findall(source_text))
+
+
+def described_files(source_text: str) -> dict[str, tuple[str, ...]]:
+    """Section -> the files and folders that it says it describes, from the root."""
+    return {name: tuple(path for found in DESCRIBES.findall(text) for path in _paths(found))
+            for name, text in sections(source_text)}  # fmt: skip
+
+
+def _paths(listed: str) -> list[str]:
+    """The paths of one {{describes: ...}}."""
+    return [path.strip() for path in listed.split(",") if path.strip()]
+
+
+def places_of_numbers(source_text: str, parts: TextParts) -> dict[str, list[str]]:
+    """Where a text shows each number: in its sections, and in its figures.
 
     A number in a figure's title, note or caption counts as shown by the figure.
     """
@@ -116,7 +141,8 @@ def places_of_numbers(source_text: str, parts: ReportParts) -> dict[str, list[st
     for heading, text in sections(source_text):
         for key in numbers_in(text):
             places.setdefault(key, []).append(heading)
-    for position, figure in enumerate(parts.figures, start=1):
+    for position, name in enumerate(figures_in(source_text), start=1):
+        figure = parts.figures[name]
         in_words = numbers_in(f"{figure.title} {figure.note} {figure.caption} {figure.alt}")
         for key in dict.fromkeys([*in_words, *parts.drawn_from.get(figure.name, ())]):
             places.setdefault(key, []).append(f"figure {position}")
@@ -135,19 +161,29 @@ def fill(text: str, numbers: Mapping[str, Number]) -> str:
     return NUMBER.sub(lambda found: numbers[found.group(1)].shown, text)
 
 
-def write_report(source_text: str, parts: ReportParts) -> str:
-    """The report: the source text with every placeholder filled.
+def write_text(source_text: str, spec: TextSpec, parts: TextParts) -> str:
+    """A text as its file holds it: the source text with every placeholder filled.
+
+    Args:
+        source_text: The content of `spec.source`.
+        spec: Where the source text and the written file lie: the links depend on it.
+        parts: What the placeholders are filled from.
 
     Raises:
-        ValueError: If a placeholder names nothing that is declared.
+        ValueError: If a placeholder names nothing that is declared, or a figure that this text
+            does not show.
     """
-    order = [figure.name for figure in parts.figures]
-    unknown = [name for pattern in (FIGURE, SEE) for name in pattern.findall(source_text)
-               if name not in order]  # fmt: skip
+    order = figures_in(source_text)
+    unknown = [name for name in order if name not in parts.figures]
     if unknown:
-        raise ValueError(f"the text names figures that are not declared: {unknown}")
-    text = FIGURE.sub(lambda found: _figure_text(parts, order.index(found.group(1))), source_text)
+        raise ValueError(f"the text shows figures that are not declared: {unknown}")
+    not_shown = [name for name in SEE.findall(source_text) if name not in order]
+    if not_shown:
+        raise ValueError(f"the text names figures that it does not show: {not_shown}")
+    text = moved(source_text, spec.source, spec.file)
+    text = FIGURE.sub(lambda found: _figure_text(found.group(1), order, spec, parts), text)
     text = SEE.sub(lambda found: f"Figure {order.index(found.group(1)) + 1}", text)
+    text = DESCRIBES.sub(lambda found: _described(_paths(found.group(1)), spec), text)
     places = places_of_numbers(source_text, parts)
     shown = [number for number in parts.numbers.values() if number.key in places]
     for name, table in (("sources", _sources_table(parts, places)),
@@ -161,19 +197,34 @@ def write_report(source_text: str, parts: ReportParts) -> str:
     return text
 
 
-def _figure_text(parts: ReportParts, place: int) -> str:
-    """One figure in the report: the picture and its caption."""
-    figure = parts.figures[place]
+def _figure_text(name: str, order: Sequence[str], spec: TextSpec, parts: TextParts) -> str:
+    """One figure in a text: the picture and its caption."""
+    figure = parts.figures[name]
     alt = figure.alt.replace("[", "(").replace("]", ")")  # a bracket would end it early
-    return (f"![{alt}]({FIGURES_FOLDER}/{figure.name}.png)\n\n"
-            f"**Figure {place + 1}.** {figure.caption}")  # fmt: skip
+    picture = seen_from(f"{FIGURES_FOLDER}/{name}.png", spec.file)
+    return f"![{alt}]({picture})\n\n**Figure {order.index(name) + 1}.** {figure.caption}"
 
 
-def _sources_table(parts: ReportParts, places: Mapping[str, Sequence[str]]) -> str:
-    """Every source file with the number of its numbers and the places that show them."""
+def _described(paths: Sequence[str], spec: TextSpec) -> str:
+    """The last lines of a section: links to the files that it describes, by their sort."""
+    of_sort: dict[str, list[str]] = {CODE: [], CONFIGS: [], LOCKS: []}
+    for path in paths:
+        is_lock = path.endswith(".lock.yaml") or path.startswith("configs/locks/")
+        sort = LOCKS if is_lock else CONFIGS if path.startswith("configs/") else CODE
+        of_sort[sort].append(f"[`{path}`]({seen_from(path, spec.file)})")
+    lines = [f"- {sort}: {', '.join(links)}" for sort, links in of_sort.items() if links]
+    return "\n".join(["**The files that this section describes**", "", *lines])
+
+
+def _sources_table(parts: TextParts, places: Mapping[str, Sequence[str]]) -> str:
+    """Every source file of a text, with the number of its numbers and the places that show them."""
+    needed = needed_for(places, parts.specs)
     lines = ["| File | What it holds | Numbers | Shown in |", "|---|---|---|---|"]
     for source in parts.sources.values():
-        resting = [number for number in parts.numbers.values() if source.file in number.files]
+        resting = [number for number in parts.numbers.values()
+                   if number.key in needed and source.file in number.files]  # fmt: skip
+        if not resting:  # another text's source
+            continue
         shown_in = {place for number in resting for place in places.get(number.key, ())}
         where = ", ".join(sorted(shown_in, key=_place_order))
         lines.append(f"| `{source.file}` | {source.holds} | {len(resting)} | {where} |")
@@ -181,7 +232,7 @@ def _sources_table(parts: ReportParts, places: Mapping[str, Sequence[str]]) -> s
 
 
 def _forms_table(numbers: Iterable[Number]) -> str:
-    """Every kind among the numbers that the report shows, with its one form and an example."""
+    """Every kind among the numbers that a text shows, with its one form and an example."""
     first_of_kind: dict[str, Number] = {}
     for number in numbers:
         first_of_kind.setdefault(number.kind, number)

@@ -1,20 +1,20 @@
-"""The report's text and its placeholders (hmrec.report_v2.text; v2-s7-m2)."""
-
-from dataclasses import replace
+"""A text with numbers and its placeholders (hmrec.report_v2.text; v2-s7-m2, m3)."""
 
 import pytest
 
 from hmrec.report_v2.numbers import Number
-from hmrec.report_v2.settings import FigureSpec, Source
+from hmrec.report_v2.settings import FigureSpec, NumberSpec, Source, TextSpec
 from hmrec.report_v2.text import (
     HEAD,
-    ReportParts,
+    TextParts,
+    described_files,
+    figures_in,
     fill,
     numbers_in,
     places_of_numbers,
     sections,
     typed_numbers,
-    write_report,
+    write_text,
 )
 
 NUMBERS = {
@@ -32,7 +32,13 @@ SOURCES = {
 WEEKS = FigureSpec("weeks", "v2 is {{gain}} ahead", "One seed.", "By week.",
                    "Bars [by week]: {{gain}}.")  # fmt: skip
 COST = FigureSpec("cost", "It is cheap", "A run costs {{usd}} USD.", "By stage.", "Bars by stage.")
-PARTS = ReportParts(NUMBERS, (WEEKS, COST), SOURCES, {"weeks": ["map_blend"]})
+SPECS = (NumberSpec("map_blend", "the blend", "map", source="scores"),
+         NumberSpec("gain", "the gain", "change", formula="map_blend / 0.0391 - 1"),
+         NumberSpec("usd", "a cost", "usd", source="cost"))  # fmt: skip
+PARTS = TextParts(NUMBERS, SPECS, {"weeks": WEEKS, "cost": COST}, SOURCES,
+                  {"weeks": ["map_blend"]})  # fmt: skip
+REPORT = TextSpec("report", "docs/v2/report.source.md", "docs/v2/report.md")
+README = TextSpec("readme", "docs/readme.source.md", "README.md")
 SOURCE_TEXT = """# A report
 
 It costs {{usd}} USD.
@@ -88,6 +94,8 @@ def test_a_number_typed_by_hand_is_found(text: str, typed: list[str]) -> None:
         "<!-- 12 lines\n of a note -->",
         "points per hundred candidates",
         "points per\n  hundred candidates",  # the line may end inside the unit
+        "```bash\nuv python install 3.12\n```",
+        "{{describes: src/hmrec/recall/r1_popularity.py,\n  configs/m8_final.yaml}}",
     ],
 )
 def test_a_name_with_a_digit_is_no_number(text: str) -> None:
@@ -115,20 +123,58 @@ def test_where_each_number_is_shown() -> None:
     }
 
 
-# ---------------------------------------------------------------- the report
+def test_a_text_numbers_its_figures_itself() -> None:
+    other = "{{figure:cost}}\n\nAs {{see:weeks}} shows.\n\n{{figure:weeks}}\n"
+    assert figures_in(other) == ("cost", "weeks")
+    assert places_of_numbers(other, PARTS)["usd"] == ["figure 1"]
+    written = write_text(other, REPORT, PARTS)
+    assert "**Figure 1.** By stage." in written
+    assert "As Figure 2 shows." in written
+
+
+# ---------------------------------------------------------------- the files a section describes
+
+DESIGN = """## 1. Recall
+
+{{describes: src/hmrec/recall/, configs/v2/recall.lock.yaml,
+  configs/ranker.yaml, infra/operate.sh}}
+
+## 2. Ranking
+"""
+
+
+def test_a_section_names_the_files_it_describes() -> None:
+    paths = ("src/hmrec/recall/", "configs/v2/recall.lock.yaml", "configs/ranker.yaml",
+             "infra/operate.sh")  # fmt: skip
+    assert described_files(DESIGN) == {HEAD: (), "section 1": paths, "section 2": ()}
+    written = write_text(DESIGN, REPORT, PARTS)
+    assert (
+        """**The files that this section describes**
+
+- Code: [`src/hmrec/recall/`](../../src/hmrec/recall/), [`infra/operate.sh`](../../infra/operate.sh)
+- Configs: [`configs/ranker.yaml`](../../configs/ranker.yaml)
+- Locks: [`configs/v2/recall.lock.yaml`](../../configs/v2/recall.lock.yaml)
+"""
+        in written
+    )
+
+
+# ---------------------------------------------------------------- the written text
 
 
 def test_an_unknown_name_is_an_error() -> None:
     with pytest.raises(ValueError, match="not declared.*lost"):
         fill("{{lost}}", NUMBERS)
     with pytest.raises(ValueError, match="figures that are not declared.*lost"):
-        write_report("{{see:lost}}", PARTS)
+        write_text("{{figure:lost}}", REPORT, PARTS)
+    with pytest.raises(ValueError, match="figures that it does not show.*cost"):
+        write_text("{{see:cost}}", REPORT, PARTS)
     with pytest.raises(ValueError, match="nothing fills"):
-        write_report("{{Map-Blend}}", PARTS)
+        write_text("{{Map-Blend}}", REPORT, PARTS)
 
 
-def test_the_report_holds_every_number_in_its_place() -> None:
-    report = write_report(SOURCE_TEXT, PARTS)
+def test_a_text_holds_every_number_in_its_place() -> None:
+    report = write_text(SOURCE_TEXT, REPORT, PARTS)
     assert "It costs 3.64 USD." in report
     assert "- v2 scores 0.041464,\n  see Figure 2." in report
     assert "| gain | +5.88% |" in report
@@ -139,15 +185,29 @@ def test_the_report_holds_every_number_in_its_place() -> None:
     assert "{{" not in report
 
 
+def test_a_text_that_is_written_elsewhere_keeps_its_links_and_pictures() -> None:
+    source_text = "See [the report](v2/report.md#1-summary).\n\n{{figure:cost}}\n"
+    written = write_text(source_text, README, PARTS)
+    assert "See [the report](docs/v2/report.md#1-summary)." in written
+    assert "](docs/v2/figures/cost.png)" in written
+
+
 def test_the_table_of_the_sources_says_where_their_numbers_are_shown() -> None:
-    report = write_report(SOURCE_TEXT + "\n{{sources}}\n", PARTS)
+    report = write_text(SOURCE_TEXT + "\n{{sources}}\n", REPORT, PARTS)
     assert "| `results/a.csv` | the scores | 2 | section 1, figure 1 |" in report
     assert "| `configs/lock.yaml` | the settings | 1 | section 1, figure 1 |" in report
     # In the report's own order: what stands above section 1 comes first.
     assert f"| `results/cost.csv` | the cost | 1 | {HEAD}, figure 2 |" in report
 
 
+def test_the_table_of_the_sources_holds_only_what_the_text_rests_on() -> None:
+    # `gain` is made of `map_blend`, so two numbers rest on the scores; nothing here is a cost.
+    report = write_text("## 1. Summary\n\n{{gain}}\n\n{{sources}}\n", REPORT, PARTS)
+    assert "| `results/a.csv` | the scores | 2 | section 1 |" in report
+    assert "results/cost.csv" not in report
+
+
 def test_the_table_of_the_forms_has_a_row_for_every_kind_that_is_shown() -> None:
-    report = write_report("- {{usd}}\n\n{{forms}}\n", replace(PARTS, figures=()))
+    report = write_text("- {{usd}}\n\n{{forms}}\n", REPORT, PARTS)
     assert "| a cost of a stage, a run or a bill | USD, two decimals | 3.64 |" in report
     assert "MAP@12" not in report  # declared, but this text does not show it

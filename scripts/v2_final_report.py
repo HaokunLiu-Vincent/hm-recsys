@@ -1,7 +1,7 @@
-"""CLI for the final report of v2, on the laptop (v2-s7-m2; hmrec.report_v2).
+"""CLI for the texts of v2 whose numbers have a source, on the laptop (hmrec.report_v2; v2-s7-m2).
 
-    ... text        docs/v2/final_report_v2.md and its table of numbers, from the source text and
-                    configs/v2/final_report.yaml
+    ... text        every text of configs/v2/final_report.yaml (the final report, the design, the
+                    README), each from its source text, and their one table of numbers
     ... figures     the figures of docs/v2/figures/ and their two records (needs matplotlib)
     ... redraw      draws every figure again into a temporary folder and compares the files with
                     the committed ones (needs matplotlib); --into <folder> keeps them there
@@ -46,8 +46,10 @@ def main() -> int:
     files = ReportFiles(PROJECT_ROOT)
     if arguments.command == "text":
         built = write_texts(files)
-        numbers, lines = len(built.material.numbers), built.report.count("\n")
-        logger.info("%d numbers, %d lines", numbers, lines)
+        logger.info("%d numbers", len(built.material.numbers))
+        for text in built.texts.values():
+            lines = text.content.count("\n")
+            logger.info("%s: %d of them, %d lines", text.spec.file, len(text.places), lines)
         return 0
     if arguments.command == "figures":
         settings, material = load_material(files)

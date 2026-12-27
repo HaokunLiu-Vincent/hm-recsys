@@ -1,5 +1,10 @@
-# Where every number and figure of v2's final report comes from (v2-s7-m2;
-# docs/v2/milestone_designs_v2.md §5.26). Read by hmrec.report_v2 only.
+# Where every number and figure of v2's texts comes from (v2-s7-m2 and v2-s7-m3;
+# docs/v2/milestone_designs_v2.md §5.26 and §5.27). Read by hmrec.report_v2 only.
+#
+# One registry for all texts: a number is declared here once, whichever text shows it.
+texts:
+  report: {source: docs/v2/final_report_v2.source.md, file: docs/v2/final_report_v2.md}
+
 sources:
   # ---- the data, the weeks, the rules fixed before
   record_counts:

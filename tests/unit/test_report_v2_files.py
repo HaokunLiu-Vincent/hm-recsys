@@ -1,11 +1,11 @@
-"""v2's final report against the committed files its numbers come from (v2-s7-m2).
+"""v2's texts against the committed files their numbers come from (v2-s7-m2, m3).
 
-This is the test that fails when a table and the report disagree. It computes every number again
-from its source, fills the text again and compares both with the committed files, and it finds a
-figure that is older than a number, a word or the code it was drawn from. If it fails after a
-change that was meant, `make report` writes the files again.
+This is the test that fails when a table and a text disagree. It computes every number again from
+its source, fills every text again and compares all with the committed files, and it finds a figure
+that is older than a number, a word or the code it was drawn from. If it fails after a change that
+was meant, `make report` writes the files again.
 
-    configs/v2/final_report.yaml  ->  final_report_v2.numbers.csv  ->  final_report_v2.md
+    configs/v2/final_report.yaml  ->  final_report_v2.numbers.csv  ->  every text it names
                                   ->  figures/*.png, figures.csv, figure_inputs.csv
 """
 
@@ -18,7 +18,13 @@ from pathlib import Path
 
 import pytest
 
-from hmrec.report_v2.build import BuiltTexts, ReportFiles, build_texts, read_table
+from hmrec.report_v2.build import (
+    BuiltTexts,
+    ReportFiles,
+    build_texts,
+    places_in_all,
+    read_table,
+)
 from hmrec.report_v2.figure_record import (
     NOTE,
     SERIES,
@@ -32,7 +38,7 @@ from hmrec.report_v2.figures import DRAWINGS, code_files
 from hmrec.report_v2.numbers import needed_for
 from hmrec.report_v2.settings import KEY, ReportSettings
 from hmrec.report_v2.tables import SourceFiles
-from hmrec.report_v2.text import FIGURE, typed_numbers
+from hmrec.report_v2.text import figures_in, typed_numbers
 
 REPO = Path(__file__).resolve().parents[2]
 FILES = ReportFiles(REPO)
@@ -42,7 +48,7 @@ COLOUR = re.compile(r"#[0-9a-f]{6}")
 
 @pytest.fixture(scope="module")
 def built() -> BuiltTexts:
-    """The report and its numbers as the committed sources give them now."""
+    """Every text and its numbers as the committed sources give them now."""
     return build_texts(FILES)
 
 
@@ -58,16 +64,18 @@ def test_every_number_is_what_its_source_says(built: BuiltTexts) -> None:
     assert FILES.numbers.read_text(encoding="utf-8") == built.numbers_table, AGAIN
 
 
-def test_the_report_is_its_source_text_with_these_numbers(built: BuiltTexts) -> None:
-    committed = FILES.report.read_text(encoding="utf-8").splitlines()
-    now = built.report.splitlines()
-    changed = [line for line in now if line not in committed]
-    assert not changed, f"{AGAIN}: {changed[:5]}"
-    assert committed == now, AGAIN
+def test_every_text_is_its_source_text_with_these_numbers(built: BuiltTexts) -> None:
+    for name, text in built.texts.items():
+        committed = (REPO / text.spec.file).read_text(encoding="utf-8").splitlines()
+        now = text.content.splitlines()
+        changed = [line for line in now if line not in committed]
+        assert not changed, f"{name}: {AGAIN}: {changed[:5]}"
+        assert committed == now, f"{name}: {AGAIN}"
 
 
 def test_no_number_is_typed_by_hand(built: BuiltTexts) -> None:
-    assert typed_numbers(FILES.source_text.read_text(encoding="utf-8")) == []
+    for name, text in built.texts.items():
+        assert typed_numbers(text.source_text) == [], name
     for figure in built.settings.figures:
         words = f"{figure.title} {figure.note} {figure.caption} {figure.alt}"
         assert typed_numbers(words) == [], f"figures.{figure.name}"
@@ -85,8 +93,8 @@ def test_a_value_in_a_name_is_the_one_of_its_row(built: BuiltTexts) -> None:
 
 
 def test_every_number_is_used(built: BuiltTexts) -> None:
-    # Shown in the text or by a figure, or an ingredient of a number that is.
-    needed = needed_for(built.places, built.settings.numbers)
+    # Shown in a text or by a figure of one, or an ingredient of a number that is.
+    needed = needed_for(places_in_all(built.texts), built.settings.numbers)
     assert [key for key in built.material.numbers if key not in needed] == []
 
 
@@ -111,7 +119,7 @@ def test_every_source_is_used(built: BuiltTexts) -> None:
 
 
 def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> None:
-    text = FILES.source_text.read_text(encoding="utf-8")
+    text = built.texts["report"].source_text
     channels = built.settings.names["channels"]
     assert [item["words"] for item in channels.values() if f"| {item['words']} |" not in text] == []
     numbers = built.material.numbers
@@ -128,10 +136,15 @@ def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> N
 # ---------------------------------------------------------------- the figures
 
 
-def test_every_figure_stands_in_the_text_once(built: BuiltTexts) -> None:
-    in_text = FIGURE.findall(FILES.source_text.read_text(encoding="utf-8"))
-    assert in_text == [figure.name for figure in built.settings.figures]  # the order numbers them
-    assert in_text == list(DRAWINGS)
+def test_every_figure_stands_in_a_text_and_in_no_text_twice(built: BuiltTexts) -> None:
+    declared = [figure.name for figure in built.settings.figures]
+    assert declared == list(DRAWINGS)
+    shown = {name: figures_in(text.source_text) for name, text in built.texts.items()}
+    for name, figures in shown.items():
+        assert len(set(figures)) == len(figures), name
+    # The report shows the first of them, in the order of the config; the others are other texts'.
+    assert list(shown["report"]) == declared[: len(shown["report"])]
+    assert {figure for figures in shown.values() for figure in figures} == set(declared)
 
 
 def test_every_figure_was_drawn_from_the_numbers_and_words_of_now(built: BuiltTexts) -> None:
@@ -176,13 +189,14 @@ def test_the_drawing_code_types_no_number() -> None:
 
 
 def test_a_changed_table_is_found(tmp_path: Path, built: BuiltTexts) -> None:
-    for path in (*_source_paths(built.settings), FILES.source_text, FILES.figure_inputs,
+    source_texts = [REPO / text.spec.source for text in built.texts.values()]
+    for path in (*_source_paths(built.settings), *source_texts, FILES.figure_inputs,
                  FILES.configs / "v2" / "final_report.yaml"):  # fmt: skip
         copy = tmp_path / path.relative_to(REPO)
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, copy)
     files = ReportFiles(tmp_path)
-    assert build_texts(files).report == built.report  # the copy is complete
+    assert build_texts(files).texts == built.texts  # the copy is complete
     (spec,) = (spec for spec in built.settings.numbers if spec.key == "map_blend_test")
     _change_one_cell(tmp_path / built.settings.sources[spec.source].file, spec.rows or {},
                      spec.column, "0.05")  # fmt: skip
@@ -190,7 +204,7 @@ def test_a_changed_table_is_found(tmp_path: Path, built: BuiltTexts) -> None:
     now, before = changed.material.numbers, built.material.numbers
     assert now["map_blend_test"].shown == "0.050000"
     assert now["gain_blend_test"].shown != before["gain_blend_test"].shown
-    assert changed.report != built.report
+    assert changed.texts["report"].content != built.texts["report"].content
     rows = read_table(files.figure_inputs)
     old = outdated_inputs(rows, changed.settings.figures, changed.material)
     assert {line.partition(":")[0] for line in old} >= {"system", "test_weeks"}

@@ -25,9 +25,9 @@ from typing import Any
 WIDTH = 7.2
 PIXELS_PER_INCH = 220
 MARGIN = 0.12
-# It comes with matplotlib, so every machine sets the same words in the same places. The pixels at the
-# edges of letters and lines can still differ: a figure is the same file only on the machine that drew
-# the committed one, and `make report-check` holds there.
+# It comes with matplotlib, so every machine sets the same words in the same places. The pixels at
+# the edges of letters and lines can still differ: a figure is the same file only on the machine
+# that drew the committed one, and `make report-check` holds there.
 FONT = "DejaVu Sans"
 TITLE_SIZE = 11.5
 TEXT_SIZE = 8.5

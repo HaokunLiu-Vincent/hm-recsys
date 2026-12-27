@@ -1,10 +1,12 @@
-"""The declared numbers, sources and figures of the report (configs/v2/final_report.yaml; v2-s7-m2).
+"""The declared texts, numbers, sources and figures (configs/v2/final_report.yaml; v2-s7-m2, m3).
 
+    texts      each text that shows the numbers: its source text, and the file written from it
     sources    each committed file that a number comes from: its short name, its path, what it holds
     names      lists that several numbers go through: the test weeks, the channels, ...
     numbers    every number once. An entry with `each` stands for one number per item of its lists
     series     rows of a table that a figure draws one by one, for example the tasks of a run
-    figures    each figure, in the order of the report: its title (the finding) and its words
+    figures    each figure, those of the report first and in its order: its title (the finding) and
+               its words. A text numbers its figures itself, in the order in which it shows them
 
 In an entry with `each`, {week} is the item's own name, which makes the key, and {week.row} a field
 of the item, for example the text of a table's cell. A list of plain texts has the one field `row`,
@@ -34,6 +36,22 @@ Item = Mapping[str, str]
 
 
 @dataclass(frozen=True)
+class TextSpec:
+    """One text that shows numbers and figures of the config.
+
+    Attributes:
+        name: Its short name, for example "report". The table of the numbers uses it.
+        source: The text with a placeholder for every number, by its path from the root. Its links
+            are written as seen from there.
+        file: The file that is written from it, by its path from the root.
+    """
+
+    name: str
+    source: str
+    file: str
+
+
+@dataclass(frozen=True)
 class Source:
     """One committed file that numbers come from, or several tables of one form.
 
@@ -50,7 +68,7 @@ class Source:
 
 @dataclass(frozen=True)
 class NumberSpec:
-    """Where one number of the report comes from.
+    """Where one number comes from.
 
     Attributes:
         key: Its name in the text, {{key}}, and in formulas.
@@ -100,13 +118,13 @@ class SeriesSpec:
 
 @dataclass(frozen=True)
 class FigureSpec:
-    """One figure of the report. Numbers stand in its words as {{key}}.
+    """One figure. Numbers stand in its words as {{key}}.
 
     Attributes:
         name: Its name in the text, {{figure:name}}, and of its file.
         title: Its finding, drawn above it.
         note: What a reader must know to read it, drawn below it: the picture also stands alone.
-        caption: What it shows, below it in the report.
+        caption: What it shows, below it in a text.
         alt: What it shows, for a reader who cannot see it.
     """
 
@@ -122,13 +140,15 @@ class ReportSettings:
     """configs/v2/final_report.yaml.
 
     Attributes:
+        texts: Short name -> text.
         sources: Short name -> source.
         names: List -> item -> its fields.
         numbers: Every number, in the config's order.
         series: The rows that figures draw one by one.
-        figures: Every figure, in the order of the report.
+        figures: Every figure, those of the report first and in its order.
     """
 
+    texts: Mapping[str, TextSpec]
     sources: Mapping[str, Source]
     names: Mapping[str, Mapping[str, Item]]
     numbers: tuple[NumberSpec, ...]
@@ -147,7 +167,8 @@ def parse_report_settings(raw: Mapping[str, Any]) -> ReportSettings:
     Raises:
         ValueError: If a field is missing or unknown, a key is used twice, or a source is not there.
     """
-    check_keys(raw, {"sources", "names", "numbers", "series", "figures"}, CONFIG)
+    check_keys(raw, {"texts", "sources", "names", "numbers", "series", "figures"}, CONFIG)
+    texts = {name: _text(name, entry) for name, entry in raw["texts"].items()}
     sources = {name: _source(name, entry) for name, entry in raw["sources"].items()}
     names = {name: _items(entry) for name, entry in raw["names"].items()}
     numbers = [spec for key, entry in raw["numbers"].items()
@@ -161,7 +182,14 @@ def parse_report_settings(raw: Mapping[str, Any]) -> ReportSettings:
     if unknown:
         raise ValueError(f"numbers or series name sources that are not declared: {unknown}")
     figures = tuple(_figure(name, entry) for name, entry in raw["figures"].items())
-    return ReportSettings(sources, names, tuple(numbers), series, figures)
+    return ReportSettings(texts, sources, names, tuple(numbers), series, figures)
+
+
+def _text(name: str, raw: Mapping[str, Any]) -> TextSpec:
+    """One entry of `texts`."""
+    where = f"texts.{name}"
+    check_keys(raw, {"source", "file"}, where)
+    return TextSpec(name, get_str(raw, "source", where), get_str(raw, "file", where))
 
 
 def _source(name: str, raw: Mapping[str, Any]) -> Source:

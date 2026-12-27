@@ -1,4 +1,4 @@
-"""Every number of the report, computed from its source (v2-s7-m2).
+"""Every declared number, computed from its source (v2-s7-m2).
 
 A number is the cell of a committed table, or a formula over other numbers. This module computes
 them all at full precision and writes each in the form of its kind; nothing is rounded before that.
@@ -24,11 +24,11 @@ COLUMNS = ("key", "shown", "value", "kind", "what", "file", "taken", "used_in")
 
 @dataclass(frozen=True)
 class Number:
-    """One number of the report.
+    """One number, as every text shows it.
 
     Attributes:
-        key: Its name in the text.
-        shown: The number as the report writes it.
+        key: Its name in the texts.
+        shown: The number as a text writes it.
         value: Its value at full precision, or the text of a kind that is no number.
         kind: Its kind.
         what: What it is, in words.
@@ -159,7 +159,7 @@ def table_rows(
 
     Args:
         numbers: Key -> number.
-        used_in: Key -> the places of the report that show it: sections and figures.
+        used_in: Key -> one entry per text that shows it, with its places there.
 
     Returns:
         Dicts with the keys COLUMNS. `value` is written so that reading it gives the same float.

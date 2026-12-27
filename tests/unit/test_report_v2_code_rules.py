@@ -40,6 +40,7 @@ MODULES = (
     "figures.py",
     "formats.py",
     "formula.py",
+    "links.py",
     "numbers.py",
     "series.py",
     "settings.py",
