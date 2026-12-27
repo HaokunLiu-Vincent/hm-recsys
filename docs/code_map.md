@@ -56,10 +56,10 @@ missing here, or when its first line has changed.
 | [Machines, images and jobs](#machines-images-and-jobs) | 32 | 13 | 4 |
 | [The cloud: set-up, costs and clean-up](#the-cloud-set-up-costs-and-clean-up) | 40 | 1 | 6 |
 | [Shared tools](#shared-tools) | 7 | 7 | 1 |
-| [The documents](#the-documents) | 35 |  | 3 |
+| [The documents](#the-documents) | 37 |  | 3 |
 | [v1: its experiments and its final evaluation](#v1-its-experiments-and-its-final-evaluation) | 98 |  | 10 |
 | [v1: its weekly pipeline and its service](#v1-its-weekly-pipeline-and-its-service) | 50 |  | 4 |
-| **Together** | **790** | **288** | **85** |
+| **Together** | **792** | **288** | **85** |
 
 ## Where to begin reading
 
@@ -1281,11 +1281,12 @@ is written by script too.
 |  | [`report_v2/links.py`](../src/hmrec/report_v2/links.py) | The links of a markdown text, as seen from another file (v2-s7-m3). |
 |  | [`report_v2/build.py`](../src/hmrec/report_v2/build.py) | The files of the texts: where they lie, and writing them (v2-s7-m2, m3). |
 |  | [`report_v2/drawing.py`](../src/hmrec/report_v2/drawing.py) | The look that every figure of the report shares, and its drawing tools (v2-s7-m2). |
-|  | [`report_v2/figures.py`](../src/hmrec/report_v2/figures.py) | Drawing the figures of the report, and writing down what they were drawn from (v2-s7-m2). |
+|  | [`report_v2/figures.py`](../src/hmrec/report_v2/figures.py) | Drawing the figures of v2's texts, and writing down what they were drawn from (v2-s7-m2). |
 |  | [`report_v2/figure_calendar.py`](../src/hmrec/report_v2/figure_calendar.py) | The figure `weeks`: the weeks at the end of the data, and what each was used for (v2-s7-m2). |
 |  | [`report_v2/figure_channels.py`](../src/hmrec/report_v2/figure_channels.py) | The figure `channels_alone`: what each of the twelve recall channels finds by itself (v2-s7-m2). |
 |  | [`report_v2/figure_cost.py`](../src/hmrec/report_v2/figure_cost.py) | The figure `cost`: the computed cost by stage, and the two bills against it (v2-s7-m2). |
 |  | [`report_v2/figure_dcn.py`](../src/hmrec/report_v2/figure_dcn.py) | The figure `dcnv2`: every form of DCNv2 against the LightGBM ranker (v2-s7-m2). |
+|  | [`report_v2/figure_dcn_built.py`](../src/hmrec/report_v2/figure_dcn_built.py) | The figure `dcnv2_built`: the locked DCNv2, from its features to one score (v2-s7-m3). |
 |  | [`report_v2/figure_depth.py`](../src/hmrec/report_v2/figure_depth.py) | The figure `depth`: what a longer candidate list holds, and what is kept of it (v2-s7-m2). |
 |  | [`report_v2/figure_options.py`](../src/hmrec/report_v2/figure_options.py) | The figure `options`: every option of the LightGBM ranker that was tried (v2-s7-m2). |
 |  | [`report_v2/figure_predictions.py`](../src/hmrec/report_v2/figure_predictions.py) | The figure `predictions`: the ranges written down before the results, and the results (v2-s7-m2). |
@@ -1293,6 +1294,7 @@ is written by script too.
 |  | [`report_v2/figure_system.py`](../src/hmrec/report_v2/figure_system.py) | The figure `system`: the served system from the candidates to the twelve articles (v2-s7-m2). |
 |  | [`report_v2/figure_tick.py`](../src/hmrec/report_v2/figure_tick.py) | The figure `tick`: one weekly run for every customer, task by task (v2-s7-m2). |
 |  | [`report_v2/figure_union.py`](../src/hmrec/report_v2/figure_union.py) | The figure `union_gain`: what each channel is worth to the union (v2-s7-m2). |
+|  | [`report_v2/figure_week_models.py`](../src/hmrec/report_v2/figure_week_models.py) | The figure `week_models`: one week's models, and the days each learned from (v2-s7-m3). |
 |  | [`report_v2/figure_weeks.py`](../src/hmrec/report_v2/figure_weeks.py) | The figure `test_weeks`: v2 against v1, week by week, with the scores below (v2-s7-m2). |
 |  | [`report_v2/figure_record.py`](../src/hmrec/report_v2/figure_record.py) | What each figure was drawn from, and whether it still holds (v2-s7-m2). |
 |  | [`report_v2/word.py`](../src/hmrec/report_v2/word.py) | The Word version of the final report: the text that pandoc writes it from (v2-s7-m3). |

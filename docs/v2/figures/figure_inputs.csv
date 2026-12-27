@@ -525,3 +525,34 @@ cost,number,computed_second,21.02,21.019379
 cost,number,machines_billed_second,17.84,17.836779
 cost,number,billed_never_second,8.24,8.23747
 cost,number,billed_second,27.04,27.037501
+dcnv2_built,title,title,"The locked DCNv2 reads one input in two ways; its deep branch holds 67.6% of the 116,061 parameters",
+dcnv2_built,note,note,"A cross layer projects what the layer before gave to 32 numbers and back, multiplies the result with the input, adds what the layer before gave, and normalises the sum. The model scores each of a customer's 300 kept articles by itself.",
+dcnv2_built,number,dcn_values,63,63.0
+dcnv2_built,number,dcn_clip,10,10.0
+dcnv2_built,number,dcn_codes,six,6.0
+dcnv2_built,number,dcn_code_width,8,8.0
+dcnv2_built,number,dcn_code_parameters,"2,320",2320.0
+dcnv2_built,number,dcn_input_width,174,174.0
+dcnv2_built,number,dcn_value_inputs,126,126.0
+dcnv2_built,number,dcn_code_inputs,48,48.0
+dcnv2_built,number,dcn_cross_layers,three,3.0
+dcnv2_built,number,dcn_cross_parameters,"34,974",34974.0
+dcnv2_built,number,dcn_dropout,0.15,0.15
+dcnv2_built,number,dcn_deep_first,256,256.0
+dcnv2_built,number,dcn_deep_second,128,128.0
+dcnv2_built,number,dcn_deep_parameters,"78,464",78464.0
+dcnv2_built,number,dcn_output_parameters,303,303.0
+week_models,title,title,"The training rows behind one week's lists reach back between 28 and 294 days, and one release names all six models",
+week_models,note,note,"The models of the Kaggle week, the last one that the weekly run made lists for. A bar shows the days of a model's training rows; the features of a row may look back further. The darkest part is the update of this run. Each update also repeats rows of the 28 days before its week.",
+week_models,number,update_days,112,112.0
+week_models,number,window_days,28,28.0
+week_models,number,day_recall_first,3 Jun 2020,2020-06-03
+week_models,number,day_test_first,26 Aug 2020,2020-08-26
+week_models,number,day_kaggle,23 Sep 2020,2020-09-23
+week_models,number,chain_updates,sixteen,16.0
+week_models,number,tower_base_days,182,182.0
+week_models,number,sequence_base_days,182,182.0
+week_models,number,factor_days,180,180.0
+week_models,number,window_weeks,four,4.0
+week_models,number,models_a_week,six,6.0
+week_models,number,models_updated,two,2.0

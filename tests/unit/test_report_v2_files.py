@@ -19,6 +19,8 @@ from pathlib import Path
 import pytest
 
 from hmrec.code_tree import CODE_TREE_ENTRIES
+from hmrec.ranking.dcn_model import Dcnv2, parameter_count
+from hmrec.ranking.dcn_settings import DcnModel
 from hmrec.report_v2.build import (
     BuiltTexts,
     ReportFiles,
@@ -187,6 +189,29 @@ def test_every_picture_holds_its_title_and_its_note(built: BuiltTexts) -> None:
     for word in (TITLE, NOTE):
         holding = [row["figure"] for row in rows if row["what"] == word]
         assert holding == [figure.name for figure in built.settings.figures], word
+
+
+def test_the_parameters_of_dcnv2s_parts_are_the_models_own(built: BuiltTexts) -> None:
+    # The lock holds only their sum, so the figure's parts are formulas. Here they are counted on
+    # the model, built with the lock's settings. How many codes each category has stands in no
+    # committed file; the embeddings hold what the other parts leave, however the rows are split.
+    value = {key: number.value for key, number in built.material.numbers.items()
+             if key.startswith("dcn_")}  # fmt: skip
+    width, codes = int(value["dcn_code_width"]), int(value["dcn_codes"])
+    rows = int(value["dcn_code_parameters"]) // width
+    settings = DcnModel(
+        cross_layers=int(value["dcn_cross_layers"]), cross_rank=int(value["dcn_rank"]),
+        deep_dims=(int(value["dcn_deep_first"]), int(value["dcn_deep_second"])),
+        dropout=float(value["dcn_dropout"]),
+    )  # fmt: skip
+    sizes = (rows - 2 * (codes - 1), *(2,) * (codes - 1))
+    model = Dcnv2(int(value["dcn_values"]), sizes, width, settings)
+    parts = {"cross": model.cross, "deep": model.deep, "output": model.output,
+             "code": model.embeddings}  # fmt: skip
+    for name, part in parts.items():
+        assert parameter_count(part) == value[f"dcn_{name}_parameters"], name
+    assert parameter_count(model) == value["dcn_parameters"]
+    assert model.width == value["dcn_input_width"]
 
 
 def test_every_series_is_drawn(built: BuiltTexts) -> None:

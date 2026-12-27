@@ -2,7 +2,7 @@ key,shown,value,kind,what,file,taken,used_in
 day_started,1 Dec 2026,2026-12-01T13:29:43+00:00,day,the day of the first cloud job of v2,results/v2_s1_m*/jobs.csv,"started_at_utc where label=smoke test, c4-highcpu-16, 16 threads",report: before section 1
 day_finished,26 Dec 2026,2026-12-26T02:11:20+00:00,day,the day of the last deletion of the clean-up,results/v2_s7_m0/deletions.csv,ended_at_utc where run=20261226t021115z,report: before section 1; readme: What can be run today
 articles,"105,542",105542.0,count,articles in the data,results/v2_s1_m0/bigquery_checks.csv,value_record where subject=articles,"report: section 1, section 2, figure 1; design: section 3, figure 1; readme: before section 1, The result, figure 1"
-customers,"1,371,980",1371980.0,count,customers in the data,results/v2_s1_m0/bigquery_checks.csv,value_record where subject=customers,"report: section 1, section 8, figure 11; design: section 3, figure 3; readme: before section 1, figure 2"
+customers,"1,371,980",1371980.0,count,customers in the data,results/v2_s1_m0/bigquery_checks.csv,value_record where subject=customers,"report: section 1, section 8, figure 11; design: section 3, figure 4; readme: before section 1, figure 2"
 purchases,"31,788,324",31788324.0,count,"purchase lines in the data, one per article bought",results/v2_s1_m0/bigquery_checks.csv,value_record where subject=transactions,report: section 2; design: section 3
 day_data_first,20 Sep 2018,2018-09-20,day,first day of the data,configs/preprocess.yaml,day_zero,"report: section 2, figure 2; design: section 3, figure 2"
 day_data_last,22 Sep 2020,2020-09-22,day,last day of the data,configs/fold_manifest.yaml,checks.last_label_date,"report: section 2; design: section 1, section 3; readme: What can be run today"
@@ -11,10 +11,10 @@ min_improvement,1%,0.01,percent,how much better an option must be to replace the
 min_weeks,three,3.0,word,in how many of the weeks an option must be better,configs/selection_rule.yaml,acceptance.min_folds_better,"report: section 2, figure 7; design: section 2; readme: How it works"
 rule_weeks,four,4.0,word,weeks that a choice is made on,configs/selection_rule.yaml,acceptance.n_folds,"report: section 2, section 6, figure 2, figure 3, figure 4, figure 5, figure 6, figure 7, figure 8, figure 9; design: section 2, figure 2; readme: How it works"
 test_week_count,four,4.0,word,test weeks,configs/fold_manifest.yaml,count of folds[phase=T],"report: section 1, figure 1, figure 9; design: figure 1; readme: The result, figure 1"
-day_recall_first,3 Jun 2020,2020-06-03,day,first day of the group of weeks D1 to D4,configs/fold_manifest.yaml,folds[name=D1].anchor,"report: section 2, figure 2; design: section 2, section 4, figure 2"
+day_recall_first,3 Jun 2020,2020-06-03,day,first day of the group of weeks D1 to D4,configs/fold_manifest.yaml,folds[name=D1].anchor,"report: section 2, figure 2; design: section 2, section 4, figure 2, figure 5"
 day_prerank_first,1 Jul 2020,2020-07-01,day,first day of the group of weeks F1 to F4,configs/fold_manifest.yaml,folds[name=F1].anchor,report: section 2; design: section 2
 day_val_first,29 Jul 2020,2020-07-29,day,first day of the group of weeks V1 to V4,configs/fold_manifest.yaml,folds[name=V1].anchor,report: section 2; design: section 2
-day_test_first,26 Aug 2020,2020-08-26,day,first day of the group of weeks T1 to T4,configs/fold_manifest.yaml,folds[name=T1].anchor,report: section 2; design: section 2
+day_test_first,26 Aug 2020,2020-08-26,day,first day of the group of weeks T1 to T4,configs/fold_manifest.yaml,folds[name=T1].anchor,"report: section 2; design: section 2, figure 5"
 day_recall_last,30 Jun 2020,2020-06-30,day,last day of the group of weeks D1 to D4,configs/fold_manifest.yaml,folds[name=D4].label_end,report: section 2; design: section 2
 day_prerank_last,28 Jul 2020,2020-07-28,day,last day of the group of weeks F1 to F4,configs/fold_manifest.yaml,folds[name=F4].label_end,report: section 2; design: section 2
 day_val_last,25 Aug 2020,2020-08-25,day,last day of the group of weeks V1 to V4,configs/fold_manifest.yaml,folds[name=V4].label_end,report: section 2; design: section 2
@@ -35,7 +35,7 @@ day_t1,26 Aug 2020,2020-08-26,day,first day of the week T1,configs/fold_manifest
 day_t2,2 Sep 2020,2020-09-02,day,first day of the week T2,configs/fold_manifest.yaml,folds[name=T2].anchor,"report: section 7, figure 2, figure 9; design: figure 2"
 day_t3,9 Sep 2020,2020-09-09,day,first day of the week T3,configs/fold_manifest.yaml,folds[name=T3].anchor,"report: section 7, figure 2, figure 9; design: figure 2"
 day_t4,16 Sep 2020,2020-09-16,day,first day of the week T4,configs/fold_manifest.yaml,folds[name=T4].anchor,"report: section 7, figure 2, figure 9; design: figure 2"
-day_kaggle,23 Sep 2020,2020-09-23,day,first day of the Kaggle week,configs/v2/kaggle.yaml,week.anchor,"report: section 2, figure 2, figure 9; design: section 2, figure 2"
+day_kaggle,23 Sep 2020,2020-09-23,day,first day of the Kaggle week,configs/v2/kaggle.yaml,week.anchor,"report: section 2, figure 2, figure 9; design: section 2, figure 2, figure 5"
 day_kaggle_last,29 Sep 2020,2020-09-29,day,last day of the Kaggle week,configs/v2/kaggle.yaml,week.label_end,"report: section 2, figure 2; design: section 2, figure 2"
 customers_recall,"391,681",391681.0,count,customer-weeks of the four recall weeks,results/v2_s2_m3/outside_lock.csv,"queries where kind=outside, channel=r12_sequential, k=50, scope=pooled",report: section 2
 customers_prerank,"319,512",319512.0,count,customer-weeks of the four pre-ranking weeks,results/v2_s3_m0/baselines.csv,"queries where order=r6, depth=1500, k=300, week=pooled",report: section 2
@@ -64,15 +64,15 @@ places_r6,700,700.0,count,"candidates that r6_twotower gives each customer at th
 places_r7,50,50.0,count,"candidates that r7_coldstart gives each customer at the served depth, at most",configs/v2/recall.lock.yaml,depths[budget=800].quotas.r7_coldstart,"report: figure 1, figure 3; design: section 4, figure 1; readme: figure 1"
 depth_served,800,800.0,count,the length of the candidate list that the pre-ranker was locked at,configs/v2/prerank.lock.yaml,depth,"report: section 1, section 4, section 5, section 7, figure 4, figure 5, figure 10; design: section 4, section 5, section 11"
 depth_deep,"1,500",1500.0,count,"the longest candidate list, the one recall was locked at",configs/v2/recall.lock.yaml,union.budget,"report: section 1, section 7, figure 4, figure 5, figure 10; design: section 4, section 5"
-cut_served,300,300.0,count,candidates per customer that the pre-ranker keeps,configs/v2/prerank.lock.yaml,cut,"report: section 2, section 3, section 5, section 7, figure 1, figure 5; design: section 2, section 5, section 6, figure 1; readme: figure 1"
+cut_served,300,300.0,count,candidates per customer that the pre-ranker keeps,configs/v2/prerank.lock.yaml,cut,"report: section 2, section 3, section 5, section 7, figure 1, figure 5; design: section 2, section 5, section 6, figure 1, figure 3; readme: figure 1"
 prerank_features,38,38.0,count,features of the pre-ranker,configs/v2/prerank.lock.yaml,count of features.columns,"report: section 3, figure 1; design: section 5, figure 1; readme: figure 1"
 prerank_trees,50,50.0,count,trees of the pre-ranker,configs/v2/prerank.lock.yaml,configuration.num_trees,"report: section 3, figure 1; design: section 5, figure 1; readme: figure 1"
 ranker_features,69,69.0,count,features of each of the two rankers,configs/v2/rank.lock.yaml,count of lightgbm.columns,"report: section 3, figure 1; design: section 6, figure 1; readme: figure 1"
 ranker_trees,600,600.0,count,trees of the LightGBM ranker,configs/v2/rank.lock.yaml,lightgbm.trees,"report: section 3, section 6, figure 1; design: section 6, figure 1; readme: figure 1"
-dcn_parameters,"116,061",116061.0,count,parameters of DCNv2,configs/v2/rank.lock.yaml,dcnv2.model.parameters,report: section 3; design: section 6
-dcn_cross_layers,three,3.0,word,cross layers of DCNv2,configs/v2/rank.lock.yaml,dcnv2.model.cross_layers,report: section 3; design: section 6
+dcn_parameters,"116,061",116061.0,count,parameters of DCNv2,configs/v2/rank.lock.yaml,dcnv2.model.parameters,"report: section 3; design: section 6, figure 3"
+dcn_cross_layers,three,3.0,word,cross layers of DCNv2,configs/v2/rank.lock.yaml,dcnv2.model.cross_layers,"report: section 3; design: section 6, figure 3"
 dcn_epochs,three,3.0,word,epochs that DCNv2 is trained for,configs/v2/rank.lock.yaml,dcnv2.training.epochs,report: section 6; design: section 6
-window_weeks,four,4.0,word,weeks before the predicted one that every ranker is trained on,configs/v2/prerank.lock.yaml,sampling.training_window.weeks_before_target,"report: section 2, section 3, figure 1, figure 2; design: section 2, section 5, section 6, section 10, figure 1, figure 2; readme: figure 1"
+window_weeks,four,4.0,word,weeks before the predicted one that every ranker is trained on,configs/v2/prerank.lock.yaml,sampling.training_window.weeks_before_target,"report: section 2, section 3, figure 1, figure 2; design: section 2, section 5, section 6, section 10, figure 1, figure 2, figure 5; readme: figure 1"
 recall_features,five,5.0,word,features that come from recall channels and that v1 did not have,configs/v2/ranking_columns.yaml,count of columns[group=f1],"report: section 1, section 6; readme: What we found"
 history_two_tower,50,50.0,count,past purchases that the two-tower model reads,configs/v2/r6_search.yaml,base.options.history_50.history_length,report: section 4; design: section 4
 history_two_tower_v1,20,20.0,count,past purchases that v1's two-tower model reads,configs/recall/r6_twotower.yaml,history_length,report: section 4
@@ -494,17 +494,17 @@ beyond_test,0.9%,0.008912642471000883,share,"share of the final twelve that come
 depth_usd_served,0.229,0.22945930865418807,usd_unit,computed cost of the pre-ranking steps of the four validation weeks at depth 800,results/v2_s5_m3/depth_costs.csv,"sum of usd where week=V1+V2+V3+V4, depth=800",
 depth_usd_deep,0.377,0.376796568946253,usd_unit,computed cost of the pre-ranking steps of the four validation weeks at depth 1500,results/v2_s5_m3/depth_costs.csv,"sum of usd where week=V1+V2+V3+V4, depth=1500",
 depth_usd_ratio,1.64,1.64210626780068,times,the cost of the pre-ranking steps with the deeper list over the served one,results/v2_s5_m3/depth_costs.csv,= depth_usd_deep / depth_usd_served,"report: section 7, figure 5"
-shards,eighteen,18.0,word,groups of customers that a run for all of them is cut into,configs/v2/tick.yaml,modes.full-customer.shards.count,"report: section 8, figure 11; design: section 8, figure 3; readme: figure 2"
+shards,eighteen,18.0,word,groups of customers that a run for all of them is cut into,configs/v2/tick.yaml,modes.full-customer.shards.count,"report: section 8, figure 11; design: section 8, figure 4; readme: figure 2"
 shard_size,"76,222",76222.0,count,customers of one group,configs/v2/tick.yaml,modes.full-customer.shards.size,report: section 8; design: section 8
 parallel_shards,four,4.0,word,groups that are computed at the same time,configs/v2/tick.yaml,loop.parallelism,report: section 8; design: section 8
 customers_small,"68,984",68984.0,count,customers of the small full-path runs and of most drills,configs/v2/tick.yaml,modes.full-customer.customer_lists.smoke.customers,"report: section 8; design: section 8; readme: What it does not show, How it runs every week"
-tick_tasks,48,48.0,count,tasks of one weekly run for all customers,results/v2_s6_m2/jobs.csv,"count of the rows where label=pipeline T4, run 1*, kind=pipeline-task","report: figure 11; design: section 8, figure 3; readme: figure 2"
-tick_seconds,2 h 9 min,7744.919184,duration,run time of the first weekly run for all customers,results/v2_s6_m2/jobs.csv,"wall_seconds where label=pipeline T4, run 1*, kind=pipeline-run","report: section 1, section 8, figure 11; design: figure 3; readme: figure 2"
+tick_tasks,48,48.0,count,tasks of one weekly run for all customers,results/v2_s6_m2/jobs.csv,"count of the rows where label=pipeline T4, run 1*, kind=pipeline-task","report: figure 11; design: section 8, figure 4; readme: figure 2"
+tick_seconds,2 h 9 min,7744.919184,duration,run time of the first weekly run for all customers,results/v2_s6_m2/jobs.csv,"wall_seconds where label=pipeline T4, run 1*, kind=pipeline-run","report: section 1, section 8, figure 11; design: figure 4; readme: figure 2"
 tick_usd,4.14,4.144303846722222,usd,computed cost of that run,results/v2_s6_m2/jobs.csv,"sum of cost_usd where label=pipeline T4, run 1*","report: section 1, section 8; readme: How it runs every week"
 tick_shard_task_seconds,13113.0,13113.0,seconds,"run time of the tasks o5-shard of that run, added up",results/v2_s6_m2/jobs.csv,"sum of wall_seconds where label=pipeline T4, run 1 (scheduled): o5-shard*",
 tick_dcn_task_seconds,3739.0,3739.0,seconds,"run time of the tasks o6-dcn of that run, added up",results/v2_s6_m2/jobs.csv,"sum of wall_seconds where label=pipeline T4, run 1 (scheduled): o6-dcn*",
 tick_task_seconds,18621.0,18621.0,seconds,"run time of all its tasks, added up",results/v2_s6_m2/jobs.csv,"sum of wall_seconds where label=pipeline T4, run 1*, kind=pipeline-task",
-tick_scoring_share,90.5%,0.9049997314859567,share,the share of its machine time that goes into scoring the customers,results/v2_s6_m2/jobs.csv,= (tick_shard_task_seconds + tick_dcn_task_seconds) / tick_task_seconds,report: figure 11; design: figure 3; readme: figure 2
+tick_scoring_share,90.5%,0.9049997314859567,share,the share of its machine time that goes into scoring the customers,results/v2_s6_m2/jobs.csv,= (tick_shard_task_seconds + tick_dcn_task_seconds) / tick_task_seconds,report: figure 11; design: figure 4; readme: figure 2
 tick_plan_usd,4.12,4.1216,usd,what the first weekly run for all customers was planned to cost,results/v2_s6_m2/job_plan.csv,"sum of usd_realistic where part=pipeline: T4 tick, *",report: section 8
 close_run_first,1 h 7 min,3994.306832,duration,"run time of the second weekly run for all customers, which closed a week, until it was stopped",results/v2_s6_m2/jobs.csv,"wall_seconds where label=pipeline K, run 1*, kind=pipeline-run",report: section 8
 close_run_usd,4.96,4.956699403277778,usd,"computed cost of that run, with the resume that finished it",results/v2_s6_m2/jobs.csv,"sum of cost_usd where label=pipeline K, run 1*|pipeline K, run 2*",report: section 8
@@ -724,7 +724,7 @@ repurchase_tau,30,30.0,count,the time constant of the repurchase channel in days
 sibling_days,180,180.0,count,days of a customer's own purchases that the same-product channel reads,configs/locks/channels.lock.yaml,channels.r3_sibling.config.style_lookback_days,design: section 4
 sibling_tau,30,30.0,count,the time constant of the same-product channel in days,configs/locks/channels.lock.yaml,channels.r3_sibling.config.tau_days,design: section 4
 sibling_market_days,7,7.0,count,days of sales by which the same-product channel weighs an article,configs/locks/channels.lock.yaml,channels.r3_sibling.config.market_window_days,design: section 4
-factor_days,180,180.0,count,days of purchases that matrix factorisation is fitted on,configs/locks/channels.lock.yaml,channels.r5_wals.config.window_days,"design: section 4, section 10"
+factor_days,180,180.0,count,days of purchases that matrix factorisation is fitted on,configs/locks/channels.lock.yaml,channels.r5_wals.config.window_days,"design: section 4, section 10, figure 5"
 factor_tau,60,60.0,count,the time constant of matrix factorisation in days,configs/locks/channels.lock.yaml,channels.r5_wals.config.decay_tau_days,design: section 4
 factor_confidence,60,60.0,setting,how much a purchase adds to the confidence of a pair,configs/locks/channels.lock.yaml,channels.r5_wals.config.alpha_conf,design: section 4
 factor_penalty,0.1,0.1,setting,the regularisation of matrix factorisation,configs/locks/channels.lock.yaml,channels.r5_wals.config.regularization,design: section 4
@@ -752,14 +752,14 @@ tower_category_width,16,16.0,count,width of its embedding of a category with man
 tower_one_hot_most,20,20.0,count,values up to which a category gets a column for each value instead,configs/locks/twotower.lock.yaml,channel.config.model.one_hot_max_cardinality,design: section 4
 tower_hidden_width,256,256.0,count,width of the hidden layer of both towers,configs/locks/twotower.lock.yaml,channel.config.model.hidden_dim,design: section 4
 tower_vector_width,128,128.0,count,width of the vectors that both towers give,configs/locks/twotower.lock.yaml,channel.config.model.output_dim,design: section 4
-tower_base_days,182,182.0,count,days of purchases that the first two-tower model was trained on,configs/locks/twotower.lock.yaml,channel.config.base_window.window_days,"design: section 4, section 10"
+tower_base_days,182,182.0,count,days of purchases that the first two-tower model was trained on,configs/locks/twotower.lock.yaml,channel.config.base_window.window_days,"design: section 4, section 10, figure 5"
 tower_base_epochs,two,2.0,word,epoch at which the first two-tower model was kept,configs/v2/recall.lock.yaml,"channels.r6_twotower.model.base, found by @([0-9]+)$",design: section 4
 tower_batch,512,512.0,count,training rows in a batch of the two-tower model,configs/locks/twotower.lock.yaml,channel.config.training.batch_size,design: section 4
 tower_temperature,0.05,0.05,setting,the temperature of its loss,configs/locks/twotower.lock.yaml,channel.config.training.temperature,design: section 4
 tower_rate,0.001,0.001,setting,the learning rate of its first training,configs/locks/twotower.lock.yaml,channel.config.training.learning_rate,design: section 4
 tower_update_rate,0.0003,0.0003,setting,the learning rate of its weekly update,configs/v2/recall.lock.yaml,channels.r6_twotower.model.update.learning_rate,design: section 4
 tower_held_out,1%,0.01,percent,customers whose purchases are kept out of its training,configs/locks/twotower.lock.yaml,channel.config.training.alarm_user_share,design: section 4
-tower_replay_days,28,28.0,count,days before the closed week that an update draws older rows from,configs/locks/twotower.lock.yaml,channel.config.chain.replay_window_days,design: section 4
+tower_replay_days,28,28.0,count,days before the closed week that an update draws older rows from,configs/locks/twotower.lock.yaml,channel.config.chain.replay_window_days,"design: section 4, figure 5"
 tower_replay_share,50%,0.5,percent,the share of older rows in an update of the two-tower model,configs/v2/r6_search.yaml,update.replay,design: section 4
 sequence_base_epochs,five,5.0,word,epoch at which the first sequence model was kept,configs/v2/recall.lock.yaml,not_candidates.channels.r12_sequential.config.base_epoch,design: section 4
 sequence_batch,"1,024",1024.0,count,training rows in a batch of the sequence model,configs/v2/r12_search.yaml,reference.training.batch_size,design: section 4
@@ -790,15 +790,22 @@ ranker_trained_trees,"1,000",1000.0,count,trees that the LightGBM ranker is trai
 ranker_features_per_tree,80%,0.8,percent,share of the features that one of its trees may use,configs/locks/ranker.lock.yaml,model.train_params.feature_fraction,design: section 6
 ranker_rows_per_tree,80%,0.8,percent,share of the training rows that one of its trees sees,configs/locks/ranker.lock.yaml,model.train_params.bagging_fraction,design: section 6
 ranker_truncation,30,30.0,count,places of a customer's list that its loss looks at,configs/locks/ranker.lock.yaml,model.train_params.lambdarank_truncation_level,design: section 6
-dcn_codes,six,6.0,word,features that are codes of a category,configs/v2/rank.lock.yaml,count of dcnv2.inputs.categorical,design: section 6
-dcn_values,63,63.0,count,features that are numbers,configs/v2/rank.lock.yaml,= ranker_features - dcn_codes,design: section 6
-dcn_code_width,8,8.0,count,width of the embedding of a code in DCNv2,configs/v2/rank.lock.yaml,dcnv2.inputs.embedding_dim,design: section 6
-dcn_clip,10,10.0,count,standard deviations at which an input of DCNv2 is cut,configs/v2/rank.lock.yaml,dcnv2.inputs.clip,design: section 6
-dcn_input_width,174,174.0,count,"width of DCNv2's input: a value and a missing flag for each number, and the codes' embeddings",configs/v2/rank.lock.yaml,= 2 * dcn_values + dcn_codes * dcn_code_width,design: section 6
-dcn_rank,32,32.0,count,rank of the matrix of a cross layer,configs/v2/rank.lock.yaml,dcnv2.model.cross_rank,design: section 6
-dcn_deep_first,256,256.0,count,width of the first deep layer of DCNv2,configs/v2/rank.lock.yaml,dcnv2.model.deep_dims[0],design: section 6
-dcn_deep_second,128,128.0,count,width of its second deep layer,configs/v2/rank.lock.yaml,dcnv2.model.deep_dims[1],design: section 6
-dcn_dropout,0.15,0.15,setting,dropout of its deep layers,configs/v2/rank.lock.yaml,dcnv2.model.dropout,design: section 6
+dcn_codes,six,6.0,word,features that are codes of a category,configs/v2/rank.lock.yaml,count of dcnv2.inputs.categorical,"design: section 6, figure 3"
+dcn_values,63,63.0,count,features that are numbers,configs/v2/rank.lock.yaml,= ranker_features - dcn_codes,"design: section 6, figure 3"
+dcn_code_width,8,8.0,count,width of the embedding of a code in DCNv2,configs/v2/rank.lock.yaml,dcnv2.inputs.embedding_dim,"design: section 6, figure 3"
+dcn_clip,10,10.0,count,standard deviations at which an input of DCNv2 is cut,configs/v2/rank.lock.yaml,dcnv2.inputs.clip,"design: section 6, figure 3"
+dcn_input_width,174,174.0,count,"width of DCNv2's input: a value and a missing flag for each number, and the codes' embeddings",configs/v2/rank.lock.yaml,= 2 * dcn_values + dcn_codes * dcn_code_width,"design: section 6, figure 3"
+dcn_value_inputs,126,126.0,count,numbers of its input that come from features that are numbers,configs/v2/rank.lock.yaml,= 2 * dcn_values,design: figure 3
+dcn_code_inputs,48,48.0,count,numbers of its input that come from the codes' embeddings,configs/v2/rank.lock.yaml,= dcn_codes * dcn_code_width,design: figure 3
+dcn_rank,32,32.0,count,rank of the matrix of a cross layer,configs/v2/rank.lock.yaml,dcnv2.model.cross_rank,"design: section 6, figure 3"
+dcn_deep_first,256,256.0,count,width of the first deep layer of DCNv2,configs/v2/rank.lock.yaml,dcnv2.model.deep_dims[0],"design: section 6, figure 3"
+dcn_deep_second,128,128.0,count,width of its second deep layer,configs/v2/rank.lock.yaml,dcnv2.model.deep_dims[1],"design: section 6, figure 3"
+dcn_dropout,0.15,0.15,setting,dropout of its deep layers,configs/v2/rank.lock.yaml,dcnv2.model.dropout,"design: section 6, figure 3"
+dcn_cross_parameters,"34,974",34974.0,count,parameters of the cross layers of DCNv2,configs/v2/rank.lock.yaml,= dcn_cross_layers * dcn_input_width * (2 * dcn_rank + 3),design: figure 3
+dcn_deep_parameters,"78,464",78464.0,count,parameters of its deep branch,configs/v2/rank.lock.yaml,= dcn_deep_first * (dcn_input_width + 3) + dcn_deep_second * (dcn_deep_first + 3),design: figure 3
+dcn_output_parameters,303,303.0,count,parameters of its last layer,configs/v2/rank.lock.yaml,= dcn_input_width + dcn_deep_second + 1,design: figure 3
+dcn_code_parameters,"2,320",2320.0,count,parameters of the codes' embeddings,configs/v2/rank.lock.yaml,= dcn_parameters - dcn_cross_parameters - dcn_deep_parameters - dcn_output_parameters,design: figure 3
+dcn_deep_share,67.6%,0.6760582796977451,share,share of DCNv2's parameters that its deep branch holds,configs/v2/rank.lock.yaml,= dcn_deep_parameters / dcn_parameters,design: figure 3
 dcn_list_weight,0.7,0.7,setting,weight of the part of its loss that looks at a customer's whole list,configs/v2/rank.lock.yaml,dcnv2.loss.listwise_weight,design: section 6
 dcn_row_weight,0.3,0.30000000000000004,setting,weight of the part of its loss that looks at each row,configs/v2/rank.lock.yaml,= 1 - dcn_list_weight,design: section 6
 dcn_rate_locked,0.0005,0.0005,setting,the learning rate of DCNv2 at its start,configs/v2/rank.lock.yaml,dcnv2.training.learning_rate,design: section 6
@@ -835,8 +842,14 @@ gpu_memory,30,30.0,count,memory of the GPU machine in GB,configs/v2/runtime.yaml
 gpu_threads,5,5.0,count,CPUs of the GPU machine that a container may use,results/v2_s4_m2/dcn_timing_unit-gpu.csv,"num_threads where seed=42, epoch=1",design: section 12
 gpu_memory_line,24,24.0,count,memory in GB that one process may use on the GPU machine,configs/v2/runtime.yaml,machine_types.n1-standard-8.memory_limit_gb,design: section 12
 models_trained,three,3.0,word,models that a weekly run trains on the weeks before,results/v2_s6_m5/state_records/s6m5-smoke/releases/2020-09-23-a1/manifest.json,count of models,"design: section 9, section 10"
-models_updated,two,2.0,word,models that a weekly run updates,results/v2_s6_m5/state_records/s6m5-smoke/releases/2020-09-23-a1/manifest.json,count of chains,"design: section 9, section 10"
-models_a_week,six,6.0,word,"models behind one week's lists: the trained ones, the updated ones and matrix factorisation",results/v2_s6_m5/state_records/s6m5-smoke/releases/2020-09-23-a1/manifest.json,= models_trained + models_updated + 1,design: section 10
+models_updated,two,2.0,word,models that a weekly run updates,results/v2_s6_m5/state_records/s6m5-smoke/releases/2020-09-23-a1/manifest.json,count of chains,"design: section 9, section 10, figure 5"
+models_a_week,six,6.0,word,"models behind one week's lists: the trained ones, the updated ones and matrix factorisation",results/v2_s6_m5/state_records/s6m5-smoke/releases/2020-09-23-a1/manifest.json,= models_trained + models_updated + 1,"design: section 10, figure 5"
+week_days,7,7.0,count,days of a week in the calendar,configs/fold_manifest.yaml,checks.week_length_days,
+chain_updates,sixteen,16.0,word,weekly updates behind the updated models of the Kaggle week: one on each week from the first recall week to the last test week,configs/fold_manifest.yaml,count of folds,design: figure 5
+update_days,112,112.0,count,days that these updates cover,configs/fold_manifest.yaml,= chain_updates * week_days,design: figure 5
+sequence_base_days,182,182.0,count,days of purchases that the first sequence model was trained on,configs/v2/r12_search.yaml,reference.base_window_days,design: figure 5
+window_days,28,28.0,count,days of the weeks that the pre-ranker and the rankers learn from,configs/v2/prerank.lock.yaml configs/fold_manifest.yaml,= window_weeks * week_days,design: figure 5
+chain_reach_days,294,294.0,count,days from the first purchase that a base model learned from to the Kaggle week,configs/locks/twotower.lock.yaml configs/fold_manifest.yaml,= tower_base_days + update_days,design: figure 5
 score_columns,four,4.0,word,scores that both rankers read and that are watched for themselves,configs/v2/score_sources.yaml,count of sources,design: section 11
 limit_deviations,four,4.0,word,standard deviations from the mean at which a signal is flagged,configs/v2/score_sources.yaml,limits.deviations,design: section 11
 limit_least_weeks,eight,8.0,word,weeks of history that a signal needs to have a limit,configs/v2/score_sources.yaml,limits.minimum_weeks,design: section 11

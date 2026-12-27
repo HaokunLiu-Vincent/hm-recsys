@@ -2190,6 +2190,12 @@ numbers:
   dcn_input_width:
     {what: "width of DCNv2's input: a value and a missing flag for each number, and the codes'
        embeddings", kind: count, formula: 2 * dcn_values + dcn_codes * dcn_code_width}
+  dcn_value_inputs:
+    {what: "numbers of its input that come from features that are numbers", kind: count,
+     formula: 2 * dcn_values}
+  dcn_code_inputs:
+    {what: numbers of its input that come from the codes' embeddings, kind: count,
+     formula: dcn_codes * dcn_code_width}
   dcn_rank:
     {what: rank of the matrix of a cross layer, kind: count, source: rank_lock,
      at: dcnv2.model.cross_rank}
@@ -2201,6 +2207,24 @@ numbers:
      at: "dcnv2.model.deep_dims[1]"}
   dcn_dropout:
     {what: dropout of its deep layers, kind: setting, source: rank_lock, at: dcnv2.model.dropout}
+  # A cross layer has two matrices, a bias, and a scale and a shift for each number; a deep layer
+  # has one matrix, a bias, and the same scale and shift. The rest are the codes' embeddings.
+  dcn_cross_parameters:
+    {what: parameters of the cross layers of DCNv2, kind: count,
+     formula: dcn_cross_layers * dcn_input_width * (2 * dcn_rank + 3)}
+  dcn_deep_parameters:
+    {what: parameters of its deep branch, kind: count,
+     formula: "dcn_deep_first * (dcn_input_width + 3) + dcn_deep_second * (dcn_deep_first + 3)"}
+  dcn_output_parameters:
+    {what: parameters of its last layer, kind: count,
+     formula: dcn_input_width + dcn_deep_second + 1}
+  dcn_code_parameters:
+    {what: parameters of the codes' embeddings, kind: count,
+     formula: "dcn_parameters - dcn_cross_parameters - dcn_deep_parameters
+       - dcn_output_parameters"}
+  dcn_deep_share:
+    {what: share of DCNv2's parameters that its deep branch holds, kind: share,
+     formula: dcn_deep_parameters / dcn_parameters}
   dcn_list_weight:
     {what: "weight of the part of its loss that looks at a customer's whole list", kind: setting,
      source: rank_lock, at: dcnv2.loss.listwise_weight}
@@ -2279,6 +2303,24 @@ numbers:
   models_a_week:
     {what: "models behind one week's lists: the trained ones, the updated ones and matrix
        factorisation", kind: word, formula: models_trained + models_updated + 1}
+  week_days:
+    {what: days of a week in the calendar, kind: count, source: folds,
+     at: checks.week_length_days}
+  chain_updates:
+    {what: "weekly updates behind the updated models of the Kaggle week: one on each week from the
+       first recall week to the last test week", kind: word, source: folds, at: folds,
+     take: count}
+  update_days:
+    {what: days that these updates cover, kind: count, formula: chain_updates * week_days}
+  sequence_base_days:
+    {what: days of purchases that the first sequence model was trained on, kind: count,
+     source: sequence_plan, at: reference.base_window_days}
+  window_days:
+    {what: days of the weeks that the pre-ranker and the rankers learn from, kind: count,
+     formula: window_weeks * week_days}
+  chain_reach_days:
+    {what: "days from the first purchase that a base model learned from to the Kaggle week",
+     kind: count, formula: tower_base_days + update_days}
 
   # ================================================================ the design: monitoring
   score_columns:
@@ -2512,3 +2554,32 @@ figures:
       Bar chart of the computed cost by stage: MLOps {{usd_s6}}, ranking {{usd_s4}}, recall
       {{usd_s2}}, final test and Kaggle {{usd_s5}}, pre-ranking {{usd_s3}} USD. Below it the two
       bills: machine time as computed, storage and the like on top, the GPUs missing.
+  dcnv2_built:
+    title: >-
+      The locked DCNv2 reads one input in two ways; its deep branch holds {{dcn_deep_share}} of the
+      {{dcn_parameters}} parameters
+    note: >-
+      A cross layer projects what the layer before gave to {{dcn_rank}} numbers and back, multiplies
+      the result with the input, adds what the layer before gave, and normalises the sum. The model
+      scores each of a customer's {{cut_served}} kept articles by itself.
+    caption: DCNv2 as it was built, from the features to one score.
+    alt: >-
+      Diagram. {{dcn_values}} numbers and {{dcn_codes}} codes become one input of
+      {{dcn_input_width}} numbers. It goes through {{dcn_cross_layers}} cross layers, and into each of
+      them again, and beside them through a deep branch of {{dcn_deep_first}} and
+      {{dcn_deep_second}} units. One linear layer over both gives one score.
+  week_models:
+    title: >-
+      The training rows behind one week's lists reach back between {{window_days}} and
+      {{chain_reach_days}} days, and one release names all {{models_a_week}} models
+    note: >-
+      The models of the Kaggle week, the last one that the weekly run made lists for. A bar shows the
+      days of a model's training rows; the features of a row may look back further. The darkest part
+      is the update of this run. Each update also repeats rows of the {{tower_replay_days}} days
+      before its week.
+    caption: The {{models_a_week}} models of one week, what each learned from, and their release.
+    alt: >-
+      Timeline. The two-tower model and the sequence model have a base from
+      {{tower_base_days}} days and {{chain_updates}} weekly updates after it. Matrix factorisation
+      covers {{factor_days}} days. The pre-ranker, LightGBM and DCNv2 learned from the last
+      {{window_days}} days. The release beside them names all {{models_a_week}}.

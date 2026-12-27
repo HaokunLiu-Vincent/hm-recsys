@@ -457,7 +457,7 @@ of their standardised scores.**
   code and are off ([final report](final_report_v2.md#lightgbm-against-dcnv2)).
 - We chose this DCNv2 after the results. The rule had chosen one epoch, at twice the rate.
 
-*Planned figure*: DCNv2 as built, from its {{dcn_values}} numbers and {{dcn_codes}} codes to one score.
+{{figure:dcnv2_built}}
 
 ### The blend
 
@@ -731,8 +731,7 @@ week to week are also asked what they are.**
   updating task finds it, {{stop_middle_usd}} if the first group does, and {{stop_late_usd}} if the checks of the release do.
   These are computed from the times of earlier runs.
 
-*Planned figure*: one week's {{models_a_week}} models, the weeks that each learned from, and the release that
-binds them.
+{{figure:week_models}}
 
 {{describes: src/hmrec/frozen_candidates/chains.py, src/hmrec/checkpoint_metadata.py,
 src/hmrec/tick_v2/chain_weeks.py, src/hmrec/tick_v2/release.py, src/hmrec/tick_v2/release_trace.py,

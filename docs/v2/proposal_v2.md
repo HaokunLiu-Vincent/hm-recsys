@@ -451,7 +451,9 @@ of their standardised scores.**
   code and are off ([final report](final_report_v2.md#lightgbm-against-dcnv2)).
 - We chose this DCNv2 after the results. The rule had chosen one epoch, at twice the rate.
 
-*Planned figure*: DCNv2 as built, from its 63 numbers and six codes to one score.
+![Diagram. 63 numbers and six codes become one input of 174 numbers. It goes through three cross layers, and into each of them again, and beside them through a deep branch of 256 and 128 units. One linear layer over both gives one score.](figures/dcnv2_built.png)
+
+**Figure 3.** DCNv2 as it was built, from the features to one score.
 
 ### The blend
 
@@ -530,7 +532,7 @@ files, and decides what to publish.**
 
 ![Gantt chart: first the tasks that close the week before, short in this first run, then the training of the models, then eighteen groups of customers, a few side by side, and last the publishing.](figures/tick.png)
 
-**Figure 3.** One weekly run, task by task.
+**Figure 4.** One weekly run, task by task.
 
 ### The tasks
 
@@ -720,8 +722,9 @@ week to week are also asked what they are.**
   updating task finds it, 0.54 if the first group does, and 4.22 if the checks of the release do.
   These are computed from the times of earlier runs.
 
-*Planned figure*: one week's six models, the weeks that each learned from, and the release that
-binds them.
+![Timeline. The two-tower model and the sequence model have a base from 182 days and sixteen weekly updates after it. Matrix factorisation covers 180 days. The pre-ranker, LightGBM and DCNv2 learned from the last 28 days. The release beside them names all six.](figures/week_models.png)
+
+**Figure 5.** The six models of one week, what each learned from, and their release.
 
 | Code that this section describes |
 |---|

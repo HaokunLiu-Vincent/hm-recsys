@@ -1,4 +1,4 @@
-"""Drawing the figures of the report, and writing down what they were drawn from (v2-s7-m2)."""
+"""Drawing the figures of v2's texts, and writing down what they were drawn from (v2-s7-m2)."""
 
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -9,6 +9,7 @@ from hmrec.report_v2 import (
     figure_channels,
     figure_cost,
     figure_dcn,
+    figure_dcn_built,
     figure_depth,
     figure_options,
     figure_predictions,
@@ -16,6 +17,7 @@ from hmrec.report_v2 import (
     figure_system,
     figure_tick,
     figure_union,
+    figure_week_models,
     figure_weeks,
 )
 from hmrec.report_v2.drawing import Page, load_matplotlib
@@ -41,6 +43,8 @@ DRAWINGS: Mapping[str, Callable[[FigureInputs], Page]] = {
     "predictions": figure_predictions.draw,
     "tick": figure_tick.draw,
     "cost": figure_cost.draw,
+    "dcnv2_built": figure_dcn_built.draw,
+    "week_models": figure_week_models.draw,
 }
 
 
