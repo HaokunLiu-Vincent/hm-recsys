@@ -46,6 +46,7 @@ NAMES_WITH_DIGITS = (
     r"^#{1,4} \d+(?:\.\d+)*\.? ",  # the number of a heading
     r"\b[Ss]ections? \d+(?:(?:, | and | to )\d+)*",
     r"\bper\s+hundred\b",  # the unit of a rate
+    r"\(c\) \d{4}\b",  # the year of a copyright line
     r"§\d+(?:\.\d+)*",
     r"\bv2-s[1-7]-m[0-5]\b",  # the milestones; before v1 and v2, because they begin like them
     r"\bv[12]\b",  # the two versions of the project

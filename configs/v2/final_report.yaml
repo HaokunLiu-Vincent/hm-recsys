@@ -5,6 +5,8 @@
 texts:
   report: {source: docs/v2/final_report_v2.source.md, file: docs/v2/final_report_v2.md}
   design: {source: docs/v2/proposal_v2.source.md, file: docs/v2/proposal_v2.md}
+  # Its source text lies below docs/, because an image holds docs/ and no other file of the root.
+  readme: {source: docs/root_readme.source.md, file: README.md}
 
 sources:
   # ---- the data, the weeks, the rules fixed before

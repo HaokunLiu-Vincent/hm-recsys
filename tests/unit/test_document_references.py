@@ -7,7 +7,8 @@ result tables and older prose were not rewritten: one rule reads them. It stands
 - every markdown link of docs/, AGENTS.md and README.md leads to a file of the repository, and
   to a heading of it where the link names one. A web address is not opened (no network here);
 - the rule is the same in its two places, its old paths are gone and its new paths exist;
-- AGENTS.md, README.md and docs/README.md name no document that is not there;
+- AGENTS.md, README.md and docs/README.md name no document that is not there, and no make target
+  or script that is not there;
 - a document that is cited with a section, anywhere in the repository, has that section. For
   an old path it is the document that the rule names.
 """
@@ -44,6 +45,7 @@ V1_CLOSING_ENTRY = "\n## 2026-12-01 v1 closed"
 # Documents the living pages name although they are not there, and why.
 NOT_THERE = {
     "docs/decisions.zh-CN.md",  # v1's Chinese archive, deleted on 2026-12-01 (AGENTS.md §11)
+    "docs/running.md",  # how to run the code; written in phase 2 of v2-s7-m3
 }
 # Cited sections that the rule does not lead to, and why.
 KNOWN_EXCEPTIONS = {
@@ -307,6 +309,18 @@ def test_a_living_page_names_no_document_that_is_not_there(files: frozenset[str]
         named |= set(re.findall(r"docs/[\w./-]+?\.md", text))
     # Equal, not only contained: when a document to come is written, its line here goes.
     assert {path for path in named if path not in files} == NOT_THERE
+
+
+def test_a_living_page_names_no_command_that_is_not_there(files: frozenset[str]) -> None:
+    targets = set(re.findall(r"^([a-z][\w-]*):", _read("Makefile"), flags=re.MULTILINE))
+    named: set[str] = set()
+    for page in LIVING_PAGES:
+        text = _read(page)
+        # Only inside code: in a sentence, "make" is a verb.
+        code = "\n".join(re.findall(r"^ *```.*?^ *```|`[^`\n]+`", text, flags=re.M | re.S))
+        named |= set(re.findall(r"\bmake ([a-z][\w-]*)", code))
+        assert set(re.findall(r"\bscripts/[\w/]+\.py\b", text)) <= files, page
+    assert {"setup", "test", "report"} <= named <= targets
 
 
 def test_the_rule_reads_an_old_path_by_the_file_it_stands_in() -> None:

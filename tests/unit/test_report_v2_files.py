@@ -134,6 +134,13 @@ def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> N
         assert max(filled) == int(channel["last"]), channel["row"]
 
 
+def test_the_front_page_shows_the_table_of_the_reports_summary(built: BuiltTexts) -> None:
+    # The same results in two texts: a row that changes in one has to change in the other.
+    tables = {name: _first_table(built.texts[name].source_text) for name in ("report", "readme")}
+    assert tables["readme"] == tables["report"]
+    assert "{{map_blend_test}}" in tables["readme"]
+
+
 def test_every_section_of_the_design_names_the_files_it_describes(built: BuiltTexts) -> None:
     # So a reader can hold every statement of the design against the code, and a file that is
     # renamed or removed is found here.
@@ -221,6 +228,13 @@ def test_a_changed_table_is_found(tmp_path: Path, built: BuiltTexts) -> None:
     rows = read_table(files.figure_inputs)
     old = outdated_inputs(rows, changed.settings.figures, changed.material)
     assert {line.partition(":")[0] for line in old} >= {"system", "test_weeks"}
+
+
+def _first_table(source_text: str) -> str:
+    """The first table of a text, as its source holds it."""
+    found = re.search(r"(?:^\|.*\n)+", source_text, flags=re.MULTILINE)
+    assert found is not None
+    return found.group(0)
 
 
 def _is_there_to_see(path: str) -> bool:

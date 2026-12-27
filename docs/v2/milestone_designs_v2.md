@@ -1435,6 +1435,29 @@ The user's task and decisions of 2026-12-27 (`docs/v2/decisions_v2.md`). It read
   - A source text may lie in another folder than its file. Its links are written as seen from the source text, and the script writes them again as seen from the file (`hmrec.report_v2.links`).
   - `{{describes: path, path}}` stands at the end of a section and becomes the links to the code, the configs and the locks that the section describes. A test fails when one of them does not exist.
   - The checks of §5.26 hold for every text: no number typed by hand, no number or source that no text uses, no figure older than what it was drawn from.
+- **The root `README.md`** is the third text of the registry. Its source text is `docs/root_readme.source.md`: below `docs/`, because a container image holds that folder and only the named files of the root.
+  - v2 leads. The page has the table of the report's summary (a test holds that both texts show the same rows), figure 1 of the report and its picture of one weekly run, the findings, the limits, what can be run today, how the project was built, a short section on v1, and where to read on.
+  - A test holds that every make target and every script that `README.md`, `AGENTS.md` and `docs/README.md` name exists.
+  - **What can be run today was tried in a fresh clone** on the laptop, without the data, without `artifacts/` and without the names of the cloud project (2026-12-27).
+  - **v1's instructions that still hold move to `docs/running.md`**, a new document. Its name does not say v1, because half of them hold for both versions: the installation, the tests, the container image, the data. Phase 2 writes it.
+
+  What moves where (the old page stays readable at tag `v0.3` and, up to v2-s7-m2, in the history of `main`):
+
+  | The old page's section | Goes to | What changes |
+  |---|---|---|
+  | At a glance: what it is, the table of the three stages, the limits | `README.md`, the section on v1, in a few lines | the rest stands in v1's report (`docs/v1/final_report_v1.md`), with the diagram of the architecture |
+  | Summary: the system, the phases, the results, the goals, Kaggle, DeepFM, M10 to M15 | nowhere: it repeats v1's report | nothing is lost: every number of it stands in v1's documents. (The bound 0.08% on the recall of the cloud replay stands there as the largest difference, 0.075%) |
+  | How this project was built | `README.md` | brought up to date with v2 |
+  | Documents | `README.md`, "Where to read on", and the index `docs/README.md` | the note on the languages stands in `AGENTS.md` §11 already |
+  | Install: uv, `make setup`, libomp, the commands | `README.md` in short, `docs/running.md` in full | |
+  | Install: the container image | `docs/running.md` | |
+  | Install: the weekly pipeline of v1, in a container on the laptop | `docs/running.md` | |
+  | Install: the pipeline on Cloud Run; the service, its rollback and its deployment in the cloud | nowhere: `infra/README.md` §5 and §6 have it | `docs/running.md` links there |
+  | Install: the service and its rollback on the laptop | `docs/running.md` | |
+  | Install: DVC, MLflow, the figures (`.venv-tools`) | `docs/running.md` | v2's texts and the code map join the commands |
+  | Data, and the layout of the data | `docs/running.md`; `README.md` keeps one row of a table | it says plainly that the vectors of the articles' pictures and texts are not in the repository and cannot be made with it |
+  | Milestones and scripts of v1 | `docs/running.md` | v2's scripts stand in the code map |
+  | The copyright line | `README.md` | |
 
 ## 6. What is not decided yet
 

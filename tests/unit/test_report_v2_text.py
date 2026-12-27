@@ -92,6 +92,7 @@ def test_a_number_typed_by_hand_is_found(text: str, typed: list[str]) -> None:
         "## 11. Where every number comes from",
         "{{recall_r6_last}} of {{k_last}}, {{see:test_weeks}}",
         "<!-- 12 lines\n of a note -->",
+        "Copyright (c) 2026 the author",
         "points per hundred candidates",
         "points per\n  hundred candidates",  # the line may end inside the unit
         "```bash\nuv python install 3.12\n```",
