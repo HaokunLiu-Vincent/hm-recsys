@@ -74,6 +74,14 @@ def test_every_page_gets_its_number() -> None:
     assert b"<w:footerReference " in parts["word/document.xml"]
 
 
+def test_the_file_does_not_say_that_word_wrote_it() -> None:
+    pattern = {**PATTERN, "docProps/app.xml": "<Properties><Words>83</Words><Application>"
+               "Microsoft Word 12.0.0</Application></Properties>"}  # fmt: skip
+    program = parts_of(reference_document(word_file(pattern), SETTINGS))["docProps/app.xml"]
+    assert b"<Application>pandoc</Application>" in program
+    assert b"Microsoft" not in program and b"<Words>" not in program
+
+
 def test_another_pattern_of_pandoc_is_refused() -> None:
     for style, old in (("Title", '<w:sz w:val="56" />'), ("Table", "<w:tblInd ")):
         other = STYLES.replace(old, "<other ")

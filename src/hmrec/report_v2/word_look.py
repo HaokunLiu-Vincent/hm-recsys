@@ -3,7 +3,8 @@
 pandoc takes the paper and the styles of a Word file from a reference document. Its own names no
 paper, so Word would take the one of its own settings, and a table's text would be as large as any
 other. reference_document() changes pandoc's own document by code: A4, smaller type, lines in
-tables, page numbers. So no Word file has to be kept only for its look.
+tables, page numbers, and no claim that Word wrote the file. So no Word file has to be kept only for
+its look.
 
 A Word file is a .zip file with a file of XML for each of its parts.
 """
@@ -18,10 +19,12 @@ from hmrec.report_v2.word import POINTS_PER_CM, SMALL_PRINT, TABLE_TEXT, WordSet
 
 DOCUMENT, STYLES, FOOTER = "word/document.xml", "word/styles.xml", "word/footer1.xml"
 RELATIONS, CONTENT_TYPES = "word/_rels/document.xml.rels", "[Content_Types].xml"
+PROGRAM = "docProps/app.xml"
 FOOTER_ID = "rIdFooter1"
 OFFICE = "application/vnd.openxmlformats-officedocument.wordprocessingml"
 WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 RELATION = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+PROPERTIES = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"
 
 TWIPS_PER_CM = POINTS_PER_CM * 20  # Word counts lengths in twentieths of a point
 PANDOC_LINE = 7920  # twips: the line that pandoc reckons a table's columns with, 5.5 inches
@@ -60,6 +63,7 @@ def reference_document(default: bytes, settings: WordSettings) -> bytes:
     for change in _changes(settings):
         parts[change.part] = _changed(parts[change.part].decode("utf-8"), change).encode("utf-8")
     parts[FOOTER] = _footer().encode("utf-8")
+    parts[PROGRAM] = _program().encode("utf-8")
     return as_file(parts)
 
 
@@ -155,6 +159,15 @@ def _style(name: str, points: float, space: int) -> str:
             f'<w:name w:val="{name}"/><w:basedOn w:val="Normal"/><w:qFormat/>'
             f'<w:pPr><w:spacing w:before="{space}" w:after="{space}"/></w:pPr>'
             f"<w:rPr>{_size(points)}</w:rPr></w:style>")  # fmt: skip
+
+
+def _program() -> str:
+    """The property that says which program wrote the file.
+
+    pandoc's pattern says that Word did, and it holds the counts of the pattern's own words.
+    """
+    head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    return f'{head}<Properties xmlns="{PROPERTIES}"><Application>pandoc</Application></Properties>'
 
 
 def _footer() -> str:

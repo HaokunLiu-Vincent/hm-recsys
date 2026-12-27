@@ -31,12 +31,9 @@ WORD_FILE, TEXT, FIGURE, SETTINGS, CODE, PANDOC = (
     "word file", "text", "figure", "settings", "code", "pandoc")  # fmt: skip
 CODE_FILES = ("word.py", "word_look.py")
 
-# What the properties of the file may say: its title, its language, its day, and what pandoc writes
-# into every file (the counts among it are not those of this file; Word corrects them on saving).
-PROPERTIES = frozenset({
-    "title", "language", "created", "modified", "Application", "AppVersion", "Template",
-    "TotalTime", "Pages", "Words", "Characters", "CharactersWithSpaces", "Lines", "Paragraphs",
-    "DocSecurity", "ScaleCrop", "LinksUpToDate", "SharedDoc", "HyperlinksChanged"})  # fmt: skip
+# What the properties of the file may say: its title, its language, its day, and the program that
+# wrote it (hmrec.report_v2.word_look).
+PROPERTIES = frozenset({"title", "language", "created", "modified", "Application"})
 COMPUTER_PATH = re.compile(r"(?:/Users/|/home/|/private/|/tmp/|file:/|\b[A-Z]:\\)[^\s<\"]*")
 
 
