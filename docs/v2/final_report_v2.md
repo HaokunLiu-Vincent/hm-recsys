@@ -350,9 +350,9 @@ not measured.
 
 ### The limits of this stage
 
-The channels were selected on their own weeks only, by what each adds to the union at an equal number
-of candidates. That is a share of purchases found. Whether a channel's candidates end up in the final
-list was never part of the choice.
+The channels were selected on their own weeks only, by what each adds to the union under the same
+limit of candidates. That is a share of purchases found. Whether a channel's candidates end up in
+the final list was never part of the choice.
 
 Detail: [recall in the record](milestone_results_v2.md#4-stage-2-recall).
 
@@ -898,7 +898,7 @@ The files:
 | `results/v2_s2_m3/ceiling_leave_one_out.csv` | the union without each channel, at its last step below each limit of candidates | 62 | section 4, figure 4 |
 | `results/v2_s2_m3/ceiling_curve.csv` | the union of all channels that were tried, step by step as its places were given out | 32 | section 4, figure 4 |
 | `results/v2_s2_m3/outside_lock.csv` | what each channel outside the union would add to it | 10 | section 2, section 4, figure 2 |
-| `results/v2_s2_m3/single_vs_union.csv` | one channel, all but one, and all of them, at an equal number of candidates | 2 | section 4 |
+| `results/v2_s2_m3/single_vs_union.csv` | one channel, all but one, and all of them, under the same limit of candidates | 2 | section 4 |
 | `results/v2_s2_m3/ceiling_reference.csv` | the union of v1's channels at v1's numbers of candidates | 2 | section 4 |
 | `results/v2_s1_m1/s1m1-d-recall/recall_profiles.csv` | the union of v1's channels, cut deeper in three steps | 2 | section 4 |
 | `results/v2_s2_m1/r6_base_qualify.csv` | the options tried on the two-tower model's training | 3 | section 4 |

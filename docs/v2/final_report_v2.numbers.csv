@@ -338,7 +338,7 @@ against_lightgbm_locked_attention,−2.30%,-0.023037227047566278,change,"DCNv2 a
 dcnv2_against_served_val,−1.68%,-0.01678237842810615,change,the mean of DCNv2's three seeds against the one LightGBM seed that serves,configs/v2/rank.lock.yaml,= map_dcnv2_val / map_lightgbm_val - 1,report: section 6
 options_tried,fifteen,15.0,word,options tried on the LightGBM ranker after its first settings,results/v2_s4_m1/search_decisions_final.csv,count of the rows where stage=S1|S1 edge|S2|S2b|S3|S4|S5,report: figure 7
 options_passed,one,1.0,word,how many of them passed the rule,results/v2_s4_m1/search_decisions_final.csv,count of the rows where passed=True,report: figure 7
-blend_candidates,eight,eight,text,DCNv2 candidates whose blends had been reported when one was chosen,configs/v2/rank.lock.yaml,"chosen_after_results[2], found by among (\w+) candidates",report: section 2
+blend_candidates,eight,eight,text,DCNv2 candidates whose blends had been reported when one was chosen,configs/v2/rank.lock.yaml,"chosen_after_results[2], found by among (\w+) candidates",report: section 2; design: section 2
 option_rate0025_weeks,three,3.0,word,weeks in which the LightGBM ranker with learning rate 0.025 was better,results/v2_s4_m1/search_decisions_final.csv,weeks_better where candidate=S1-lr0p025@800,report: figure 7
 option_rate01_weeks,two,2.0,word,weeks in which the LightGBM ranker with learning rate 0.1 was better,results/v2_s4_m1/search_decisions_final.csv,weeks_better where candidate=S1-lr0p1@200,report: figure 7
 option_rate02_weeks,zero,0.0,word,weeks in which the LightGBM ranker with learning rate 0.2 was better,results/v2_s4_m1/search_decisions_final.csv,weeks_better where candidate=S1-lr0p2@75,report: figure 7
@@ -498,7 +498,7 @@ shards,eighteen,18.0,word,groups of customers that a run for all of them is cut 
 shard_size,"76,222",76222.0,count,customers of one group,configs/v2/tick.yaml,modes.full-customer.shards.size,report: section 8; design: section 8
 parallel_shards,four,4.0,word,groups that are computed at the same time,configs/v2/tick.yaml,loop.parallelism,report: section 8; design: section 8
 customers_small,"68,984",68984.0,count,customers of the small full-path runs and of most drills,configs/v2/tick.yaml,modes.full-customer.customer_lists.smoke.customers,"report: section 8; design: section 8; readme: What it does not show, How it runs every week"
-tick_tasks,48,48.0,count,tasks of one weekly run for all customers,results/v2_s6_m2/jobs.csv,"count of the rows where label=pipeline T4, run 1*, kind=pipeline-task",report: figure 11; design: figure 3; readme: figure 2
+tick_tasks,48,48.0,count,tasks of one weekly run for all customers,results/v2_s6_m2/jobs.csv,"count of the rows where label=pipeline T4, run 1*, kind=pipeline-task","report: figure 11; design: section 8, figure 3; readme: figure 2"
 tick_seconds,2 h 9 min,7744.919184,duration,run time of the first weekly run for all customers,results/v2_s6_m2/jobs.csv,"wall_seconds where label=pipeline T4, run 1*, kind=pipeline-run","report: section 1, section 8, figure 11; design: figure 3; readme: figure 2"
 tick_usd,4.14,4.144303846722222,usd,computed cost of that run,results/v2_s6_m2/jobs.csv,"sum of cost_usd where label=pipeline T4, run 1*","report: section 1, section 8; readme: How it runs every week"
 tick_shard_task_seconds,13113.0,13113.0,seconds,"run time of the tasks o5-shard of that run, added up",results/v2_s6_m2/jobs.csv,"sum of wall_seconds where label=pipeline T4, run 1 (scheduled): o5-shard*",

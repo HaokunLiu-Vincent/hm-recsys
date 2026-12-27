@@ -339,9 +339,9 @@ not measured.
 
 ### The limits of this stage
 
-The channels were selected on their own weeks only, by what each adds to the union at an equal number
-of candidates. That is a share of purchases found. Whether a channel's candidates end up in the final
-list was never part of the choice.
+The channels were selected on their own weeks only, by what each adds to the union under the same
+limit of candidates. That is a share of purchases found. Whether a channel's candidates end up in
+the final list was never part of the choice.
 
 Detail: [recall in the record](milestone_results_v2.md#4-stage-2-recall).
 

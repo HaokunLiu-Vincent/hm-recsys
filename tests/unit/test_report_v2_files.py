@@ -141,6 +141,14 @@ def test_the_front_page_shows_the_table_of_the_reports_summary(built: BuiltTexts
     assert "{{map_blend_test}}" in tables["readme"]
 
 
+def test_the_design_and_the_report_name_the_same_choices_of_a_person(built: BuiltTexts) -> None:
+    # What a person chose after seeing results. Both texts give the list in the same words.
+    chosen = {name: _choices_of_a_person(built.texts[name].source_text)
+              for name in ("report", "design")}  # fmt: skip
+    assert len(chosen["report"]) == 3
+    assert chosen["design"] == chosen["report"]
+
+
 def test_every_section_of_the_design_names_the_files_it_describes(built: BuiltTexts) -> None:
     # So a reader can hold every statement of the design against the code, and a file that is
     # renamed or removed is found here.
@@ -235,6 +243,16 @@ def _first_table(source_text: str) -> str:
     found = re.search(r"(?:^\|.*\n)+", source_text, flags=re.MULTILINE)
     assert found is not None
     return found.group(0)
+
+
+def _choices_of_a_person(source_text: str) -> list[str]:
+    """The items "**in recall**, ...", "**in pre-ranking**, ..." and "**in ranking**, ...".
+
+    Without their line breaks: a nested list breaks its lines at other places.
+    """
+    items = re.findall(r"\*\*in (?:recall|pre-ranking|ranking)\*\*,.*?[;.]$", source_text,
+                       flags=re.MULTILINE | re.DOTALL)  # fmt: skip
+    return [" ".join(item.split()) for item in items]
 
 
 def _is_there_to_see(path: str) -> bool:

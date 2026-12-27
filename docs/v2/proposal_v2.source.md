@@ -93,7 +93,7 @@ showed there. v2 opened them after its locks and chose nothing on them.
 
 | Rule | What enforces it |
 |---|---|
-| Only purchases before the week's first day are used | Every stage takes its purchases through one module that filters by date. It checks the dates of what it returns, and raises an error on a later one |
+| Only purchases before the week's first day are used | Every stage takes its purchases through one module that filters by date. It checks the dates of what it returns, and raises an error on a later one. (One table, which only describes lists, cuts by date itself) |
 | No channel and no feature sees a later purchase | Tests add purchases on the first day and after it. The result has to stay the same |
 | The answers of a week are read in few places | One function returns them. Each stage has a door in front of it, which refuses every other week and writes a read down before it happens. A test finds any other reader (section 7) |
 | Options are fixed before their results | The options of a search stand in a config that is committed before its first job. From pre-ranking on, a job runs only a part that the search's plan allows at that moment |
@@ -112,8 +112,12 @@ showed there. v2 opened them after its locks and chose nothing on them.
   used the larger of {{min_improvement}} and that spread. Each option of DCNv2 is judged by the mean of three seeds.
 - The weekly updates of these two models have only three such weeks, because none comes before the
   first one. Two of the three have to be better.
-- **A person chose after the results** the length of the recall list, the settings of the
-  pre-ranker, the number of LightGBM's trees and the epochs and the rate of DCNv2.
+- **A person still decided some things after seeing results of the selection weeks:**
+  - **in recall**, how the channels share the places was planned anew after a first result, and the
+    settings of the trending channel were picked by hand;
+  - **in pre-ranking**, the locked model is a combination that was added after the search;
+  - **in ranking**, the number of trees, and the DCNv2 of the blend, which was picked among
+    {{blend_candidates}} whose blends had been reported.
 
 ### The locks
 
@@ -315,7 +319,7 @@ places belong to one neural model.**
   the places of the longest, joined, and then cut. The pre-ranking stage chose among the lengths
   (section 5).
 - **The limit of this stage**: the channels and their places were chosen on the recall weeks only,
-  by the share of purchases that the union finds at an equal number of candidates. Whether a
+  by the share of purchases that the union finds under the same limit of candidates. Whether a
   channel's candidates end up in the final list was not part of the choice.
 
 ### The channels without places
@@ -539,10 +543,10 @@ files, and decides what to publish.**
 
 ### The tasks
 
-A run for every customer has {{tasks_now}} tasks of {{task_kinds}} kinds. **Two such runs were made.** What was added
-after them ran with {{customers_small}} customers: `o4-ready`, the repeatable update of the sequence model, the
-check `trace`, the question to a model's file (section 10) and the limits of section 11. The final
-report lists
+A run for every customer has {{tasks_now}} tasks of {{task_kinds}} kinds today. **Two such runs were made, and they had
+{{tick_tasks}}**, because `o4-ready` came after them. So did the repeatable update of the sequence model, the
+check `trace`, the question to a model's file (section 10) and the limits of section 11. These ran
+with {{customers_small}} customers. The final report lists
 [what was shown at which scale](final_report_v2.md#at-which-scale-each-property-was-shown).
 
 | Task | What it does | Waits for | Machine | Limit, minutes |

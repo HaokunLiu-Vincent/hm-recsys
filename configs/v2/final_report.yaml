@@ -61,7 +61,7 @@ sources:
     holds: what each channel outside the union would add to it
   single_vs_union:
     file: results/v2_s2_m3/single_vs_union.csv
-    holds: one channel, all but one, and all of them, at an equal number of candidates
+    holds: one channel, all but one, and all of them, under the same limit of candidates
   v1_union:
     file: results/v2_s2_m3/ceiling_reference.csv
     holds: the union of v1's channels at v1's numbers of candidates
