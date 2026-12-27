@@ -4113,3 +4113,30 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
   - Read at an equal length, no channel with places lowers the union. At about the length of the served list the three add +0.04%, +0.26% and +0.33%.
   - No verdict of the recall lock changes. The lock and the result tables are untouched. The report, its figure and a dated note in `docs/v2/milestone_results_v2.md` §4.4, below Table 17, say it.
 - **One file cuts the purchases by date itself**, against the letter of `AGENTS.md` §3.1: `src/hmrec/kaggle/table.py`, the table that describes the Kaggle week's lists (v2-s5-m2). It does so twice instead of asking `hmrec.data.asof`. The cut is right: only days before the anchor. The table reads no label and chooses nothing. No code may change in this milestone, so it is recorded and stays; the map gives `data/asof.py` a line that no longer calls it the only place.
+
+## 2026-12-28 v2-s7-m3: phase 1 accepted, with seven changes; who the advisor is
+
+- **The advisor's review of phase 1** (on `c59f1e0`): accepted. What the advisor did:
+  - read the curve of the recall search again, with code of its own, at the length of each union without one channel, for all four budgets. Every value of the new table below Table 17 (`docs/v2/milestone_results_v2.md` §4.4) and of figure 4 is equal. **The third correction is right, and the error was also the advisor's**: it had seen the 768 against 799 candidates in its review of v2-s7-m2 and taken it for a matter of wording;
+  - computed all 858 numbers of the registry again: all equal;
+  - read the design's outline whole and compared it with the code and the locks at about fifteen places: no statement was wrong;
+  - compared the code map with the files: 790 code files and 85 configs, each once and none missing, and its 288 marks with a closure of imports of its own;
+  - opened the Word trial, also as a PDF made by LibreOffice: 27 pages on A4, tables with their lines, lists with their bullets, figures as wide as the page, no name of a person, no path.
+- **Accepted as proposed**: the independent reading already in phase 1; the Word file committed once, as the last step; the private-name tests that open Word files; `docs/running.md`; what the map shows of configs and tests, and its 22 own lines. The date filter in `src/hmrec/kaggle/table.py` stays as recorded.
+- **The user's answers**:
+  1. The README says what the advisor is (below).
+  2. Its second figure stays the weekly run.
+  3. The proposed description of the repository is taken. The user sets it on GitHub.
+  4. The user looks at the finished Word file at the end. Phase 2 does not wait for that.
+- **Who did what in this project.** The records never said who the advisor is, so this is the user's own account:
+  - The author set the goals and the constraints, made every decision, and ran the cloud project.
+  - **The advisor is an AI**: Claude, in a chat of its own, apart from the coding agent. The author and this advisor worked out the designs and the rules of choice together. The advisor wrote the task texts for the coding agent and reviewed its reports. The author accepted, changed or rejected what it proposed. This holds for v1 too.
+  - Claude Code wrote the code.
+- **The changes for phase 2**:
+  - A. The design document stays a reference: its tables and lists are kept. Sentences are added where a reader needs a reason, or the link between two parts. It stays within 900 lines.
+  - B. Its section 2 gives the final report's list of what a person chose after the results, in the same words.
+  - C. Its section 8 gives both numbers of tasks: 49 today, 48 in the two runs that were made, because `o4-ready` came after them.
+  - D. Its section 2 names the one table that cuts the purchases by date itself.
+  - E. **"At an equal number of candidates" is wrong for how recall was selected.** The rule compared two unions under the same limit of candidates, and their lists differ by up to 31. The phrase came from the wording rules of v2-s7-m2 (above, the entry of its start). It is corrected in the final report, section 4, "The limits of this stage", and in the design. Figure 4 compares at an equal length, so its words stay.
+  - F. The README's section on how the project was built follows the account above.
+  - G. In the Word file, a date does not break over two lines.
