@@ -361,6 +361,9 @@ sources:
   runtime_record:
     file: results/v2_s1_m1/s1m1-v1-baseline/v2_runtime.csv
     holds: what a process found on the CPU machine
+  gpu_record:
+    file: results/v2_s4_m2/dcn_timing_unit-gpu.csv
+    holds: "DCNv2's first epochs on the GPU machine, and what the process found there"
   signal_rules:
     file: configs/v2/score_sources.yaml
     holds: the signals of the score sources and the formula of their limits
@@ -1555,6 +1558,9 @@ numbers:
   signal_weeks:
     {what: past weeks that the limits of the updates' signals were computed from, kind: word,
      source: signal_limits, at: "signals.item_cosine:r12.weeks", take: count}
+  signal_weeks_psi:
+    {what: "past weeks that the limits of the scores' distributions were computed from", kind: word,
+     source: signal_limits, at: "signals.psi:seq_dot.weeks", take: count}
   sequence_gain_{end}:
     each: {end: {low: min, high: max}}
     what: "the sequence model's share of the pre-ranker's gain, the {end.row} over the weeks"
@@ -1647,6 +1653,9 @@ numbers:
      kind: usd, source: stop_costs,
      rows: {scale: "every customer (1,371,980)", refused_by: c4-chain-r12 or c4-chain-r6},
      column: usd}
+  stop_middle_usd:
+    {what: "what it costs if the first group finds it, all customers", kind: usd, source: stop_costs,
+     rows: {scale: "every customer (1,371,980)", refused_by: o5-shard}, column: usd}
   stop_late_usd:
     {what: "what it costs if the check of the release finds it, all customers", kind: usd,
      source: stop_costs, rows: {scale: "every customer (1,371,980)", refused_by: o8-publish},
@@ -2253,6 +2262,12 @@ numbers:
   gpu_memory:
     {what: memory of the GPU machine in GB, kind: count, source: machines,
      at: machine_types.n1-standard-8.memory_gb}
+  gpu_threads:
+    {what: CPUs of the GPU machine that a container may use, kind: count, source: gpu_record,
+     rows: {seed: 42, epoch: 1}, column: num_threads}
+  gpu_memory_line:
+    {what: memory in GB that one process may use on the GPU machine, kind: count, source: machines,
+     at: machine_types.n1-standard-8.memory_limit_gb}
 
   # ================================================================ the design: releases, versions
   models_trained:

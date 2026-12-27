@@ -31,7 +31,7 @@ ANY_PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
 HEADING = re.compile(r"^## (?:(\d+)\. )?(.+)$", flags=re.MULTILINE)
 HEAD = "before section 1"  # the lines above the first heading
 FIGURES_FOLDER = "docs/v2/figures"  # from the root of the repository
-# The files that a section describes, in the order in which its last lines name them.
+# The files that a section describes, in the order of the columns of the table that closes it.
 CODE, CONFIGS, LOCKS = "Code", "Configs", "Locks"
 # The placeholders of the generated tables. They look like numbers, so no number has these names.
 TABLES = ("sources", "forms")
@@ -207,14 +207,21 @@ def _figure_text(name: str, order: Sequence[str], spec: TextSpec, parts: TextPar
 
 
 def _described(paths: Sequence[str], spec: TextSpec) -> str:
-    """The last lines of a section: links to the files that it describes, by their sort."""
+    """The last lines of a section: a table with links to the files that it describes.
+
+    It has one row, and one column for each sort of file that the section names.
+    """
     of_sort: dict[str, list[str]] = {CODE: [], CONFIGS: [], LOCKS: []}
     for path in paths:
         is_lock = path.endswith(".lock.yaml") or path.startswith("configs/locks/")
         sort = LOCKS if is_lock else CONFIGS if path.startswith("configs/") else CODE
         of_sort[sort].append(f"[`{path}`]({seen_from(path, spec.file)})")
-    lines = [f"- {sort}: {', '.join(links)}" for sort, links in of_sort.items() if links]
-    return "\n".join(["**The files that this section describes**", "", *lines])
+    named = {sort: ", ".join(links) for sort, links in of_sort.items() if links}
+    first, *others = named
+    heads = " | ".join([f"{first} that this section describes", *others])
+    return "\n".join(
+        [f"| {heads} |", "|---" * len(named) + "|", f"| {' | '.join(named.values())} |"]
+    )
 
 
 def _sources_table(parts: TextParts, places: Mapping[str, Sequence[str]]) -> str:

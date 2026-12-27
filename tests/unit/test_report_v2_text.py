@@ -150,13 +150,19 @@ def test_a_section_names_the_files_it_describes() -> None:
     assert described_files(DESIGN) == {HEAD: (), "section 1": paths, "section 2": ()}
     written = write_text(DESIGN, REPORT, PARTS)
     assert (
-        """**The files that this section describes**
+        "| Code that this section describes | Configs | Locks |\n"
+        "|---|---|---|\n"
+        "| [`src/hmrec/recall/`](../../src/hmrec/recall/), "
+        "[`infra/operate.sh`](../../infra/operate.sh) "
+        "| [`configs/ranker.yaml`](../../configs/ranker.yaml) "
+        "| [`configs/v2/recall.lock.yaml`](../../configs/v2/recall.lock.yaml) |\n"
+    ) in written
 
-- Code: [`src/hmrec/recall/`](../../src/hmrec/recall/), [`infra/operate.sh`](../../infra/operate.sh)
-- Configs: [`configs/ranker.yaml`](../../configs/ranker.yaml)
-- Locks: [`configs/v2/recall.lock.yaml`](../../configs/v2/recall.lock.yaml)
-"""
-        in written
+
+def test_a_section_that_describes_one_sort_of_file_has_one_column() -> None:
+    written = write_text("## 1. Aim\n\n{{describes: configs/v2/rank.lock.yaml}}\n", REPORT, PARTS)
+    assert (
+        "| Locks that this section describes |\n|---|\n| [`configs/v2/rank.lock.yaml`]" in written
     )
 
 
