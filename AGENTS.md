@@ -354,7 +354,7 @@ make test         # uv run pytest tests (unit + integration)
 make setup-orchestration   # stage 6: orchestration/'s own environment, from orchestration/uv.lock
 make orchestration-check   # stage 6: ruff, pyright and the compile test of orchestration/
 make report          # stage 7: the figures of v2's final report, then its text and its table of numbers
-make report-check    # stage 7: draw every figure again and compare it with the committed file
+make report-check    # stage 7: draw every figure again and compare the files; holds on the machine that drew them
 ```
 
 - Run any ad-hoc Python command with `uv run ...` too; do not call the system Python or `pip install` directly.

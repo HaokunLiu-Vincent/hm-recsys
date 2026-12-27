@@ -637,9 +637,9 @@ by making it again.
 
 **At first they were not.** 4.3% of all customers got another list. For most of them only
 the order changed; 0.7% got another article. The sequence model's weekly update on a
-GPU came out differently each time. The update was made repeatable, and it takes
-0.90 times as long as before. On one validation week its noise had moved MAP@12 by
-0.01% only.
+GPU came out differently each time. The update was made repeatable, which costs almost no time: its
+training takes 1.07 times as long. On one validation week its noise had moved
+MAP@12 by 0.01% only.
 
 **Now they are, except for a few.** Both repeats after that ran on 68,984 customers:
 

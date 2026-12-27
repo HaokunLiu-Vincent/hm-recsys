@@ -1399,10 +1399,10 @@ numbers:
     what: "customers whose blend list differs when {week} is trained once more"
     kind: word
     formula: "customers_small - again_blend_{week}"
-  update_time_ratio:
-    {what: "the time of the sequence model's whole repeatable update over the one before", kind: times,
-     source: update_repeatable, rows: {condition: time}, column: measured,
-     find: '^seconds: [\d.]+ s against [\d.]+ s, ratio ([\d.]+)'}
+  update_training_ratio:
+    {what: "the training time of the sequence model's repeatable update over the one before",
+     kind: times, source: update_repeatable, rows: {condition: time}, column: measured,
+     find: 'fit_seconds: [\d.]+ s against [\d.]+ s, ratio ([\d.]+)'}
   update_noise:
     {what: "how much the update's noise moves the blend's MAP@12, one validation week",
      kind: spread, source: update_noise, rows: {order: blend}, column: spread_relative}

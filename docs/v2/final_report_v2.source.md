@@ -612,9 +612,9 @@ by making it again.
 
 **At first they were not.** {{lists_changed}} of all customers got another list. For most of them only
 the order changed; {{lists_other_article}} got another article. The sequence model's weekly update on a
-GPU came out differently each time. The update was made repeatable, and it takes
-{{update_time_ratio}} times as long as before. On one validation week its noise had moved MAP@12 by
-{{update_noise}} only.
+GPU came out differently each time. The update was made repeatable, which costs almost no time: its
+training takes {{update_training_ratio}} times as long. On one validation week its noise had moved
+MAP@12 by {{update_noise}} only.
 
 **Now they are, except for a few.** Both repeats after that ran on {{customers_small}} customers:
 
