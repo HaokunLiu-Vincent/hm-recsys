@@ -13,7 +13,7 @@ export OMP_NUM_THREADS := 6
 .PHONY: weekly image-weekly replay-compare image-replay-compare
 .PHONY: service-image-build service-image-run serve serving-set rollback
 .PHONY: setup-orchestration orchestration-test orchestration-check
-.PHONY: report report-check
+.PHONY: report report-check code-map
 
 ## setup: create / update .venv from uv.lock (the dev group and the serving group)
 # --group serving: FastAPI and uvicorn, for the tests of the recommendation service (M14).
@@ -41,6 +41,12 @@ orchestration-check: setup-orchestration
 	uv run ruff check orchestration
 	uv run pyright -p orchestration
 	$(MAKE) orchestration-test
+
+## code-map: write docs/code_map.md again (v2-s7-m3)
+# After a code file was added, moved or removed, or after its first line changed. A new file also
+# needs a place in configs/code_map.yaml; the command names the files that have none.
+code-map:
+	uv run python scripts/code_map.py write
 
 ## install-hooks: make the publication-rule tests gate every commit of this clone
 # The hook is .githooks/pre-commit (AGENTS.md §10): it runs tests/unit/test_infra_rules.py

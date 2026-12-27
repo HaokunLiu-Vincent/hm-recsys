@@ -773,14 +773,18 @@ DCNv2. Each kind of training was timed on both machines.**
 
 ## 13. The code
 
-**One code tree serves v1 and v2. Each stage has a package of its own, which imports the stages before
-it and never one after it.**
+**One code tree serves v1 and v2. A stage imports the code of the stages before it and never that of a
+later one.** [The code map](../code_map.md) says of every file what it does, and with which files to
+begin.
 
-- **The layers**, from the top: scripts that only read arguments and call a function; one package for
-  each stage and task; shared functions for dates, metrics, vectors, locks and records; and configs. A
-  lower layer imports nothing from a higher one.
+- **The layers**, from the top: scripts that only read arguments and call a function; the packages of the
+  stages and tasks; shared functions for dates, metrics, vectors, locks and records; and configs. A lower
+  layer imports nothing from a higher one.
 - **The order of the stages**: recall, then the union and its lock, pre-ranking, ranking, the final test.
   The Kaggle run and the weekly run stand on the final test.
+- **One loop is left, inside recall**: the package that shared out the places of the union
+  (`union_search`) and the package of the lock and the frozen lists (`frozen_candidates`) import each
+  other.
 - **Two sides**: a module loads PyTorch or LightGBM or neither, never both.
 - **The service** is a small world of its own. It imports the standard library, numpy, FastAPI and three
   modules of the project.

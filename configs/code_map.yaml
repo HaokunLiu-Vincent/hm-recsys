@@ -1,0 +1,1161 @@
+# The map of the code, docs/code_map.md (v2-s7-m3; docs/v2/milestone_designs_v2.md §5.27).
+# Read only by hmrec.code_map. `make code-map` writes the map; it is never edited by hand.
+#
+# What this file decides: the parts of the system and their order, a paragraph for each, and where
+# every code file and every config stands. What it does not decide: a file's line. That is the first
+# line of the file's own description, except for the few files under `lines`.
+#
+# In `files` and `configs`, a name with a * takes every file it fits that no full name has taken. Of
+# two such names that fit one file, the longer takes it. A code file or a config without a place, a
+# name that fits nothing and a file named twice are errors, so a new file asks for its place here.
+#
+# The map's numbers are counted by the script: no text here holds one.
+
+file: docs/code_map.md
+
+# Every .py and .sh file below these folders stands in the map once.
+folders: [src/hmrec, scripts, infra, orchestration]
+
+# Where the weekly run and its service start. The map marks what they import, directly or not.
+weekly_run:
+  - orchestration/compile_request.py
+  - scripts/v2_tick.py
+  - scripts/v2_release.py
+  - src/hmrec/serving_v2/app.py
+
+opening: |
+  This page says which file does what. It is for someone who wants to read the code, or to find the
+  place that has to change. How the system works is told in
+  [the design document](v2/proposal_v2.md), and what it achieved in
+  [the final report](v2/final_report_v2.md).
+
+  One code tree serves both versions of the system, v1 and v2.
+
+names:
+  "R1–R12": the recall channels. R6 is the two-tower model, R12 the sequence model
+  "D, F, V and T weeks; K": the weeks for recall, for pre-ranking, for validation and for the final test; K is the week that Kaggle scores
+  "on the T4": on the GPU, an NVIDIA T4. The last test week has the same name
+  "run A; S2-f1; C": the locked pre-ranker; the locked LightGBM ranker; the locked DCNv2
+  "panel": the articles that the pre-ranker keeps for each customer
+  "chain": a model that is updated week after week
+  "tick; shard": one weekly run; one group of customers in it
+  "M0–M15; v2-s2-m1": a milestone of v1; a milestone of v2, by its stage and its number. Within a stage, m1 means the milestone, and part C or phase B a piece of it
+  "torch side; LightGBM side": which of the two libraries the process loads (see the layers)
+  "`docs/proposal.md`, `docs/mlops_v2.md`": old paths of documents. A table in [the index](README.md) says what each means now. In v1's files, "proposal §5" is a section of v1's design
+
+reading:
+  - file: src/hmrec/data/asof.py
+    why: The one filter by date. Every value of the system stands on it.
+  - file: src/hmrec/eval/metrics.py
+    why: What is measured for one customer, and how the customers are averaged.
+  - file: src/hmrec/recall/twotower/model.py
+    why: The two-tower model. It names most of the candidates.
+  - file: src/hmrec/recall/twotower/chain.py
+    why: How that model first predicts a week and then learns from it.
+  - file: src/hmrec/frozen_candidates/week.py
+    why: Every locked channel, run for one week.
+  - file: src/hmrec/preranking/table.py
+    why: The pre-ranker's features, one row for each candidate.
+  - file: src/hmrec/final_test/prerank.py
+    why: The pre-ranker, trained and applied. It keeps the best of each list.
+  - file: src/hmrec/ranking/wide.py
+    why: The features of both rankers, one row for each article that was kept.
+  - file: src/hmrec/final_test/lgb.py
+    why: The LightGBM ranker, trained and applied.
+  - file: src/hmrec/ranking/dcn_model.py
+    why: The second ranker, DCNv2, layer by layer.
+  - file: src/hmrec/ranking/dcn_train.py
+    why: Its loss, its learning rate and its batches.
+  - file: src/hmrec/final_test/predictions.py
+    why: The blend of the two rankers, and the lists that are served.
+  - file: orchestration/tick.py
+    why: The weekly run as a graph of tasks.
+  - file: src/hmrec/tick_v2/job_tasks.py
+    why: What each of these tasks does. Most of them call the code of the stages above.
+  - file: src/hmrec/tick_v2/release.py
+    why: What has to hold before a week's lists are published.
+  - file: src/hmrec/serving_v2/store.py
+    why: How the service follows the published release.
+
+layers: |
+  A file imports what stands below it in this list, and nothing above it.
+
+  - **Commands**: `scripts/`, `infra/` and `orchestration/`. A script reads its arguments, calls a
+    function and writes the result. The rest is in the packages.
+  - **Stages and tasks**: most packages of `src/hmrec/`. A stage imports the code of the stages before
+    it and never that of a later one. Two packages inside recall import each other: `union_search`
+    and `frozen_candidates`.
+  - **Common ground**: `data/`, `eval/` and most of the single files of `src/hmrec/`, for dates,
+    metrics, vectors, locks and records.
+  - **Settings**: `config.py` reads the files of `configs/`, and `paths.py` holds the paths.
+
+  Three rules cut across the layers:
+
+  - **Two sides.** One process loads PyTorch or LightGBM, never both. Each brings its own threading
+    library, and a process with both can hang or crash.
+  - **Doors.** A week's answers are read in a few places only, and each place refuses other weeks.
+  - **Small worlds.** The service imports a few files of the project and no heavy library. The
+    orchestration is a project of its own with its own lock file.
+
+  Tests hold these rules. Most packages have one named `test_<package>_code_rules.py`, and a new
+  module has to be entered in its list.
+
+parts:
+  # ------------------------------------------------------------------ the served system, in the order of the data
+  - title: Dates, purchases and ids
+    text: >-
+      Every stage starts from the same prepared tables of purchases, articles and customers. One file
+      filters the purchases by date, so that a week sees only what lies before it. The others hold the
+      calendar of the weeks, the list of customers who buy in a week, and the short histories that the
+      neural models read.
+    groups:
+      - title: What a week may see
+        files:
+          - src/hmrec/data/__init__.py
+          - src/hmrec/data/asof.py
+          - src/hmrec/data/day_index.py
+          - src/hmrec/data/folds.py
+          - src/hmrec/data/queries.py
+          - src/hmrec/data/histories.py
+          - src/hmrec/data/catalog.py
+      - title: The prepared tables
+        files:
+          - src/hmrec/data/preprocess.py
+          - src/hmrec/data/id_maps.py
+          - src/hmrec/data/metadata.py
+          - src/hmrec/data_manifest.py
+          - scripts/m0_preprocess.py
+          - scripts/m0_build_queries.py
+          - scripts/m11_data_manifest.py
+          - scripts/v2_departments.py
+          - scripts/checks/check_queries.py
+    configs:
+      - configs/fold_manifest.yaml
+      - configs/preprocess.yaml
+      - configs/catalog.yaml
+      - configs/queries.yaml
+      - configs/data_manifest.json
+      - configs/v2/article_departments_manifest.json
+
+  - title: Evaluation, and the doors to the answers
+    text: >-
+      The measures are computed in one place, for v1 and v2 alike. The purchases of a predicted week
+      are its answers. As answers, v2 reads them through doors only: each lets one use read the
+      weeks it may see, refuses every other week, and writes the read down before it happens. v1's
+      own doors stand beside them.
+    groups:
+      - title: The measures
+        files:
+          - src/hmrec/eval/__init__.py
+          - src/hmrec/eval/metrics.py
+          - src/hmrec/eval/slices.py
+          - src/hmrec/eval/hit_value.py
+      - title: The doors of v2, in the order of the stages
+        files:
+          - src/hmrec/eval/label_access.py
+          - src/hmrec/eval/d_week_labels.py
+          - src/hmrec/eval/df_week_labels.py
+          - src/hmrec/eval/fv_week_labels.py
+          - src/hmrec/eval/t_train_labels.py
+          - src/hmrec/eval/t_final_labels.py
+          - src/hmrec/eval/k_train_labels.py
+          - src/hmrec/eval/depth_t_labels.py
+          - src/hmrec/eval/s6_close_labels.py
+      - title: The reports and the doors of v1
+        files:
+          - src/hmrec/eval/report.py
+          - src/hmrec/eval/monitor.py
+          - src/hmrec/eval/ranker_eval.py
+          - src/hmrec/eval/final_eval.py
+          - src/hmrec/eval/diagnostic_labels.py
+          - src/hmrec/eval/t_eval_labels.py
+          - src/hmrec/eval/pipeline_labels.py
+    configs:
+      - configs/selection_rule.yaml
+
+  - title: "Recall: the channels"
+    text: >-
+      A channel looks at the purchases before a week and gives each customer a ranked list of
+      articles. The channels that count, the matrix factorisation and the two-tower model are v1's.
+      v2 calls their code unchanged, with a two-tower model that it trained again, and adds the other
+      channels. No channel reads an answer, and one function checks every list before it is written.
+    groups:
+      - title: What the channels share
+        files:
+          - src/hmrec/recall/__init__.py
+          - src/hmrec/recall/base.py
+          - src/hmrec/recall/inputs.py
+          - src/hmrec/recall/build.py
+          - src/hmrec/recall/locked.py
+          - src/hmrec/vectors.py
+          - src/hmrec/recall/vector_scoring.py
+          - src/hmrec/fusion/__init__.py
+          - src/hmrec/fusion/union.py
+          - src/hmrec/fusion/rrf.py
+      - title: Channels that count, and matrix factorisation
+        files:
+          - src/hmrec/recall/r1_popularity.py
+          - src/hmrec/recall/r2_repurchase.py
+          - src/hmrec/recall/r3_sibling.py
+          - src/hmrec/recall/r4_itemcf.py
+          - src/hmrec/recall/r5_wals.py
+      - title: The two-tower model
+        files:
+          - src/hmrec/recall/twotower/__init__.py
+          - src/hmrec/recall/twotower/model.py
+          - src/hmrec/recall/twotower/loss.py
+          - src/hmrec/recall/twotower/data.py
+          - src/hmrec/recall/twotower/train.py
+          - src/hmrec/recall/twotower/chain.py
+          - src/hmrec/recall/twotower/fine_tune_runtime.py
+          - src/hmrec/recall/twotower/infer.py
+          - src/hmrec/recall/twotower/benchmark.py
+      - title: The channels that v2 added
+        files:
+          - src/hmrec/recall_v2/__init__.py
+          - src/hmrec/recall_v2/settings.py
+          - src/hmrec/recall_v2/inputs.py
+          - src/hmrec/recall_v2/histories.py
+          - src/hmrec/recall_v2/content.py
+          - src/hmrec/recall_v2/r7_coldstart.py
+          - src/hmrec/recall_v2/r8_category_pop.py
+          - src/hmrec/recall_v2/r9_content_active.py
+          - src/hmrec/recall_v2/r10_transition.py
+          - src/hmrec/recall_v2/r11_trending.py
+      - title: The sequence model
+        files:
+          - src/hmrec/recall_v2/sequential/__init__.py
+          - src/hmrec/recall_v2/sequential/settings.py
+          - src/hmrec/recall_v2/sequential/model.py
+          - src/hmrec/recall_v2/sequential/data.py
+          - src/hmrec/recall_v2/sequential/train.py
+          - src/hmrec/recall_v2/sequential/chain.py
+          - src/hmrec/recall_v2/sequential/infer.py
+    configs:
+      - configs/locks/channels.lock.yaml
+      - configs/locks/twotower.lock.yaml
+      - configs/recall/r*.yaml
+
+  - title: "Recall: the locked union"
+    text: >-
+      The lock says which channels name candidates, and how many places each one has. This code wrote it,
+      once. From the lock it continues the neural models week by week and makes every channel's list for a
+      week. The later stages and the weekly run call the same functions.
+    groups:
+      - title: The lock
+        files:
+          - src/hmrec/frozen_candidates/__init__.py
+          - src/hmrec/frozen_candidates/lock.py
+          - src/hmrec/frozen_candidates/lock_inputs.py
+          - scripts/v2_recall_lock.py
+      - title: The lists of a week
+        files:
+          - src/hmrec/frozen_candidates/settings.py
+          - src/hmrec/frozen_candidates/context.py
+          - src/hmrec/frozen_candidates/job.py
+          - src/hmrec/frozen_candidates/steps.py
+          - src/hmrec/frozen_candidates/models.py
+          - src/hmrec/frozen_candidates/chains.py
+          - src/hmrec/frozen_candidates/week.py
+          - src/hmrec/frozen_candidates/check.py
+          - scripts/v2_frozen_chain.py
+          - scripts/v2_frozen_week.py
+          - scripts/v2_frozen_check.py
+    configs:
+      - configs/v2/recall.lock.yaml
+      - configs/v2/frozen_candidates.yaml
+
+  - title: "Recall: how it was chosen"
+    text: >-
+      These programs chose the recall, on the recall weeks and in the order of the groups. v1's
+      channels were measured with long lists first. The settings of the new channels came next, then
+      the two-tower model, then the sequence model. At the end the places of the union were shared
+      out among all channels, in two runs: the second, with equally long lists for every channel,
+      decided. The weekly run still uses a few of these files. They build the two-tower model, put
+      the lists together, and read settings and records.
+    groups:
+      - title: v1's channels with long lists
+        files:
+          - src/hmrec/recall_diagnosis/*.py
+          - scripts/v2_r6_chain.py
+          - scripts/v2_recall_generate.py
+          - scripts/v2_recall_prefix_check.py
+          - scripts/v2_recall_diagnosis.py
+      - title: The settings of the new channels
+        files:
+          - src/hmrec/recall_search/*.py
+          - scripts/v2_search_generate.py
+          - scripts/v2_search_evaluate.py
+          - scripts/v2_search_selected.py
+      - title: The search of the two-tower model
+        files:
+          - src/hmrec/r6_search/*.py
+          - scripts/v2_r6_arrays.py
+          - scripts/v2_r6_arrays_manifest.py
+          - scripts/v2_r6_train.py
+          - scripts/v2_r6_measure.py
+          - scripts/v2_r6_select.py
+          - scripts/v2_r6_update.py
+          - scripts/v2_r6_part_d.py
+          - scripts/v2_r6_selected.py
+      - title: The search of the sequence model
+        files:
+          - src/hmrec/r12_search/*.py
+          - scripts/v2_r12_timing.py
+          - scripts/v2_r12_train.py
+          - scripts/v2_r12_measure.py
+          - scripts/v2_r12_select.py
+          - scripts/v2_r12_update.py
+          - scripts/v2_r12_part_d.py
+          - scripts/v2_r12_selected.py
+      - title: The places of the union
+        files:
+          - src/hmrec/union_search/*.py
+          - scripts/v2_union_r6_deep.py
+          - scripts/v2_union_curve.py
+          - scripts/v2_ceiling_week.py
+          - scripts/v2_ceiling_tables.py
+          - scripts/v2_lock_check.py
+    configs:
+      - configs/v2/recall_diagnosis.yaml
+      - configs/v2/r6_chain_manifest.json
+      - configs/v2/recall_search.yaml
+      - configs/v2/r6_search.yaml
+      - configs/v2/r6_v1_arrays_manifest.json
+      - configs/v2/r12_search.yaml
+      - configs/v2/recall_selected.yaml
+      - configs/v2/union_search.yaml
+      - configs/v2/union_ceiling.yaml
+      - configs/v2/lock_check.yaml
+
+  - title: The features of v1, which v2 calls too
+    text: >-
+      v1 computes its features in groups: recall, closeness by vectors, the article, the customer,
+      and the two together. v2 takes most of them over. What comes from its own candidate lists and
+      vectors it computes itself. For the rest it calls v1's functions, so that a feature has one
+      definition.
+    groups:
+      - title: The groups of features
+        files:
+          - src/hmrec/features/__init__.py
+          - src/hmrec/features/base.py
+          - src/hmrec/features/source.py
+          - src/hmrec/features/dense.py
+          - src/hmrec/features/item.py
+          - src/hmrec/features/user.py
+          - src/hmrec/features/user_item.py
+          - src/hmrec/features/categories.py
+      - title: v1's table for one week
+        files:
+          - src/hmrec/features/build.py
+          - src/hmrec/features/stats.py
+          - src/hmrec/feature_files.py
+          - scripts/m6_build_features.py
+          - scripts/checks/check_features.py
+    configs:
+      - configs/features.yaml
+      - configs/locks/features.lock.yaml
+
+  - title: Pre-ranking
+    text: >-
+      The pre-ranker reads one row for each candidate and keeps the best of each customer's list.
+      The first group makes its table and its training rows. The second searched the model, LightGBM
+      against a small neural network, and holds the training code that the weekly run calls. The
+      third holds the lock and made the lists of the pre-ranking weeks from it. The last measured
+      baselines and running times.
+    groups:
+      - title: The table and the training rows
+        files:
+          - src/hmrec/preranking/__init__.py
+          - src/hmrec/preranking/settings.py
+          - src/hmrec/preranking/context.py
+          - src/hmrec/preranking/job.py
+          - src/hmrec/preranking/steps.py
+          - src/hmrec/preranking/week.py
+          - src/hmrec/preranking/sources.py
+          - src/hmrec/preranking/r4_source.py
+          - src/hmrec/preranking/lookups.py
+          - src/hmrec/preranking/pairs.py
+          - src/hmrec/preranking/columns.py
+          - src/hmrec/preranking/table.py
+          - src/hmrec/preranking/answers.py
+          - src/hmrec/preranking/samples.py
+          - src/hmrec/preranking/training_rows.py
+          - scripts/v2_prerank_chain.py
+          - scripts/v2_prerank_week.py
+      - title: The search of the model
+        files:
+          - src/hmrec/preranking/search_settings.py
+          - src/hmrec/preranking/search_plan.py
+          - src/hmrec/preranking/search_rule.py
+          - src/hmrec/preranking/search_context.py
+          - src/hmrec/preranking/search_job.py
+          - src/hmrec/preranking/search_inputs.py
+          - src/hmrec/preranking/draw.py
+          - src/hmrec/preranking/lgb_search.py
+          - src/hmrec/preranking/cold_mlp.py
+          - src/hmrec/preranking/cold_search.py
+          - src/hmrec/preranking/search_measure.py
+          - src/hmrec/preranking/search_records.py
+          - scripts/v2_prerank_search.py
+          - scripts/v2_prerank_search_status.py
+      - title: The lock, and the lists of the pre-ranking weeks
+        files:
+          - src/hmrec/preranking/prerank_lock.py
+          - src/hmrec/preranking/panel_settings.py
+          - src/hmrec/preranking/panel_plan.py
+          - src/hmrec/preranking/panel_context.py
+          - src/hmrec/preranking/lgb_panels.py
+          - scripts/v2_prerank_lock.py
+          - scripts/v2_prerank_panels.py
+      - title: Baselines and running times
+        files:
+          - src/hmrec/preranking/measure.py
+          - src/hmrec/preranking/tables.py
+          - src/hmrec/preranking/lgb_timing.py
+          - src/hmrec/preranking/cold_timing.py
+          - src/hmrec/preranking/lgb_check.py
+          - src/hmrec/preranking/cold_check.py
+          - scripts/v2_prerank_tables.py
+          - scripts/v2_prerank_lgb_timing.py
+          - scripts/v2_prerank_cold_timing.py
+    configs:
+      - configs/v2/prerank.lock.yaml
+      - configs/v2/preranking.yaml
+      - configs/v2/preranking_columns.yaml
+      - configs/v2/preranking_search.yaml
+      - configs/v2/prerank_panels.yaml
+
+  - title: Ranking
+    text: >-
+      Two models, LightGBM and DCNv2, order the articles that the pre-ranker kept, and the mean of
+      their standardised scores is served. The table that both read comes first. LightGBM has one
+      group with its code and its search, and DCNv2 has two. The choice between them and its lock
+      come next. At the end stands v1's own ranker code: v2 draws its training rows and reads the
+      LightGBM settings with it.
+    groups:
+      - title: The table that both rankers read, and their training rows
+        files:
+          - src/hmrec/ranking/__init__.py
+          - src/hmrec/ranking/settings.py
+          - src/hmrec/ranking/context.py
+          - src/hmrec/ranking/job.py
+          - src/hmrec/ranking/steps.py
+          - src/hmrec/ranking/chain.py
+          - src/hmrec/ranking/week.py
+          - src/hmrec/ranking/vpath.py
+          - src/hmrec/ranking/prerank_lgb.py
+          - src/hmrec/ranking/columns.py
+          - src/hmrec/ranking/wide.py
+          - src/hmrec/ranking/f3.py
+          - src/hmrec/ranking/trace.py
+          - src/hmrec/ranking/answers.py
+          - src/hmrec/ranking/samples.py
+          - src/hmrec/ranking/labels_job.py
+          - src/hmrec/ranking/baselines.py
+          - src/hmrec/ranking/timing.py
+          - src/hmrec/ranking/check.py
+          - src/hmrec/ranking/records.py
+          - scripts/v2_rank_chain.py
+          - scripts/v2_rank_week.py
+          - scripts/v2_rank_prerank.py
+          - scripts/v2_rank_wide.py
+          - scripts/v2_rank_labels.py
+          - scripts/v2_rank_timing.py
+      - title: The LightGBM ranker and its search
+        files:
+          - src/hmrec/ranking/lgb_search.py
+          - src/hmrec/ranking/search_settings.py
+          - src/hmrec/ranking/search_plan.py
+          - src/hmrec/ranking/search_rule.py
+          - src/hmrec/ranking/search_context.py
+          - src/hmrec/ranking/search_inputs.py
+          - src/hmrec/ranking/search_measure.py
+          - src/hmrec/ranking/search_records.py
+          - src/hmrec/ranking/lgb_rescore.py
+          - scripts/v2_rank_search.py
+          - scripts/v2_rank_search_status.py
+      - title: DCNv2
+        files:
+          - src/hmrec/ranking/dcn_model.py
+          - src/hmrec/ranking/dcn_inputs.py
+          - src/hmrec/ranking/dcn_order.py
+          - src/hmrec/ranking/dcn_train.py
+          - src/hmrec/ranking/dcn_score.py
+          - src/hmrec/ranking/dcn_ids.py
+          - src/hmrec/ranking/dcn_history.py
+          - src/hmrec/ranking/dcn_settings.py
+          - src/hmrec/ranking/dcn_plan.py
+          - src/hmrec/ranking/dcn_context.py
+          - src/hmrec/ranking/dcn_job.py
+          - src/hmrec/ranking/dcn_gate.py
+          - src/hmrec/ranking/dcn_records.py
+          - src/hmrec/ranking/dcn_report.py
+          - scripts/v2_rank_dcn.py
+          - scripts/v2_rank_dcn_status.py
+      - title: The search of DCNv2
+        files:
+          - src/hmrec/ranking/dcn_search_settings.py
+          - src/hmrec/ranking/dcn_search_plan.py
+          - src/hmrec/ranking/dcn_search_rule.py
+          - src/hmrec/ranking/dcn_search_context.py
+          - src/hmrec/ranking/dcn_search_job.py
+          - src/hmrec/ranking/dcn_search_blends.py
+          - src/hmrec/ranking/dcn_search_records.py
+          - src/hmrec/ranking/dcn_search_report.py
+          - scripts/v2_rank_dcn_search.py
+          - scripts/v2_rank_dcn_search_status.py
+      - title: The choice between them, and the lock
+        files:
+          - src/hmrec/ranking/final_settings.py
+          - src/hmrec/ranking/final_plan.py
+          - src/hmrec/ranking/final_context.py
+          - src/hmrec/ranking/final_lgb.py
+          - src/hmrec/ranking/final_dcn.py
+          - src/hmrec/ranking/final_arms.py
+          - src/hmrec/ranking/final_lock.py
+          - src/hmrec/ranking/final_lock_blend.py
+          - src/hmrec/ranking/final_records.py
+          - src/hmrec/ranking/final_report.py
+          - scripts/v2_rank_final.py
+          - scripts/v2_rank_final_status.py
+          - scripts/v2_rank_lock.py
+      - title: v1's ranker
+        files:
+          - src/hmrec/ranker/__init__.py
+          - src/hmrec/ranker/v2_entry.py
+          - src/hmrec/ranker/sampling.py
+          - src/hmrec/ranker/locked.py
+          - src/hmrec/ranker/platform_entry.py
+          - src/hmrec/ranker/identity.py
+          - src/hmrec/ranker/runtime.py
+          - src/hmrec/ranker/window.py
+          - src/hmrec/ranker/final_window.py
+          - src/hmrec/ranker/dataset.py
+          - src/hmrec/ranker/train.py
+          - src/hmrec/ranker/predict.py
+          - src/hmrec/ranker/ablation.py
+    configs:
+      - configs/v2/rank.lock.yaml
+      - configs/v2/ranking.yaml
+      - configs/v2/ranking_columns.yaml
+      - configs/v2/ranking_search.yaml
+      - configs/v2/ranking_dcnv2.yaml
+      - configs/v2/ranking_dcnv2_search.yaml
+      - configs/v2/ranking_final.yaml
+      - configs/locks/ranker.lock.yaml
+      - configs/ranker.yaml
+
+  - title: The final test, the Kaggle week and the longer list
+    text: >-
+      The first group puts the stages together: from the locks to the lists of one week. It was written for
+      the final test, and the weekly run calls it. The second group rehearsed that path and evaluated the
+      test weeks once. The third made the lists of every customer for Kaggle. The last asked, after the
+      test weeks were opened, what a longer candidate list would give.
+    groups:
+      - title: From the locks to the lists of a week
+        files:
+          - src/hmrec/final_test/__init__.py
+          - src/hmrec/final_test/settings.py
+          - src/hmrec/final_test/context.py
+          - src/hmrec/final_test/plan.py
+          - src/hmrec/final_test/job.py
+          - src/hmrec/final_test/chains.py
+          - src/hmrec/final_test/candidates.py
+          - src/hmrec/final_test/week.py
+          - src/hmrec/final_test/samples.py
+          - src/hmrec/final_test/prerank.py
+          - src/hmrec/final_test/wide.py
+          - src/hmrec/final_test/lgb.py
+          - src/hmrec/final_test/dcn.py
+          - src/hmrec/final_test/predictions.py
+          - src/hmrec/final_test/records.py
+          - scripts/v2_final_test.py
+          - scripts/v2_final_test_status.py
+      - title: The rehearsal and the one evaluation
+        files:
+          - src/hmrec/final_test/rehearsal.py
+          - src/hmrec/final_test/table.py
+          - src/hmrec/final_test/eval_settings.py
+          - src/hmrec/final_test/gate.py
+          - src/hmrec/final_test/evaluate.py
+          - scripts/v2_final_eval.py
+      - title: Every customer, for the Kaggle week
+        files:
+          - src/hmrec/kaggle/__init__.py
+          - src/hmrec/kaggle/settings.py
+          - src/hmrec/kaggle/context.py
+          - src/hmrec/kaggle/weeks.py
+          - src/hmrec/kaggle/plan.py
+          - src/hmrec/kaggle/samples.py
+          - src/hmrec/kaggle/train_lgb.py
+          - src/hmrec/kaggle/base.py
+          - src/hmrec/kaggle/r5_check.py
+          - src/hmrec/kaggle/shard_torch.py
+          - src/hmrec/kaggle/shard_lgb.py
+          - src/hmrec/kaggle/dcn.py
+          - src/hmrec/kaggle/compare.py
+          - src/hmrec/kaggle/submission.py
+          - src/hmrec/kaggle/file_check.py
+          - src/hmrec/kaggle/table.py
+          - src/hmrec/kaggle/finish.py
+          - src/hmrec/kaggle/verdict.py
+          - scripts/v2_kaggle.py
+          - scripts/v2_kaggle_status.py
+          - scripts/v2_kaggle_verdict.py
+      - title: The longer candidate list
+        files:
+          - src/hmrec/depth_followup/*.py
+          - scripts/v2_depth.py
+          - scripts/v2_depth_status.py
+          - scripts/v2_depth_costs.py
+    configs:
+      - configs/v2/final_test.yaml
+      - configs/v2/final_eval.yaml
+      - configs/v2/kaggle.yaml
+      - configs/v2/depth_followup.yaml
+
+  # ------------------------------------------------------------------ the weekly run
+  - title: The weekly run
+    text: >-
+      A run closes the week that ended and opens the next one. The graph of its tasks is compiled
+      for Vertex AI Pipelines. Each task is one job, which skips itself when its record is there and
+      writes that record last. The run computes nothing of the system in a new way: its steps call
+      the code of the stages, mostly through the path of the final test.
+    groups:
+      - title: The graph
+        files:
+          - orchestration/tick.py
+          - orchestration/compile_request.py
+          - orchestration/drills.py
+          - orchestration/tests/test_tick_compile.py
+          - orchestration/tests/test_drill_compile.py
+          - src/hmrec/tick_v2/pipelines.py
+      - title: One task, from its start to its record
+        files:
+          - src/hmrec/tick_v2/__init__.py
+          - scripts/v2_tick.py
+          - src/hmrec/tick_v2/settings.py
+          - src/hmrec/tick_v2/layout.py
+          - src/hmrec/tick_v2/guard.py
+          - src/hmrec/tick_v2/job.py
+          - src/hmrec/tick_v2/job_tasks.py
+          - src/hmrec/tick_v2/task.py
+          - src/hmrec/tick_v2/records.py
+          - src/hmrec/tick_v2/stop_signal.py
+          - src/hmrec/tick_v2/tries.py
+          - src/hmrec/tick_v2/supersede.py
+          - src/hmrec/tick_v2/bootstrap.py
+          - src/hmrec/tick_v2/inputs.py
+          - src/hmrec/tick_v2/view.py
+      - title: Closing the week that ended
+        files:
+          - src/hmrec/tick_v2/close.py
+          - src/hmrec/tick_v2/close_samples.py
+          - src/hmrec/tick_v2/buyers_view.py
+          - src/hmrec/tick_v2/answers.py
+          - src/hmrec/tick_v2/recall_sums.py
+          - src/hmrec/tick_v2/read_once.py
+          - src/hmrec/tick_v2/chain_weeks.py
+          - src/hmrec/checkpoint_metadata.py
+      - title: Opening the next week
+        files:
+          - src/hmrec/tick_v2/shards.py
+          - src/hmrec/tick_v2/steps_plain.py
+          - src/hmrec/tick_v2/steps_torch.py
+          - src/hmrec/tick_v2/steps_lgb.py
+          - src/hmrec/tick_v2/shards_torch.py
+    configs:
+      - configs/v2/tick.yaml
+
+  - title: Releases and the service
+    text: >-
+      The models, lists and serving files of a week are published together as one release. It is checked
+      first, and it can be rolled back or withdrawn as a whole. The service looks a customer up in the
+      release that a small file, the pointer, names.
+    groups:
+      - title: Making, checking and moving a release
+        files:
+          - src/hmrec/tick_v2/publish.py
+          - src/hmrec/tick_v2/release.py
+          - src/hmrec/tick_v2/publish_full.py
+          - src/hmrec/tick_v2/release_trace.py
+          - src/hmrec/tick_v2/serving_form.py
+          - src/hmrec/tick_v2/pointer.py
+          - src/hmrec/tick_v2/retention.py
+          - scripts/v2_release.py
+      - title: The service
+        files:
+          - src/hmrec/serving_v2/__init__.py
+          - src/hmrec/serving_v2/app.py
+          - src/hmrec/serving_v2/store.py
+          - src/hmrec/serving_release.py
+          - src/hmrec/serving_set.py
+          - src/hmrec/tick_v2/service_check.py
+          - scripts/v2_service_check.py
+
+  - title: Monitoring
+    text: >-
+      A run measures the week it makes and the week that closed. A rule compares a value with the
+      weeks before it or with a fixed limit, and a value outside is flagged in a table. The more
+      serious cases also write a line on which the cloud sends an email. The limits of the watched
+      scores were computed once, from the weeks that the project had kept. MLflow only shows the
+      records.
+    groups:
+      - title: What a run measures, and the rules
+        files:
+          - src/hmrec/tick_v2/monitoring.py
+          - src/hmrec/tick_v2/job_signals.py
+          - src/hmrec/tick_v2/signals.py
+          - src/hmrec/tick_v2/rules.py
+          - src/hmrec/tick_v2/score_sources.py
+          - src/hmrec/tick_v2/score_signals.py
+          - src/hmrec/tick_v2/score_limits.py
+          - src/hmrec/tick_v2/gains.py
+          - src/hmrec/tick_v2/alerts.py
+          - src/hmrec/structured_logs.py
+      - title: The limits, from past weeks
+        files:
+          - src/hmrec/kept_weeks/__init__.py
+          - src/hmrec/kept_weeks/history_settings.py
+          - src/hmrec/kept_weeks/history_context.py
+          - src/hmrec/kept_weeks/history.py
+          - src/hmrec/kept_weeks/history_torch.py
+          - src/hmrec/kept_weeks/history_lgb.py
+          - src/hmrec/kept_weeks/losses.py
+          - src/hmrec/kept_weeks/limits.py
+          - src/hmrec/kept_weeks/answers.py
+          - src/hmrec/kept_weeks/records.py
+          - scripts/v2_score_history.py
+          - scripts/v2_score_limits.py
+      - title: The view in MLflow
+        files:
+          - src/hmrec/tracking/*.py
+          - scripts/m11_mlflow.py
+    configs:
+      - configs/v2/tick_monitoring.yaml
+      - configs/v2/score_sources.yaml
+      - configs/v2/score_source_limits.yaml
+      - configs/m11_versioning.yaml
+
+  - title: What was shown of the weekly run
+    text: >-
+      These programs tested the weekly run and are no part of it. The first group compares a run
+      with the records of the final test and of the Kaggle week, or with another run of the same
+      week. The second made one weekly update of the sequence model again and measured what changed.
+      The third breaks things on purpose, on copies, and judges what the run did. The last measured,
+      before the first run, what the orchestrator does and how many machines the region gives at
+      once.
+    groups:
+      - title: Is a run equal to the record, or to its repeat?
+        files:
+          - src/hmrec/tick_v2/compare.py
+          - src/hmrec/tick_v2/compare_chains.py
+          - src/hmrec/tick_v2/compare_full.py
+          - src/hmrec/tick_v2/compare_k.py
+          - src/hmrec/tick_v2/check7.py
+          - src/hmrec/tick_v2/compare_check7.py
+          - src/hmrec/tick_v2/compare_repeat.py
+          - src/hmrec/tick_v2/compare_smoke.py
+          - src/hmrec/tick_v2/compare_remade.py
+          - src/hmrec/tick_v2/read_releases.py
+          - src/hmrec/tick_v2/move_timing.py
+      - title: The sequence model's update, made twice
+        files:
+          - src/hmrec/kept_weeks/repeats_settings.py
+          - src/hmrec/kept_weeks/repeats_job.py
+          - src/hmrec/kept_weeks/repeats_context.py
+          - src/hmrec/kept_weeks/repeats_inputs.py
+          - src/hmrec/kept_weeks/repeats_chain.py
+          - src/hmrec/kept_weeks/repeats_torch.py
+          - src/hmrec/kept_weeks/repeats_lgb.py
+          - src/hmrec/kept_weeks/repeats_compare.py
+          - src/hmrec/kept_weeks/repeats_evaluate.py
+          - scripts/v2_r12_repeats.py
+      - title: The drills
+        files:
+          - src/hmrec/drills/__init__.py
+          - src/hmrec/drills/settings.py
+          - src/hmrec/drills/copies.py
+          - src/hmrec/drills/written.py
+          - src/hmrec/drills/preview.py
+          - src/hmrec/drills/spec.py
+          - src/hmrec/drills/watch.py
+          - src/hmrec/drills/reached.py
+          - src/hmrec/drills/scan.py
+          - src/hmrec/drills/cloud.py
+          - src/hmrec/drills/evidence.py
+          - src/hmrec/drills/folders.py
+          - src/hmrec/drills/case.py
+          - src/hmrec/drills/judge*.py
+          - scripts/v2_drill.py
+          - scripts/v2_drill_scan.py
+          - scripts/v2_drill_results.py
+      - title: The trials before the first run
+        files:
+          - orchestration/trial.py
+          - orchestration/tests/test_trial_compile.py
+          - src/hmrec/pipeline_trial/*.py
+          - scripts/v2_pipeline_trial.py
+          - orchestration/probe.py
+          - src/hmrec/tick_v2/probe.py
+    configs:
+      - configs/v2/drills.yaml
+      - configs/v2/drills_m5.yaml
+      - configs/v2/r12_repeats.yaml
+      - configs/v2/orchestrator_trial.yaml
+      - configs/v2/quota_probe.yaml
+
+  # ------------------------------------------------------------------ machines, the cloud, shared tools
+  - title: Machines, images and jobs
+    text: >-
+      A job of v2 takes its number of threads, its memory limit and its device from the machine it got. This
+      code reads them, copies the inputs to the machine's own disk, and makes sure that a job's work runs
+      once. It also writes down what a process ran on and which code it ran. The benchmarks that decided
+      between CPU and GPU are here too.
+    groups:
+      - title: The runtime of a job
+        files:
+          - src/hmrec/v2_runtime.py
+          - src/hmrec/threads.py
+          - src/hmrec/memory.py
+          - src/hmrec/local_inputs.py
+          - src/hmrec/job_once.py
+      - title: What a process runs on, and which code
+        files:
+          - src/hmrec/git_state.py
+          - src/hmrec/code_tree.py
+          - src/hmrec/native_libraries.py
+          - src/hmrec/blas_threads.py
+          - src/hmrec/platform_fields.py
+          - src/hmrec/platform_records.py
+          - src/hmrec/platform_report.py
+          - scripts/code_tree_hash.py
+          - scripts/image_info.py
+      - title: CPU or GPU
+        files:
+          - src/hmrec/gpu_compute/__init__.py
+          - src/hmrec/gpu_compute/settings.py
+          - src/hmrec/gpu_compute/device.py
+          - src/hmrec/gpu_compute/scoring.py
+          - src/hmrec/gpu_compute/rule.py
+          - src/hmrec/gpu_compute/devices.py
+          - src/hmrec/gpu_compute/plan.py
+          - src/hmrec/gpu_compute/bench.py
+          - src/hmrec/gpu_compute/equivalence.py
+          - src/hmrec/gpu_compute/compare.py
+          - src/hmrec/gpu_compute/inputs_bench.py
+          - src/hmrec/gpu_compute/records.py
+          - src/hmrec/gpu_compute/smoke.py
+          - src/hmrec/gpu_compute/image_check.py
+          - scripts/v2_gpu_smoke.py
+          - scripts/v2_gpu_bench.py
+          - scripts/v2_gpu_devices.py
+          - scripts/v2_gpu_image_check.py
+    configs:
+      - configs/v2/runtime.yaml
+      - configs/v2/gpu_compute.yaml
+      - configs/platforms/*.yaml
+
+  - title: "The cloud: set-up, costs and clean-up"
+    text: >-
+      The owner of the project runs the set-up. The daily work goes through one script, as an
+      account with fewer rights. The cost of a job is computed from its run time and a price list,
+      and was compared with the bill twice. At the end of the project most of what lay in v2's
+      bucket and in the image registry was deleted, from committed lists.
+    groups:
+      - title: Set-up and operation
+        files:
+          - infra/setup.sh
+          - infra/operate.sh
+          - infra/teardown.sh
+          - src/hmrec/bucket_listing.py
+          - scripts/v2_check_inputs_copy.py
+          - scripts/v2_state_copy.py
+      - title: Costs, and what the cloud holds
+        files:
+          - src/hmrec/cloud_costs.py
+          - scripts/m13_record_execution.py
+          - scripts/v2_record_job.py
+          - src/hmrec/stage5_close/*.py
+          - scripts/v2_stage5_close.py
+          - src/hmrec/stage6_close/*.py
+          - scripts/v2_stage6_close.py
+      - title: The clean-up
+        files:
+          - src/hmrec/stage7_cleanup/*.py
+          - scripts/v2_stage7_cleanup.py
+          - infra/delete_images.sh
+    configs:
+      - configs/v2/cloud.yaml
+      - configs/m13_cloud.yaml
+      - configs/v2/stage5_close.yaml
+      - configs/v2/stage6_close.yaml
+      - configs/v2/stage7_cleanup.yaml
+      - configs/v2/stage7_word.yaml
+
+  - title: Shared tools
+    text: >-
+      Small files that every other part may use. They read configs into typed objects, hold the paths, read
+      the locks of v1, and write tables and records.
+    groups:
+      - title: Settings, records and logs
+        files:
+          - src/hmrec/__init__.py
+          - src/hmrec/config.py
+          - src/hmrec/paths.py
+          - src/hmrec/locks.py
+          - src/hmrec/logging_utils.py
+          - src/hmrec/csv_records.py
+          - src/hmrec/run_records.py
+    configs:
+      - configs/base.yaml
+
+  - title: The documents
+    text: >-
+      The report, the design document and the front page take each number from a committed file, and their
+      figures are drawn by script. This map is written by script too.
+    groups:
+      - title: Texts with numbers, and figures
+        files:
+          - src/hmrec/report_v2/__init__.py
+          - src/hmrec/report_v2/settings.py
+          - src/hmrec/report_v2/tables.py
+          - src/hmrec/report_v2/formula.py
+          - src/hmrec/report_v2/numbers.py
+          - src/hmrec/report_v2/series.py
+          - src/hmrec/report_v2/formats.py
+          - src/hmrec/report_v2/text.py
+          - src/hmrec/report_v2/links.py
+          - src/hmrec/report_v2/build.py
+          - src/hmrec/report_v2/drawing.py
+          - src/hmrec/report_v2/figures.py
+          - src/hmrec/report_v2/figure_*.py
+          - src/hmrec/report_v2/figure_record.py
+          - scripts/v2_final_report.py
+      - title: This map
+        files:
+          - src/hmrec/code_map/__init__.py
+          - src/hmrec/code_map/settings.py
+          - src/hmrec/code_map/files.py
+          - src/hmrec/code_map/places.py
+          - src/hmrec/code_map/page.py
+          - scripts/code_map.py
+    configs:
+      - configs/v2/final_report.yaml
+      - configs/code_map.yaml
+
+  # ------------------------------------------------------------------ v1's own parts
+  - title: "v1: its experiments and its final evaluation"
+    text: >-
+      How v1 was chosen and tested, in the order of its work. It searched its recall channels, made
+      the candidates of the later weeks, searched its ranker, and evaluated the system once on the
+      test weeks. Afterwards a neural ranker, DeepFM, was compared with it. None of these
+      experiments is run again. But v1's weekly pipeline trains and scores its ranker with the code
+      of one trial, and v2 keeps v1's selection rule.
+    groups:
+      - title: The search of recall
+        files:
+          - src/hmrec/hpo/__init__.py
+          - src/hmrec/hpo/selection.py
+          - src/hmrec/hpo/grid.py
+          - src/hmrec/hpo/runner.py
+          - src/hmrec/hpo/d_phase.py
+          - src/hmrec/hpo/records.py
+          - src/hmrec/hpo/robustness.py
+          - src/hmrec/hpo/union_precheck.py
+          - src/hmrec/hpo/union_check.py
+          - src/hmrec/hpo/lock_check.py
+          - scripts/m0_benchmark_twotower.py
+          - scripts/m2_recall_hpo.py
+          - scripts/m2_union_precheck.py
+          - scripts/m3_build_twotower_data.py
+          - scripts/m3_twotower_base.py
+          - scripts/m4_union_check.py
+          - scripts/m5_verify_locks.py
+      - title: The candidates of the later weeks
+        files:
+          - src/hmrec/recall/generate.py
+          - src/hmrec/pipeline.py
+          - src/hmrec/recall/chain_records.py
+          - scripts/m6_generate_candidates.py
+          - scripts/m6_monitor_candidates.py
+          - scripts/m6_run_folds.py
+      - title: The search of the ranker
+        files:
+          - src/hmrec/hpo/v_phase.py
+          - src/hmrec/hpo/v_trial.py
+          - src/hmrec/hpo/v_records.py
+          - src/hmrec/hpo/v_lock.py
+          - src/hmrec/hpo/speed_test.py
+          - scripts/m7_sample.py
+          - scripts/m7_build_dataset.py
+          - scripts/m7_speed_test.py
+          - scripts/m7_ranker_hpo.py
+          - scripts/m7_train_eval.py
+          - scripts/m7_rrf_baseline.py
+          - scripts/checks/check_ranker_eval.py
+      - title: The final evaluation, and what was read from it
+        files:
+          - src/hmrec/final/*.py
+          - scripts/m8_final_eval.py
+          - scripts/m8_step.py
+          - src/hmrec/diagnostics/*.py
+          - scripts/m8_diagnostics.py
+      - title: DeepFM as another ranker
+        files:
+          - src/hmrec/deepfm/*.py
+          - src/hmrec/hpo/lgb_arms.py
+          - src/hmrec/hpo/lgb_arms_run.py
+          - src/hmrec/hpo/lgb_arm_records.py
+          - src/hmrec/t_eval/*.py
+          - scripts/m9_*.py
+          - scripts/checks/check_deepfm_eval.py
+    configs:
+      - configs/hpo/d_phase.yaml
+      - configs/m4_union_check.yaml
+      - configs/m6_candidates.yaml
+      - configs/hpo/v_phase.yaml
+      - configs/m8_final.yaml
+      - configs/m8_diagnostics.yaml
+      - configs/deepfm.yaml
+      - configs/hpo/deepfm.yaml
+      - configs/hpo/deepfm_extension.yaml
+      - configs/m9_t_eval.yaml
+
+  - title: "v1: its weekly pipeline and its service"
+    text: >-
+      v1 runs a week as steps of one container on Cloud Run. Before that, one week was computed in a
+      container and compared with the laptop's records. A first version of the service looks up the
+      lists. Its demo is still in the cloud as it was. The code has since learned to run a week on
+      v2's machines, which is how v1 was measured again beside v2.
+    groups:
+      - title: One run, step by step
+        files:
+          - src/hmrec/weekly/__init__.py
+          - src/hmrec/weekly/calendar.py
+          - src/hmrec/weekly/driver.py
+          - src/hmrec/weekly/steps.py
+          - src/hmrec/weekly/run_step.py
+          - src/hmrec/weekly/context.py
+          - src/hmrec/weekly/storage.py
+          - src/hmrec/weekly/state.py
+          - src/hmrec/weekly/data_steps.py
+          - src/hmrec/weekly/recall_steps.py
+          - src/hmrec/weekly/feature_steps.py
+          - src/hmrec/weekly/ranker_steps.py
+          - src/hmrec/weekly/shards.py
+          - src/hmrec/weekly/shard_recall.py
+          - src/hmrec/weekly/shard_features.py
+          - src/hmrec/weekly/outputs.py
+          - src/hmrec/weekly/serving_build.py
+          - src/hmrec/weekly/rollback.py
+          - src/hmrec/weekly/history.py
+          - src/hmrec/weekly/monitoring.py
+          - src/hmrec/weekly/replay_compare.py
+          - src/hmrec/weekly/volume_check.py
+          - src/hmrec/run_manifest.py
+          - src/hmrec/bootstrap_state.py
+          - scripts/weekly.py
+          - scripts/m11_bootstrap_state.py
+          - scripts/m12_step.py
+          - scripts/m12_replay_compare.py
+          - scripts/m13_volume_check.py
+      - title: One week in a container, against the laptop
+        files:
+          - src/hmrec/calibration/*.py
+          - scripts/m10_calibrate.py
+          - scripts/m10_r6_repeatability.py
+      - title: The service
+        files:
+          - src/hmrec/serving/__init__.py
+          - src/hmrec/serving/app.py
+          - src/hmrec/serving/store.py
+          - src/hmrec/service_check.py
+          - src/hmrec/service_probe.py
+          - scripts/m14_serving_set.py
+          - scripts/m14_rollback.py
+          - scripts/m14_probe_service.py
+    configs:
+      - configs/m12_pipeline.yaml
+      - configs/m12_monitoring.yaml
+      - configs/m10_calibration.yaml
+      - configs/m10_r6_repeatability.yaml
+
+# Another line for the map, where the file's own line is not true any more or says nothing to a reader
+# of the map. Everything else stands as it is in the file.
+lines:
+  src/hmrec/eval/final_eval.py:
+    line: How v1's final evaluation reads the labels of a T fold (M8; proposal §10).
+    because: it calls itself the only way, and other doors were added after it
+  src/hmrec/ranker/locked.py:
+    line: v1's entry to its Ranker configuration after the lock (proposal §9.6, §11).
+    because: it calls itself the only entry, and one for other platforms and one for v2 were added
+  scripts/v2_kaggle_verdict.py:
+    line: CLI for the reading of the two Kaggle scores, on the laptop (v2-s5-m2; it ran in v2-s5-m4).
+    because: it names the milestone that was first planned for it, not the one it ran in
+  orchestration/probe.py:
+    line: The pipeline that measures how many CPU machines the region gives a run at once (v2-s6-m1).
+    because: it says "the probe for m2's loop", which only its authors understand
+  src/hmrec/tick_v2/probe.py:
+    line: One job of that measurement, how many CPU machines a run gets at once (v2-s6-m1).
+    because: the same
+  configs/v2/recall_selected.yaml:
+    line: The settings of v2's channels as the searches selected them, written by script.
+    because: it says only which script wrote it
+  configs/v2/union_ceiling.yaml:
+    line: The second run of the search for the union's places, with equally long lists for all (v2-s2-m3).
+    because: it says "part A again", which only its authors understand
+  configs/v2/quota_probe.yaml:
+    line: The jobs that measured how many CPU machines a run gets at once (v2-s6-m1).
+    because: it says "the probe for m2's loop", which only its authors understand
+  configs/platforms/linux-amd64.yaml:
+    line: "Platform record: the x86-64 Linux container on Cloud Run (docs/v1/mlops_v1.md §8.3)."
+    because: it names v1's design by a path that means v1 only inside v1's own files
+  configs/platforms/linux-arm64.yaml:
+    line: "Platform record: the arm64 Linux container (docs/v1/mlops_v1.md §8.3)."
+    because: it names v1's design by a path that means v1 only inside v1's own files
+  configs/data_manifest.json:
+    line: Path, size and hash of every data file that DVC tracks.
+    because: a JSON file has no comment
+  configs/v2/article_departments_manifest.json:
+    line: Size and hash of the table of the articles' departments, an input that v2 added.
+    because: a JSON file has no comment
+  configs/v2/r6_chain_manifest.json:
+    line: Size and hash of the copies of v1's two-tower models for the recall weeks.
+    because: a JSON file has no comment
+  configs/v2/r6_v1_arrays_manifest.json:
+    line: Hash of each training array of v1's two-tower base model, to compare v2's with them.
+    because: a JSON file has no comment
+
+# Outside these folders: what builds and checks the code. Not .py or .sh files, so each has its line here.
+around:
+  Makefile: Every command for the laptop, from the environment to the tests and the documents.
+  pyproject.toml: The packages of the project. Their exact versions are in `uv.lock`.
+  orchestration/pyproject.toml: The packages of the orchestration, a project of its own.
+  Dockerfile: The image of every job, with PyTorch for the CPU or for the GPU.
+  Dockerfile.serving-v2: The small image of v2's service.
+  Dockerfile.serving: The small image of v1's service.
+  .github/workflows/ci.yml: Builds the image on every push and runs lint and all tests inside it.
+  .github/workflows/image.yml: Builds and pushes the images of the cloud jobs, on a tag.
+  .github/workflows/deploy.yml: Builds and deploys v1's job and service, on a tag.
+  .githooks/pre-commit: Refuses a commit that holds a private name of the cloud project.
+
+tests: |
+  They are in `tests/unit/`, and a few that run a whole path are in `tests/integration/`. They are not
+  listed here one by one: a test file is named after the module it tests, or begins with the name of its
+  package. Files that begin with a prefix of `tests/suite_sides.py` run in a process of their own, with
+  LightGBM and without PyTorch.
+
+  These tests hold a rule for the whole repository:
+
+guards:
+  tests/unit/test_infra_rules.py: No tracked file holds a private name of the cloud project. The cloud's scripts and workflows keep their rules.
+  tests/unit/test_versioning_rules.py: No address of a bucket stands in the code, and each tool stays in its own group of packages.
+  tests/unit/test_asof.py: Only one file asks for the purchases of a predicted week.
+  tests/unit/test_m7_code_rules.py: v1's ranker code never loads PyTorch.
+  tests/unit/test_locks_match_records.py: v1's recall locks say what its recorded results decided.
+  tests/unit/test_code_tree.py: The hash of an image's code covers everything that enters the image, except the results.
+  tests/unit/test_document_references.py: Every link of the documents and every section they cite exists.
+  tests/unit/test_report_v2_files.py: Every number, text and figure of the documents is what the committed records say.
+  tests/unit/test_code_map.py: Every code file stands in this map, once, with its own line.
