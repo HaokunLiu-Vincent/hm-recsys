@@ -99,6 +99,8 @@ KINDS: Mapping[str, Kind] = {
                 lambda value: _fixed(value, ",.2f")),
     "usd_unit": Kind("a cost of one job or of one model a week", "USD, three decimals",
                      lambda value: _fixed(value, ".3f")),
+    "price": Kind("a list price an hour", "USD, four decimals",
+                  lambda value: _fixed(value, ".4f")),
     "gib": Kind("a size", "GiB, one decimal", lambda value: _fixed(value, ",.1f")),
     "hours": Kind("machine time", "hours, one decimal", lambda value: _fixed(value, ".1f")),
     "seconds": Kind("a wait", "seconds, one decimal", lambda value: _fixed(value, ".1f")),

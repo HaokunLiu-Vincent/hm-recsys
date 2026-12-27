@@ -4,6 +4,7 @@
 # One registry for all texts: a number is declared here once, whichever text shows it.
 texts:
   report: {source: docs/v2/final_report_v2.source.md, file: docs/v2/final_report_v2.md}
+  design: {source: docs/v2/proposal_v2.source.md, file: docs/v2/proposal_v2.md}
 
 sources:
   # ---- the data, the weeks, the rules fixed before
@@ -312,6 +313,59 @@ sources:
     file: results/v2_s6_m5/billing_hours.csv
     holds: the machine hours of the second bill, against those of the jobs
 
+  # ---- the design: the settings that no table of results holds
+  catalog:
+    file: configs/catalog.yaml
+    holds: when an article counts as active
+  channels_lock:
+    file: configs/locks/channels.lock.yaml
+    holds: the settings of the channels that v2 took over from v1
+  two_tower_lock:
+    file: configs/locks/twotower.lock.yaml
+    holds: the settings of v1's two-tower model, most of which v2 kept
+  ranker_lock_v1:
+    file: configs/locks/ranker.lock.yaml
+    holds: the settings of v1's ranker, most of which v2 kept
+  union_plan:
+    file: configs/v2/union_search.yaml
+    holds: how places were given to the channels
+  sequence_plan:
+    file: configs/v2/r12_search.yaml
+    holds: the settings of the sequence model and of its search
+  prerank_plan:
+    file: configs/v2/preranking.yaml
+    holds: the pre-ranker's training rows, its measures and its slices
+  prerank_columns:
+    file: configs/v2/preranking_columns.yaml
+    holds: every feature of the pre-ranker with its group and definition
+  ranking_plan:
+    file: configs/v2/ranking.yaml
+    holds: the rankers' table, their training rows and the blend
+  test_plan:
+    file: configs/v2/final_test.yaml
+    holds: how a week is computed from the locks alone
+  machines:
+    file: configs/v2/runtime.yaml
+    holds: the machine types, their memory and how many may run at once
+  prices:
+    file: configs/v2/cloud.yaml
+    holds: the list prices that a cost is computed with
+  device_rule:
+    file: configs/v2/gpu_compute.yaml
+    holds: when a step moves to a GPU
+  runtime_record:
+    file: results/v2_s1_m1/s1m1-v1-baseline/v2_runtime.csv
+    holds: what a process found on the CPU machine
+  signal_rules:
+    file: configs/v2/score_sources.yaml
+    holds: the signals of the score sources and the formula of their limits
+  monitoring_rules:
+    file: configs/v2/tick_monitoring.yaml
+    holds: the monitoring rules and what stops a release
+  release_manifest:
+    file: results/v2_s6_m5/state_records/s6m5-smoke/releases/2020-09-23-a1/manifest.json
+    holds: one release and everything it was made from
+
 names:
   # The tasks of a weekly run in the order they are drawn: the name in the records, the part of the
   # run, the model they work on, and what they do.
@@ -436,6 +490,14 @@ names:
     stale: {row: s6m4-drill-9b}
     one_behind: {row: s6m5-drill-10}
   cost_stages: {s1: jobs_s1, s2: jobs_s2, s3: jobs_s3, s4: jobs_s4, s5: jobs_s5, s6: jobs_s6, s7: jobs_s7}
+
+  # The design: the locked channels, the tasks of a weekly run, the groups of features.
+  locked_channels: {r1: r1_popularity, r2: r2_repurchase, r3: r3_sibling, r5: r5_wals,
+                    r6: r6_twotower, r7: r7_coldstart}
+  task_kinds: {guard: guard, ingest: c1-ingest, samples: c3-samples, evaluate: c2-evaluate,
+               two_tower: c4-chain-r6, sequence: c4-chain-r12, factors: o1-base,
+               prerank: o2-prerank, lightgbm: o3-lgb, dcnv2: o4-dcn, ready: o4-ready,
+               groups: o5-shard, blend: o6-dcn, decide: o7-decide, publish: o8-publish}
 
 numbers:
   # ================================================================ the data and the protocol
@@ -1830,6 +1892,394 @@ numbers:
   soft_deleted_usd:
     {what: "what it costs to keep the deleted files for a week", kind: usd, source: storage_after,
      rows: {what: "the v2 bucket's soft-deleted versions, until 2027-01-02"}, column: usd_once}
+
+  # ================================================================ the design: data and protocol
+  image_width:
+    {what: "numbers in an article's picture vector", kind: count, source: first_day,
+     at: embeddings.image_dim}
+  text_width:
+    {what: "numbers in an article's text vector", kind: count, source: first_day,
+     at: embeddings.text_dim}
+  age_ranges:
+    {what: age ranges of the customers, kind: word, source: first_day, at: age_buckets, take: count}
+  active_days:
+    {what: days before the anchor in which an active article must have sold, kind: count,
+     source: catalog, at: active_pool.window_days}
+  active_lines:
+    {what: purchase lines that make an article active, kind: word, source: catalog,
+     at: active_pool.min_purchase_lines}
+
+  # ================================================================ the design: recall
+  popularity_days:
+    {what: days of purchases that the popularity channel counts, kind: count,
+     source: channels_lock, at: channels.r1_popularity.config.window_days}
+  popularity_tau:
+    {what: days after which a purchase counts a third in the popularity channel, kind: count,
+     source: channels_lock, at: channels.r1_popularity.config.tau_days}
+  repurchase_days:
+    {what: days of a customer's own purchases that the repurchase channel reads, kind: count,
+     source: channels_lock, at: channels.r2_repurchase.config.lookback_days}
+  repurchase_tau:
+    {what: the time constant of the repurchase channel in days, kind: count,
+     source: channels_lock, at: channels.r2_repurchase.config.tau_days}
+  sibling_days:
+    {what: days of a customer's own purchases that the same-product channel reads, kind: count,
+     source: channels_lock, at: channels.r3_sibling.config.style_lookback_days}
+  sibling_tau:
+    {what: the time constant of the same-product channel in days, kind: count,
+     source: channels_lock, at: channels.r3_sibling.config.tau_days}
+  sibling_market_days:
+    {what: days of sales by which the same-product channel weighs an article, kind: count,
+     source: channels_lock, at: channels.r3_sibling.config.market_window_days}
+  factor_days:
+    {what: days of purchases that matrix factorisation is fitted on, kind: count,
+     source: channels_lock, at: channels.r5_wals.config.window_days}
+  factor_tau:
+    {what: the time constant of matrix factorisation in days, kind: count,
+     source: channels_lock, at: channels.r5_wals.config.decay_tau_days}
+  factor_confidence:
+    {what: how much a purchase adds to the confidence of a pair, kind: setting,
+     source: channels_lock, at: channels.r5_wals.config.alpha_conf}
+  factor_penalty:
+    {what: the regularisation of matrix factorisation, kind: setting, source: channels_lock,
+     at: channels.r5_wals.config.regularization}
+  factor_width:
+    {what: numbers in a vector of matrix factorisation, kind: count, source: channels_lock,
+     at: channels.r5_wals.config.factors}
+  factor_rounds:
+    {what: rounds of matrix factorisation, kind: count, source: channels_lock,
+     at: channels.r5_wals.config.iterations}
+  copurchase_days:
+    {what: days of purchases that the co-purchase channel reads, kind: count,
+     source: channels_lock, at: channels.r4_itemcf.config.fit_window_days}
+  copurchase_neighbours:
+    {what: neighbours of an article that the co-purchase channel keeps, kind: count,
+     source: channels_lock, at: channels.r4_itemcf.config.neighbors_per_seed}
+  copurchase_alpha:
+    {what: how the co-purchase score divides its penalty between the two articles, kind: setting,
+     source: channels_lock, at: channels.r4_itemcf.config.alpha}
+  copurchase_tau:
+    {what: the time constant of the co-purchase channel's own purchases in days, kind: count,
+     source: channels_lock, at: channels.r4_itemcf.config.seed_tau_days}
+  trend_days:
+    {what: days that the trending channel compares the last ones with, kind: count,
+     source: recall_lock, at: not_candidates.channels.r11_trending.config.window_days}
+  deep_places_{channel}:
+    each: {channel: locked_channels}
+    what: "candidates that {channel.row} gives each customer in the longest list, at most"
+    kind: count
+    source: recall_lock
+    at: "depths[budget=1500].quotas.{channel.row}"
+  depth_second:
+    {what: "the second of the lock's lengths of the candidate list", kind: count,
+     source: recall_lock, at: "depths[budget=1000].budget"}
+  depth_third:
+    {what: "the third of the lock's lengths of the candidate list", kind: count,
+     source: recall_lock, at: "depths[budget=1200].budget"}
+  places_step:
+    {what: places that one step of the search gives to a channel, kind: count, source: union_plan,
+     at: step}
+  tower_image_width:
+    {what: width of the picture vector inside the two-tower model, kind: count,
+     source: two_tower_lock, at: channel.config.model.image_projection_dim}
+  tower_text_width:
+    {what: width of the text vector inside the two-tower model, kind: count,
+     source: two_tower_lock, at: channel.config.model.text_projection_dim}
+  tower_article_width:
+    {what: "width of the two-tower model's embedding of an article", kind: count,
+     source: two_tower_lock, at: channel.config.model.article_embedding_dim}
+  tower_product_width:
+    {what: "width of its embedding of a product, the article without its colour", kind: count,
+     source: two_tower_lock, at: channel.config.model.product_code_embedding_dim}
+  tower_category_width:
+    {what: "width of its embedding of a category with many values", kind: count,
+     source: two_tower_lock, at: channel.config.model.category_embedding_dim}
+  tower_one_hot_most:
+    {what: "values up to which a category gets a column for each value instead", kind: count,
+     source: two_tower_lock, at: channel.config.model.one_hot_max_cardinality}
+  tower_hidden_width:
+    {what: "width of the hidden layer of both towers", kind: count, source: two_tower_lock,
+     at: channel.config.model.hidden_dim}
+  tower_vector_width:
+    {what: "width of the vectors that both towers give", kind: count, source: two_tower_lock,
+     at: channel.config.model.output_dim}
+  tower_base_days:
+    {what: days of purchases that the first two-tower model was trained on, kind: count,
+     source: two_tower_lock, at: channel.config.base_window.window_days}
+  tower_base_epochs:
+    {what: "epoch at which the first two-tower model was kept", kind: word, source: recall_lock,
+     at: channels.r6_twotower.model.base, find: "@([0-9]+)$"}
+  tower_batch:
+    {what: training rows in a batch of the two-tower model, kind: count, source: two_tower_lock,
+     at: channel.config.training.batch_size}
+  tower_temperature:
+    {what: the temperature of its loss, kind: setting, source: two_tower_lock,
+     at: channel.config.training.temperature}
+  tower_rate:
+    {what: the learning rate of its first training, kind: setting, source: two_tower_lock,
+     at: channel.config.training.learning_rate}
+  tower_update_rate:
+    {what: the learning rate of its weekly update, kind: setting, source: recall_lock,
+     at: channels.r6_twotower.model.update.learning_rate}
+  tower_held_out:
+    {what: customers whose purchases are kept out of its training, kind: percent,
+     source: two_tower_lock, at: channel.config.training.alarm_user_share}
+  tower_replay_days:
+    {what: days before the closed week that an update draws older rows from, kind: count,
+     source: two_tower_lock, at: channel.config.chain.replay_window_days}
+  tower_replay_share:
+    {what: the share of older rows in an update of the two-tower model, kind: percent,
+     source: two_tower_plan, at: update.replay}
+  sequence_base_epochs:
+    {what: "epoch at which the first sequence model was kept", kind: word, source: recall_lock,
+     at: not_candidates.channels.r12_sequential.config.base_epoch}
+  sequence_batch:
+    {what: training rows in a batch of the sequence model, kind: count, source: sequence_plan,
+     at: reference.training.batch_size}
+  sequence_temperature:
+    {what: "the temperature of the sequence model's loss", kind: setting, source: sequence_plan,
+     at: reference.training.temperature}
+  sequence_rate:
+    {what: "the learning rate of the sequence model's first training", kind: setting,
+     source: sequence_plan, at: reference.training.learning_rate}
+  sequence_update_rate:
+    {what: the learning rate of its weekly update, kind: setting, source: recall_lock,
+     at: not_candidates.channels.r12_sequential.config.update_learning_rate}
+  sequence_replay_share:
+    {what: the share of older rows in an update of the sequence model, kind: percent,
+     source: recall_lock, at: not_candidates.channels.r12_sequential.config.update_replay}
+
+  # ================================================================ the design: pre-ranking
+  prerank_group_{group}:
+    each: {group: {base: base}}
+    what: "features of the pre-ranker in its group {group.row}"
+    kind: count
+    source: prerank_columns
+    at: "columns[group={group.row}]"
+    take: count
+  prerank_added:
+    {what: "features that the pre-ranker has beyond its first group", kind: word,
+     formula: prerank_features - prerank_group_base}
+  rrf_k:
+    {what: "the constant of the rank sum, 1 / (constant + rank)", kind: setting,
+     source: prerank_plan, at: measures.rrf_k}
+  prerank_negatives_kept:
+    {what: "negatives per positive that the pre-ranker's samples hold", kind: count,
+     source: prerank_plan, at: sampling.negatives_per_positive}
+  prerank_negatives:
+    {what: "negatives per positive that the pre-ranker is trained with", kind: count,
+     source: prerank_lock, at: sampling.negatives_per_positive}
+  prerank_rate:
+    {what: the learning rate of the pre-ranker, kind: setting, source: prerank_lock,
+     at: configuration.learning_rate}
+  prerank_leaves:
+    {what: leaves of each of its trees, kind: count, source: prerank_lock,
+     at: configuration.num_leaves}
+  prerank_leaf_rows:
+    {what: training rows that a leaf of the pre-ranker needs, kind: count, source: prerank_lock,
+     at: configuration.min_data_in_leaf}
+
+  # ================================================================ the design: ranking
+  wide_group_{group}:
+    each: {group: {f0: f0, f1: f1, f2: f2, f3: f3}}
+    what: "features of the rankers' table in its group {group.row}"
+    kind: count
+    source: ranker_columns
+    at: "columns[group={group.row}]"
+    take: count
+  wide_features:
+    {what: "features that the rankers' table holds", kind: count,
+     formula: wide_group_f0 + wide_group_f1 + wide_group_f2 + wide_group_f3}
+  wide_unused:
+    {what: features of the table that no ranker reads, kind: word,
+     formula: wide_features - ranker_features}
+  ranker_history:
+    {what: past purchases that the similarity features of the rankers read, kind: count,
+     source: ranking_plan, at: wide_table.history_length}
+  ranker_negatives:
+    {what: negatives per positive that both rankers are trained with, kind: count,
+     source: rank_lock, at: lightgbm.negatives}
+  ranker_rate:
+    {what: the learning rate of the LightGBM ranker, kind: setting, source: rank_lock,
+     at: lightgbm.hyperparameters.learning_rate}
+  ranker_leaves:
+    {what: leaves of each of its trees, kind: count, source: rank_lock,
+     at: lightgbm.hyperparameters.num_leaves}
+  ranker_leaf_rows:
+    {what: training rows that one of its leaves needs, kind: count, source: rank_lock,
+     at: lightgbm.hyperparameters.min_data_in_leaf}
+  ranker_trained_trees:
+    {what: trees that the LightGBM ranker is trained to, kind: count, source: test_plan,
+     at: model.lightgbm.train_trees}
+  ranker_features_per_tree:
+    {what: share of the features that one of its trees may use, kind: percent,
+     source: ranker_lock_v1, at: model.train_params.feature_fraction}
+  ranker_rows_per_tree:
+    {what: share of the training rows that one of its trees sees, kind: percent,
+     source: ranker_lock_v1, at: model.train_params.bagging_fraction}
+  ranker_truncation:
+    {what: "places of a customer's list that its loss looks at", kind: count,
+     source: ranker_lock_v1, at: model.train_params.lambdarank_truncation_level}
+  dcn_codes:
+    {what: features that are codes of a category, kind: word, source: rank_lock,
+     at: dcnv2.inputs.categorical, take: count}
+  dcn_values:
+    {what: features that are numbers, kind: count, formula: ranker_features - dcn_codes}
+  dcn_code_width:
+    {what: width of the embedding of a code in DCNv2, kind: count, source: rank_lock,
+     at: dcnv2.inputs.embedding_dim}
+  dcn_clip:
+    {what: standard deviations at which an input of DCNv2 is cut, kind: count, source: rank_lock,
+     at: dcnv2.inputs.clip}
+  dcn_input_width:
+    {what: "width of DCNv2's input: a value and a missing flag for each number, and the codes'
+       embeddings", kind: count, formula: 2 * dcn_values + dcn_codes * dcn_code_width}
+  dcn_rank:
+    {what: rank of the matrix of a cross layer, kind: count, source: rank_lock,
+     at: dcnv2.model.cross_rank}
+  dcn_deep_first:
+    {what: width of the first deep layer of DCNv2, kind: count, source: rank_lock,
+     at: "dcnv2.model.deep_dims[0]"}
+  dcn_deep_second:
+    {what: width of its second deep layer, kind: count, source: rank_lock,
+     at: "dcnv2.model.deep_dims[1]"}
+  dcn_dropout:
+    {what: dropout of its deep layers, kind: setting, source: rank_lock, at: dcnv2.model.dropout}
+  dcn_list_weight:
+    {what: "weight of the part of its loss that looks at a customer's whole list", kind: setting,
+     source: rank_lock, at: dcnv2.loss.listwise_weight}
+  dcn_row_weight:
+    {what: weight of the part of its loss that looks at each row, kind: setting,
+     formula: 1 - dcn_list_weight}
+  dcn_rate_locked:
+    {what: the learning rate of DCNv2 at its start, kind: setting, source: rank_lock,
+     at: dcnv2.training.learning_rate}
+  dcn_decay:
+    {what: the weight decay of DCNv2, kind: setting, source: rank_lock,
+     at: dcnv2.training.weight_decay}
+  dcn_batch:
+    {what: training rows in a batch of DCNv2, kind: count, source: rank_lock,
+     at: dcnv2.training.batch_rows}
+  blend_weight:
+    {what: the weight of each ranker in the blend, kind: setting, source: rank_lock,
+     at: "blend.weights[0]"}
+
+  # ================================================================ the design: the weekly run
+  task_kinds:
+    {what: kinds of task in a weekly run, kind: word, source: tick_config, at: tasks, take: count}
+  tasks_now:
+    {what: "tasks of a run for every customer: two kinds run once for each group", kind: count,
+     formula: task_kinds - 2 + 2 * shards}
+  limit_{task}:
+    each: {task: task_kinds}
+    what: "the time limit of the task {task.row} in minutes"
+    kind: count
+    source: tick_config
+    at: "tasks.{task.row}.timeout_minutes"
+  input_low:
+    {what: "purchases of a new week that stop the run if there are fewer, against the weeks
+       before", kind: percent, source: monitoring_rules, at: same_week.transactions.min_ratio}
+  input_high:
+    {what: the same if there are more, kind: percent, source: monitoring_rules,
+     at: same_week.transactions.max_ratio}
+  monitor_weeks:
+    {what: weeks before that a value is compared with, kind: word, source: monitoring_rules,
+     at: history_weeks}
+  cpu_cores:
+    {what: virtual CPUs of the CPU machine, kind: count, source: machines,
+     at: machine_types.c4-highcpu-16.vcpus}
+  cpu_threads:
+    {what: CPUs of that machine that a container may use, kind: count, source: runtime_record,
+     rows: {run_id: 2020-07-29-eval-a1}, column: num_threads}
+  cpu_memory:
+    {what: memory of the CPU machine in GB, kind: count, source: machines,
+     at: machine_types.c4-highcpu-16.memory_gb}
+  cpu_memory_line:
+    {what: memory in GB that one process may use there, kind: count, source: machines,
+     at: machine_types.c4-highcpu-16.memory_limit_gb}
+  cpu_jobs:
+    {what: CPU machines that the cloud region gives at the same time, kind: word,
+     source: machines, at: machine_types.c4-highcpu-16.max_parallel_jobs}
+  gpu_cores:
+    {what: virtual CPUs of the GPU machine, kind: count, source: machines,
+     at: machine_types.n1-standard-8.vcpus}
+  gpu_memory:
+    {what: memory of the GPU machine in GB, kind: count, source: machines,
+     at: machine_types.n1-standard-8.memory_gb}
+
+  # ================================================================ the design: releases, versions
+  models_trained:
+    {what: models that a weekly run trains on the weeks before, kind: word,
+     source: release_manifest, at: models, take: count}
+  models_updated:
+    {what: models that a weekly run updates, kind: word, source: release_manifest, at: chains,
+     take: count}
+  models_a_week:
+    {what: "models behind one week's lists: the trained ones, the updated ones and matrix
+       factorisation", kind: word, formula: models_trained + models_updated + 1}
+
+  # ================================================================ the design: monitoring
+  score_columns:
+    {what: scores that both rankers read and that are watched for themselves, kind: word,
+     source: signal_rules, at: sources, take: count}
+  limit_deviations:
+    {what: standard deviations from the mean at which a signal is flagged, kind: word,
+     source: signal_rules, at: limits.deviations}
+  limit_least_weeks:
+    {what: weeks of history that a signal needs to have a limit, kind: word, source: signal_rules,
+     at: limits.minimum_weeks}
+  psi_least:
+    {what: the lowest limit of the measure of a changed distribution, kind: setting,
+     source: signal_rules, at: limits.psi_at_least}
+  probe_articles:
+    {what: "articles whose vectors are compared from week to week", kind: count,
+     source: signal_rules, at: update.probe.articles}
+  probe_neighbours:
+    {what: neighbours of each of them that are compared, kind: count, source: signal_rules,
+     at: update.probe.neighbours}
+  strength_drop:
+    {what: "drop of a score's strength that raises a flag", kind: percent, source: signal_rules,
+     at: strength.max_relative_drop}
+  quality_drop:
+    {what: "drop of a channel's recall that raises a flag", kind: percent,
+     source: monitoring_rules, at: labelled.channel_recall_max_relative_drop}
+  quality_weeks:
+    {what: weeks in a row after which a flag of quality becomes an alert, kind: word,
+     source: monitoring_rules, at: labelled.consecutive_weeks_for_alert}
+  missing_change_share:
+    {what: "change of a feature's share of missing values that raises a flag", kind: setting,
+     source: monitoring_rules, at: same_week.wide_column_missing_rate_max_change}
+  missing_change:
+    {what: "the same in points", kind: count, formula: 100 * missing_change_share}
+  mean_change:
+    {what: "relative change of a feature's mean that raises a flag", kind: percent,
+     source: monitoring_rules, at: same_week.wide_column_mean_max_relative_change}
+  output_change:
+    {what: relative change of a signal of the lists that raises a flag, kind: percent,
+     source: monitoring_rules, at: same_week.output_signal_max_relative_change}
+
+  # ================================================================ the design: cost
+  price_cpu:
+    {what: the list price of the CPU machine an hour, kind: price, source: prices,
+     at: prices.machine_types.c4-highcpu-16.usd_per_hour}
+  price_gpu_machine:
+    {what: the list price of the GPU machine an hour without its GPU, kind: price, source: prices,
+     at: prices.machine_types.n1-standard-8.usd_per_hour}
+  price_gpu:
+    {what: the list price of its GPU an hour, kind: price, source: prices,
+     at: prices.accelerators.NVIDIA_TESLA_T4.usd_per_hour}
+  price_run:
+    {what: the fee of one weekly run, kind: usd, source: prices,
+     at: prices.pipeline_run_fee.usd_per_run}
+  gpu_rule_recall:
+    {what: how far the recall of a step on the GPU may lie from the CPU's, kind: percent,
+     source: device_rule, at: device_rule.max_relative_difference}
+  gpu_rule_time:
+    {what: "share of the CPU's time from which a dearer GPU step is accepted", kind: percent,
+     source: device_rule, at: device_rule.half_time_ratio}
+  gpu_rule_cost:
+    {what: how many times the cost it may then have, kind: setting, source: device_rule,
+     at: device_rule.max_cost_ratio_at_half_time}
 
 # Rows that a figure draws one by one. No text of the report shows a value of them.
 series:

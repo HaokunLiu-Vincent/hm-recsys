@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from hmrec.code_tree import CODE_TREE_ENTRIES
 from hmrec.report_v2.build import (
     BuiltTexts,
     ReportFiles,
@@ -38,7 +39,7 @@ from hmrec.report_v2.figures import DRAWINGS, code_files
 from hmrec.report_v2.numbers import needed_for
 from hmrec.report_v2.settings import KEY, ReportSettings
 from hmrec.report_v2.tables import SourceFiles
-from hmrec.report_v2.text import figures_in, typed_numbers
+from hmrec.report_v2.text import described_files, figures_in, typed_numbers
 
 REPO = Path(__file__).resolve().parents[2]
 FILES = ReportFiles(REPO)
@@ -133,6 +134,18 @@ def test_the_channels_are_in_the_text_and_in_their_order(built: BuiltTexts) -> N
         assert max(filled) == int(channel["last"]), channel["row"]
 
 
+def test_every_section_of_the_design_names_the_files_it_describes(built: BuiltTexts) -> None:
+    # So a reader can hold every statement of the design against the code, and a file that is
+    # renamed or removed is found here.
+    described = described_files(built.texts["design"].source_text)
+    numbered = {name: paths for name, paths in described.items() if name.startswith("section ")}
+    assert list(numbered) == [f"section {number}" for number in range(1, len(numbered) + 1)]
+    assert [name for name, paths in numbered.items() if not paths] == []
+    for name, paths in numbered.items():
+        assert len(set(paths)) == len(paths), f"{name} names a file twice"
+        assert [path for path in paths if _is_there_to_see(path) and not _exists(path)] == [], name
+
+
 # ---------------------------------------------------------------- the figures
 
 
@@ -208,6 +221,16 @@ def test_a_changed_table_is_found(tmp_path: Path, built: BuiltTexts) -> None:
     rows = read_table(files.figure_inputs)
     old = outdated_inputs(rows, changed.settings.figures, changed.material)
     assert {line.partition(":")[0] for line in old} >= {"system", "test_weeks"}
+
+
+def _is_there_to_see(path: str) -> bool:
+    """False for what a container image does not hold: infra/, orchestration/, the Dockerfiles."""
+    return (REPO / ".git").exists() or path.split("/")[0] in CODE_TREE_ENTRIES
+
+
+def _exists(path: str) -> bool:
+    """True if a path of the design is there: a folder ends with a slash, a file does not."""
+    return (REPO / path).is_dir() if path.endswith("/") else (REPO / path).is_file()
 
 
 def _source_paths(settings: ReportSettings) -> list[Path]:
