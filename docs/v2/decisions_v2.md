@@ -4079,3 +4079,37 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
   - the trial of the orchestrator, the first weekly runs at small size with their failed attempts, and the permissions that had to be added (§10.1 to §10.4);
   - what is inside v1 (`docs/v1/final_report_v1.md`).
 - **Cost**: nothing. No job, no image, no label, no cloud command after the one reading of phase 1.
+
+## 2026-12-27 v2-s7-m3 starts: the design document, the code map, the README and the Word version; pandoc is installed
+
+- **The task** (the user's, 2026-12-27), with the advisor's review of v2-s7-m2: accepted as merged. The advisor computed all 665 declared numbers again from the committed files, with code that shares nothing with `hmrec.report_v2`, and all are equal.
+- **The user's five decisions**:
+  1. pandoc is approved, installed with Homebrew. Nothing else is: if the Word version needs another tool or package, it is proposed first.
+  2. The Word version is of the final report only, and it is committed as `docs/v2/final_report_v2.docx`, with a record and a test.
+  3. The Word file names no person, neither on its first page nor in its properties.
+  4. The code map is `docs/code_map.md`. One code tree serves v1 and v2.
+  5. One milestone in two phases. Phase 1 stops for the advisor's review.
+- **pandoc is 3.15** (2026-12-27). The installation changed no other formula. In particular libomp is still 22.1.4, the version that v1's ranker lock records.
+- **What stays as it is**: no file under `src/`, `scripts/`, `infra/` or `orchestration/` changes, not even a docstring, except `src/hmrec/report_v2/`, `scripts/v2_final_report.py` and what the milestone adds. The kept images were built from this code, and the code of the weekly run is the same as theirs. No record, no lock and no frozen config is edited. No cloud job, no image, no label; it costs nothing.
+- **The rules for the words** of v2-s7-m2 and the advisor's seven changes hold for every text of this milestone. No number is typed by hand in any of them, and a number has one declaration, whichever text shows it.
+- **The independent reading is part of the task.** Four of the statements that the two readers of v2-s7-m2 had corrected stood in the outline that the advisor had read whole and approved.
+- **Two corrections, made first**, both the advisor's:
+  - **The repeatable update of the sequence model costs almost no time.** The report had said that it takes 0.90 times as long as before. That compares the whole update with a mean that holds one slow first update, and it is the more favourable of two clocks. The record reads the other one: the update's training takes 1.07 times as long, and "it costs almost no time" (`docs/v2/milestone_results_v2.md` §10.4). The report says that now.
+  - **A figure is not the same file on every machine.** The advisor drew all twelve again on Linux (x86-64) with the same matplotlib: content and layout are the same, but 5 to 7% of the pixels differ. So `make report-check` holds on the machine that drew the committed files. `docs/v2/milestone_designs_v2.md` §5.26, `AGENTS.md` and the comment in `hmrec.report_v2.drawing` say so. The tests and ci compare records, not pixels, and stay as they are.
+
+## 2026-12-28 v2-s7-m3: phase 1 built: the outlines, the code map, a trial of the Word version; a third correction of the final report
+
+- **One registry of numbers serves three texts.** `configs/v2/final_report.yaml` names them: the final report, the design and the root `README.md`. A number has one declaration, and `docs/v2/final_report_v2.numbers.csv` says which texts show it, and where. It holds 858 numbers, 665 at the end of v2-s7-m2. The registry keeps its name and its place (`docs/v2/milestone_designs_v2.md` §5.27).
+- **The design document** (`docs/v2/proposal_v2.md`) stands as an outline in the fourteen sections of the task, in its order. Every number is in its place, and every section ends with the files that it describes. The outline has 900 lines, the most that the finished document may have. In phase 2 the text replaces the bullets.
+- **The code map** (`docs/code_map.md`) is whole. It shows every config once, in the part whose code reads it, and no test file one by one. For 22 files the config gives another line than the file's own, each with its reason: thirteen code files, whose first line is for insiders or not true any more; three configs, for the same reason; four JSON files, which can hold no comment; and the two platform records, which name v1's design by a path that means something else today.
+- **The root `README.md`** stands as an outline, with its table and two figures. v1's instructions that still hold move to a new document, `docs/running.md`, in phase 2.
+  - What the page says about running the project was tried in a fresh clone, without the data and without the cloud's names. Every command that it names ended without an error.
+- **The Word version was tried** in an ignored folder. pandoc's default look fails: it names no paper, all columns of a table are equally wide, and tables have the size of the text. So the script makes the reference document itself, each time, from pandoc's own.
+  - Two builds gave the same bytes on this machine. The file holds the report's letters, the twelve figures and no name of a person. Every part of it is valid against the schema of the format.
+  - **It was not seen in Word itself.** Its pages were looked at in the preview of macOS, which draws no lines and no bullets of a list.
+- **The publication rule now looks into Word files.** A Word file is an archive, so the old search in its bytes would have found no name in it. The two private-name tests open the Word files that git tracks.
+- **The outlines were read independently before the review.** Four agents that were started for this compared the design with the code, the configs, the locks and the records, and the README and the map with the report and the code. They named 136 points. Each was checked at its source before a text changed. The most frequent: a property without the scale at which it was shown; a choice that a person made after the results, told as the rule's; a setting said to come from a lock that comes from a config; a file's first line that later work had made untrue.
+- **A third correction of the final report**, found on the way. Section 4 and figure 4 said that matrix factorisation, repurchase and the channel for new articles cost the union some of what it finds. The table behind them (`results/v2_s2_m3/ceiling_leave_one_out.csv`) compares two unions at their last step below the same budget, and these are not equally long: at 800, 768.3 candidates per query with matrix factorisation and 799.1 without it.
+  - Read at an equal length, no channel with places lowers the union. At about the length of the served list the three add +0.04%, +0.26% and +0.33%.
+  - No verdict of the recall lock changes. The lock and the result tables are untouched. The report, its figure and a dated note in `docs/v2/milestone_results_v2.md` §4.4, below Table 17, say it.
+- **One file cuts the purchases by date itself**, against the letter of `AGENTS.md` §3.1: `src/hmrec/kaggle/table.py`, the table that describes the Kaggle week's lists (v2-s5-m2). It does so twice instead of asking `hmrec.data.asof`. The cut is right: only days before the anchor. The table reads no label and chooses nothing. No code may change in this milestone, so it is recorded and stays; the map gives `data/asof.py` a line that no longer calls it the only place.

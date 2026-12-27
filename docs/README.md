@@ -31,27 +31,28 @@ The documents got their present places on 2026-12-26 (v2-s7-m1). Code, configs, 
 | [`v2/status_v2.md`](v2/status_v2.md) | Where v2 stands: the milestone in progress, open questions | Yes, rewritten at the end of every milestone |
 | [`v2/mlops_v2.md`](v2/mlops_v2.md) | The design of stage 6, MLOps for v2: the tick as a pipeline, releases, the service, monitoring, the runbook (§12.7), retention, the clean-up (§13.6), drills, the trial of the orchestrator | Yes, with any later work on the pipeline or the service (stage 6 was closed on 2026-12-25) |
 
-### The final report
+### The documents to be read on their own
 
-**Start here to learn what v2 is and how good it is.** The report is read on its own, in about half an hour. It was finished in v2-s7-m2 (2026-12-27). A script takes every number of it from a committed file.
+A script writes each of them: the numbers come from committed files, and the lines of the map from the code itself. **None is edited by hand**; what a person writes is in the last column.
 
-| File | What it is | Written by |
-|---|---|---|
-| [`v2/final_report_v2.md`](v2/final_report_v2.md) | The final report of v2, to be read on its own | `make report`; it is not edited by hand |
-| [`v2/final_report_v2.source.md`](v2/final_report_v2.source.md) | Its text, with a placeholder for every number | hand |
-| [`v2/final_report_v2.numbers.csv`](v2/final_report_v2.numbers.csv) | Every number of it: its value, the file it comes from, where it is shown | `make report` |
-| [`v2/figures/`](v2/figures/) | Its figures, and what each was drawn from | `make report` |
+| File | What it is | Written by | From |
+|---|---|---|---|
+| [`v2/final_report_v2.md`](v2/final_report_v2.md) | The final report of v2. **Start here to learn what v2 is and how good it is**; it takes about half an hour | `make report` | [`v2/final_report_v2.source.md`](v2/final_report_v2.source.md) |
+| [`v2/proposal_v2.md`](v2/proposal_v2.md) | The design of v2, as it was built and locked, for a reader who changes a part of it or builds it again. **An outline at present** | `make report` | [`v2/proposal_v2.source.md`](v2/proposal_v2.source.md) |
+| [`code_map.md`](code_map.md) | Which file of the code does what, and where to begin reading. One code tree serves v1 and v2 | `make code-map` | [`../configs/code_map.yaml`](../configs/code_map.yaml) and the first line of each file |
+| [`../README.md`](../README.md) | The front page of the repository. **An outline at present** | `make report` | [`root_readme.source.md`](root_readme.source.md) |
+| [`v2/final_report_v2.numbers.csv`](v2/final_report_v2.numbers.csv) | Every number of these texts: its value, the file it comes from, and where it is shown | `make report` | [`../configs/v2/final_report.yaml`](../configs/v2/final_report.yaml) |
+| [`v2/figures/`](v2/figures/) | The figures, and what each was drawn from | `make report` | the same config |
 
 ## To come in stage 7
 
-Each one is written in a milestone of its own. None exists yet.
+Phase 2 of v2-s7-m3 writes them, after the advisor's review of phase 1.
 
 | File | What it will be |
 |---|---|
-| `docs/v2/proposal_v2.md` | The design of v2, to be read on its own |
-| a code map (its place is not decided) | Which part of the code does what |
-| the root `README.md`, written again | The project at a glance, with v2 in it |
-| a Word version of the final report | The same text and figures, made from `v2/final_report_v2.md` |
+| [`v2/proposal_v2.md`](v2/proposal_v2.md) and [`../README.md`](../README.md) | Their texts, in place of the outlines |
+| `docs/running.md` | How to install and run what can be run: the instructions of the old front page that still hold, those of v1 among them |
+| the Word version of the final report | The same text and figures, made from [`v2/final_report_v2.md`](v2/final_report_v2.md) by `make report-word` |
 
 ## v1: a closed archive
 

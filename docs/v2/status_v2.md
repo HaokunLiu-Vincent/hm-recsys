@@ -1,13 +1,21 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/v2/decisions_v2.md` and git.
-> Last written: 2026-12-27, at the end of v2-s7-m2.
+> Last written: 2026-12-28, in v2-s7-m3, while its phase 1 waits for the review.
 
 ## Milestone in progress
 
-**None.** v2-s7-m2, the final report, is finished (2026-12-27) and merged into `main`. The next milestone of stage 7 starts on the user's task.
+**v2-s7-m3: the design document, the code map, the README and the Word version** (`docs/v2/milestone_designs_v2.md` §5.27; `docs/v2/decisions_v2.md`, the entries of v2-s7-m3), on branch `v2-s7-m3-documents`.
 
-Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at their final places (v2-s7-m1), and the final report is written (v2-s7-m2). What is left of stage 7 are the design of v2 to be read on its own, a code map, a new root `README.md` and the Word version of the report (`docs/README.md`, "To come in stage 7"). They read the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
+- **Phase 1 is built and waits for the advisor's review**:
+  - three corrections of the final report, two of them the advisor's;
+  - `docs/v2/proposal_v2.md` and the root `README.md` as outlines, with every number in its place;
+  - the code map, `docs/code_map.md`, whole, with its script and tests;
+  - a trial of the Word version, in a folder that git ignores;
+  - an independent reading by four agents, whose 136 points are checked and worked in.
+- **Phase 2**, after the review: the texts, `docs/running.md`, the committed Word file with its record and test, and two independent readings of the texts.
+
+Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at their final places (v2-s7-m1), and the final report is written (v2-s7-m2). This milestone is the last one planned for stage 7. It reads the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
 
 ## Done
 
@@ -269,13 +277,11 @@ Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at thei
   - **Cost**: nothing. No job, no image; matplotlib is in a dependency group that only the tools' environment installs.
   - Merged into `main` on 2026-12-27 (fast-forward, no tag).
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1 and v2-s7-m2 ran no job.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1, m2 and m3 ran no job.
 
 ## Waits for the user
 
-- **The review of the final report**, `docs/v2/final_report_v2.md`.
-- **The Word version of the final report** comes in a later milestone, and pandoc with it (the user's decision of 2026-12-26).
-- **The other standalone documents of stage 7** start on the user's task: the design of v2, a code map, a new root `README.md`.
+- **The review of phase 1 of v2-s7-m3**, and what it leaves open to the user: how the README may name the advisor, whose part the record never describes; and the description line of the GitHub repository, which still speaks of v1.
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
