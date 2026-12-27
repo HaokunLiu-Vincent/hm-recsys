@@ -27,7 +27,12 @@ missing here, or when its first line has changed.
 | panel | the articles that the pre-ranker keeps for each customer |
 | chain | a model that is updated week after week |
 | tick; shard | one weekly run; one group of customers in it |
-| M0–M15; v2-s2-m1 | a milestone of v1; a milestone of v2, by its stage and its number. Within a stage, m1 means the milestone, and part C or phase B a piece of it |
+| `c1-ingest`, `o8-publish` and the like | tasks of a weekly run. Those with a c close the week that ended, those with an o open the next one |
+| fold; anchor | one predicted week; its first day. What may be used for the week lies before it |
+| smoke | a short run that shows only that something works. The weekly run's smoke had the buyers of a week in place of all customers |
+| COLD-MLP | a small neural network that was tried as the pre-ranker |
+| M0–M15; v2-s2-m1 | a milestone of v1; a milestone of v2, by its stage and its number. Within a stage, `m1` means the milestone, and part C or phase B a piece of it |
+| stage 3 | in a file of v1 its weekly pipeline in the cloud, in a file of v2 the pre-ranking |
 | torch side; LightGBM side | which of the two libraries the process loads (see the layers) |
 | `docs/proposal.md`, `docs/mlops_v2.md` | old paths of documents. A table in [the index](README.md) says what each means now. In v1's files, "proposal §5" is a section of v1's design |
 
@@ -62,35 +67,41 @@ These files hold the heart of the system that is served. The rule on dates and t
 first, then the stages in the order in which the data pass through them, then the weekly run and the
 service. Each file says at its top what it does and why.
 
-1. [`data/asof.py`](../src/hmrec/data/asof.py): The one filter by date. Every value of the system stands on it.
+What exactly is served stands in three locks: of [recall](../configs/v2/recall.lock.yaml), of
+[the pre-ranker](../configs/v2/prerank.lock.yaml) and of [the rankers](../configs/v2/rank.lock.yaml).
+
+1. [`data/asof.py`](../src/hmrec/data/asof.py): The filter by date. Every value of the system stands on it.
 2. [`eval/metrics.py`](../src/hmrec/eval/metrics.py): What is measured for one customer, and how the customers are averaged.
 3. [`recall/twotower/model.py`](../src/hmrec/recall/twotower/model.py): The two-tower model. It names most of the candidates.
 4. [`recall/twotower/chain.py`](../src/hmrec/recall/twotower/chain.py): How that model first predicts a week and then learns from it.
-5. [`frozen_candidates/week.py`](../src/hmrec/frozen_candidates/week.py): Every locked channel, run for one week.
-6. [`preranking/table.py`](../src/hmrec/preranking/table.py): The pre-ranker's features, one row for each candidate.
-7. [`final_test/prerank.py`](../src/hmrec/final_test/prerank.py): The pre-ranker, trained and applied. It keeps the best of each list.
-8. [`ranking/wide.py`](../src/hmrec/ranking/wide.py): The features of both rankers, one row for each article that was kept.
-9. [`final_test/lgb.py`](../src/hmrec/final_test/lgb.py): The LightGBM ranker, trained and applied.
-10. [`ranking/dcn_model.py`](../src/hmrec/ranking/dcn_model.py): The second ranker, DCNv2, layer by layer.
-11. [`ranking/dcn_train.py`](../src/hmrec/ranking/dcn_train.py): Its loss, its learning rate and its batches.
-12. [`final_test/predictions.py`](../src/hmrec/final_test/predictions.py): The blend of the two rankers, and the lists that are served.
-13. [`orchestration/tick.py`](../orchestration/tick.py): The weekly run as a graph of tasks.
-14. [`tick_v2/job_tasks.py`](../src/hmrec/tick_v2/job_tasks.py): What each of these tasks does. Most of them call the code of the stages above.
-15. [`tick_v2/release.py`](../src/hmrec/tick_v2/release.py): What has to hold before a week's lists are published.
-16. [`serving_v2/store.py`](../src/hmrec/serving_v2/store.py): How the service follows the published release.
+5. [`recall_v2/sequential/model.py`](../src/hmrec/recall_v2/sequential/model.py): The sequence model. It names no candidate. Its score is a feature of the pre-ranker and of both rankers.
+6. [`frozen_candidates/week.py`](../src/hmrec/frozen_candidates/week.py): Every locked channel, run for one week.
+7. [`preranking/table.py`](../src/hmrec/preranking/table.py): The pre-ranker's features, one row for each candidate.
+8. [`final_test/prerank.py`](../src/hmrec/final_test/prerank.py): The pre-ranker, trained and applied. It keeps the best of each list.
+9. [`ranking/wide.py`](../src/hmrec/ranking/wide.py): The features of both rankers, one row for each article that was kept.
+10. [`final_test/lgb.py`](../src/hmrec/final_test/lgb.py): The LightGBM ranker, trained and applied.
+11. [`ranking/dcn_model.py`](../src/hmrec/ranking/dcn_model.py): The second ranker, DCNv2, layer by layer.
+12. [`ranking/dcn_train.py`](../src/hmrec/ranking/dcn_train.py): Its training loop and its learning rate. The loss is in `preranking/cold_mlp.py`.
+13. [`final_test/predictions.py`](../src/hmrec/final_test/predictions.py): The blend of the two rankers, and the lists that are served.
+14. [`orchestration/tick.py`](../orchestration/tick.py): The weekly run as a graph of tasks.
+15. [`tick_v2/job_tasks.py`](../src/hmrec/tick_v2/job_tasks.py): What each of these tasks does. Most of them call the code of the stages above.
+16. [`tick_v2/publish.py`](../src/hmrec/tick_v2/publish.py): The checks before a week is published, and the step that publishes or refuses it.
+17. [`serving_v2/store.py`](../src/hmrec/serving_v2/store.py): How the service follows the published release.
 
 ## The layers
 
 A file imports what stands below it in this list, and nothing above it.
 
 - **Commands**: `scripts/`, `infra/` and `orchestration/`. A script reads its arguments, calls a
-  function and writes the result. The rest is in the packages.
+  function and writes the result. The rest is in the packages. `infra/operate.sh` does the daily
+  work in the cloud, and `orchestration/` holds the graphs of the pipelines.
 - **Stages and tasks**: most packages of `src/hmrec/`. A stage imports the code of the stages before
   it and never that of a later one. Two packages inside recall import each other: `union_search`
   and `frozen_candidates`.
 - **Common ground**: `data/`, `eval/` and most of the single files of `src/hmrec/`, for dates,
   metrics, vectors, locks and records.
-- **Settings**: `config.py` reads the files of `configs/`, and `paths.py` holds the paths.
+- **Settings**: `config.py` reads v1's configs. A package of v2 reads its own, most of them in a file
+  named `settings.py`. `paths.py` holds the paths.
 
 Three rules cut across the layers:
 
@@ -115,7 +126,7 @@ neural models read.
 | | File | What it says of itself |
 |---|---|---|
 | ● | [`data/__init__.py`](../src/hmrec/data/__init__.py) | Data layer: preprocessing, ID maps, folds, as-of history, catalog, queries. |
-| ● | [`data/asof.py`](../src/hmrec/data/asof.py) | The ONLY place in the project that filters transactions by date (AGENTS.md §3.1). |
+| ● | [`data/asof.py`](../src/hmrec/data/asof.py) | *The filter of the purchases by date, for the days before a week and for the week itself.* |
 | ● | [`data/day_index.py`](../src/hmrec/data/day_index.py) | The ONE place that converts calendar dates to integer day indexes and back. |
 | ● | [`data/folds.py`](../src/hmrec/data/folds.py) | Fold dataclass; read and validate configs/fold_manifest.yaml (proposal §3). |
 | ● | [`data/queries.py`](../src/hmrec/data/queries.py) | Weekly query list and label sets G_q (proposal §2.3, §14.2). |
@@ -149,10 +160,10 @@ neural models read.
 
 ## Evaluation, and the doors to the answers
 
-The measures are computed in one place, for v1 and v2 alike. The purchases of a predicted week are
-its answers. As answers, v2 reads them through doors only: each lets one use read the weeks it may
-see, refuses every other week, and writes the read down before it happens. v1's own doors stand
-beside them.
+MAP@12 is computed in one place, for v1 and v2 alike. Each stage of v2 counts its own recall. The
+purchases of a predicted week are its answers. As answers, v2 reads them through doors only. A door
+opens for the weeks that its users may see and refuses every other week, and each read is written
+down before it happens. v1's own doors stand beside them.
 
 ### The measures
 
@@ -167,7 +178,7 @@ beside them.
 
 | | File | What it says of itself |
 |---|---|---|
-| ● | [`eval/label_access.py`](../src/hmrec/eval/label_access.py) | The record of every read of a D week's answers in v2-s1-m1 (docs/proposal.md §5). |
+| ● | [`eval/label_access.py`](../src/hmrec/eval/label_access.py) | *The record that is written before each read of a week's answers in v2.* |
 |  | [`eval/d_week_labels.py`](../src/hmrec/eval/d_week_labels.py) | The label sets of a D week for the recall diagnosis of v2-s1-m1 (docs/proposal.md §3, §5). |
 | ● | [`eval/df_week_labels.py`](../src/hmrec/eval/df_week_labels.py) | The label sets of a D or F week for stage 3 of v2 (v2-s3-m0; docs/proposal.md §3, §5.7). |
 | ● | [`eval/fv_week_labels.py`](../src/hmrec/eval/fv_week_labels.py) | The label sets of an F or V week for stage 4 of v2 (v2-s4-m0; docs/proposal.md §3, §5.10). |
@@ -210,7 +221,7 @@ channel reads an answer, and one function checks every list before it is written
 | ● | [`recall/base.py`](../src/hmrec/recall/base.py) | Shared recall interface, ranking and output schema check (proposal §5). |
 | ● | [`recall/inputs.py`](../src/hmrec/recall/inputs.py) | Load what a recall channel reads for one fold (the same for D-phase trials and M6). |
 | ● | [`recall/build.py`](../src/hmrec/recall/build.py) | Build R1-R5 channels from a raw config; one place for the chunk-size wiring. |
-| ● | [`recall/locked.py`](../src/hmrec/recall/locked.py) | The ONLY entry to the six recall channels after M5 (proposal §6.5, §11). |
+| ● | [`recall/locked.py`](../src/hmrec/recall/locked.py) | *v1's entry to its six recall channels after the lock (proposal §6.5, §11).* |
 | ● | [`vectors.py`](../src/hmrec/vectors.py) | User and article vectors shared by R5 WALS and R6 Two-Tower (proposal §5, §8.3). |
 | ● | [`recall/vector_scoring.py`](../src/hmrec/recall/vector_scoring.py) | Top-quota scoring from user / article vectors, shared by R5 WALS and R6 Two-Tower. |
 | ● | [`fusion/__init__.py`](../src/hmrec/fusion/__init__.py) | Candidate fusion: union + dedup of the 6 channels, and RRF (proposal §7). |
@@ -247,7 +258,7 @@ channel reads an answer, and one function checks every list before it is written
 |---|---|---|
 | ● | [`recall_v2/__init__.py`](../src/hmrec/recall_v2/__init__.py) | The recall channels R7-R11 of v2 (v2-s2-m0; docs/proposal.md §4, §5.3). |
 | ● | [`recall_v2/settings.py`](../src/hmrec/recall_v2/settings.py) | The settings of the channels R7-R11 (v2-s2-m0; docs/proposal.md §5.3). |
-| ● | [`recall_v2/inputs.py`](../src/hmrec/recall_v2/inputs.py) | The inputs of R7-R11 for one D week (v2-s2-m0; docs/proposal.md §5.3). |
+| ● | [`recall_v2/inputs.py`](../src/hmrec/recall_v2/inputs.py) | *What the channels that v2 added read for one week, the articles' departments among it.* |
 | ● | [`recall_v2/histories.py`](../src/hmrec/recall_v2/histories.py) | A customer's last purchases before the anchor WITH their days (v2-s2-m0). |
 | ● | [`recall_v2/content.py`](../src/hmrec/recall_v2/content.py) | The content history encoder and dense scoring shared by R7 and R9 (v2-s2-m0; torch side). |
 | ● | [`recall_v2/r7_coldstart.py`](../src/hmrec/recall_v2/r7_coldstart.py) | R7 cold-start: new articles for every customer (v2-s2-m0; docs/proposal.md §5.3; torch side). |
@@ -430,8 +441,8 @@ read settings and records.
 |  | [`union_search/job.py`](../src/hmrec/union_search/job.py) | The start of every job of the union search (v2-s2-m3; torch side). |
 |  | [`union_search/lock_check.py`](../src/hmrec/union_search/lock_check.py) | Part B's check of the lock, and the channels outside it, on D1-D4 (v2-s2-m3; torch side). |
 |  | [`union_search/material.py`](../src/hmrec/union_search/material.py) | A week's allocation material on the disk, and its signatures counted chunk by chunk (v2-s2-m3). |
-| ● | [`union_search/pairs.py`](../src/hmrec/union_search/pairs.py) | The deduplicated pairs of one D week with one rank column per channel (v2-s2-m3). |
-| ● | [`union_search/parts.py`](../src/hmrec/union_search/parts.py) | A channel's file of a D week as one part per chunk of queries (v2-s2-m3, the second run). |
+| ● | [`union_search/pairs.py`](../src/hmrec/union_search/pairs.py) | *The pairs of customer and article of one week, each once, with one rank per channel.* |
+| ● | [`union_search/parts.py`](../src/hmrec/union_search/parts.py) | *A channel's list of a week, cut into one file for each chunk of customers.* |
 |  | [`union_search/r6_deep.py`](../src/hmrec/union_search/r6_deep.py) | v2's R6 at 1,000 for D1-D4 (v2-s2-m3, part A's first job; torch on the CPU). |
 |  | [`union_search/rrf.py`](../src/hmrec/union_search/rrf.py) | The RRF Recall@300 and the overlap of a union on one week (v2-s2-m3; torch on the CPU). |
 |  | [`union_search/run.py`](../src/hmrec/union_search/run.py) | The curve job of the union search (v2-s2-m3, part A; docs/proposal.md §5.6; torch side). |
@@ -582,11 +593,14 @@ times.
 ## Ranking
 
 Two models, LightGBM and DCNv2, order the articles that the pre-ranker kept, and the mean of their
-standardised scores is served. The table that both read comes first. LightGBM has one group with its
-code and its search, and DCNv2 has two. The choice between them and its lock come next. At the end
-stands v1's own ranker code: v2 draws its training rows and reads the LightGBM settings with it.
+standardised scores is served. The first group brought the validation weeks as far as the
+pre-ranker's lists, and every later week gets its pre-ranking table from the same functions. The
+table that both rankers read comes next, then baselines and running times. LightGBM has one group
+with its code and its search, and DCNv2 has two. The choice between them and its lock follow. At the
+end stands v1's own ranker code. v2 uses it to draw the training rows, to read LightGBM's settings
+from v1's lock, and to score with LightGBM.
 
-### The table that both rankers read, and their training rows
+### The validation weeks, as far as the pre-ranker's lists
 
 | | File | What it says of itself |
 |---|---|---|
@@ -598,7 +612,17 @@ stands v1's own ranker code: v2 draws its training rows and reads the LightGBM s
 |  | [`ranking/chain.py`](../src/hmrec/ranking/chain.py) | R12's chain continued over F4, V1, V2 and V3 (v2-s4-m0, item 1; torch side, on the T4). |
 | ● | [`ranking/week.py`](../src/hmrec/ranking/week.py) | One week of v2-s4-m0: its sources, its table at the locked depth, its samples (torch side). |
 | ● | [`ranking/vpath.py`](../src/hmrec/ranking/vpath.py) | The V path: a week's pre-ranking table at the locked depth and its samples (v2-s4-m0). |
+| ● | [`ranking/check.py`](../src/hmrec/ranking/check.py) | The check of the V path on an F week (v2-s4-m0; docs/proposal.md §5.10, item 2). |
 | ● | [`ranking/prerank_lgb.py`](../src/hmrec/ranking/prerank_lgb.py) | The pre-ranker's V models and the V panels (v2-s4-m0, items 3 and 4; LightGBM side). |
+| ● | [`ranking/records.py`](../src/hmrec/ranking/records.py) | The result tables of v2-s4-m0, each written once (docs/proposal.md §5.10). |
+|  | [`scripts/v2_rank_chain.py`](../scripts/v2_rank_chain.py) | CLI for v2-s4-m0: R12's chain continued over F4, V1, V2 and V3 (a GPU v2 job). |
+|  | [`scripts/v2_rank_week.py`](../scripts/v2_rank_week.py) | CLI for v2-s4-m0: one week's sources, table at depth 800 and pre-ranker samples (a CPU job). |
+|  | [`scripts/v2_rank_prerank.py`](../scripts/v2_rank_prerank.py) | CLI for v2-s4-m0: the pre-ranker's V models or the V panels (a CPU v2 job, LightGBM side). |
+
+### The table that both rankers read, and their training rows
+
+| | File | What it says of itself |
+|---|---|---|
 | ● | [`ranking/columns.py`](../src/hmrec/ranking/columns.py) | The columns of the ranker's wide table (v2-s4-m0; docs/proposal.md §5.10). |
 | ● | [`ranking/wide.py`](../src/hmrec/ranking/wide.py) | The ranker's wide table of one panel week (v2-s4-m0, item 5; docs/proposal.md §5.10). |
 | ● | [`ranking/f3.py`](../src/hmrec/ranking/f3.py) | F3: R8's and R10's own scores of the panel's pairs (v2-s4-m0; docs/proposal.md §5.10). |
@@ -606,15 +630,15 @@ stands v1's own ranker code: v2 draws its training rows and reads the LightGBM s
 | ● | [`ranking/answers.py`](../src/hmrec/ranking/answers.py) | The answers of an F or V week for v2-s4-m0, and their slices (docs/proposal.md §5.10). |
 | ● | [`ranking/samples.py`](../src/hmrec/ranking/samples.py) | The ranker's samples of a panel week (v2-s4-m0, item 6; docs/proposal.md §5.10). |
 |  | [`ranking/labels_job.py`](../src/hmrec/ranking/labels_job.py) | The labels job of v2-s4-m0: the ranker's samples and the untrained baselines (items 6, 7). |
-| ● | [`ranking/baselines.py`](../src/hmrec/ranking/baselines.py) | The untrained baselines on V1-V4 (v2-s4-m0, item 7; docs/proposal.md §5.10). |
-| ● | [`ranking/timing.py`](../src/hmrec/ranking/timing.py) | The unit time of the LightGBM ranker (v2-s4-m0, item 8; docs/proposal.md §5.10; LightGBM side). |
-| ● | [`ranking/check.py`](../src/hmrec/ranking/check.py) | The check of the V path on an F week (v2-s4-m0; docs/proposal.md §5.10, item 2). |
-| ● | [`ranking/records.py`](../src/hmrec/ranking/records.py) | The result tables of v2-s4-m0, each written once (docs/proposal.md §5.10). |
-|  | [`scripts/v2_rank_chain.py`](../scripts/v2_rank_chain.py) | CLI for v2-s4-m0: R12's chain continued over F4, V1, V2 and V3 (a GPU v2 job). |
-|  | [`scripts/v2_rank_week.py`](../scripts/v2_rank_week.py) | CLI for v2-s4-m0: one week's sources, table at depth 800 and pre-ranker samples (a CPU job). |
-|  | [`scripts/v2_rank_prerank.py`](../scripts/v2_rank_prerank.py) | CLI for v2-s4-m0: the pre-ranker's V models or the V panels (a CPU v2 job, LightGBM side). |
 |  | [`scripts/v2_rank_wide.py`](../scripts/v2_rank_wide.py) | CLI for v2-s4-m0: the ranker's wide table of one panel week (a CPU v2 job). |
 |  | [`scripts/v2_rank_labels.py`](../scripts/v2_rank_labels.py) | CLI for v2-s4-m0: the ranker's samples and the untrained baselines (a CPU v2 job). |
+
+### Baselines and running times
+
+| | File | What it says of itself |
+|---|---|---|
+| ● | [`ranking/baselines.py`](../src/hmrec/ranking/baselines.py) | The untrained baselines on V1-V4 (v2-s4-m0, item 7; docs/proposal.md §5.10). |
+| ● | [`ranking/timing.py`](../src/hmrec/ranking/timing.py) | The unit time of the LightGBM ranker (v2-s4-m0, item 8; docs/proposal.md §5.10; LightGBM side). |
 |  | [`scripts/v2_rank_timing.py`](../scripts/v2_rank_timing.py) | CLI for v2-s4-m0: the unit time of the LightGBM ranker (a CPU v2 job, LightGBM side). |
 
 ### The LightGBM ranker and its search
@@ -757,7 +781,7 @@ the test weeks were opened, what a longer candidate list would give.
 | ● | [`final_test/eval_settings.py`](../src/hmrec/final_test/eval_settings.py) | The settings of the evaluation of stage 5 (docs/proposal.md §5.14; configs/v2/final_eval.yaml). |
 |  | [`final_test/gate.py`](../src/hmrec/final_test/gate.py) | The gate of the one evaluation of T1-T4 (configs/v2/final_eval.yaml, gate; §5.14). |
 |  | [`final_test/evaluate.py`](../src/hmrec/final_test/evaluate.py) | The evaluation of stage 5 (configs/v2/final_eval.yaml; docs/proposal.md §5.14). |
-|  | [`scripts/v2_final_eval.py`](../scripts/v2_final_eval.py) | CLI for v2-s5-m1: the ONE evaluation of T1-T4 (a v2 job on the CPU). NOT RUN IN v2-s5-m0. |
+|  | [`scripts/v2_final_eval.py`](../scripts/v2_final_eval.py) | *CLI for the one evaluation of the test weeks, a job of v2 (v2-s5-m1). It ran once.* |
 
 ### Every customer, for the Kaggle week
 
@@ -887,8 +911,9 @@ the stages, mostly through the path of the final test.
 ## Releases and the service
 
 The models, lists and serving files of a week are published together as one release. It is checked
-first, and it can be rolled back or withdrawn as a whole. The service looks a customer up in the
-release that a small file, the pointer, names.
+first, and it can be rolled back or withdrawn as a whole. Another command lists what a closed week
+no longer needs. The service looks a customer up in the release that a small file, the pointer,
+names.
 
 ### Making, checking and moving a release
 
@@ -980,11 +1005,15 @@ once, from the weeks that the project had kept. MLflow only shows the records.
 
 ## What was shown of the weekly run
 
-These programs tested the weekly run and are no part of it. The first group compares a run with the
-records of the final test and of the Kaggle week, or with another run of the same week. The second
-made one weekly update of the sequence model again and measured what changed. The third breaks
-things on purpose, on copies, and judges what the run did. The last measured, before the first run,
-what the orchestrator does and how many machines the region gives at once.
+These programs tested the weekly run, and no task of a run calls them. The first group compares a
+run with the records of the final test and of the Kaggle week, or with another run of the same week.
+Two of its files only read finished releases again and time one task. The second group made one
+weekly update of the sequence model again, several times and in two ways, and its measurement
+decided how the update is made now. The third breaks things on purpose, on copies, and judges what
+the run did. The last measured, before the first run, what the orchestrator does and how many
+machines the region gives at once. Some of these files are marked all the same: the program that
+starts a task can also start a comparison, and the graph of the weekly run takes the environment of
+its tasks from the trial's file.
 
 ### Is a run equal to the record, or to its repeat?
 
@@ -1002,7 +1031,7 @@ what the orchestrator does and how many machines the region gives at once.
 | ● | [`tick_v2/read_releases.py`](../src/hmrec/tick_v2/read_releases.py) | m2's two published releases, read with m3's code (v2-s6-m3; docs/mlops_v2.md §8.4). |
 | ● | [`tick_v2/move_timing.py`](../src/hmrec/tick_v2/move_timing.py) | c3-samples' move of the buyers' rows, timed at full size (v2-s6-m3, part F; docs/mlops_v2.md §7). |
 
-### The sequence model's update, made twice
+### The sequence model's update, made again
 
 | | File | What it says of itself |
 |---|---|---|
@@ -1072,10 +1101,11 @@ what the orchestrator does and how many machines the region gives at once.
 
 ## Machines, images and jobs
 
-A job of v2 takes its number of threads, its memory limit and its device from the machine it got.
-This code reads them, copies the inputs to the machine's own disk, and makes sure that a job's work
-runs once. It also writes down what a process ran on and which code it ran. The benchmarks that
-decided between CPU and GPU are here too.
+The command that submits a job of v2 sets its device and its number of threads, and each type of
+machine has a memory limit. This code reads them, copies the inputs to the machine's own disk, and
+makes sure that a job's work runs once. It also writes down what a process ran on and which code it
+ran. The benchmarks that decided between CPU and GPU are here too. One of their files,
+`gpu_compute/scoring.py`, makes every list that comes from vectors today.
 
 ### The runtime of a job
 
@@ -1137,7 +1167,8 @@ decided between CPU and GPU are here too.
 
 The owner of the project runs the set-up. The daily work goes through one script, as an account with
 fewer rights. The cost of a job is computed from its run time and a price list, and was compared
-with the bill twice. At the end of the project most of what lay in v2's bucket and in the image
+with the bill twice. The package of the first comparison also placed the Kaggle scores on the
+recorded leaderboard. At the end of the project most of what lay in v2's bucket and in the image
 registry was deleted, from committed lists.
 
 ### Set-up and operation
@@ -1146,7 +1177,7 @@ registry was deleted, from committed lists.
 |---|---|---|
 |  | [`infra/setup.sh`](../infra/setup.sh) | infra/setup.sh: everything the weekly pipeline needs in the cloud project, except the job itself (docs/v1/mlops.md §11, §12; M13). |
 |  | [`infra/operate.sh`](../infra/operate.sh) | infra/operate.sh: what the OPERATOR does with the cloud project (docs/v1/mlops.md §6, §9, §12; M13, M14). |
-|  | [`infra/teardown.sh`](../infra/teardown.sh) | infra/teardown.sh: remove what infra/setup.sh and infra/operate.sh created (docs/v1/mlops.md §12 guardrail 6; M15 runs it). |
+|  | [`infra/teardown.sh`](../infra/teardown.sh) | *What the owner of the project runs to remove what setup.sh and operate.sh created.* |
 |  | [`bucket_listing.py`](../src/hmrec/bucket_listing.py) | Listings of the objects of one folder of a bucket: read, compare, record (v2-s1-m1). |
 |  | [`scripts/v2_check_inputs_copy.py`](../scripts/v2_check_inputs_copy.py) | CLI for v2: check the copy of the pipeline's inputs in the v2 bucket against the data manifest. |
 |  | [`scripts/v2_state_copy.py`](../scripts/v2_state_copy.py) | CLI for v2: check and record a copy of a v2 state, or check a state against its record. |
@@ -1208,8 +1239,8 @@ registry was deleted, from committed lists.
 
 ## Shared tools
 
-Small files that every other part may use. They read configs into typed objects, hold the paths,
-read the locks of v1, and write tables and records.
+Small files that every other part may use. They read v1's configs into typed objects, hold the
+paths, read the locks of v1, and write tables and records.
 
 ### Settings, records and logs
 
@@ -1293,8 +1324,9 @@ is written by script too.
 How v1 was chosen and tested, in the order of its work. It searched its recall channels, made the
 candidates of the later weeks, searched its ranker, and evaluated the system once on the test weeks.
 Afterwards a neural ranker, DeepFM, was compared with it. None of these experiments is run again.
-But v1's weekly pipeline trains and scores its ranker with the code of one trial, and v2 keeps v1's
-selection rule.
+But v1's weekly pipeline makes its candidates with code of the second group, and trains and scores
+its ranker with that of one trial. v2 follows the same selection rule,
+`configs/selection_rule.yaml`, with code of its own.
 
 ### The search of recall
 
@@ -1519,34 +1551,36 @@ which is how v1 was measured again beside v2.
 
 | File | What it does |
 |---|---|
-| [`Makefile`](../Makefile) | Every command for the laptop, from the environment to the tests and the documents. |
+| [`Makefile`](../Makefile) | The usual commands for the laptop, for the environment, the tests, the images and the documents. |
 | [`pyproject.toml`](../pyproject.toml) | The packages of the project. Their exact versions are in `uv.lock`. |
 | [`orchestration/pyproject.toml`](../orchestration/pyproject.toml) | The packages of the orchestration, a project of its own. |
 | [`Dockerfile`](../Dockerfile) | The image of every job, with PyTorch for the CPU or for the GPU. |
 | [`Dockerfile.serving-v2`](../Dockerfile.serving-v2) | The small image of v2's service. |
 | [`Dockerfile.serving`](../Dockerfile.serving) | The small image of v1's service. |
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Builds the image on every push and runs lint and all tests inside it. |
-| [`.github/workflows/image.yml`](../.github/workflows/image.yml) | Builds and pushes the images of the cloud jobs, on a tag. |
-| [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Builds and deploys v1's job and service, on a tag. |
-| [`.githooks/pre-commit`](../.githooks/pre-commit) | Refuses a commit that holds a private name of the cloud project. |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Builds the image on every push and runs lint and the tests inside it. The checks of the orchestration run beside it. |
+| [`.github/workflows/image.yml`](../.github/workflows/image.yml) | Builds and pushes the images of the cloud jobs and of v2's service, on a tag that begins with `image-` or by hand. |
+| [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Builds and deploys v1's job and service, on every tag that begins with `v` or with `deploy-`. |
+| [`.githooks/pre-commit`](../.githooks/pre-commit) | Runs the tests on private names and buckets, and refuses the commit if one fails. `make install-hooks` switches it on. |
 
 ## The tests
 
-They are in `tests/unit/`, and a few that run a whole path are in `tests/integration/`. They are not
-listed here one by one: a test file is named after the module it tests, or begins with the name of its
-package. Files that begin with a prefix of `tests/suite_sides.py` run in a process of their own, with
-LightGBM and without PyTorch.
+They are in `tests/unit/`, and a few that run a whole path are in `tests/integration/`. They are
+not listed here one by one. Most test files are named after the module they test, or begin with the
+name of its package. A few packages have a short form there: `test_feature_`, `test_diag_`,
+`test_twotower_`. Files that begin with a prefix of `tests/suite_sides.py` run in a process of
+their own, with LightGBM and without PyTorch. So most tests of v2's LightGBM code begin with
+`test_ranker_`, whatever their package.
 
-These tests hold a rule for the whole repository:
+These tests hold a rule for more than one package:
 
 | Test | The rule it holds |
 |---|---|
-| [`tests/unit/test_infra_rules.py`](../tests/unit/test_infra_rules.py) | No tracked file holds a private name of the cloud project. The cloud's scripts and workflows keep their rules. |
+| [`tests/unit/test_infra_rules.py`](../tests/unit/test_infra_rules.py) | No tracked file holds a private name of the cloud project, on a machine that knows these names. The cloud's scripts and workflows keep their rules. |
 | [`tests/unit/test_versioning_rules.py`](../tests/unit/test_versioning_rules.py) | No address of a bucket stands in the code, and each tool stays in its own group of packages. |
 | [`tests/unit/test_asof.py`](../tests/unit/test_asof.py) | Only one file asks for the purchases of a predicted week. |
 | [`tests/unit/test_m7_code_rules.py`](../tests/unit/test_m7_code_rules.py) | v1's ranker code never loads PyTorch. |
 | [`tests/unit/test_locks_match_records.py`](../tests/unit/test_locks_match_records.py) | v1's recall locks say what its recorded results decided. |
 | [`tests/unit/test_code_tree.py`](../tests/unit/test_code_tree.py) | The hash of an image's code covers everything that enters the image, except the results. |
-| [`tests/unit/test_document_references.py`](../tests/unit/test_document_references.py) | Every link of the documents and every section they cite exists. |
-| [`tests/unit/test_report_v2_files.py`](../tests/unit/test_report_v2_files.py) | Every number, text and figure of the documents is what the committed records say. |
+| [`tests/unit/test_document_references.py`](../tests/unit/test_document_references.py) | Every file that a document links to and every section that it cites exists. Links to the web are not opened. |
+| [`tests/unit/test_report_v2_files.py`](../tests/unit/test_report_v2_files.py) | Every number and figure of the report, the design document and the README is what the committed records say. |
 | [`tests/unit/test_code_map.py`](../tests/unit/test_code_map.py) | Every code file stands in this map, once, with its own line. |

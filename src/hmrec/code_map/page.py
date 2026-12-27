@@ -184,12 +184,7 @@ def _reading(settings: MapSettings, files: MapFiles) -> list[str]:
         raise ValueError(f"{CONFIG}: `reading` names files that are not in the map: {missing}")
     steps = [f"{number}. {link(settings, step.file)}: {step.why}"
              for number, step in enumerate(settings.reading, start=1)]  # fmt: skip
-    intro = (
-        "These files hold the heart of the system that is served. The rule on dates and the "
-        "measure come first, then the stages in the order in which the data pass through them, "
-        "then the weekly run and the service. Each file says at its top what it does and why."
-    )
-    return ["## Where to begin reading", paragraph(intro), "\n".join(steps)]
+    return ["## Where to begin reading", settings.before_reading, "\n".join(steps)]
 
 
 def _around(settings: MapSettings, root: Path) -> list[str]:

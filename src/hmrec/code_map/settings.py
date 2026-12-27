@@ -82,6 +82,7 @@ class MapSettings:
         weekly_run: The files where the weekly run and its service start.
         opening: The first paragraphs, as markdown.
         names: The project's short names that the lines use -> what each means.
+        before_reading: What stands above the list "where to begin reading", as markdown.
         reading: Where to begin reading, in this order.
         layers: The section on the layers, as markdown.
         parts: The parts of the system, in the order of the map.
@@ -96,6 +97,7 @@ class MapSettings:
     weekly_run: tuple[str, ...]
     opening: str
     names: Mapping[str, str]
+    before_reading: str
     reading: tuple[Step, ...]
     layers: str
     parts: tuple[Part, ...]
@@ -147,8 +149,8 @@ def load_map_settings(root: Path) -> MapSettings:
         ValueError: If a key is missing, unknown or of the wrong type.
     """
     raw = load_yaml(root / CONFIG)
-    expected = {"file", "folders", "weekly_run", "opening", "names", "reading", "layers", "parts",
-                "lines", "around", "tests", "guards"}  # fmt: skip
+    expected = {"file", "folders", "weekly_run", "opening", "names", "before_reading", "reading",
+                "layers", "parts", "lines", "around", "tests", "guards"}  # fmt: skip
     check_keys(raw, expected, CONFIG)
     reading = []
     for entry in _entries(raw, "reading", CONFIG):
@@ -165,6 +167,7 @@ def load_map_settings(root: Path) -> MapSettings:
         weekly_run=get_str_list(raw, "weekly_run", CONFIG),
         opening=get_str(raw, "opening", CONFIG).strip(),
         names=_words(raw, "names", CONFIG),
+        before_reading=get_str(raw, "before_reading", CONFIG).strip(),
         reading=tuple(reading),
         layers=get_str(raw, "layers", CONFIG).strip(),
         parts=tuple(_part(entry, f"{CONFIG}: parts") for entry in _entries(raw, "parts", CONFIG)),

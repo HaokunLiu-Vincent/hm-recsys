@@ -109,8 +109,9 @@ def test_a_file_with_another_line_still_says_something_else_itself(settings: Map
 
 
 def test_the_words_of_the_map_hold_no_typed_number(settings: MapSettings) -> None:
-    texts = [settings.opening, settings.layers, settings.tests, *settings.around.values(),
-             *settings.guards.values(), *(step.why for step in settings.reading)]  # fmt: skip
+    texts = [settings.opening, settings.before_reading, settings.layers, settings.tests,
+             *settings.around.values(), *settings.guards.values(), *settings.names.values(),
+             *(step.why for step in settings.reading)]  # fmt: skip
     for part in settings.parts:
         texts += [part.title, part.text, *(group.title for group in part.groups)]
     assert {text: typed_numbers(text) for text in texts if typed_numbers(text)} == {}
