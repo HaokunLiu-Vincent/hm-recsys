@@ -736,9 +736,10 @@ release.
 One small table that such a run also reads had been overlooked: it was deleted on
 {{day_table_deleted}}, found on {{day_table_found}} by an independent reading, and brought back the
 same day, within the {{table_days_kept}} days for which the bucket keeps a deleted file.
-[A committed table](../../results/v2_s7_m4/what_a_run_reads.csv) lists what such a run reads from
-earlier runs, and what of it is still there. Not kept, by decision, are the last week's candidates
-and features of every customer. A further run would need them computed again.
+[A committed table](../../results/v2_s7_m4/what_a_run_reads.csv) lists what such a run reads and
+does not make itself, and what of it is still there. Not kept, by decision, are the last week's
+candidates and features of every customer: a further run learns from that week, and would need them
+computed again.
 
 Detail: [MLOps in the record](milestone_results_v2.md#10-stage-6-mlops-for-v2),
 [the design of the weekly run](mlops_v2.md#4-the-tick),

@@ -5820,7 +5820,7 @@ The user's decision of 2026-12-28 (`docs/v2/decisions_v2.md`). The clean-up of v
 
 | Outcome | Rows | Objects | Size | What |
 |---|---|---|---|---|
-| kept | 8 | 2,024 | 7.84 GiB | the inputs; the bootstrap's record; the training rows of T2, T3 and T4 for all three models; both chains' checkpoints after T4; the Top-12s of K's 18 shards |
+| kept | 8 | 2,024 | 7.83 GiB | the inputs; the bootstrap's record; the training rows of T2, T3 and T4 for all three models; both chains' checkpoints after T4; the Top-12s of K's 18 shards |
 | back since 2026-12-28 | 1 | 1 | 485 bytes | the table of this milestone |
 | deleted by the user's decision of 2026-12-25 | 2 | 2,775 | 73.64 GiB | of K's 18 shards the candidates, tables, panels and wide tables, from which K would be closed; of the first shard the vectors, factors and neighbour lists, for the signals of an update |
 | kept, and read by no task | 2 | 16 | 0.52 GiB | the base and the start of both chains, which the recall lock names; K's own four models, three of which a rollback to K reads (not R5's fit) |
