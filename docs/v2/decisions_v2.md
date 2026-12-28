@@ -4171,3 +4171,29 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
 - **What a clone can do was tried**: every command that `docs/running.md` gives for a clone without the data ended without an error in a fresh one, on the laptop.
 - **Left to the user**: whether the small table comes back; a look at the finished file in Word, where nobody has opened it yet; the description on GitHub; and the tag, whose name decides what it starts (`docs/v2/status_v2.md`).
 - **Cost**: nothing. No cloud job, no image, no label.
+
+## 2026-12-28 v2-s7-m4: the table that the clean-up should have kept comes back
+
+- **The user's decision** (2026-12-28): `states/s4m1-lgb/results/search_parts_S2-f1.csv` comes back by the project's own command, before its last day. One restore; nothing else restored, nothing deleted; no job, no image, no label, no change of code.
+- **The advisor's review of v2-s7-m3**: accepted as merged (`main` at `336171e`). What the advisor did:
+  - computed all 873 numbers of the registry again, with code of its own: all equal;
+  - read every change of the final report since phase 1, the finished README, and what phase 2 added to the design. The seven changes are made;
+  - checked the code map again (792 code files and 85 configs, each once), the Word file (its record against the 17 files that it names, its properties, no private name inside, 27 pages on A4, every date on one line) and the two new figures;
+  - found no private name in the changes or the messages, and no change of the code outside the files of the texts and the map.
+
+  212 tests of the documents passed on the advisor's side. `test_report_v2_files.py` did not run there, because it needs torch, and ci could not be read.
+- **The advisor confirms the deleted table, and had missed it twice as well**: in its reviews of v2-s6-m4's keep set and of v2-s7-m0's lists.
+- **What was run** (`results/v2_s7_m4/object_state.csv`, `restore.csv`):
+  - before: the object was not live, and one deleted version could be restored;
+  - `bash infra/operate.sh v2-restore-listed states/s4m1-lgb/results/search_parts_S2-f1.csv`, once, at 09:05 UTC. It is the only write to the cloud of this milestone;
+  - after: the object is live, with 485 bytes and the crc32c `r9ODjg==`. They are those of its row in `results/v2_s7_m0/objects_delete.csv` and those of the committed copy, `results/v2_s4_m1/search_parts_S2-f1.csv`.
+- **A time corrected**: this object could be restored until 2027-01-01, **15:50 UTC**. The entry above, and the texts of v2-s7-m3, say 15:20, which is that of the first object that the clean-up deleted.
+- **What a run reads outside its own state is a table now** (`results/v2_s7_m4/what_a_run_reads.csv`): the comparison of v2-s7-m3 written down, with the counts from the two lists of v2-s7-m0. Nothing further was searched, and no run was made.
+  - Kept: the inputs, the training rows, the checkpoints of both chains, the lists of 12 of K's 18 shards.
+  - Deleted by the user's decision of 2026-12-25: the candidates, tables, panels and wide tables of K's shards, and the first shard's vectors, factors and neighbour lists.
+  - Back: the small table.
+  - **Two groups that are kept are read by no task of a run**: the base and the start of both chains, which the recall lock names, and K's own models. The keep set of v2-s6-m4 had named K's models among what a next tick starts from.
+- **What does not change**: the ranker takes four of its settings from the record of its search, and not from its lock. It stays a named limit (`docs/v2/proposal_v2.md` §2 and §14).
+- **The lists and tables of v2-s7-m0 are not edited**: they say what was decided and done then.
+- **Cost**: one request that writes and eight that only read, together less than 0.0001 AUD (derived, `docs/v2/milestone_results_v2.md` §11.5).
+- **Left to the user**: a look at the Word file in Word, the description on GitHub, and the tag.

@@ -1,11 +1,11 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/v2/decisions_v2.md` and git.
-> Last written: 2026-12-28, at the end of v2-s7-m3.
+> Last written: 2026-12-28, at the end of v2-s7-m4.
 
 ## Milestone in progress
 
-**None.** v2-s7-m3 was the last milestone planned for v2. The system is built, locked and evaluated (stages 1 to 5), it has run week by week in the cloud (stage 6), the cloud is cleaned up, and the documents that are read on their own exist (stage 7). **No job of v2 runs in the cloud any more, and nothing deletes there.** v2's service and v1's demo stay.
+**None.** v2-s7-m4 was the last milestone of v2, and no other is planned. The system is built, locked and evaluated (stages 1 to 5), it has run week by week in the cloud (stage 6), the cloud is cleaned up, and the documents that are read on their own exist (stage 7). **No job of v2 runs in the cloud any more, and nothing deletes there.** v2's service and v1's demo stay.
 
 What to read is in the index, `docs/README.md`. For a first look it is the root `README.md`, then the final report, `docs/v2/final_report_v2.md`.
 
@@ -275,15 +275,19 @@ What to read is in the index, `docs/README.md`. For a first look it is the root 
   - **The Word version of the final report**: `docs/v2/final_report_v2.docx`, made by `make report-word`, with a record and a test.
   - **Three corrections of the final report**, two of them the advisor's. The third is of section 4: the worth of the recall channels had been read from lists of unequal length.
   - **One registry holds every number** of the report, the design and the front page: 873 numbers from 204 files.
-  - **Three independent readings of the texts** found 66 points, all corrected, and five things that no document had named. One of them is a small table that the clean-up deleted and a further weekly run reads (`docs/v2/mlops_v2.md` §13.6). No code changed for them.
+  - **Three independent readings of the texts** found 66 points, all corrected, and five things that no document had named. One of them is a small table that the clean-up deleted and a further weekly run reads: v2-s7-m4 brought it back. No code changed for them.
   - **Cost**: nothing. No job, no image, no label; pandoc is on the laptop only.
   - Merged into `main` on 2026-12-28 (fast-forward, no tag).
+- **v2-s7-m4: the table that the clean-up should have kept** (`docs/v2/milestone_results_v2.md` §11.5; `docs/v2/milestone_designs_v2.md` §5.28; `docs/v2/decisions_v2.md`, the last entry of 2026-12-28), on branch `v2-s7-m4-restored-table`.
+  - **The table is back**: `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, which a further weekly run reads. It had been overlooked and was deleted on 25 December. An independent reading found that on 28 December, and it was restored the same day, within the seven days of the soft delete.
+  - **What a run reads outside its own state is a committed table now**: `results/v2_s7_m4/what_a_run_reads.csv`. The training rows, the checkpoints and the inputs are kept. The candidates and features of K's 18 shards are deleted by the user's decision, and a further run would need them computed again.
+  - **Cost**: one request that writes, less than 0.0001 AUD with the looks around it (derived). No job, no image, no label, no code.
+  - Merged into `main` on 2026-12-28 (fast-forward, no tag).
 
-- **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1, m2 and m3 ran no job.
+- **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1, m2, m3 and m4 ran no job.
 
 ## Waits for the user
 
-- **Whether one small table comes back**: `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, which the clean-up deleted and a further weekly run reads (`docs/v2/mlops_v2.md` §13.6). **Until 2027-01-01, 15:20 UTC**, one command restores it; afterwards no command of the project puts a file back into that folder. This repository holds the same bytes.
 - **A look at the finished Word file**, `docs/v2/final_report_v2.docx`, in Word itself. It was seen only in macOS's preview and, as a trial, in LibreOffice.
 - **The description line of the GitHub repository**, which still speaks of v1. The user sets the sentence that was agreed on (2026-12-28).
 - **The tag** of v2, if there is to be one. Tags are the user's. **Its name decides what it starts**: one that begins with `v` or `deploy-` builds v1's two images from the tagged commit and puts them into v1's demo (`.github/workflows/deploy.yml`), and one that begins with `image-` builds three images. Any other name, such as `release-v2`, starts the tests only.
@@ -293,11 +297,11 @@ What to read is in the index, `docs/README.md`. For a first look it is the root 
 
 ## What exists in the cloud
 
-- **The v2 bucket after the clean-up** (v2-s7-m0; by folder in `results/v2_s7_m0/bucket_after.csv`): 5,792 objects, 14,265,360,091 bytes, 13.29 GiB, about 0.27 USD a month (derived). They are the 5,789 of the keep list and three records that the pipeline's retention wrote (`written.csv`). **Every other state, and `scratch/`, is deleted.** Where an older document says that a state "is kept", it was kept until then; what each state held is in an earlier version of this page (commit `9cf3191`) and in its milestone's tables.
+- **The v2 bucket after the clean-up** (v2-s7-m0; by folder in `results/v2_s7_m0/bucket_after.csv`): 5,792 objects, 14,265,360,091 bytes, 13.29 GiB, about 0.27 USD a month (derived). They are the 5,789 of the keep list and three records that the pipeline's retention wrote (`written.csv`). **One more since 2026-12-28**: the small table that v2-s7-m4 brought back, so 5,793 objects and 14,265,360,576 bytes (derived; the bucket was not listed again). **Every other state, and `scratch/`, is deleted.** Where an older document says that a state "is kept", it was kept until then; what each state held is in an earlier version of this page (commit `9cf3191`) and in its milestone's tables.
 
   | Folder | Objects | GiB | What it holds |
   |---|---|---|---|
-  | `states/s6m2-pipeline-20200923-a1` | 2,342 | 4.946 | the K release: its six models, its Top-12s, and T4's samples and wide table, from which a next tick would start (one small table that it also reads was deleted: `docs/v2/mlops_v2.md` §13.6) |
+  | `states/s6m2-pipeline-20200923-a1` | 2,342 | 4.946 | the K release: its six models, its Top-12s, and T4's samples and wide table, from which a next tick would start (what such a tick reads, and what of it is kept: `results/v2_s7_m4/what_a_run_reads.csv`) |
   | `states/s6m2-pipeline-boot` | 110 | 3.551 | the samples and wide tables of T2 and T3, for the same reason |
   | `inputs/` | 39 | 2.365 | the inputs of every job of v2 |
   | `states/s5m2-kaggle` | 982 | 1.025 | the two Kaggle files, the Top-12s they were written from, and K's models |
@@ -306,7 +310,7 @@ What to read is in the index, `docs/README.md`. For a first look it is the root 
   | `states/s6m2-pipeline` | 543 | 0.291 | what the live service mounts: the pointer, both releases, the pipeline's records |
   | `states/s2m0-recall` | 8 | 0.131 | the base and the start of the chains of R6 and R12 |
   | `states/s5m0-test` | 585 | 0.042 | the frozen predictions of T1–T4 |
-  | `states/s4m1-lgb`, `states/s3m1-search` | 13 and 13 | 0.015 | the locked LightGBM arm and the locked pre-ranker |
+  | `states/s4m1-lgb`, `states/s3m1-search` | 14 and 13 | 0.015 | the locked LightGBM arm, with the record of its search that a tick reads (back since 2026-12-28), and the locked pre-ranker |
   | `states/s5m3-depth`, `states/s5m1-eval` | 169 and 8 | 0.000 | the tables that close the doors to T's labels |
   | `pipelines/` | 266 | 0.000 | what the console's pages of the pipeline runs read |
 - **The images** (15, which the registry counts as 12.92 GiB, about 1.24 USD a month, derived; `results/v2_s7_m0/registry_after.csv`, `registry_stored_size.csv`): v1's nine; the pipeline, GPU and service images of `image-v2-s6-m2-1` (the live service, and what made its two releases); the same three of `image-v2-s6-m5-1` (the current code). Every other image is deleted, also those that a record names: a digest of an older record can only be built again from its commit, as another digest.
