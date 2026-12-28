@@ -17,7 +17,7 @@ note: >-
 
 # The day that the file's properties name. It stands here, and is not the day of the build, so that
 # two builds of the same report give the same bytes.
-day: 2026-12-27
+day: 2026-12-28
 language: en-GB  # what Word checks the spelling by
 
 paper_cm: [21.0, 29.7]  # A4: its width and its height
