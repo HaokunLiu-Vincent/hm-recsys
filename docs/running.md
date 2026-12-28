@@ -11,7 +11,7 @@ of this page serves both. The instructions for v1 come from the old front page, 
 | a clone and [uv](https://docs.astral.sh/uv/), and Docker for section 5 | the linters and the tests; every document that a script writes; the searches of v2's pre-ranker and rankers, decided again from the result tables | 3 to 5 |
 | the competition's files, and vectors of the articles' pictures and texts | v1's data preparation, and its five simple recall channels | 6, 7 |
 | this project's private storage, which holds those files and what v1's weekly run starts from | v1's weekly run and its service, on a laptop | 6, 8 |
-| that storage and a Google Cloud project | v2's stages and its weekly run; both services and their alerts, in the cloud | 9 |
+| that storage and a Google Cloud project | v2's stages, computed again from the inputs, and only after them its weekly run; both services and their alerts, in the cloud | 9 |
 
 **What was tried for this page.** On 2026-12-28 `make setup` and every command of sections 3 and 4
 ran in a fresh clone on a Mac, without the data, and ended without an error. ci does what section 5
@@ -20,8 +20,8 @@ own runs in November 2026.
 
 ## 2. Install
 
-The code was written and run on macOS on Apple silicon. On another system use the container image
-(section 5), which is what ci tests.
+The code was written on macOS on Apple silicon, and v1 was run there. On another system use the
+container image (section 5), which is what ci tests.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), for example:
 
@@ -103,7 +103,7 @@ uv run python scripts/v2_rank_dcn_search_status.py --records results/v2_s4_m2
 uv run python scripts/v2_rank_final_status.py --records results/v2_s4_m3 --m2 results/v2_s4_m2
 # are the files that the lock of the rankers was written from still the same?
 uv run python scripts/v2_rank_lock.py check
-# v1's final evaluation, from its tables
+# v1's final evaluation, from its tables: only on a Mac with libomp 22.1.4 (section 2)
 uv run python scripts/m8_final_eval.py --stage report
 ```
 
@@ -142,6 +142,11 @@ ci (`.github/workflows/ci.yml`) builds it for linux/amd64 on every push and ever
 runs the linters and both sides of the tests inside it. A result computed in a container is not
 bit-identical to a laptop's. [v1's MLOps design](v1/mlops_v1.md), §8.3, says how it is accepted.
 
+**The build fails on purpose once Debian has replaced the pinned version of `libgomp1`.** Another
+version can change the last digits of a result, so the pin is changed by hand, in a commit of its
+own. [`Dockerfile`](../Dockerfile) says how. With another version, v1's locked ranker refuses to run
+in the container, until somebody has accepted it.
+
 ## 6. The data
 
 **The competition's data are not in this repository, and they may not be passed on.** git ignores
@@ -165,7 +170,7 @@ data/
 ```
 
 `configs/base.yaml` says where the two roots lie (`paths.data_root`, `paths.artifacts_root`), and
-all code takes its paths from `src/hmrec/paths.py`.
+the code of the system takes its paths from `src/hmrec/paths.py`.
 
 ### From Kaggle
 
@@ -215,15 +220,22 @@ first of them asks for exactly the recorded score, and in a Linux container `r5_
 slightly different.
 
 - **It stops at the neural channel, `r6_twotower`.** v1's lock names its two model files by their
-  hash, and the files are not in this repository. The model can be trained again
-  (`scripts/m3_build_twotower_data.py`, then `scripts/m3_twotower_base.py`), but the new file is
-  never the old one: it also holds how long the training took. So the lock refuses it. The features
-  need the candidates of all channels, and the ranker needs the features.
+  hash, and neither is in this repository. The features need the candidates of all channels, and the
+  ranker needs the features.
+  - The base model can be trained again (`scripts/m3_build_twotower_data.py`, then
+    `scripts/m3_twotower_base.py`), but the new file is never the old one: it also holds how long
+    the training took. So the lock refuses it.
+  - The other, an update of it, was made by `scripts/m2_recall_hpo.py`. Here that script skips it,
+    because its result already stands in `results/d_phase.csv`.
 - **To do v1 over with models and locks of your own**, start from the tag `m8-run-v1`, with empty
-  `results/` and `artifacts/`.
-- **These scripts expect a clean, committed tree.** They skip what exists and never replace it, and
-  they append their rows to the tables in `results/`. Those tables are the record of November 2026,
-  so keep new rows out of a commit.
+  `results/` and `artifacts/`. Write the lock files yourself: those at the tag name v1's models, and
+  no script writes them.
+- **They treat existing files in different ways.** `m0_preprocess.py` writes its tables in
+  `data/processed/` anew each time, over those that are there. `m0_build_queries.py` stops if its
+  files exist, and so does `m5_verify_locks.py`, unless it gets `--run-name <name>`.
+  `m6_generate_candidates.py` skips what exists.
+- **The last two append rows to tables in `results/`.** Those tables are the record of November
+  2026, so keep new rows out of a commit.
 - **v1's evaluations on its test weeks were made once**, and the scripts refuse to make them again.
 
 ## 8. v1's weekly run and its service, on a laptop
@@ -234,7 +246,8 @@ trains the ranker, scores and publishes. The date is its only clock.
 [v1's MLOps design](v1/mlops_v1.md), §6, describes each step.
 
 It needs the prepared data, the starting state and the table of category codes from the project's
-storage (section 6), and Docker with at least 6 CPUs and 14 GiB of memory.
+storage (section 6), and Docker with at least 6 CPUs and 14 GiB of memory. The nine runs below left
+27 GB in `artifacts/pipeline/`.
 
 ```bash
 make image-build    # once, from a clean, committed tree
@@ -252,9 +265,11 @@ caffeinate -i make image-weekly ARGS="--anchor 2020-09-23 --mode serve"
   there and skips what is finished.
 - **Its state is `artifacts/pipeline/`.** It also appends rows to `results/m12_replay/`, which is
   the record of the runs of November 2026: keep new rows out of a commit.
-- **The runs from 2020-08-26 on read the purchases of the test weeks**, to measure the lists.
-  Nothing may be chosen by what they show ([`AGENTS.md`](../AGENTS.md), §3.2).
-- On a Mac with the libomp of section 2, `make weekly` does the same without a container.
+- **The runs from 2020-08-26 on read the purchases of the test weeks**: to know who buys, to measure
+  the lists, and to train later rankers. Nothing may be chosen by what they show
+  ([`AGENTS.md`](../AGENTS.md), §3.2).
+- On a Mac with libomp 22.1.4 (section 2), `make weekly` does the same without a container. It
+  refuses code that is not committed.
 
 **The service** computes nothing. It looks a customer up in the lists that the state's pointer
 names, and gives a customer whom it does not know the popular articles of that week.
@@ -269,11 +284,19 @@ make service-image-build && make service-image-run    # the same service in its 
 ```
 
 A rollback to lists that do not exist, were never published or fail their hash is refused, and the
-pointer stays where it is.
+pointer stays where it is. So is one from code that is not committed. Each rollback adds a row to
+`results/m12_replay/pointer_moves.csv`.
 
 ## 9. In the cloud
 
 v2's stages and its weekly run are jobs on Google Cloud, and they have run nowhere else.
+
+- **v2's weekly run cannot simply be started again.** A new state begins with files of two stages
+  (`bootstrap` in [`configs/v2/tick.yaml`](../configs/v2/tick.yaml)), and those were deleted in the
+  clean-up of 26 December 2026. The stages have to be computed again first, from the inputs, which
+  are still there.
+- **v1's state in the cloud is the record of its nine runs.** Start no run in it, and leave its
+  scheduler paused.
 
 | What | Where it is described |
 |---|---|
@@ -282,7 +305,7 @@ v2's stages and its weekly run are jobs on Google Cloud, and they have run nowhe
 | the environment of v2 and its jobs | the same, section 8 |
 | v2's weekly run: how it works | [the design of v2](v2/proposal_v2.md#8-the-weekly-run) |
 | v2's weekly run: how it is operated, and what to do when an alert arrives | [the runbook](v2/mlops_v2.md#127-the-runbook-m4) |
-| what can no longer be done since the clean-up of 26 December 2026, and what it would take | [the clean-up](v2/mlops_v2.md#136-the-clean-up-v2-s7-m0) |
+| what can no longer be done since the clean-up, and what it would take | [the clean-up](v2/mlops_v2.md#136-the-clean-up-v2-s7-m0) |
 
 The names of the cloud project are in no file of this repository. `infra/env.example` shows which
 ones are needed.

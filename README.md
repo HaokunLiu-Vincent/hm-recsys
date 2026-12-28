@@ -6,8 +6,8 @@ configs/v2/final_report.yaml. Do not edit it here: change the source text, then 
 **For each of 1,371,980 customers, this project names the 12 articles, out of 105,542, that they are
 most likely to buy in the coming week.** The data are those of H&M's competition on Kaggle.
 
-It covers the whole way: rules that keep the answers out of the models, the models themselves, and a
-weekly run in the cloud that publishes the lists and serves them.
+It covers the whole way: rules that keep the answers out of the models, the models themselves, a
+weekly run in the cloud that publishes the lists, and a service that answers with them.
 [The final report](docs/v2/final_report_v2.md) tells it in half an hour, and
 [the end of this page](#where-to-read-on) says what else there is to read.
 
@@ -24,15 +24,16 @@ weekly run in the cloud that publishes the lists and serves them.
 | where the score would stand among the 2,954 teams of the final leaderboard | 4 | 3 | 3 |
 | rankers trained and the buyers of one week scored, computed USD | | 0.065 | 0.147 |
 
-<sub>v1's MAP@12 is that of its locked system, measured again in v2's environment. Every Kaggle
-score is that of a late submission, which has no rank: the table says where it would have
-stood.</sub>
+<sub>v1's MAP@12 is that of its final, locked system, measured again in v2's environment. Every
+Kaggle score is that of a late submission, which has no rank: the table says where it would have
+stood. The costs on this page are our own count, from run times and list prices, and not a
+bill.</sub>
 
 - **MAP@12** is higher, the higher the bought articles stand in a customer's list. Its values are
   low, because a customer buys a few articles out of 105,542.
-- **The test weeks were opened once for v2**, after its last choice, and nothing was chosen again
-  afterwards. But v1 had looked at them before. What was bought in the Kaggle week, only Kaggle
-  knows.
+- **The test weeks were opened once to judge v2**, after its last choice, and nothing was chosen
+  again afterwards. But v1 had been measured on them before, and some choices of v2's design come
+  from that. What was bought in the Kaggle week, only Kaggle knows.
 
 ## How it works
 
@@ -40,16 +41,19 @@ stood.</sub>
 
 **Figure 1.** The served system, from the recall channels to the 12 articles.
 
-Recall proposes articles, a small model cuts the list, and two rankers order what is left. Two rules
-guard the numbers:
+Recall proposes articles, a small model cuts the list, and two rankers order what is left. Three
+rules guard the numbers:
 
 - **Only the past counts.** Everything computed for a week uses purchases before its first day, and
-  tests hold this for every recall channel and every feature. Two things are as the competition's
-  files give them, from the day of their export: a customer's age and the articles' descriptions.
-- **The rule of choice comes before the result.** Each stage was chosen on weeks of its own. An
-  option replaced the current choice only if it was at least 1% better, and better in at least three
-  of four weeks. A few settings were chosen by a person who had seen the results, and the report
-  names them.
+  tests hold this for every recall channel and every feature. Some things are known only as they
+  were on the day when the competition's files were made, a customer's age and the articles'
+  descriptions among them.
+- **The rule of choice comes before the result.** Each stage was chosen on weeks of its own. As a
+  rule, an option replaced the current choice only if it was at least 1% better, and better in at
+  least three of four weeks. Some choices were made by a person who had seen the results, the small
+  model and the DCNv2 of the served system among them. The report names them all.
+- **What is chosen is locked.** Each stage ended with one file, its lock, which holds what was
+  chosen and the hash of every model. No lock was changed afterwards.
 
 ## What we found
 
@@ -61,9 +65,10 @@ guard the numbers:
   rankers cost 2.26 times as much as one, so a first deployment would run LightGBM alone.
 - **One neural model does most of recall.** On the weeks that chose the channels, the two-tower
   model alone finds 56.19% of the purchases within 1,500 candidates. All six locked channels
-  together find 57.02%. The list that is served is shorter.
+  together find 57.02%. The list that is served is shorter, and popularity has no place in it.
 - **A longer candidate list did not help.** It holds many more of the purchases, but the lists of
-  LightGBM, with which it was tried, are not measurably better.
+  LightGBM, with which it was tried, are not measurably better. This was asked after the test weeks
+  were opened, and the answer was only reported.
 
 ## What it does not show
 
@@ -86,7 +91,8 @@ guard the numbers:
 **One run closes the week that ended and opens the next.** It takes in the purchases, measures the
 lists that were served, updates the neural recall models, trains the rankers, scores every customer
 and publishes. The run in the figure was the first for every customer, so it had no week to close.
-It cost 4.14 USD. One that closes a week is planned at 4.31.
+It cost 4.14 USD. The second one closed a week. It was stopped once and resumed, and cost 4.96 in
+all; without a stop it is planned at 4.31.
 
 - **A week is published whole or not at all.** A release names its lists, models and settings by
   their hash, and it must pass fourteen checks. If one fails, last week's lists stay. The two
@@ -97,8 +103,8 @@ It cost 4.14 USD. One that closes a week is planned at 4.31.
   so was a release that a failed check stopped.
 - **It watches itself**: the purchases that arrive, the quality of last week's lists, the scores
   that its models lean on, and its cost. An email goes to a person when a run stops, when a release
-  is refused, or when quality stays low for three weeks, among others. A run that a person cancels
-  raises no alert.
+  is refused, or when quality stays low for three weeks, among others. A cancelled run raises no
+  alert.
 - **We broke it on purpose**, each time on a copy. The report says
   [what happened](docs/v2/final_report_v2.md#the-drills), and
   [at which scale each property was shown](docs/v2/final_report_v2.md#at-which-scale-each-property-was-shown).
@@ -112,9 +118,9 @@ not in this repository.**
 | With | You can run |
 |---|---|
 | a clone and [uv](https://docs.astral.sh/uv/) | the linters and the tests, on rows that are made up. The searches of v2's pre-ranker and rankers, decided again from the result tables. The report, the design, this page and the map of the code, written again |
-| the competition's files, which may not be passed on, **and vectors of the articles' pictures and texts**, which were made outside this project | v1's data preparation and its simple recall channels. Its neural channel, its ranker and its lists also need two locked model files |
+| the competition's files, which may not be passed on, **and vectors of the articles' pictures and texts**, which were made outside this project | v1's data preparation and its simple recall channels. It stops at the neural channel, whose model files are not here, and the ranker needs that channel |
 | access to this project's private storage | v1's weekly run and its service, on a laptop |
-| that, and a Google Cloud project | v2's stages and its weekly run; the services and the alerts of both versions |
+| that, and a Google Cloud project | v2's stages, computed again from the inputs, and only after them its weekly run, which starts from their files; the services and the alerts of both versions |
 
 [Running the code](docs/running.md) has the commands, and says what each part needs and where it stops.
 To begin:
@@ -132,14 +138,15 @@ with Docker, `make image-build` and `make image-test`.
 
 **What cannot be run again.** The cloud was cleaned up on 26 Dec 2026.
 
-- **No further weekly run.** The data end on 22 Sep 2020, and the last run opened the week after
-  that.
-- **No look into a past stage** beyond its result tables, which are in this repository. Its
-  candidates, features and scores are deleted. They can be computed again from the inputs, at about
-  the first cost, but a model trained on a GPU does not come out quite the same.
-- **What is left** in the cloud: the inputs, the locked models, both releases with their models, and
-  the lists of the test weeks and of the Kaggle week. The service of each version still answers
-  callers who have access, and v2's can still go back to its earlier release.
+- **No weekly run for a later week.** The data end on 22 Sep 2020, and the last run opened the week
+  after that. To make one of its past weeks again, deleted files have to be computed first.
+- **No look into a past stage** beyond its result tables, which are in this repository. Nearly all
+  of its candidates, features and scores are deleted. They can be computed again from the inputs, at
+  about the first cost, but a model trained on a GPU does not come out quite the same.
+- **What is left** in the cloud, among other files: the inputs, the locked models, both releases
+  with their models, and the lists of the test weeks and of the Kaggle week. The service of each
+  version is still there for callers who have access, and v2's can still go back to its earlier
+  release.
 
 ## How this project was built
 
@@ -163,11 +170,11 @@ author's own commits carry none, also where they hold code that Claude wrote.
 ## v1
 
 **The first version is finished and archived.** Its recall channels feed one LightGBM ranker, and a
-weekly pipeline on Cloud Run publishes the lists to a service.
+weekly pipeline on Cloud Run published the lists of past weeks to a service.
 
 - **Its result**: MAP@12 0.039194 on the same test weeks, by its own report. A DeepFM ranker was
   tried and could not be told apart from LightGBM.
-- **Its code** is the tag `v0.3`. v2 uses parts of it, and its service still answers.
+- **Its code** is the tag `v0.3`. v2 uses parts of it, and its service is still there.
 - **Its documents** are a closed archive: the [report](docs/v1/final_report_v1.md), the
   [design](docs/v1/proposal_v1.md), the [design of its pipeline](docs/v1/mlops_v1.md) and the
   [decision log](docs/v1/decisions_v1.md).

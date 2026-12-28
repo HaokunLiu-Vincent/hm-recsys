@@ -59,10 +59,10 @@ What we found:
 - **One neural model does most of recall.** On the weeks that chose the channels, the two-tower model
   alone finds {{recall_r6_last}} of the purchases within {{k_last}} candidates. All
   {{channels_locked}} locked channels together find {{union_recall_d1500}}.
-- **A longer candidate list did not help.** On the test weeks, a list of {{depth_deep}} candidates
-  instead of {{depth_served}} holds many more of the purchases ({{union_more_test}}). LightGBM's
-  MAP@12 moves by {{depth_change_test}}, less than another training seed moved it on the validation
-  weeks.
+- **A longer candidate list did not help.** This was asked after the test weeks were opened, and the
+  answer was only reported. On the test weeks, a list of {{depth_deep}} candidates instead of
+  {{depth_served}} holds many more of the purchases ({{union_more_test}}). LightGBM's MAP@12 moves by
+  {{depth_change_test}}, less than another training seed moved it on the validation weeks.
 - **One weekly run serves every customer.** The first took {{tick_seconds}} and {{tick_usd}} USD. A
   week that fails a check is not published. When a release was rolled back, on a copy, none of
   {{questions}} requests failed.

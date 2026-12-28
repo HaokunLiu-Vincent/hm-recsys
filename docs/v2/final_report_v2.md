@@ -64,10 +64,10 @@ What we found:
 - **One neural model does most of recall.** On the weeks that chose the channels, the two-tower model
   alone finds 56.19% of the purchases within 1,500 candidates. All
   six locked channels together find 57.02%.
-- **A longer candidate list did not help.** On the test weeks, a list of 1,500 candidates
-  instead of 800 holds many more of the purchases (+12.22 points). LightGBM's
-  MAP@12 moves by +0.28%, less than another training seed moved it on the validation
-  weeks.
+- **A longer candidate list did not help.** This was asked after the test weeks were opened, and the
+  answer was only reported. On the test weeks, a list of 1,500 candidates instead of
+  800 holds many more of the purchases (+12.22 points). LightGBM's MAP@12 moves by
+  +0.28%, less than another training seed moved it on the validation weeks.
 - **One weekly run serves every customer.** The first took 2 h 9 min and 4.14 USD. A
   week that fails a check is not published. When a release was rolled back, on a copy, none of
   485 requests failed.
