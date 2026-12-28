@@ -874,8 +874,8 @@ a later one.** [The code map](../code_map.md) says what every file does, and wit
 - **Serve LightGBM alone first.** Two rankers cost 2.26 times as much as one, to train and to score
   one week's buyers, and the second adds little. For every customer DCNv2 was 22.9% of a run's cost.
 - **Read every setting of the LightGBM ranker from the lock.** Its learning rate, leaves and
-  negatives come from the record of its search (section 2). A new lock would not change them,
-  unnoticed.
+  negatives come from the record of its search (section 2). A new lock would not change them, and
+  nothing would say so.
 - **Let the choice of places take a step back.** Ours only adds, and another division may find more.
 - **Try small gains together.** Several options of the pre-ranker each stayed below the rule's 1%
   and were dropped. Together they gave +3.41% on the same weeks, in a run added after the results.

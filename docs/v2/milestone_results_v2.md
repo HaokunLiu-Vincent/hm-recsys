@@ -1,6 +1,6 @@
 # hm-recsys v2 — report
 
-> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and so is **stage 6** (§10.6, §10.7); §9 sets the computed costs of both against their bills. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2, the two full-customer ticks, the releases and the service (v2-s6-m2) in §10.3, the tick's fixes, its monitoring and R12's reproducibility (v2-s6-m3) in §10.4, the alert policies and the nine drills (v2-s6-m4) in §10.5, the close of stage 6 in §10.6, and the two checks of a chain's checkpoint (v2-s6-m5) in §10.7. Stage 7 is in §11: the clean-up of the cloud (v2-s7-m0) in §11.1, the documents at their final places (v2-s7-m1) in §11.2, the final report of v2 (v2-s7-m2) in §11.3. The compute and cost of every milestone are in §9, with the two bills, the bucket's states and what is at rest after the clean-up. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
+> **The final test of v2 has run once on T1–T4** (v2-s5-m1, §7.2), and the two Kaggle late submissions were made on 2026-12-16 (v2-s5-m2); their scores were read in v2-s5-m4 (§7.3). The depth-1,500 follow-up (v2-s5-m3, §7.4) was added after the T weeks were opened and is reported only. **Stage 5 is closed** (§7.5), and so is **stage 6** (§10.6, §10.7); §9 sets the computed costs of both against their bills. The measurements of the cloud environment (v2-s1-m0), the v1 baseline and recall diagnosis on the v2 runtime (v2-s1-m1), and the GPU profile's benchmarks (v2-s1-m2) exist; they are in §3. The recall search of R7–R11 on D1–D4 (v2-s2-m0) is in §4.1, and the search of R6, the first models v2 trained, in §4.2 (v2-s2-m1); the search of R12 (v2-s2-m2) is in §4.3, and the union of the twelve channels, its lock and the frozen candidates of the F and V weeks (v2-s2-m3) in §4.4; §4.5 closes stage 2. Stage 3 (pre-ranking) is in §5: its table, samples and baselines (v2-s3-m0) in §5.1, the search of the two learned arms (v2-s3-m1) in §5.2, the lock and the top-300 panels of F1–F4 (v2-s3-m2) in §5.3, and its close in §5.4. Stage 4 (ranking) is in §6: the V weeks' panels, the wide table and the baselines (v2-s4-m0) in §6.1, the search of the LightGBM ranker (v2-s4-m1) in §6.2, phase A of DCNv2 (v2-s4-m2) in §6.3, its phase B, the search, in §6.4, the arms side by side and the lock of the ranker (v2-s4-m3) in §6.5, and the close of stage 4 in §6.6. Stage 5, the final test, is in §7: the stage-5 path, its rehearsal on V4 and the frozen predictions of T1–T4 (v2-s5-m0) in §7.1, the one evaluation of T1–T4 (v2-s5-m1) in §7.2, the full-customer run of the Kaggle week (v2-s5-m2) in §7.3, the depth-1,500 follow-up (v2-s5-m3) in §7.4, and the close of stage 5 (v2-s5-m4) in §7.5. Stage 6, MLOps for v2, is in §10: the design and the trial of the orchestrator (v2-s6-m0) in §10.1, the tick as a pipeline, rehearsed in buyers mode on T4 (v2-s6-m1), in §10.2, the two full-customer ticks, the releases and the service (v2-s6-m2) in §10.3, the tick's fixes, its monitoring and R12's reproducibility (v2-s6-m3) in §10.4, the alert policies and the nine drills (v2-s6-m4) in §10.5, the close of stage 6 in §10.6, and the two checks of a chain's checkpoint (v2-s6-m5) in §10.7. Stage 7 is in §11: the clean-up of the cloud (v2-s7-m0) in §11.1, the documents at their final places (v2-s7-m1) in §11.2, the final report of v2 (v2-s7-m2) in §11.3, the design document, the code map, the front page and the Word version (v2-s7-m3) in §11.4. The compute and cost of every milestone are in §9, with the two bills, the bucket's states and what is at rest after the clean-up. A stage's section is written when its results exist, from result tables only. The design is `docs/proposal.md`; the report of v1 is `docs/v1/final_report.md`.
 > The documents got their present places on 2026-12-26 (v2-s7-m1). Older text here still writes the old paths; [`docs/README.md`](../README.md) says what each one means now.
 
 ---
@@ -108,6 +108,8 @@ Its sixth milestone, m5 (§10.7), closed that limit. Every task that opens a cha
 **The documents are at their final places** (v2-s7-m1, §11.2). Nine were renamed without a changed byte. One rule reads the 2,079 old paths that code, configs, results and older text still write, and a test holds it. No job ran.
 
 **The final report of v2 is written** (v2-s7-m2, §11.3): [`docs/v2/final_report_v2.md`](final_report_v2.md), with twelve figures, for a reader who has seen nothing else of this repository. A script takes every number of it from a committed file, and a test computes all of them again. No job ran.
+
+**The documents of v2 are complete** (v2-s7-m3, §11.4): the design as it was built ([`docs/v2/proposal_v2.md`](proposal_v2.md)), the map of the code ([`docs/code_map.md`](../code_map.md)), the front page ([`README.md`](../../README.md)) with a page on what can be run ([`docs/running.md`](../running.md)), and the Word version of the final report. No job ran.
 
 ## 2. Stage 0: documents
 
@@ -4212,6 +4214,8 @@ Compute is a result of v2, not a footnote (the user's decision of 2026-12-04, `d
 | **all, to v2-s7-m1** | **916** | **27.430** | **79.511** | **86.2325** | | | |
 | v2-s7-m2: the figures and the final report | 0 (no cloud job) | 0 | 0 | 0 | none | – | – (2026-12-26 and 27) |
 | **all, to v2-s7-m2** | **916** | **27.430** | **79.511** | **86.2325** | | | |
+| v2-s7-m3: the design document, the code map, the README and the Word version | 0 (no cloud job) | 0 | 0 | 0 | none | – | – (2026-12-27 and 28) |
+| **all, to v2-s7-m3** | **916** | **27.430** | **79.511** | **86.2325** | | | |
 
 - \* From the phase-1 report in the session, not from a committed file (the user's answer of 2026-12-04, `docs/decisions.md`). v2-s1-m0 gave no estimate; v2-s2-m1's is in `docs/proposal.md` §5.4. "At the time limits" is the cost if every job had run to its time limit. Actual / planned is the computed cost over the estimate (derived; over both ends of a range).
 - **The actual cost was about 30% to 55% of the plan every time** until v2-s2-m1. v2-s2-m2, whose plan was built from the unit costs measured in v2-s2-m1, came within its range: 0.82–1.36 of its two ends (§4.3, Table 8).
@@ -5731,3 +5735,61 @@ The user's task and decisions of 2026-12-26 (`docs/v2/decisions_v2.md`). How the
 **What did not change**: every record under `results/` but one (phase 1 added the last reading of the registry's size to its table, §11.1), the lock files, the frozen configs, the code of a tick, `infra/`, the images and ci.
 
 **Cost**: nothing. No job, no image, no label. matplotlib is in a dependency group that only the tools' environment installs; no package is new in the lock.
+
+### 11.4 v2-s7-m3: the design document, the code map, the README and the Word version
+
+The user's task and decisions of 2026-12-27, and the changes after the advisor's review of phase 1 on 2026-12-28 (`docs/v2/decisions_v2.md`). How the texts are made is `docs/v2/milestone_designs_v2.md` §5.27. Nothing was measured again: every number is one that a committed file already held. No job ran, no image was built and no label was read.
+
+**Table 1: what was asked, and what exists**:
+
+| Asked | Done |
+|---|---|
+| two corrections of the final report, first of all | done; a third one, of section 4 and its figure 4, came out of the independent reading (`docs/v2/decisions_v2.md`, 2026-12-28) |
+| the design of v2 as it was built: fourteen sections, 600 to 900 lines, at most three new figures | [`docs/v2/proposal_v2.md`](proposal_v2.md): fourteen sections, 894 lines, five figures, two of them new |
+| a code map, written by a script | [`docs/code_map.md`](../code_map.md): 792 code files and 85 configs, each once, in nineteen parts of the system |
+| the root `README.md`, about 250 lines, at most two figures | [`README.md`](../../README.md): 196 lines, two figures |
+| v1's instructions that still hold, in a document of their own outside `docs/v1/` | [`docs/running.md`](../running.md): 335 lines |
+| the Word version of the final report, by one committed command, with a record and a test | [`docs/v2/final_report_v2.docx`](final_report_v2.docx), by `make report-word` |
+| no number typed by hand in any of the three texts, one declaration for each | one registry for the final report, the design and the README: 873 numbers (665 before), 163 of them formulas over others, from 204 committed files |
+| two independent readings of the finished texts | done, by three agents (below) |
+
+**What a test holds now**, beyond the tests of v2-s7-m2:
+
+- every file that a section of the design describes exists;
+- the design and the final report give the same list of what a person chose after the results, and the README and the final report the same table of results;
+- the parameters of DCNv2's parts, as the design's figure shows them, are those of the model itself;
+- every tracked code file and every config stands in the map once, and the committed map is what the script writes;
+- every command, script and document that the README, the index, the rules file and the page on running the code name exists, and every section that is cited in any document has that number;
+- the Word file is the one that was made from the committed report and its figures, and it names no person and no path.
+
+**The independent readings of the finished texts**: three agents were started for this and had no part in writing. One read the README and `docs/running.md`, two shared the design document. Each was asked to refute the text against the code, the configs, the locks and the records. They named 23 points on the first two texts and 43 on the design. Every one held at its source and was corrected; where the final report said the same, it was corrected too. (The outlines of phase 1 had a reading of their own, with 136 points.)
+
+What had been wrong, and not only imprecise:
+
+- **In the README and `docs/running.md`**: v2's weekly run cannot simply be started: for one of its past weeks, files that it begins from are deleted, and a later week is unknown to its code; not all scripts of v1 skip what exists; one of them runs only on a Mac with one version of libomp.
+- **In the design**: the LightGBM ranker does not take all its settings from its lock; an older week cannot be made again after its release was withdrawn; no limit watches MAP@12; not every job compares its memory with the limit; the training rows of the rankers hold only keys, and their features lie in another folder.
+
+**What they found that no document had named.** It stands in one now, and no code changed for it:
+
+| Found | Stands in |
+|---|---|
+| The clean-up deleted one table of 485 bytes that a further weekly run reads. This repository holds the same bytes, and the file can be brought back until 2027-01-01, 15:20 UTC | `docs/v2/mlops_v2.md` §13.6 |
+| From that table, and not from the lock, the code takes the learning rate, the leaves, the rows in a leaf and the negatives of the LightGBM ranker. The two are equal today, but nothing compares them | `docs/v2/proposal_v2.md` §2 and §14 |
+| If the publishing task stops after it wrote a release and before it moved the pointer, the week counts as made and is not served | `docs/v2/mlops_v2.md` §12.7 and §16.2 |
+| Only the latest week can be made again after its release was withdrawn | `docs/v2/mlops_v2.md` §9.4 |
+| The retention command accepts a week before the run that closed it has published, and that run still reads some of its files | `docs/v2/mlops_v2.md` §13.1 |
+
+But for the deleted table, none of this has happened: it was read in the code.
+
+**What a clone can do was tried**: on 2026-12-28 every command that `docs/running.md` gives for a clone without the data was run in a fresh clone on the laptop, without `artifacts/` and without the names of the cloud project. All ended without an error: the two environments, the linters, all tests, the documents with their figures, the map, the Word version into a folder of its own, v2's searches and v1's final evaluation from their tables, and the MLflow view. No file of the clone had changed afterwards.
+
+**What is left out on purpose**:
+
+- The design gives no result but the few that explain a choice. The final report has them.
+- The Word version is of the final report only. The trial of phase 1 was looked at in macOS's preview and, by the advisor, in LibreOffice; the committed file in macOS's preview. Nobody has opened it in Word yet.
+- `docs/running.md` names what was not run again: everything that needs the data or the cloud.
+- **The deleted table was not brought back.** This milestone touches no cloud, and the restore is the user's to decide.
+
+**What did not change**: every record under `results/`, the lock files, the frozen configs, the code of a tick, `infra/`, `orchestration/`, the images and ci.
+
+**Cost**: nothing. No job, no image, no label. pandoc 3.15 was installed on the laptop with Homebrew; no package is new in the lock.

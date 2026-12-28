@@ -1,21 +1,13 @@
 # Where v2 stands
 
 > Rewritten at the end of every milestone. This is not a history: the history is `docs/v2/decisions_v2.md` and git.
-> Last written: 2026-12-28, in v2-s7-m3, while its phase 1 waits for the review.
+> Last written: 2026-12-28, at the end of v2-s7-m3.
 
 ## Milestone in progress
 
-**v2-s7-m3: the design document, the code map, the README and the Word version** (`docs/v2/milestone_designs_v2.md` §5.27; `docs/v2/decisions_v2.md`, the entries of v2-s7-m3), on branch `v2-s7-m3-documents`.
+**None.** v2-s7-m3 was the last milestone planned for v2. The system is built, locked and evaluated (stages 1 to 5), it has run week by week in the cloud (stage 6), the cloud is cleaned up, and the documents that are read on their own exist (stage 7). **No job of v2 runs in the cloud any more, and nothing deletes there.** v2's service and v1's demo stay.
 
-- **Phase 1 is built and waits for the advisor's review**:
-  - three corrections of the final report, two of them the advisor's;
-  - `docs/v2/proposal_v2.md` and the root `README.md` as outlines, with every number in its place;
-  - the code map, `docs/code_map.md`, whole, with its script and tests;
-  - a trial of the Word version, in a folder that git ignores;
-  - an independent reading by four agents, whose 136 points are checked and worked in.
-- **Phase 2**, after the review: the texts, `docs/running.md`, the committed Word file with its record and test, and two independent readings of the texts.
-
-Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at their final places (v2-s7-m1), and the final report is written (v2-s7-m2). This milestone is the last one planned for stage 7. It reads the repository only: **no job of v2 runs in the cloud any more, and nothing deletes there**. v2's service and v1's demo stay.
+What to read is in the index, `docs/README.md`. For a first look it is the root `README.md`, then the final report, `docs/v2/final_report_v2.md`.
 
 ## Done
 
@@ -276,12 +268,25 @@ Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at thei
   - **Its files are written by `make report`** and never edited by hand; the text is `docs/v2/final_report_v2.source.md`, the numbers and figures are declared in `configs/v2/final_report.yaml`.
   - **Cost**: nothing. No job, no image; matplotlib is in a dependency group that only the tools' environment installs.
   - Merged into `main` on 2026-12-27 (fast-forward, no tag).
+- **v2-s7-m3: the design document, the code map, the README and the Word version** (`docs/v2/milestone_results_v2.md` §11.4; `docs/v2/milestone_designs_v2.md` §5.27; `docs/v2/decisions_v2.md`, the entries of 2026-12-27 and 28), on branch `v2-s7-m3-documents`.
+  - **The design of v2 as it was built**: `docs/v2/proposal_v2.md`, a reference in fourteen sections, each with the files that it describes.
+  - **The map of the code**: `docs/code_map.md`. Every code file and every config stands in it once.
+  - **The front page**, `README.md`, leads with v2, and says who built the project in the user's own account. `docs/running.md` says what can be run, what it needs and where it stops.
+  - **The Word version of the final report**: `docs/v2/final_report_v2.docx`, made by `make report-word`, with a record and a test.
+  - **Three corrections of the final report**, two of them the advisor's. The third is of section 4: the worth of the recall channels had been read from lists of unequal length.
+  - **One registry holds every number** of the report, the design and the front page: 873 numbers from 204 files.
+  - **Three independent readings of the texts** found 66 points, all corrected, and five things that no document had named. One of them is a small table that the clean-up deleted and a further weekly run reads (`docs/v2/mlops_v2.md` §13.6). No code changed for them.
+  - **Cost**: nothing. No job, no image, no label; pandoc is on the laptop only.
+  - Merged into `main` on 2026-12-28 (fast-forward, no tag).
 
 - **Compute and cost** (the user's decision of 2026-12-04): `docs/v2/milestone_results_v2.md` §9 holds every milestone's jobs, hours, computed cost and plan, and the two bills against them (Tables 5 and 7). To the end of stage 5: 381 jobs, 65.1472 USD of the budget of 100 USD; with stage 6, 914 jobs and 86.1668 USD; with the clean-up, 916 jobs and 86.2325 USD. v2-s7-m1, m2 and m3 ran no job.
 
 ## Waits for the user
 
-- **The review of phase 1 of v2-s7-m3**, and what it leaves open to the user: how the README may name the advisor, whose part the record never describes; and the description line of the GitHub repository, which still speaks of v1.
+- **Whether one small table comes back**: `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, which the clean-up deleted and a further weekly run reads (`docs/v2/mlops_v2.md` §13.6). **Until 2027-01-01, 15:20 UTC**, one command restores it; afterwards no command of the project puts a file back into that folder. This repository holds the same bytes.
+- **A look at the finished Word file**, `docs/v2/final_report_v2.docx`, in Word itself. It was seen only in macOS's preview and, as a trial, in LibreOffice.
+- **The description line of the GitHub repository**, which still speaks of v1. The user sets the sentence that was agreed on (2026-12-28).
+- **The tag** of v2, if there is to be one. Tags are the user's. **Its name decides what it starts**: one that begins with `v` or `deploy-` builds v1's two images from the tagged commit and puts them into v1's demo (`.github/workflows/deploy.yml`), and one that begins with `image-` builds three images. Any other name, such as `release-v2`, starts the tests only.
 - **The T4's charge**: neither billing export (2026-12-17, 2026-12-25) has a row for it, although both bill the GPU jobs' N1 hosts. It is 27.43 hours, 11.04 USD computed (derived). Another view of the bill would settle it.
 - **Nothing is resubmitted to Kaggle**: no third submission (the user's decision of 2026-12-15).
 - **The evaluation is not run again** without the user's word. Its result table exists, so the gate refuses a second run in any case. The same holds for m3's added evaluation of T1–T4: its values table exists, so m3's T door refuses another.
@@ -292,7 +297,7 @@ Stage 6 is closed, the cloud is cleaned up (v2-s7-m0), the documents are at thei
 
   | Folder | Objects | GiB | What it holds |
   |---|---|---|---|
-  | `states/s6m2-pipeline-20200923-a1` | 2,342 | 4.946 | the K release: its six models, its Top-12s, and T4's samples and wide table, from which a next tick would start |
+  | `states/s6m2-pipeline-20200923-a1` | 2,342 | 4.946 | the K release: its six models, its Top-12s, and T4's samples and wide table, from which a next tick would start (one small table that it also reads was deleted: `docs/v2/mlops_v2.md` §13.6) |
   | `states/s6m2-pipeline-boot` | 110 | 3.551 | the samples and wide tables of T2 and T3, for the same reason |
   | `inputs/` | 39 | 2.365 | the inputs of every job of v2 |
   | `states/s5m2-kaggle` | 982 | 1.025 | the two Kaggle files, the Top-12s they were written from, and K's models |

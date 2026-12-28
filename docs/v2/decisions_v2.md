@@ -4140,3 +4140,34 @@ Phase 1 ran no cloud job and wrote nothing to the bucket. What it did in the clo
   - E. **"At an equal number of candidates" is wrong for how recall was selected.** The rule compared two unions under the same limit of candidates, and their lists differ by up to 31. The phrase came from the wording rules of v2-s7-m2 (above, the entry of its start). It is corrected in the final report, section 4, "The limits of this stage", and in the design. Figure 4 compares at an equal length, so its words stay.
   - F. The README's section on how the project was built follows the account above.
   - G. In the Word file, a date does not break over two lines.
+
+## 2026-12-28 v2-s7-m3: phase 2 built: the texts, the Word version, and what their readers found
+
+- **What was written**: the design document (`docs/v2/proposal_v2.md`), the front page (`README.md`), a page on what can be run (`docs/running.md`), and the Word version of the final report (`docs/v2/final_report_v2.docx`) with its record and its test. The code map is that of phase 1, with the new files. What came out is `docs/v2/milestone_results_v2.md` §11.4.
+- **The seven changes after phase 1 are made.**
+  - The phrase of change E stood in a third place, the final report's table of sources. It is corrected there too.
+  - The design has two figures of its own, where three were allowed: DCNv2 as it was built, with the parameters of each part, and the six models behind one week's lists with the release that names them.
+  - A test holds that the design and the final report give the same list of what a person chose after the results (change B).
+- **Three agents read the finished texts** and were asked to refute them. They named 66 points: 23 on the README and `docs/running.md`, 43 on the design. Each was checked at its source, all held, and all are corrected.
+- **They found five things that no document had named.**
+  1. **The clean-up deleted one small table that a further weekly run reads**: `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, the record of S2-f1's search. The keep set of v2-s6-m4 took S2-f1's four models and overlooked it, and so did the lists of v2-s7-m0.
+     - Without it, `o3-lgb` and every `o5-shard` of a further run stop. The service and a rollback do not read it.
+     - Nothing is lost: `results/v2_s4_m1/search_parts_S2-f1.csv` holds the same bytes.
+     - It can be brought back until 2027-01-01, 15:20 UTC, with `infra/operate.sh v2-restore-listed`. **It was not**: this milestone touches no cloud, and the user decides (`docs/v2/mlops_v2.md` §13.6).
+  2. **The LightGBM ranker does not take all its settings from its lock.** The learning rate, the leaves, the rows in a leaf and the negatives stand in `configs/v2/rank.lock.yaml`, but the code reads them from that table (`hmrec.final_test.lgb`). It compares only the trees, the seed and the features with the lock. The values are equal, so no result is touched; but a new lock would not change them, and nothing would say so.
+  3. **A stop between a release and its pointer** leaves a week that counts as made and is not served (§12.7 and §16.2 there).
+  4. **Only the latest week can be made again** after its release was withdrawn. The slower way that §9.4 had named is not built either.
+  5. **The retention command accepts a week before the run that closed it has published**, and that run still reads some of its files (§13.1 there).
+
+  The last four were found by reading the code; none has happened. No code changed for any of the five, because this milestone may not change the code of the system. They stand as known limits.
+- **What the final report says differently since the review of phase 1**, besides change E. No number changed; one is new, the first of these:
+  - DCNv2's training and scoring were 22.9% of the cost of the first run for every customer. (The factor of 2.26 beside it is that of one week's buyers.)
+  - The list of what a person decided after the results has one more: the small neural network of pre-ranking was not tuned after its first result.
+  - A lock holds what was chosen and the hash of every model. The report had said "every setting".
+  - The summary, too, says that the longer list was tried after the test weeks were opened, and only reported.
+  - An alert comes when a channel or a stage finds clearly fewer purchases three weeks in a row. MAP@12 is recorded, and no limit watches it.
+  - The places went to the channel that raises the share of purchases found the most for each new candidate.
+  - A stop at the wrong moment would need a person (3), and one small table is missing in the cloud (1).
+- **What a clone can do was tried**: every command that `docs/running.md` gives for a clone without the data ended without an error in a fresh one, on the laptop.
+- **Left to the user**: whether the small table comes back; a look at the finished file in Word, where nobody has opened it yet; the description on GitHub; and the tag, whose name decides what it starts (`docs/v2/status_v2.md`).
+- **Cost**: nothing. No cloud job, no image, no label.

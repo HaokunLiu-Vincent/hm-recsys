@@ -884,8 +884,8 @@ tests/unit/test_final_test_code_rules.py, tests/unit/test_serving_v2_code_rules.
 - **Serve LightGBM alone first.** Two rankers cost {{cost_ratio}} times as much as one, to train and to score
   one week's buyers, and the second adds little. For every customer DCNv2 was {{tick_dcnv2_share}} of a run's cost.
 - **Read every setting of the LightGBM ranker from the lock.** Its learning rate, leaves and
-  negatives come from the record of its search (section 2). A new lock would not change them,
-  unnoticed.
+  negatives come from the record of its search (section 2). A new lock would not change them, and
+  nothing would say so.
 - **Let the choice of places take a step back.** Ours only adds, and another division may find more.
 - **Try small gains together.** Several options of the pre-ranker each stayed below the rule's {{min_improvement}}
   and were dropped. Together they gave {{prerank_locked_gain}} on the same weeks, in a run added after the results.
