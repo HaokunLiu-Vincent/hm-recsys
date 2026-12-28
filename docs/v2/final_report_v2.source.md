@@ -9,7 +9,7 @@ repository. It takes about half an hour.
   Every section here ends with the place where its detail lies.
 - **Its numbers**: a script takes every one of them from a committed file. Section 11 says how, and
   shows how each kind of number is written.
-- **When**: the cloud work ran from {{day_started}} to {{day_finished}}.
+- **When**: the jobs and the clean-up in the cloud ran from {{day_started}} to {{day_finished}}.
 
 Contents: [summary](#1-summary) · [problem and protocol](#2-the-problem-and-the-protocol) ·
 [the system](#3-the-system) · [recall](#4-recall) · [pre-ranking](#5-pre-ranking) ·
@@ -731,8 +731,14 @@ At the end the cloud was cleaned up, by lists that were agreed before: {{objects
 {{images_kept_v1}} of the images for v1's demo. Among the files are both releases with their models,
 the training rows and models that a next weekly run would start from, the predictions of the test
 weeks and of the Kaggle week, the locked models and the inputs. The service answers from the later
-release. One small table that such a run also reads was overlooked and deleted; this repository
-holds a copy of it.
+release.
+
+One small table that such a run also reads had been overlooked: it was deleted on
+{{day_table_deleted}}, found on {{day_table_found}} by an independent reading, and brought back the
+same day, within the {{table_days_kept}} days for which the bucket keeps a deleted file.
+[A committed table](../../results/v2_s7_m4/what_a_run_reads.csv) lists what such a run reads from
+earlier runs, and what of it is still there. Not kept, by decision, are the last week's candidates
+and features of every customer. A further run would need them computed again.
 
 Detail: [MLOps in the record](milestone_results_v2.md#10-stage-6-mlops-for-v2),
 [the design of the weekly run](mlops_v2.md#4-the-tick),

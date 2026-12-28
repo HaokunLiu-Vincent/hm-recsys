@@ -705,6 +705,9 @@ objects_deleted,"54,596",54596.0,count,objects of the bucket that were deleted,r
 images_kept,15,15.0,count,images that were kept,results/v2_s7_m0/image_lists.csv,rows where file=images_keep.csv,report: section 8
 images_deleted,108,108.0,count,images that were deleted,results/v2_s7_m0/image_lists.csv,rows where file=images_delete.csv,report: section 8
 images_kept_v1,nine,9.0,word,images kept for v1's demo,results/v2_s7_m0/images_keep.csv,count of the rows where why=v1's demo*,report: section 8
+day_table_deleted,25 Dec 2026,2026-12-25T15:50:33.185Z,day,the day on which the overlooked table was deleted,results/v2_s7_m4/restore.csv,deleted_at_utc where is_live=yes,report: section 8
+day_table_found,28 Dec 2026,2026-12-28,day,the day on which the overlooked table was found and brought back,results/v2_s7_m4/restore.csv,found_on where is_live=yes,report: section 8
+table_days_kept,seven,7.0,word,days for which the bucket keeps a deleted file,results/v2_s7_m4/restore.csv,days_kept_after_deletion where is_live=yes,report: section 8
 bucket_before_gib,707.1,707.08,gib,the bucket before the clean-up,results/v2_s6_m5/bucket_states.csv,gib where folder=in all,report: section 9
 bucket_before_usd,14.14,14.1416,usd,"its storage a month, before",results/v2_s6_m5/bucket_states.csv,usd_per_month where folder=in all,report: section 9
 bucket_after_gib,13.3,13.286,gib,the bucket after the clean-up,results/v2_s7_m0/storage_after.csv,gib where what=the v2 bucket now,report: section 9

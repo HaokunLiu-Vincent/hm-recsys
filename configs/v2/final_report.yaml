@@ -289,6 +289,9 @@ sources:
   images_keep_list:
     file: results/v2_s7_m0/images_keep.csv
     holds: the images that were kept, and why
+  restored_table:
+    file: results/v2_s7_m4/restore.csv
+    holds: the one deleted file that was brought back, and when
   plans_s2:
     file: results/v2_s2_m*/job_plan.csv
     files: 2
@@ -1928,6 +1931,15 @@ numbers:
   images_kept_v1:
     {what: "images kept for v1's demo", kind: word, source: images_keep_list,
      rows: {why: "v1's demo*"}, column: digest, take: count}
+  day_table_deleted:
+    {what: the day on which the overlooked table was deleted, kind: day, source: restored_table,
+     rows: {is_live: "yes"}, column: deleted_at_utc}
+  day_table_found:
+    {what: the day on which the overlooked table was found and brought back, kind: day, source: restored_table,
+     rows: {is_live: "yes"}, column: found_on}
+  table_days_kept:
+    {what: days for which the bucket keeps a deleted file, kind: word, source: restored_table,
+     rows: {is_live: "yes"}, column: days_kept_after_deletion}
   bucket_before_gib:
     {what: the bucket before the clean-up, kind: gib, source: bucket_before,
      rows: {folder: in all}, column: gib}

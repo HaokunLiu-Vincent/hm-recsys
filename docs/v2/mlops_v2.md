@@ -1003,7 +1003,7 @@ What deleting an image costs in reproducibility: an image can be built again fro
 |---|---|---|
 | What the live service reads | `states/s6m2-pipeline`, whole: the pointer, both releases with their serving forms, the pipeline's records | 0.291 |
 | What a rollback's check reads | of the T4 attempt's work state: the 618 files that the T4 release's manifest names (its three models and the two served orders). A rollback reads each and compares its sha256 (`hmrec.tick_v2.pointer.changed_files`); without them a rollback to T4 is refused. The K release's 618 files lie in the next row | 0.062 |
-| What a next tick would start from | of the K attempt's work state: the two chains, K's models, T4's samples and wide table, K's lists; of the bootstrap: the samples and wide tables of T2 and T3. (One small table that a tick also reads was overlooked here: §13.6) | 8.497 |
+| What a next tick would start from | of the K attempt's work state: the two chains, K's models, T4's samples and wide table, K's lists; of the bootstrap: the samples and wide tables of T2 and T3. (One small table that a tick also reads was overlooked here. It was deleted, and is back since 2026-12-28: §13.6) | 8.497 |
 | The frozen predictions of T | `states/s5m0-test`: the five orders of T1–T4 and the tables that name them by sha256 | 0.042 |
 | What the two Kaggle files were made from | `states/s5m2-kaggle`: the two files, the lists they were written from, and K's models | 1.025 |
 | The inputs | `inputs/`, whole | 2.365 |
@@ -1032,6 +1032,7 @@ The user's decisions of 2026-12-25 and 2026-12-26 (`docs/decisions.md`). `docs/p
 | Services, jobs, schedules, policies, BigQuery tables | 21, v2's live service and v1's demo among them | 8: the drill service, and seven tables that read a deleted file |
 
 - `objects_keep.csv` and `objects_delete.csv` hold one row per object (key, bytes, hash). Together they are the whole bucket, each object on exactly one of them. `images_keep.csv` and `images_delete.csv` do the same for the registry, and `resources.csv` says keep or delete, and why, for everything else.
+- **One object of the delete list is back since 2026-12-28**, the small table below. The bucket holds that object and its 485 bytes more than the listing after the clean-up counted (`bucket_after.csv`).
 - The two loose markers are zero-byte objects, of the kind that a mount writes for a folder. m5's listing went folder by folder and could not see them. Deleting them hides nothing: the live service mounts `states/s6m2-pipeline` alone, and `inputs/` has no such marker, although jobs of every stage read below it.
 
 **A deletion is decided from a committed file, never from a pattern.** `infra/operate.sh v2-delete-listed` sends one request per whole key of the committed delete list. It refuses to delete
@@ -1063,19 +1064,35 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 **The registry's stored size follows later than the deletion.** All 108 images were gone by 02:06 UTC on 2026-12-26, but at 02:22 UTC the registry still gave 185,799,472,980 bytes stored, against 185,799,884,111 the day before (`storage_after.csv`, `storage_plan.csv`). Read again at 03:49 UTC, 1 h 43 min after the last image went, it was the same, 173.04 GiB. **Read at 06:21 UTC, 4.26 hours after it, it had fallen to 13,871,564,082 bytes, 12.92 GiB** (`registry_stored_size.csv`, one row per reading). Google's page on managing images says that deleting an image does not delete its layers at once, and that unreferenced layers are deleted daily (read on 2026-12-26; it names no time for the stored size or for the bill). The 15 images that stay add up to 11.67 GiB. `bash infra/operate.sh v2-idle-resources` prints the stored bytes.
 
-**One small table that a tick reads went too** (found on 2026-12-28 by an independent reading of the design, v2-s7-m3). `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, is the record of S2-f1's search. The keep set of §13.5 took S2-f1's four models and overlooked it.
+**One small table that a tick reads went too, and came back.** `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, is the record of S2-f1's search. The keep set of §13.5 took S2-f1's four models and overlooked it, and so did the lists of this milestone. It was deleted on 2026-12-25, found on 2026-12-28 by an independent reading of the design (v2-s7-m3), and brought back the same day by the user's decision (v2-s7-m4), within the seven days of the soft delete.
 
-- **What reads it**: `hmrec.final_test.lgb.s2f1_config` takes the LightGBM ranker's learning rate, leaves, rows in a leaf and negatives from it. `configs/v2/rank.lock.yaml` holds the same values, but the code neither reads them there nor compares the two.
-- **What it stops**: `o3-lgb` and every `o5-shard` of a further tick, with `KeyError: 'S2-f1'`. That was tried on made-up folders with the run's own function; with the table in its place the function gives the locked values. Neither the service nor a rollback reads it.
-- **Nothing is lost**: `results/v2_s4_m1/search_parts_S2-f1.csv` holds the same bytes (crc32c `r9ODjg==`, as in `objects_delete.csv`), and this one file is enough.
-- **How it comes back**: `bash infra/operate.sh v2-restore-listed states/s4m1-lgb/results/search_parts_S2-f1.csv`, until 2027-01-01, 15:20 UTC. It was not run: this milestone touches no cloud, and the restore is the user's to decide.
+- **What reads it**: `hmrec.final_test.lgb.s2f1_config` takes the LightGBM ranker's learning rate, leaves, rows in a leaf and negatives from it. `configs/v2/rank.lock.yaml` holds the same values, but the code neither reads them there nor compares the two. **This stays as it is**: no code was changed for it.
+- **What was at stake**: without it `o3-lgb` and every `o5-shard` of a further tick stop, with `KeyError: 'S2-f1'`. That was tried on made-up folders with the run's own function. Neither the service nor a rollback reads it.
+- **How it came back**: by one run of `bash infra/operate.sh v2-restore-listed states/s4m1-lgb/results/search_parts_S2-f1.csv`, at 09:05 UTC. Before it the object was not live. After it, it was, with the 485 bytes and the crc32c `r9ODjg==` of its row in `objects_delete.csv` and of the committed copy, `results/v2_s4_m1/search_parts_S2-f1.csv` (`results/v2_s7_m4/restore.csv`, `object_state.csv`).
+- Its deleted version stays beside it until its own seventh day, 2027-01-01, 15:50 UTC.
+
+**What a tick after K would read outside its own state.** v2-s7-m3 searched the code of a tick for the calls that name another state, and set what it found against the two lists of this milestone. It was read, not run. `results/v2_s7_m4/what_a_run_reads.csv` is that comparison, with the objects and bytes of each row:
+
+| What | Read by | Now |
+|---|---|---|
+| The inputs | every task but `guard` and `o4-ready` | kept |
+| The record that the bootstrap is complete | `guard` | kept |
+| The training rows of T2 and T3, in the bootstrap, and of T4, in the K attempt's work state | `o2-prerank` (the pre-ranker's); `o3-lgb` and `o4-dcn` (the rankers', with the wide tables) | kept |
+| Both chains' checkpoints after T4, from which the next updates start | `c4-chain-r6` and `c4-chain-r12`; `o8-publish` for its check `trace` | kept |
+| The small table | `o3-lgb` and every `o5-shard` | **restored on 2026-12-28** |
+| Of K's 18 shards: the Top-12 of every order | `c3-samples` | kept |
+| Of K's 18 shards: the candidates, the table, the panel and the wide table, 73.4 GiB (derived) | `c3-samples`, to close K | **deleted by the user's decision** of 2026-12-25 |
+| Of K's first shard: the vectors of R6 and R12, R5's factors, R4's lists | `o8-publish`, for the signals of an update (since v2-s6-m3) | **deleted by the same decision** |
+
+- **No task reads** the base and the start of both chains that the recall lock names (`states/s2m0-recall`), because an update starts from the checkpoint of the release before. None reads K's own four models either; a rollback to K reads three of them, the pre-ranker and the two rankers. Both groups are kept, and are on the table.
+- **What was kept is not enough for a tick after K.** It would need data of a later week, K's shards computed again, and new code (`docs/v2/proposal_v2.md` §8, "The clock"). A part of that code: `week_states` looks for a training week in the bootstrap and in the tick's own state only, and T4's rows lie in the K attempt's. And the state was made by m2's code, which later code does not continue (§8.4).
 
 **What can no longer be done:**
 
 | What | Afterwards | What it would take |
 |---|---|---|
 | A rollback of the live service, and back | still possible: both releases stay whole, each with its six models | nothing (shown on the mirror) |
-| A tick after K | not possible, as before: the data end on 2020-09-22. Its starting material stays, but for one small table (below) | data of a later week. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
+| A tick after K | not possible, as before: the data end on 2020-09-22. The training rows, the checkpoints and the small table that it would read are there (above) | data of a later week, and new code. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
 | Making K again after its release was withdrawn (§9.3) | gone. The service can still fall back to the T4 release | K's update starts from the T4 release's two chain checkpoints, which stay. K's close reads the T4 week's shards, which go. They would have to be computed again first, from `inputs/` and the T4 release's six models. **This is what the 17 objects change**: without them R12's checkpoint, whose chain ran before the update was deterministic (v2-s6-m3), would have been another one, and so would every score that reads its vectors |
 | Reading a past week's candidates, tables, panels or scores, or a candidate model that no lock names | gone with its state. The result tables stay in `results/` | computing it again from `inputs/`, with the code at its commit, at about the stage's recorded cost: 2.62, 19.15, 11.67, 19.28, 12.43 and 21.02 USD computed for the stages 1 to 6 (the `jobs.csv` tables). A model trained on a GPU does not come out bit for bit |
 | Repeating a drill, or reading its state | gone. Each drill's tables, lines and verdict are in `results/v2_s6_m4/` and `results/v2_s6_m5/` | the drill's plan again, on a new state |
