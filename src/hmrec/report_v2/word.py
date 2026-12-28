@@ -6,14 +6,16 @@ It cannot know everything that paper needs, so the report goes through this modu
     pandoc reads the report -> prepared() changes what it has read -> pandoc writes the Word file
 
 The changes: links into this repository lead to GitHub, a picture and its caption become one
-figure, small print gets a style, and a table's columns get widths that fit their texts. How the
-file looks is hmrec.report_v2.word_look, and what is in it hmrec.report_v2.word_record.
+figure, small print gets a style, a day stays on one line, and a table's columns get widths that fit
+their texts. How the file looks is hmrec.report_v2.word_look, and what is in it
+hmrec.report_v2.word_record.
 
 A text that pandoc has read is a tree of nodes: `t` names the sort of a node and `c` holds its
 content. The sorts and their contents are described in pandoc's module Text.Pandoc.Definition.
 """
 
 import copy
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
@@ -22,6 +24,7 @@ from posixpath import basename
 from typing import Any
 
 from hmrec.config import check_keys, get_date, get_float, get_str, load_yaml
+from hmrec.report_v2.formats import MONTHS
 from hmrec.report_v2.links import leads_into_the_repository, path_from_root
 
 CONFIG = "v2/final_report_word.yaml"
@@ -31,6 +34,11 @@ Tree = dict[str, Any]  # a node of a text as pandoc has read it, or the whole te
 
 TABLE_TEXT, SMALL_PRINT = "Table Text", "Small Print"  # styles that word_look adds to pandoc's
 NO_ATTRIBUTES = ["", [], []]
+
+# A day as the report writes it, with a bracket before it or a sign after it.
+DAY = re.compile(rf"\(?\d{{1,2}} (?:{'|'.join(MONTHS)}) \d{{4}}\D*")
+DAY_SORTS = ["Str", "Space", "Str", "Space", "Str"]  # the nodes that pandoc reads it as
+NO_BREAK = "\u00a0"  # a space at which no line ends
 
 POINTS_PER_CM = 72 / 2.54
 # As a share of the size of the type. With Word's fonts an average letter of the report's tables
@@ -146,7 +154,7 @@ def prepared(tree: Tree, settings: WordSettings) -> Tree:
     if not blocks or blocks[0]["t"] != "Header" or blocks[0]["c"][0] != 1:
         raise ValueError(f"{settings.text} does not begin with its title")
     title = blocks[0]["c"][2]
-    blocks = [_small_print(block) for block in _with_captions(blocks[1:])]
+    blocks = [_small_print(block) for block in _with_captions(_with_whole_days(blocks[1:]))]
     for node in _nodes(blocks):
         content: Any = node.get("c")
         if node["t"] == "Header":
@@ -198,6 +206,31 @@ def on_github(target: str, settings: WordSettings) -> str:
     path = path_from_root(target, settings.text)
     view = "tree" if path.partition("#")[0].endswith("/") else "blob"  # a folder, or a file
     return f"{settings.repository}/{view}/{settings.branch}/{path}"
+
+
+def _with_whole_days(value: Any) -> Any:
+    """The same nodes, with the three words of each day made one, so that no line ends inside it."""
+    if isinstance(value, dict):
+        return {name: _with_whole_days(content) for name, content in value.items()}
+    if not isinstance(value, list):
+        return value
+    nodes = [_with_whole_days(item) for item in value]
+    # Three words and the two spaces between them; from the end, because a day takes away places.
+    for start in range(len(nodes) - 5, -1, -1):
+        day = _day(nodes[start : start + 5])
+        if day:
+            nodes[start : start + 5] = [{"t": "Str", "c": day.replace(" ", NO_BREAK)}]
+    return nodes
+
+
+def _day(nodes: Sequence[Any]) -> str:
+    """The day that these nodes are, such as "3 Jun 2020"; "" if they are something else."""
+    sorts = [node["t"] if isinstance(node, dict) else "" for node in nodes]
+    # Where a line of the Markdown file ends inside a day, pandoc reads a "SoftBreak".
+    if ["Space" if sort == "SoftBreak" else sort for sort in sorts] != DAY_SORTS:
+        return ""
+    text = plain_text(nodes)
+    return text if DAY.fullmatch(text) else ""
 
 
 def _with_captions(blocks: Sequence[Tree]) -> list[Tree]:
@@ -294,7 +327,8 @@ def column_widths(columns: Sequence[Sequence[str]], letters: int) -> list[float]
     whole = [max(len(text) for text in column) + CELL_MARGIN for column in columns]
     if sum(whole) <= letters:
         return [width / letters for width in whole]
-    words = [max((len(word) for text in column for word in text.split()), default=0)
+    # split(" ") and not split(): that one would also part a day at its spaces without a break.
+    words = [max((len(word) for text in column for word in text.split(" ")), default=0)
              for column in columns]  # fmt: skip
     least = [min(word, LONGEST_WORD) + CELL_MARGIN for word in words]
     left = letters - sum(least)

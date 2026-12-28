@@ -111,6 +111,8 @@ def test_the_file_must_hold_the_text_and_the_figures_that_went_in() -> None:
              "blocks": [{"t": "Para", "c": [{"t": "Str", "c": "report"}]}]}  # fmt: skip
     figure = {"what": "figure", "name": "a.png", "value": sha256("a picture")}
     assert faults(made, given, [figure]) == []
+    # A space does not count, of whatever sort it is: a day has two at which no line ends.
+    assert faults(word_file("A\u00a0report"), given, [figure]) == []
     assert faults(word_file("A repor"), given, [figure]) == [
         "the text is not the text of the report"
     ]

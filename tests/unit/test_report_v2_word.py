@@ -131,6 +131,24 @@ def test_small_print_gets_a_style_and_other_html_is_refused() -> None:
         through(para(*words("One"), html("<br>")))
 
 
+def test_a_day_stays_on_one_line() -> None:
+    day = {
+        "t": "Str",
+        "c": "3\u00a0Jun\u00a02020",
+    }  # its two spaces are of the sort without a break
+    space, line_end = {"t": "Space"}, {"t": "SoftBreak"}
+    text = through(
+        para(*words("Until (3 Jun 2020), and on 30"), line_end, *words("Jun 2020: 3 in June.")),
+        table(("From", "Weeks"), ("3 Jun 2020", "4")),
+    )
+    with_signs = [{"t": "Str", "c": f"{before}\u00a0Jun\u00a02020{after}"}
+                  for before, after in (("(3", "),"), ("30", ":"))]  # fmt: skip
+    assert text["blocks"][1] == para(*words("Until"), space, with_signs[0], space, *words("and on"),
+                                     space, with_signs[1], space, *words("3 in June."))  # fmt: skip
+    cells = [cell[4][0]["c"][1] for cell in text["blocks"][2]["c"][4][0][3][0][1]]
+    assert cells == [[para(day)], [para(*words("4"))]]
+
+
 def test_a_table_gets_its_widths_a_bold_head_and_its_style() -> None:
     # 100 letters on a line: 72 points take 2.54 cm, and a letter 0.55 * 10 = 5.5 points.
     wide = replace(SETTINGS, paper_cm=(550 * 2.54 / 72 + 0.001, 30.0), margin_cm=0.0,
@@ -150,6 +168,9 @@ def test_a_wide_table_keeps_every_word_whole() -> None:
     # On 40 letters: 5 + 3 and 8 + 3 for the longest words. The 21 left go to the first column,
     # because the second one lacks nothing.
     assert column_widths([[sentence], ["0.041464"]], 40) == [29 / 40, 11 / 40]
+    # A day is one word: its spaces are of the sort at which no line ends. So it asks for 10 + 3.
+    day = "3\u00a0Jun\u00a02020"
+    assert column_widths([[sentence], [day]], 40) == [27 / 40, 13 / 40]
     # A path of 60 letters may break: it asks for 34 of them, and so does its column.
     path, few = "x" * 60, "y" * 10
     # 34 + 3 and 10 + 3 of 60 letters, and the first column lacks the other 26: it gets the 10 left.
