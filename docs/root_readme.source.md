@@ -96,8 +96,8 @@ all; without a stop it is planned at {{close_run_plan_usd}}.
   so was a release that a failed check stopped.
 - **It watches itself**: the purchases that arrive, the quality of last week's lists, the scores
   that its models lean on, and its cost. An email goes to a person when a run stops, when a release
-  is refused, or when quality stays low for three weeks, among others. A cancelled run raises no
-  alert.
+  is refused, or when a stage finds clearly fewer purchases for three weeks, among others. A
+  cancelled run raises no alert.
 - **We broke it on purpose**, each time on a copy. The report says
   [what happened](v2/final_report_v2.md#the-drills), and
   [at which scale each property was shown](v2/final_report_v2.md#at-which-scale-each-property-was-shown).

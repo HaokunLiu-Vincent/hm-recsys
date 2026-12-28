@@ -576,10 +576,10 @@ decides what to serve and publishes it. The customers are cut into {{shards}} gr
 free.
 
 **The first run for every customer cost what was planned, but took longer.** It cost {{tick_usd}}
-USD, against {{tick_plan_usd}} USD planned, and took {{tick_seconds}}. The plan had counted on
-{{parallel_shards}} groups side by side, but only three ran at once, and machines came late. This
-run had no served week to close. It copied the two neural recall models and the training rows that
-the final test had used.
+USD, against {{tick_plan_usd}} USD planned, and took {{tick_seconds}}. DCNv2 was
+{{tick_dcnv2_share}} of that cost. The plan had counted on {{parallel_shards}} groups side by side,
+but only three ran at once, and machines came late. This run had no served week to close. It copied
+the two neural recall models and the training rows that the final test had used.
 
 **It gives the lists of the final test.** The week was one of the test weeks. LightGBM's list is the
 same for all {{same_lists_lightgbm}} customers who bought in it, and the blend's for
@@ -632,7 +632,8 @@ nearly equal scores can change places.
 ### Monitoring and alerts
 
 **The weekly run watches itself**: the purchases that arrive, what each channel finds, the quality of
-last week's lists, and its own cost. A drop that lasts three weeks raises an alert.
+last week's lists, and its own cost. If a channel or a stage finds clearly fewer purchases three
+weeks in a row, an alert is raised. MAP@12 is recorded, and no limit watches it.
 
 **Some scores need more than that.** The rankers lean on the scores of the sequence model and of
 co-purchase, but no channel's recall watches these. So they are watched in layers, together with the
@@ -697,6 +698,9 @@ failure for one group on try {{tries_one_shard}}. The fault lay in the drill's o
   one of the two neural recall models asks its file for the week it was trained on. At full size, a
   wrong file found by the task that updates it would cost about {{stop_early_usd}} USD, and one
   found only by the last check about {{stop_late_usd}} USD.
+- **A stop at the wrong moment would need a person.** The last task writes the release and then
+  moves the pointer to it. If it ends in between, the week counts as made, and no later run repairs
+  it. This was found by reading the code; it never happened.
 - **Two acceptance rules were wrong** and had to be corrected after a result. The rows that failed
   first stay recorded as failed.
 

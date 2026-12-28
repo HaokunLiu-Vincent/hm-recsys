@@ -517,8 +517,7 @@ through a few doors, and each writes the read down first.**
 ## 8. The weekly run
 
 **One run closes the week that just ended and opens the next. The functions of the final test
-compute the models, the features and the scores. New code puts them in order, moves and checks
-files, and decides what to publish.**
+compute models, features and scores. New code puts them in order and decides what to publish.**
 
 ![Gantt chart: first the tasks that close the week before, short in this first run, then the training of the models, then eighteen groups of customers, a few side by side, and last the publishing.](figures/tick.png)
 
@@ -526,10 +525,11 @@ files, and decides what to publish.**
 
 ### The tasks
 
-A run for every customer has 49 tasks of fifteen kinds today. **Two such runs were made, and they
-had 48**, because `o4-ready` came after them. So did the repeatable update of the sequence model,
-the check `trace`, the question to a model's file (section 10) and the limits of section 11. These
-ran with 68,984 customers. The final report lists
+A run for every customer has 49 tasks of fifteen kinds today. **The two that were made had 48**,
+because `o4-ready` came after them, and the second was stopped once and resumed. What else came
+later: a faster `c3-samples`, the repeatable update of the sequence model, the check `trace`, the
+question to a model's file (section 10) and the limits of section 11. All of it ran with 68,984
+customers. The final report lists
 [what was shown at which scale](final_report_v2.md#at-which-scale-each-property-was-shown).
 
 | Task | What it does | Waits for | Machine | Limit, minutes |
@@ -540,7 +540,7 @@ ran with 68,984 customers. The final report lists
 | `c2-evaluate` | measures the lists that the closed week was served | `c3-samples` | CPU | 30 |
 | `c4-chain-r6` | updates the two-tower model | `c1-ingest` | GPU | 30 |
 | `c4-chain-r12` | updates the sequence model | `c1-ingest` | GPU | 30 |
-| `o1-base` | cuts the customers into groups and fits matrix factorisation once | the closing half | CPU | 30 |
+| `o1-base` | cuts the customers into groups and fits matrix factorisation once | the closing half (its own inputs need only `c1-ingest`) | CPU | 30 |
 | `o2-prerank` | trains the pre-ranker | the closing half | CPU | 30 |
 | `o3-lgb` | trains the LightGBM ranker | the closing half | CPU | 45 |
 | `o4-dcn` | trains DCNv2 | the closing half | GPU | 45 |
@@ -551,8 +551,8 @@ ran with 68,984 customers. The final report lists
 | `o8-publish` | checks the release, publishes it, writes the monitoring | `o7-decide` | CPU | 60 |
 
 - The tasks that begin with "c" close the week that ended. Those that begin with "o" open the next
-  one. They need the closed week's training rows and the updated models, so none of them starts
-  before all of the first have ended well.
+  one. Most need the closed week's training rows or the updated models, and the orchestrator lets
+  none of them start before all of the first have ended well.
 - Each task is a container on a machine of its own. The orchestrator is Vertex AI Pipelines. It
   decides the order, and the project's own records decide what is finished.
 - **The first run of a state** has no week to close and nothing to update. It starts from models,
@@ -563,15 +563,16 @@ ran with 68,984 customers. The final report lists
 - The customers are cut into eighteen groups of at most 76,222. That is about one week's buyers, the
   size at which the time and the memory of every step had been measured. At most four groups are in
   work at a time: the region allows three of the CPU machines at once, and a further one waits.
-- For the code a group is a week of its own, with all its folders. So the functions of the final
-  test run on it unchanged.
+- For the code a group is a week of its own, so the final test's functions run on it unchanged.
 - When a week closes, its buyers are spread over all groups. `c3-samples` moves their rows and lists
   together, and computes no feature again. `c2-evaluate` measures those lists, so it comes second.
 
 ### The clock
 
 - **Today the weeks are a fixed list of two**, because the data end there. A run takes the first
-  week of the list that has no release in force. A further week needs a longer list.
+  week of the list that has no release, or only withdrawn ones.
+- **A further week needs new code as well as a longer list.** The calendar adds one week after the
+  last test week, and the door to the answers opens for one week (section 7).
 - No task asks for today's date. The scheduler only starts a run.
 - The second task writes a copy of the purchases that ends the day before the anchor. The later
   tasks read this copy, so a later purchase is not there to be read.
@@ -584,7 +585,11 @@ ran with 68,984 customers. The final report lists
 - An attempt goes on only with the code and the images that opened it. With new code the week starts
   again as a new attempt, and closing the old one is a person's decision.
 - No two tasks that can run at the same time write the same file.
-- Every try writes a record when it starts. So the next run finds a killed try and writes it down.
+- Every try writes a record when it starts, except those of the tasks that decide. So the next run
+  finds a killed try and writes it down.
+- **One stop needs a person.** `o8-publish` writes the release first and then moves the pointer. If
+  it ends in between, the week counts as made, no later run repairs it, and the service keeps the
+  old lists. A person then moves the pointer. This was read in the code; it never happened.
 - If the platform starts a container twice, the second one leaves without doing anything.
 
 ### What makes two runs of one week equal
@@ -593,7 +598,8 @@ ran with 68,984 customers. The final report lists
   the same weights to the last bit.
 - LightGBM gives the same model on the same machine type with the same number of threads.
 - Two fits of matrix factorisation can differ in the last digits. So a run fits once for all groups.
-- DCNv2's training on a GPU cannot be repeated to the last bit. So a few served lists can change.
+- DCNv2's training on a GPU does not repeat to the last bit, so a few served lists can change. What
+  made the updates repeatable was not tried on it.
 
 | Code that this section describes | Configs |
 |---|---|
@@ -601,8 +607,7 @@ ran with 68,984 customers. The final report lists
 
 ## 9. Releases and the service
 
-**One week's models, lists and serving files are one release. It is published, rolled back or
-withdrawn as a whole.**
+**A week's models, lists and serving files are one release. It is published or undone as a whole.**
 
 ### What a release names
 
@@ -611,9 +616,9 @@ withdrawn as a whole.**
   - the two updated models, each with the model it came from;
   - the one fit of matrix factorisation, the training rows and the serving files.
 - It also names the commit, the images, the locks and the frozen configs. The candidates and the
-  feature tables are not in it. They can be made again from what is.
-- A release is **published**, **degraded** (without DCNv2) or a **rehearsal** (made in a test state,
-  and never served). A withdrawal is a second file beside the manifest.
+  feature tables are not in it. They can be made again from what is, and from earlier purchases.
+- A release is **published**, **degraded** (without DCNv2: two trained models and LightGBM's lists)
+  or a **rehearsal** (from a test state, never served). A withdrawal is a second file beside it.
 
 ### The checks before it is published
 
@@ -643,18 +648,19 @@ If one fails, nothing is published, the service keeps what it has, and the attem
 - The service follows one small file, the pointer. It names a release and the hash of its manifest.
 - Three things may move it: publishing, a rollback and a withdrawal. Each move is written down.
 - A **rollback** goes to an earlier release, or forward again. It refuses a release that is missing,
-  withdrawn, a rehearsal or changed, and one that the service could not load. It changes what is
-  served and nothing else.
+  withdrawn or a rehearsal, one with a changed file among the 618, and one that the service could
+  not load. It changes what is served and nothing else.
 - A **withdrawal** marks a release as never to be served again. If it is the one in force, the
   pointer goes back first. Without an earlier release that can be served, the withdrawal is refused.
-- **The next updates start from the latest release that was not withdrawn.** So after a withdrawal a
-  person starts a new run, and it makes the week again. If a run of the week after it is still open,
-  that attempt has to be ended first.
+- **The next updates start from the latest release that was not withdrawn.** So after the latest
+  release was withdrawn, a new run makes its week again. An open attempt of the week after it has to
+  be ended first.
+- **Only the latest week can be made again so.** For an older one the check `next_week` refuses the
+  new release at the end of the run, and the next run begins with the same week again.
 
 ### A week without DCNv2
 
-- If DCNv2 fails, every customer gets LightGBM's list. No release mixes the two, so a week has one
-  served order to be measured by.
+- If DCNv2 fails, every customer gets LightGBM's list, so the week still has one order to measure.
 - The files decide, not the orchestrator: a task looks which lists are complete for every group. If
   LightGBM's are not complete either, nothing is published.
 - The release is marked as degraded, an alert is sent, and the run still counts as failed.
@@ -663,14 +669,13 @@ If one fails, nothing is published, the service keeps what it has, and the attem
 
 - It looks a customer up in the release's serving files. A customer it does not know gets the most
   popular articles among customers without an age.
-- Every 60 seconds it reads the pointer. A new release is loaded completely beside the old one
-  before the two are exchanged. If it does not load, the old one stays and an alert is sent.
+- Every 60 seconds each running copy reads the pointer. It loads a new release completely beside the
+  old one before it exchanges the two. If it does not load, the old one stays and an alert is sent.
 - It refuses a withdrawn release, a rehearsal, and files that differ from the manifest. As long as
   it has no release, it answers that it is not available.
 - It has two addresses, one for a customer's list and one for its health. It answers only calls with
   credentials, can only read the state, and stops when nobody calls.
-- It writes no customer's number into its log. The platform keeps a log of its own, and there the
-  number is part of the address.
+- Its log holds no customer's number. The platform's own log does, as a part of the address.
 
 | Code that this section describes | Configs | Locks |
 |---|---|---|
@@ -695,14 +700,12 @@ week to week are also asked what they are.**
 
 - Every week three of them are trained from nothing, and matrix factorisation is fitted again. The
   other two are updated, so a wrong update would live on in every later week.
-- **A release moves as one.** A rollback changes all lists at once, and no model leaves its release.
-- **A feature leads back to its model.** The record of each table names the vectors it was computed
-  from and the models behind them. The co-purchase score has no model. Its lists of partners are
-  named instead.
-- **A record can be wrong together with its file.** In a drill, a sequence model that was several
-  updates old stood under the new one's name, and every record agreed. All checks passed, and the
-  rehearsal release was published. Only the monitoring flagged it, and it would not have flagged a
-  model one to three updates old.
+- **A release moves as one**: a rollback moves the pointer, and no model leaves its release.
+- **A feature leads back to its model.** The record of each table that a run makes names the vectors
+  it was computed from and the models behind them; for the co-purchase score, the lists of partners.
+- **A record can be wrong together with its file.** In a drill, an old sequence model stood under
+  the new one's name, and every record agreed. All checks passed, and the rehearsal release was
+  published. Only the monitoring flagged it. It misses a model that is one to three updates old.
 - **Since then the file is asked for its week**, and an update that changed no weight stops the run.
 - **What the two do not see**: an update on the wrong rows that saves the right week, and a file
   whose own words were changed. Neither says that an update was a good one.
@@ -730,29 +733,32 @@ whether it behaves like the weeks before it.
 
 - The run watches four columns: the dot products of the two-tower model, the sequence model and
   matrix factorisation, and the co-purchase score. The channels behind two of them have no places,
-  so no recall figure would show that they broke.
+  so no channel's recall would show that they broke.
 
 | Layer | What is measured | When | The limit |
 |---|---|---|---|
-| The update | the loss of the two updated models, broken vectors, how far an article's vector turned, and how many of its 20 nearest neighbours stayed, for 1,000 articles | the same week | four standard deviations from the mean of past weeks, on the side that is worse |
+| The update | the loss of the two updated models; broken vectors, of all articles and of the first group's customers; and for the 1,000 articles that sold most in a month, how far the vector turned and how many of its 20 nearest neighbours stayed | the same week | four standard deviations from the mean of past weeks, on the side that is worse |
 | The distribution | how the column's values are spread, against the week before (PSI) | the same week | the same, and at least 0.1 |
-| The strength | recall of the 800 candidates in the order of this score alone | a week later | 10% below the mean of the four weeks before |
+| The strength | recall of the first 300 of the 800 candidates, in the order of this score alone | a week later | 10% below the mean of the last four weeks that have a value |
 | The gain | the column's share in what the trees gained | the same week | none, it is only recorded |
 
 - For matrix factorisation the length of the vectors is watched as well, and both sides count.
 - The limits of the first two layers were computed once, from fourteen and ten past weeks. A signal
   needs at least eight to have one. They were committed before the first run that they judged.
+- **They fit customers who were not chosen by a purchase.** Those of the smaller runs had all bought
+  in one week. In the week after it their co-purchase score is flagged, though nothing is broken.
 
 ### The other signals
 
-- **The same week**: missing values in a feature (more than 5 points away), a feature's mean (50%),
-  and the output (25%): candidates per customer, different articles served, and how far the two
-  rankers agree.
+- **The same week**: missing values in a feature (more than 5 points away), the mean of a feature or
+  of a ranker's scores (50%), and the output (25%): candidates per customer, in all and by channel;
+  how many different, popular and new articles are served; how many customers have no earlier
+  purchase; and how far the two rankers agree.
 - **A week later**: the recall of each channel, of the 800 candidates and of the kept articles, each
-  more than 10% below.
+  more than 10% below. **MAP@12 is recorded, and no limit watches it fall.**
 - Each is compared with the mean of the four weeks before it, of runs of its own kind. A signal
-  without them is recorded and judged by nobody. **No run has had them yet**; a drill judged these
-  rules on made-up weeks.
+  without them is recorded and judged by nobody. **No run has had them yet.** A drill judged one
+  signal, the recall of one channel, on made-up weeks.
 - Two comparisons need no earlier week. The served order has to beat a plain combination of the
   channels' ranks, and the blend has to beat LightGBM alone.
 
@@ -760,13 +766,13 @@ whether it behaves like the weeks before it.
 
 | What happens | What the run does | The line it writes |
 |---|---|---|
-| The new week has less than 50% or more than 200% of the usual purchases, or none on its first or last day | stops before anything is computed | `input_check_failed` |
+| The new week has less than 50% or more than 200% of the mean purchases of the weeks before, or none on its first or last day | stops before anything is computed | `input_check_failed` |
 | A task fails, or reaches its time limit | the tasks that wait for it do not start; a later run goes on from there | `step_failed` |
 | A check of the release fails | publishes nothing | `publish_refused` |
 | DCNv2 fails | serves LightGBM alone | `release_degraded` |
 | The update or the distribution of a watched score leaves its limit | goes on | `score_source_flag` |
 | A flag about the closed week comes back three weeks in a row, the strength of a score among them | goes on | `quality_alert` |
-| A run for every customer costs more than the worst case of its plan | goes on | `tick_cost` |
+| When it publishes, a run has cost more than the worst case of its plan | goes on | `tick_cost` |
 | The service cannot load a release | the service keeps the old one | `prediction_set_load_failed` |
 
 - The failed task behind the first, third and fourth row writes `step_failed` as well.
@@ -775,8 +781,7 @@ whether it behaves like the weeks before it.
 - **How a line becomes an email.** There are ten policies: one for each kind of line above, one for
   a pipeline run that failed, and one that watches v1's job. A policy sends at most one email every
   few minutes, and further lines join an incident that is still open.
-- **Whom nobody tells.** A run that a person cancels ends without an alert. Only a task that was at
-  work and is asked to stop writes a line.
+- **A cancelled run tells nobody.** Only a task that was at work and is asked to stop writes a line.
 - No alert changes a setting.
 
 | Code that this section describes | Configs |
@@ -813,8 +818,7 @@ whether it behaves like the weeks before it.
 
 ### How a cost is computed
 
-- The run time of a job, from its start to its end, times the list price of its machine. A pipeline
-  run adds 0.03 USD.
+- A job's run time, from start to end, times its machine's list price. A pipeline run adds 0.03 USD.
 - Google's price list for training does not name the CPU machine. Its price is the one for
   predictions, and the bills agreed with it.
 - From the search of the sequence model on, the plan of every milestone was committed before its
@@ -841,10 +845,8 @@ a later one.** [The code map](../code_map.md) says what every file does, and wit
   `frozen_candidates` (the lock and the frozen lists) import each other.
 - **Two sides**: a module loads PyTorch or LightGBM or neither, never both. Each brings its own
   threading library, and a process with both can hang or crash.
-- **The service** is a small world of its own. It imports the standard library, numpy, FastAPI and
-  three modules of the project.
-- **The orchestration** is a project of its own with its own lock file, because its packages would
-  change the versions of the system's.
+- **The service** imports only the standard library, numpy, FastAPI and three project modules.
+- **The orchestration** is a project of its own: its packages would change the system's versions.
 - Tests hold these rules. A new module has to be entered in their lists.
 
 | Code that this section describes |
@@ -853,19 +855,17 @@ a later one.** [The code map](../code_map.md) says what every file does, and wit
 
 ## 14. Designed and not built, and what we would change
 
-**Some of what is missing needs a running shop: live traffic and real experiments. The rest is code
-that we designed and did not write.**
+**Some of what is missing needs a shop with live traffic. The rest is code that nobody wrote.**
 
 ### Designed and not built
 
-- Going on after the two weeks of the fixed list, on a regular schedule. The scheduler was only used
-  to start single runs.
+- Going on after the two weeks of the list, on a schedule. The scheduler only started single runs.
 - Catching up when more than one week was missed.
 - A check that a weekly update was trained on the right rows.
 - A first task that refuses to continue an attempt whose finished tasks read a release that was
   withdrawn since. Today a person has to end the attempt first.
-- An alert when a run is cancelled.
-- Alerts on the errors and the response times of the service, and a test under load.
+- Alerts on the errors and the response times of the service.
+- Not even designed: an alert when a run is cancelled, and a test of the service under load.
 - An experiment on customers, and measures of what they do with a list.
 - Limits for the watched scores from weeks with every customer. Today's come from buyers alone.
 - A rule for when to choose the settings again.
@@ -873,22 +873,20 @@ that we designed and did not write.**
 
 ### What we would change
 
-- **Serve LightGBM alone first.** The two rankers together cost 2.26 times as much a week as
-  LightGBM alone, and the second one adds little.
+- **Serve LightGBM alone first.** Two rankers cost 2.26 times as much as one, to train and to score
+  one week's buyers, and the second adds little. For every customer DCNv2 was 22.9% of a run's cost.
 - **Let the choice of places take a step back.** Ours only adds, and another division may find more.
 - **Try small gains together.** Several options of the pre-ranker each stayed below the rule's 1%
-  and were dropped. Together they gave +3.41% on the pre-ranking weeks, in a run that was added
-  after the results.
-- **Choose the settings of v1's other channels again.** They were chosen for v1's shorter lists.
-- **Train the two base models again from time to time.** Our updates start from one base model and
-  were followed for only a few months.
+  and were dropped. Together they gave +3.41% on the same weeks, in a run added after the results.
+- **Choose the settings of v1's other channels again.** They were chosen at other numbers of places.
+- **Train the base models again now and then.** We followed their updates for a few months only.
 - **Let "no update" win.** Never updated, the sequence model added more to the other channels, and
   our rule could not choose that. What the update does to the feature it became was not measured.
 - **Do not let a tie always go to the cheaper option.** Three times it saved almost nothing and
   chose the one with the lower score
   ([final report](final_report_v2.md#the-noise-and-where-our-rules-chose-wrongly)).
-- **Standardise the scores that the pre-ranker reads.** Their scale drifts from week to week. In the
-  ranker this gave +0.38% and was not adopted; in the pre-ranker nobody tried it.
+- **Standardise the scores that the pre-ranker reads, within each customer's list.** Their scale
+  drifts from week to week. In the ranker it gave +0.38% and was not adopted; here nobody tried it.
 
 | Code that this section describes | Configs | Locks |
 |---|---|---|

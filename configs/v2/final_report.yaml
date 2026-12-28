@@ -1438,6 +1438,13 @@ numbers:
   tick_scoring_share:
     {what: "the share of its machine time that goes into scoring the customers", kind: share,
      formula: (tick_shard_task_seconds + tick_dcn_task_seconds) / tick_task_seconds}
+  tick_dcnv2_usd:
+    {what: "computed cost of DCNv2's training and scoring in that run", kind: usd, source: tick_jobs,
+     rows: {label: ["pipeline T4, run 1 (scheduled): o4-dcn*",
+                    "pipeline T4, run 1 (scheduled): o6-dcn*"]}, column: cost_usd, take: sum}
+  tick_dcnv2_share:
+    {what: "the share of DCNv2's training and scoring in the cost of that run", kind: share,
+     formula: tick_dcnv2_usd / tick_usd}
   tick_plan_usd:
     {what: what the first weekly run for all customers was planned to cost, kind: usd,
      source: tick_plan, rows: {part: "pipeline: T4 tick, *"}, column: usd_realistic, take: sum}

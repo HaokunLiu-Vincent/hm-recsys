@@ -601,10 +601,10 @@ decides what to serve and publishes it. The customers are cut into eighteen grou
 free.
 
 **The first run for every customer cost what was planned, but took longer.** It cost 4.14
-USD, against 4.12 USD planned, and took 2 h 9 min. The plan had counted on
-four groups side by side, but only three ran at once, and machines came late. This
-run had no served week to close. It copied the two neural recall models and the training rows that
-the final test had used.
+USD, against 4.12 USD planned, and took 2 h 9 min. DCNv2 was
+22.9% of that cost. The plan had counted on four groups side by side,
+but only three ran at once, and machines came late. This run had no served week to close. It copied
+the two neural recall models and the training rows that the final test had used.
 
 **It gives the lists of the final test.** The week was one of the test weeks. LightGBM's list is the
 same for all 68,984 customers who bought in it, and the blend's for
@@ -657,7 +657,8 @@ nearly equal scores can change places.
 ### Monitoring and alerts
 
 **The weekly run watches itself**: the purchases that arrive, what each channel finds, the quality of
-last week's lists, and its own cost. A drop that lasts three weeks raises an alert.
+last week's lists, and its own cost. If a channel or a stage finds clearly fewer purchases three
+weeks in a row, an alert is raised. MAP@12 is recorded, and no limit watches it.
 
 **Some scores need more than that.** The rankers lean on the scores of the sequence model and of
 co-purchase, but no channel's recall watches these. So they are watched in layers, together with the
@@ -722,6 +723,9 @@ failure for one group on try two. The fault lay in the drill's own set-up each t
   one of the two neural recall models asks its file for the week it was trained on. At full size, a
   wrong file found by the task that updates it would cost about 0.25 USD, and one
   found only by the last check about 4.22 USD.
+- **A stop at the wrong moment would need a person.** The last task writes the release and then
+  moves the pointer to it. If it ends in between, the week counts as made, and no later run repairs
+  it. This was found by reading the code; it never happened.
 - **Two acceptance rules were wrong** and had to be corrected after a result. The rows that failed
   first stay recorded as failed.
 
@@ -939,7 +943,7 @@ The files:
 | `results/v2_s5_m3/s5m3-depth/depth_values_eval-T.csv` | every measure of the deeper list on the test weeks | 5 | section 1, section 7 |
 | `results/v2_s5_m3/depth_costs.csv` | the computed cost of the deeper list | 3 | section 7, figure 5 |
 | `configs/v2/tick.yaml` | the weekly pipeline, its shards, its limits | 8 | section 8, figure 11 |
-| `results/v2_s6_m2/jobs.csv` | every task of the two ticks for all customers, with its times and computed cost | 11 | section 1, section 8, section 9, figure 11 |
+| `results/v2_s6_m2/jobs.csv` | every task of the two ticks for all customers, with its times and computed cost | 13 | section 1, section 8, section 9, figure 11 |
 | `results/v2_s6_m2/job_plan.csv` | what the two ticks were planned to take and cost | 2 | section 8, section 9 |
 | `results/v2_s6_m2/state_records/s6m2-pipeline/results/acceptance_full-t4.csv` | the first weekly run for all customers against the final test | 2 | section 8 |
 | `results/v2_s6_m2/state_records/s6m2-pipeline/results/acceptance_full-k2.csv` | the second tick against the run behind the Kaggle files | 4 | section 8, section 10 |
