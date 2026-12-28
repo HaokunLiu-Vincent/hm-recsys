@@ -424,7 +424,7 @@ To close week `w` (the week before the anchor), the close half needs the trainin
 - **Measured on 2026-12-22** (part F; `results/v2_s6_m3/state_records/s6m3-move/results/move_timing.csv`): the move took **421.2 s**, against 3,574 s in m2's K tick, and every file of the 15 folders has the sha256 of the K tick's. The table's 36.27 GB came in 137.7 s with its writing (263 MB/s), the wide table's 29.13 GB in 95.5 s (305 MB/s). The true peak was 5.04 GB, against the line of 25 GB. So **the limit is 29 minutes** (it was 60) and the planned minutes are 9.5 (they were 20).
 - **The check of §7 is judged by its corrected rule in its own part** (`check7`), which also compares R12's vectors of the two paths. The first rule's code is gone; its failed rows stay recorded.
 
-**After the close.** Once `c3-samples` of the next tick has finished and its record exists, week `w`'s full tables are no longer read by the pipeline. Deleting them is retention's question (§13.1).
+**After the close.** Once `c3-samples` of the next tick has finished and its record exists, week `w`'s full tables are no longer read by the pipeline. Its first group's vectors, fit and partner lists still are, by `o8-publish` of the same run (from v2-s6-m3 on, §12.4). Deleting them is retention's question (§13.1).
 
 ## 8. The release
 
@@ -946,6 +946,8 @@ The 12 old states (§13.3) and the registry's images (§13.4) are not touched by
 
 **As built in m2** (`docs/decisions.md`, 2026-12-19, "v2-s6-m2: phase 1 built", point 9): `scripts/v2_tick.py --retention <anchor> [--delete]` (`hmrec.tick_v2.retention`), a job on the pipeline state. It lists the named folders of every shard of the closed week's work state with their sizes, one table per run, and deletes them, records included, only with `--delete`. The registry is listed read-only by `infra/operate.sh v2-images-list`. **As run in m2**: the smoke's closed week was listed (355 files). At full size, 3,852 files and 83.63 GiB, the command could not have ended within its hour, because it wrote its table row by row through the mount. With the table in one write it listed them in 31 s, every key and size as in the state's own listing, and deleted nothing (`docs/decisions.md`, 2026-12-22). T4's shard intermediates were kept: m3's part F read them (§14.3), and nothing was deleted before the end of stage 6 (rule 11 of §2). **Its first real deletions were the clean-up's** (v2-s7-m0, 2026-12-25 UTC, §13.6): the closed week of m5's smoke, and these 3,852 files.
 
+**Run it only after the run that closed the week has published** (found by reading the code on 2026-12-28, v2-s7-m3; no code changed). From v2-s6-m3 on, `o8-publish` compares the new week's vectors, fit and partner lists with those of the closed week's first group (`hmrec.tick_v2.score_signals.week_before`). The command lists these folders too, and it accepts a week as soon as `c2-evaluate` and `c3-samples` have their records (`hmrec.tick_v2.retention.require_closed`). Beside a run that is going on, no job starts on its state. But between a run that stopped after its close and its resume, `--delete` would take folders that the resumed run still reads. It has deleted twice (§13.6), each time after the last run of its state had published.
+
 ### 13.2 The orchestrator's files
 
 `pipelines/<state name>/` holds Vertex AI's task outputs and metadata. No record of the project points into it, and nothing of the project reads it. m0 proposed to delete it with its state. **The user decided on 2026-12-25 that it stays** (§13.6): the console's pages of the runs keep opening, and it is 266 objects and 7,333 bytes (**measured**, `results/v2_s7_m0/folders.csv`).
@@ -1001,7 +1003,7 @@ What deleting an image costs in reproducibility: an image can be built again fro
 |---|---|---|
 | What the live service reads | `states/s6m2-pipeline`, whole: the pointer, both releases with their serving forms, the pipeline's records | 0.291 |
 | What a rollback's check reads | of the T4 attempt's work state: the 618 files that the T4 release's manifest names (its three models and the two served orders). A rollback reads each and compares its sha256 (`hmrec.tick_v2.pointer.changed_files`); without them a rollback to T4 is refused. The K release's 618 files lie in the next row | 0.062 |
-| What a next tick would start from | of the K attempt's work state: the two chains, K's models, T4's samples and wide table, K's lists; of the bootstrap: the samples and wide tables of T2 and T3 | 8.497 |
+| What a next tick would start from | of the K attempt's work state: the two chains, K's models, T4's samples and wide table, K's lists; of the bootstrap: the samples and wide tables of T2 and T3. (One small table that a tick also reads was overlooked here: §13.6) | 8.497 |
 | The frozen predictions of T | `states/s5m0-test`: the five orders of T1–T4 and the tables that name them by sha256 | 0.042 |
 | What the two Kaggle files were made from | `states/s5m2-kaggle`: the two files, the lists they were written from, and K's models | 1.025 |
 | The inputs | `inputs/`, whole | 2.365 |
@@ -1061,12 +1063,19 @@ Without `--delete` it prints the objects and bytes per folder. A key that is gon
 
 **The registry's stored size follows later than the deletion.** All 108 images were gone by 02:06 UTC on 2026-12-26, but at 02:22 UTC the registry still gave 185,799,472,980 bytes stored, against 185,799,884,111 the day before (`storage_after.csv`, `storage_plan.csv`). Read again at 03:49 UTC, 1 h 43 min after the last image went, it was the same, 173.04 GiB. **Read at 06:21 UTC, 4.26 hours after it, it had fallen to 13,871,564,082 bytes, 12.92 GiB** (`registry_stored_size.csv`, one row per reading). Google's page on managing images says that deleting an image does not delete its layers at once, and that unreferenced layers are deleted daily (read on 2026-12-26; it names no time for the stored size or for the bill). The 15 images that stay add up to 11.67 GiB. `bash infra/operate.sh v2-idle-resources` prints the stored bytes.
 
+**One small table that a tick reads went too** (found on 2026-12-28 by an independent reading of the design, v2-s7-m3). `states/s4m1-lgb/results/search_parts_S2-f1.csv`, 485 bytes, is the record of S2-f1's search. The keep set of §13.5 took S2-f1's four models and overlooked it.
+
+- **What reads it**: `hmrec.final_test.lgb.s2f1_config` takes the LightGBM ranker's learning rate, leaves, rows in a leaf and negatives from it. `configs/v2/rank.lock.yaml` holds the same values, but the code neither reads them there nor compares the two.
+- **What it stops**: `o3-lgb` and every `o5-shard` of a further tick, with `KeyError: 'S2-f1'`. That was tried on made-up folders with the run's own function; with the table in its place the function gives the locked values. Neither the service nor a rollback reads it.
+- **Nothing is lost**: `results/v2_s4_m1/search_parts_S2-f1.csv` holds the same bytes (crc32c `r9ODjg==`, as in `objects_delete.csv`), and this one file is enough.
+- **How it comes back**: `bash infra/operate.sh v2-restore-listed states/s4m1-lgb/results/search_parts_S2-f1.csv`, until 2027-01-01, 15:20 UTC. It was not run: this milestone touches no cloud, and the restore is the user's to decide.
+
 **What can no longer be done:**
 
 | What | Afterwards | What it would take |
 |---|---|---|
 | A rollback of the live service, and back | still possible: both releases stay whole, each with its six models | nothing (shown on the mirror) |
-| A tick after K | not possible, as before: the data end on 2020-09-22. Its starting material stays | data of a later week. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
+| A tick after K | not possible, as before: the data end on 2020-09-22. Its starting material stays, but for one small table (below) | data of a later week. K itself could not be closed: the close takes its buyers' rows from K's shards, which go. K's shards would have to be computed again from its models |
 | Making K again after its release was withdrawn (§9.3) | gone. The service can still fall back to the T4 release | K's update starts from the T4 release's two chain checkpoints, which stay. K's close reads the T4 week's shards, which go. They would have to be computed again first, from `inputs/` and the T4 release's six models. **This is what the 17 objects change**: without them R12's checkpoint, whose chain ran before the update was deterministic (v2-s6-m3), would have been another one, and so would every score that reads its vectors |
 | Reading a past week's candidates, tables, panels or scores, or a candidate model that no lock names | gone with its state. The result tables stay in `results/` | computing it again from `inputs/`, with the code at its commit, at about the stage's recorded cost: 2.62, 19.15, 11.67, 19.28, 12.43 and 21.02 USD computed for the stages 1 to 6 (the `jobs.csv` tables). A model trained on a GPU does not come out bit for bit |
 | Repeating a drill, or reading its state | gone. Each drill's tables, lines and verdict are in `results/v2_s6_m4/` and `results/v2_s6_m5/` | the drill's plan again, on a new state |

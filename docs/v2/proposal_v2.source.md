@@ -6,13 +6,10 @@ one part works. It assumes only the [summary of the final report](final_report_v
 - **What it describes**: the system as it was built and locked, in the present tense.
 - **What it is not**: results. They are in the [final report](final_report_v2.md). Where a choice
   needs its reason, one number and a link stand here.
-- **Where more detail lies**: [`milestone_designs_v2.md`](milestone_designs_v2.md) is the design
-  milestone by milestone, with what was tried. [`mlops_v2.md`](mlops_v2.md) is the detailed design
-  of the weekly run. This document sums both up.
+- **What it sums up**: [`milestone_designs_v2.md`](milestone_designs_v2.md), the design milestone by
+  milestone with what was tried, and [`mlops_v2.md`](mlops_v2.md), the design of the weekly run.
 - **How to check it**: each section ends with the code, the configs and the locks that it describes.
   A script takes every number from those files, or from a committed result table.
-- **How it is ordered**: sections 4 to 6 follow an article through the three stages, and from
-  section 8 on the text follows a week through its run.
 
 Contents: [what v2 is for](#1-what-v2-is-for) · [the protocol](#2-the-protocol) ·
 [the data and the state](#3-the-data-and-the-state) · [recall](#4-recall) ·
@@ -49,9 +46,9 @@ made again and undone.**
 
 - **The data end on {{day_data_last}}.** The weekly run is shown on past weeks that it plays again.
 - **v1 stays as it was.** Its locks and records are not changed. Its code got a few additions, which
-  do nothing without v2's settings. v2 imports v1's functions where they compute the same thing.
-- **The heavy work runs on rented machines, by the minute.** Every job has a machine type, a time
-  limit and an estimate of its cost (section 12).
+  do nothing without v2's settings. As a rule, v2 imports v1's functions where they do the same.
+- **The heavy work runs on rented machines, by the minute.** Every job has a machine type and a time
+  limit, and its cost is computed from its time (section 12).
 - **The repository is public.** No file holds a customer's purchases, a bucket's name or a key.
 - **A locked choice is not made again.** Each stage builds on the locked output of the one before.
 
@@ -60,7 +57,7 @@ made again and undone.**
 ## 2. The protocol
 
 **Each stage is chosen on weeks of its own. Its options and the rule that selects were fixed before
-its results. Where a person chose after seeing them, the lock says so.**
+its results. Where a person decided after seeing them, this section says so.**
 
 {{figure:weeks}}
 
@@ -69,8 +66,7 @@ its results. Where a person chose after seeing them, the lock says so.**
 - **Each stage has weeks of its own, later than those of the stage before.** A choice looks better
   than it is on the weeks that made it. Later weeks show what it is worth.
 - A week starts on a Wednesday, because the data end on a Tuesday and Kaggle's week starts the day
-  after. Its first day is the cut: what lies before it is history, and the purchases of the week
-  itself are the answers.
+  after. Its first day is the cut: what lies before it is history, the week itself the answers.
 - One customer in one week is one question to the system. The code calls it a query. On past weeks
   these are the customers who bought something, in the weekly run all customers.
 - To predict a week, the pre-ranker and both rankers learn from the {{window_weeks}} weeks before it. So the
@@ -79,7 +75,7 @@ its results. Where a person chose after seeing them, the lock says so.**
 | Weeks | In the code | Days | What is chosen on them | By which measure |
 |---|---|---|---|---|
 | Recall weeks | D1–D4 | {{day_recall_first}} to {{day_recall_last}} | the channels, their settings, their places | the share of a customer's purchases that the channels find together |
-| Pre-ranking weeks | F1–F4 | {{day_prerank_first}} to {{day_prerank_last}} | the pre-ranker, its features, the length of its list | the share of those purchases among the {{cut_served}} it keeps |
+| Pre-ranking weeks | F1–F4 | {{day_prerank_first}} to {{day_prerank_last}} | the pre-ranker, its features, the length of its list | the share of a customer's purchases that are among the {{cut_served}} it keeps |
 | Validation weeks | V1–V4 | {{day_val_first}} to {{day_val_last}} | the two rankers and the blend | MAP@12 |
 | Test weeks | T1–T4 | {{day_test_first}} to {{day_test_last}} | nothing | MAP@12 of the locked system |
 | Kaggle week | K | {{day_kaggle}} to {{day_kaggle_last}} | nothing | Kaggle's private score |
@@ -104,38 +100,43 @@ and nothing in the result shows why. So code holds most of these rules:
 
 - A new option replaces the current one only if it is at least {{min_improvement}} better over all queries of the
   {{rule_weeks}} weeks together, and better in at least {{min_weeks}} of them.
-- **Several options may pass.** Recall then takes the best one. The later stages prefer what is
-  simpler or cheaper: among the options within {{min_improvement}} of the best, the first in the order of the config.
-  For trees, epochs and list length, they take the smallest number close enough to the best.
+- **Several options may pass.** Recall then takes the best one; of its two neural models, only the
+  best option is tested at all. The later stages prefer what is simpler or cheaper: among the
+  options within {{min_improvement}} of the best, the first in the order of the config. For trees, epochs and list
+  length, and for the pre-ranker's learning rate, leaves and negatives, they take the cheapest value
+  that is close enough to the best.
 - **Where training is random, its noise is measured first.** An option of the two neural recall
-  models also has to win by more than the spread of their seeds. The search of the LightGBM ranker
-  used the larger of {{min_improvement}} and that spread. Each option of DCNv2 is judged by the mean of three seeds.
+  models also has to win by more than the spread of their seeds. The LightGBM ranker's search used
+  the larger of {{min_improvement}} and the spread of three seeds. DCNv2's options are judged by the mean of three.
 - The weekly updates of those recall models have only three such weeks, because none comes before
   the first one. Two of the three have to be better.
 - **A person still decided some things after seeing results of the selection weeks:**
   - **in recall**, how the channels share the places was planned anew after a first result, and the
     settings of the trending channel were picked by hand;
-  - **in pre-ranking**, the locked model is a combination that was added after the search;
+  - **in pre-ranking**, the locked model is a combination that was added after the search, and the
+    small neural network was not tuned after its first result;
   - **in ranking**, the number of trees, and the DCNv2 of the blend, which was picked among {{blend_candidates}}
     whose blends had been reported.
 
 ### The locks
 
-- A lock is one file for one stage, and what the next stage builds on. It holds what was chosen, the
-  settings in force or the file that holds them, the hashes of its models and of the tables it was
-  written from, and what was measured.
+- A lock is one file for one stage. It holds what was chosen, the settings in force or the file that
+  holds them, the hashes of its models and of the tables behind it, and what was measured.
 - A script writes it once, from committed tables and configs. No lock is edited or replaced.
 - A job then applies the lock to the same weeks again, with the lists or the models that exist, and
   compares the result with the tables. It trains nothing.
-- Later code takes what was chosen from the lock. Settings that nobody chose stay in the stage's
-  config. The weekly run first compares the hashes of the locks and of the configs on its list.
-- Three of v1's locks still count. They hold the settings of v1's channels, most settings of its
-  two-tower model, and the parameters of its LightGBM ranker.
+- Later code takes what was chosen from the lock, and settings that nobody chose from the stage's
+  config. **The LightGBM ranker is an exception.** Its learning rate, the number and size of its
+  leaves and its negatives stand in the lock, but the code reads them from the record of its search
+  (`search_parts_S2-f1.csv`) and compares only its trees, its seed and its features.
+- The weekly run first compares the hashes of the locks and of the configs on its list. Not on it
+  are v1's locks, and the search configs that say what the name of a neural recall model stands for.
+- Three of v1's locks still give settings: of v1's channels, most of those of its two-tower model,
+  and parameters of its LightGBM ranker. The lock of its features only has to be unchanged.
 
 ### The one evaluation
 
-- What we expected of the test weeks was written into a config before any prediction existed. Then
-  the predictions were computed and frozen.
+- What we expected of the test weeks stood in a config before any prediction was made and frozen.
 - A gate opens the answers only if the whole path was rehearsed on the last validation week and
   neither code nor configs changed since. Every frozen file must have its recorded hash, no result
   may exist yet, and the read is written down first.
@@ -148,7 +149,7 @@ src/hmrec/union_search/lock_check.py, src/hmrec/preranking/prerank_lock.py,
 src/hmrec/ranking/final_lock.py, src/hmrec/final_test/gate.py, configs/fold_manifest.yaml,
 configs/selection_rule.yaml, configs/v2/final_eval.yaml, configs/v2/recall.lock.yaml,
 configs/v2/prerank.lock.yaml, configs/v2/rank.lock.yaml, configs/locks/channels.lock.yaml,
-configs/locks/twotower.lock.yaml, configs/locks/ranker.lock.yaml}}
+configs/locks/twotower.lock.yaml, configs/locks/ranker.lock.yaml, configs/locks/features.lock.yaml}}
 
 ## 3. The data and the state
 
@@ -167,8 +168,7 @@ reads it only through that record.**
 - The tables are prepared once. Long ids become small numbers, and dates the days since the first.
 - The prepared tables carry the hash of their settings. A reader with other settings is refused.
 - An age counts as one of {{age_ranges}} ranges. A missing and an impossible age have ranges of their own.
-- An article is **active** in a week if it sold at least {{active_lines}} times in the {{active_days}} days before. Most
-  channels offer active articles only.
+- Most channels offer only **active** articles: those sold at least {{active_lines}} times in the last {{active_days}} days.
 
 ### How a week and a query are named
 
@@ -179,7 +179,7 @@ reads it only through that record.**
 
 ### The folders of one weekly run
 
-A **state** is one folder of the bucket. States of earlier stages are read, never written. This is
+A **state** is one folder of the bucket. v2's code never writes a state of an earlier stage. This is
 the work state of one weekly run: `{week}` is the week it predicts, `{closed}` the week that just
 ended, `{group}` one group of customers. On the right is the task that writes it (section 8).
 
@@ -191,6 +191,7 @@ chains/r12/{closed}               the sequence model after its update           
 search/{week}/r5_factors          the one matrix factorisation of the week           o1-base
 search/{group}/r5_factors         the group's part of it                             o1-base
 search/{group}/                   one ranked list per channel, and its vectors       o5-shard
+prerank/{group}/{source}          what the features are looked up in                 o5-shard
 prerank/{group}/table             one row per candidate, with its features           o5-shard
 prerank_search/m0-models/{week}   the pre-ranker                                     o2-prerank
 prerank_search/m0-panels/{group}  the articles it keeps                              o5-shard
@@ -205,18 +206,21 @@ prerank/{closed}/samples          the closed week as training rows              
 ranking/{closed}/samples          the same for the two rankers                       c3-samples
 ```
 
-- Once a week is closed, only its models, its training rows and its lists are still needed.
+- Once a week is closed and the run that closed it has published, only its models, its lists and its
+  training rows are still needed. The rows of the rankers are `ranking/{closed}/samples` together
+  with `ranking/{closed}/wide`, which holds their features.
 
 ### Records and hashes
 
 - A step writes its files aside, moves them to where they belong, and writes the record last. The
   bucket moves files, not folders, so a step can end halfway, and only the record says that all are
-  there. Files without their record stop the next run, and a person looks at them.
+  there. As a rule, files without their record stop the next run, and a person looks at them.
 - A finished output is never written again. Only result tables grow by rows, without a record.
-- A record names a file by its place in its state, or by its place in the bucket if it lies in
-  another state. It never names the bucket.
+- A record names a file by its place in its state, or in the bucket if another state holds it. It
+  never names the bucket.
 - A job copies the inputs to its own disk and compares each file with a committed list of hashes.
-  The purchases of a weekly run are the run's own file, and are compared with its record.
+  The purchases of a weekly run are the run's own file, and are compared with its record. The full
+  table from which the run cuts this file is compared with no hash.
 - Every step writes down its commit, its container image, its machine type and its thread setting.
 - An image holds the hash of its code. A job compares it when it writes its commit down, and stops
   if a file was changed. The image of the service holds none.
@@ -236,8 +240,7 @@ places belong to one neural model.**
 
 ### What every channel does
 
-What no channel names, no later stage can bring back. So this stage is judged by the purchases that
-it finds, and not yet by their order.
+No later stage can bring back what recall misses. So what it finds counts here, not the order.
 
 - A channel gets the queries of a week and the history before it. It returns a ranked list of
   articles for each customer, with a rank and a score.
@@ -258,44 +261,40 @@ it finds, and not yet by their order.
 | New articles | R7 | the two-tower model's dot product | those first sold in the last {{new_days}} days | {{places_r7}} | {{deep_places_r7}} |
 | Popularity | R1 | the sales in the customer's age range in {{popularity_days}} days, each worth exp(−age / {{popularity_tau}}) | active ones, filled up from the sales to everyone | none | {{deep_places_r1}} |
 
-- The length of a list is a budget: the mean number of different articles per customer stays below
-  it. An article that several channels name counts once. At the served length a list held {{union_candidates_d800}}
-  articles on average on the recall weeks.
+- The length of a list is a budget: the mean number of articles per customer stays below it, each
+  article counted once. At the served length the mean was {{union_candidates_d800}} on the recall weeks.
 - **Matrix factorisation** is fitted again every week, on {{factor_days}} days. Each purchase is worth
-  exp(−age / {{factor_tau}}). The confidence in a pair is one plus {{factor_confidence}} times its sum. The vectors have {{factor_width}}
-  numbers, the penalty is {{factor_penalty}}, and the fit takes {{factor_rounds}} rounds. A customer without a purchase in the
-  window gets no list from it.
+  exp(−age / {{factor_tau}}). The confidence in a pair is one plus {{factor_confidence}} times its sum. It takes {{factor_rounds}} rounds, with a
+  penalty of {{factor_penalty}}, to vectors of {{factor_width}} numbers. Without a purchase in these days there is no list.
 
 ### The two-tower model
 
 - **The article's side** puts these next to each other:
-  - the picture projected to {{tower_image_width}} numbers, and the text to {{tower_text_width}};
-  - an embedding of the article's own ID ({{tower_article_width}}) and of its product code ({{tower_product_width}}). Both start at zero, so a
-    new article is placed by the rest;
+  - the picture projected to {{tower_image_width}} numbers (zeros if there is none), and the text to {{tower_text_width}};
+  - embeddings of the article's ID ({{tower_article_width}}) and of its product code ({{tower_product_width}}). Both start at zero, so the
+    rest places a new article;
   - embeddings of product type, garment group, section and colour ({{tower_category_width}} each). Product group and index
     group have at most {{tower_one_hot_most}} values, and are written out as zeros and ones.
 
   One hidden layer of {{tower_hidden_width}} units leads to a vector of {{tower_vector_width}} numbers with length one.
-- **The customer's side** sends the last {{history_two_tower}} purchases through the article's side and averages them
-  with a learned weight for each position. The age range stands beside the result as zeros and ones,
-  and the same kind of layers follow. No other field of the customer is read. A customer without a
-  purchase gets a vector from the age range alone.
-- **A training row** is a customer, a day and one article bought on it. Its history is what the
-  customer bought before that day.
+- **The customer's side** sends the last {{history_two_tower}} purchases, the same article on one day counted once,
+  through the article's side and averages them with a learned weight for each position. The age
+  range stands beside the result as zeros and ones, and the same kind of layers follow. No other
+  customer field is read. A customer without a purchase gets a vector from the age range alone.
+- **A training row** is a customer, a day, one article bought on it, and the purchases before it.
 - **The loss** asks each row of a batch of {{tower_batch}} to pick its own article among those of the batch
   (softmax, temperature {{tower_temperature}}). Articles that sell more are in more batches, so the logarithm of an
   article's share is taken off. Other purchases of the same customer and day do not count as wrong.
 - **The base model** learned from the {{tower_base_days}} days before {{day_recall_first}}: {{tower_base_epochs}} epochs of Adam at {{tower_rate}}. {{tower_held_out}} of
   the customers are held out. The loss on them is watched and decides nothing.
 - **The weekly update** trains {{epochs_two_tower}} more epochs at {{tower_update_rate}}. Its rows are those of the week that closed
-  and older ones drawn from the {{tower_replay_days}} days before it, which make up {{tower_replay_share}} of them. It starts with a new
-  Adam and counts the articles' shares again. The updated model predicts the next week and is where
-  the next update starts.
+  and older ones drawn from the {{tower_replay_days}} days before it, which make up {{tower_replay_share}} of them. Adam and the articles'
+  shares start anew. The updated model predicts the next week, and the next update starts from it.
 
 ### The sequence model
 
-- It is a GRU4Rec: a recurrent layer reads the last {{history_sequence}} purchases in their order, and its last state
-  is the customer's vector. It knows nothing else. A customer without a purchase has no vector.
+- It is a GRU4Rec: a recurrent layer reads only the last {{history_sequence}} purchases, in order. Its last state is
+  the customer's vector. Without a purchase there is none, and a first purchase is no training row.
 - Its article's side has the design of the two-tower model's, with weights of its own. The loss is
   the same, with batches of {{sequence_batch}} rows and temperature {{sequence_temperature}}.
 - Its base model took {{sequence_base_epochs}} epochs at {{sequence_rate}} on the same days. Its weekly update takes {{epochs_sequence}} epoch at
@@ -306,11 +305,12 @@ it finds, and not yet by their order.
 ### How the union is put together
 
 - **Who takes part.** A channel that v1 did not have stayed only if the union with it passed the
-  rule of section 2 against the union without it. For the channel of new articles, it was enough to
-  pass on purchases of new articles.
+  rule of section 2 against the union without it. The channel of new articles only had to pass on
+  purchases of new articles, the trending channel on customers without an earlier purchase. The
+  first did, the second did not.
 - **Who gets places.** Repurchase and the same-product channel start with {{places_r2}} places each, which
-  hold most of what they can find. Then {{places_step}} places at a time go to the channel that adds the most
-  purchases found for each article added, over the recall weeks together. No step is undone.
+  hold most of what they can find. Then {{places_step}} places at a time go to the channel that raises the
+  union's recall most for each article added, over the recall weeks together. No step is undone.
 - **One computation for every length.** The lock holds the lengths {{depth_served}}, {{depth_second}}, {{depth_third}} and {{depth_deep}}. No
   channel has more places in a shorter list than in a longer one. So the lists are made once, with
   the places of the longest, joined, and then cut. A person took the longest from the curve of
@@ -326,13 +326,14 @@ it finds, and not yet by their order.
 | Popularity | R1 | rank and score from its places in the longest list, and an article's sales in the customer's age range |
 | Co-purchase | R4 | for a candidate, how often others bought it together with what this customer bought |
 | Sequence model | R12 | the dot product of its two vectors |
-| Trending | R11 | the growth of an article's sales: the last {{momentum_days}} days against {{trend_days}} |
+| Trending | R11 | the growth of an article's sales, the last {{momentum_days}} days against {{trend_days}}, times the logarithm of one plus the {{momentum_days}} days' sales |
 | Popularity by department, next purchases | R8, R10 | two scores that are computed for the rankers' table and not used |
 | Picture and text | R9 | nothing |
 
 - **The co-purchase score** starts from pairs. `count(i, j)` is the number of customers who bought
   both articles in {{copurchase_days}} days. A customer with many articles counts less: one divided by the logarithm
-  of one plus their number. The strength of a pair is
+  of one plus their number. `count(i)` counts the buyers of `i` in the same way. For a bought
+  article `i`, a partner `j` is as strong as
   `count(i, j) / (count(i)^alpha * count(j)^(1 - alpha))`, with alpha at {{copurchase_alpha}}.
   - Each article keeps its {{copurchase_neighbours}} strongest partners among the active ones.
   - A candidate gets the sum over the different articles that the customer bought in those days,
@@ -369,8 +370,7 @@ articles that it keeps. The number {{cut_served}} was fixed in the plan and is n
 | Closeness | the dot products of the two-tower model, of matrix factorisation and of the sequence model, and the co-purchase score |
 | Taste | the share of the customer's purchases in this type and in this section, and a count that fades with time |
 
-- **What recall said is read from the longest list**, {{depth_deep}}. So popularity speaks here too, though
-  it has no place among the {{depth_served}}.
+- **What recall said is read from the longest list**, {{depth_deep}}. So popularity speaks here too.
 - A channel's score exists only for the articles that it named. The dot products are computed for
   every candidate whose customer and article both have a vector.
 - {{prerank_group_base}} features formed the first version. The last two rows of the table are {{prerank_added}} more. Of these the
@@ -388,9 +388,8 @@ articles that it keeps. The number {{cut_served}} was fixed in the plan and is n
 
 ### The model and the cut
 
-- LightGBM with a ranking loss over each customer's list (lambdarank): {{prerank_trees}} trees of {{prerank_leaves}} leaves,
-  learning rate {{prerank_rate}}, at least {{prerank_leaf_rows}} rows in a leaf. Its loss looks at all rows of a customer. It is
-  trained from nothing every week.
+- LightGBM, trained anew every week with a ranking loss over all rows of a customer (lambdarank): {{prerank_trees}}
+  trees of {{prerank_leaves}} leaves, learning rate {{prerank_rate}}, at least {{prerank_leaf_rows}} rows in a leaf.
 - We took these settings after the results were seen. The rule had chosen others, which kept fewer
   purchases ([final report](final_report_v2.md#where-our-rule-chose-wrongly)).
 - It scores the list of length {{depth_served}} and keeps the first {{cut_served}}. Ties are broken as in recall.
@@ -413,7 +412,7 @@ of their standardised scores.**
 
 | Group in the config | Features | What they are | Used |
 |---|---|---|---|
-| `f0` | {{wide_group_f0}} | v1's features on v2's candidates, without the customer's fields from the day of the export: ranks and scores of recall (from the longest list, as in section 5), closeness by vectors, likeness of picture and text to the last {{ranker_history}} purchases, sales and prices of the article, the customer's habits, and how the two fit | yes |
+| `f0` | {{wide_group_f0}} | v1's features on v2's candidates, without the membership and newsletter fields and three that say nothing in v2: ranks and scores of recall (from the longest list, as in section 5), closeness by vectors, likeness of picture and text to the last {{ranker_history}} purchases, sales and prices of the article, the customer's age and habits, and how the two fit | yes |
 | `f1` | {{wide_group_f1}} | what recall channels add that v1 did not have: rank and score from the channel for new articles, growth, the sequence model's dot product, and the co-purchase score for every candidate (v1 had it only for the articles that this channel named) | yes |
 | `f2` | {{wide_group_f2}} | the score and the rank of the pre-ranker | no |
 | `f3` | {{wide_group_f3}} | the scores of two channels without places | no |
@@ -429,8 +428,9 @@ of their standardised scores.**
 
 ### LightGBM
 
-- Its parameters are v1's, read from v1's lock: lambdarank over the first {{ranker_truncation}} places, learning rate
-  {{ranker_rate}}, {{ranker_leaves}} leaves with at least {{ranker_leaf_rows}} rows. Each tree sees {{ranker_features_per_tree}} of the features and {{ranker_rows_per_tree}} of the rows.
+- Its parameters are v1's, because no other setting that was tried passed the rule: lambdarank over
+  the first {{ranker_truncation}} places, learning rate {{ranker_rate}}, {{ranker_leaves}} leaves with at least {{ranker_leaf_rows}} rows. Each tree sees {{ranker_features_per_tree}} of
+  the features and {{ranker_rows_per_tree}} of the rows. Where the code reads them is in section 2.
 - It is trained to {{ranker_trained_trees}} trees and read at {{ranker_trees}}, chosen after the results. The rule read {{trees_by_rule}}.
 
 ### DCNv2, as built
@@ -454,10 +454,9 @@ of their standardised scores.**
 
 ### The blend
 
-- Within one customer's {{cut_served}} articles, each ranker's scores lose their mean and are divided by their
-  standard deviation, that of these articles and not an estimate for more. If a ranker gives a
-  customer's articles all the same score, it counts as zero. The raw scores of the two lie on
-  different scales.
+- The raw scores of the two lie on different scales. So within one customer's {{cut_served}} articles, each
+  ranker's scores lose their mean and are divided by their standard deviation, that of these
+  articles and not an estimate for more. If they are all the same, they count as zero.
 - The two are added with weight {{blend_weight}} each. The first {{top_k}} are served, ties broken as before.
 - The choice was made on three seeds of DCNv2, and one of them serves.
 - The lock names LightGBM alone as the alternative, for a week without DCNv2 (section 9).
@@ -478,23 +477,21 @@ through a few doors, and each writes the read down first.**
 ### MAP@12, as it is computed
 
 - For one customer and one week, go down the list. At each article that was bought, note the share
-  of bought ones up to there. Add these notes and divide by the number of different articles bought,
-  or by {{top_k}} if it is smaller.
+  of bought ones up to there. Add these and divide by the number of articles bought, at most {{top_k}}.
 - An article bought twice counts once. A customer without a list scores zero and stays in the mean.
 - The mean runs over all customers of all weeks together, so a week with more buyers weighs more.
   For one week this is Kaggle's definition.
 
 ### Recall
 
-- For each customer, the share of the articles bought in the week that are in the list. Then the
-  mean over the customers of all weeks.
+- The share of a customer's bought articles that are in the list, averaged over all customers.
 - The first two stages are judged by it, because they only have to keep what the last one can order.
 
 ### Two groups that are shown beside the whole
 
-- **New articles**, first sold at most {{new_article_days}} days before the week. The lists stay as they are, and only
-  purchases of these articles count. MAP@12 is then the mean over the customers who bought one, and
-  recall the share of all these purchases together.
+- **New articles**, first sold in the {{new_article_days}} days before the week, not in the week itself. The lists
+  stay as they are, and only purchases of these articles count. MAP@12 is then the mean over the
+  customers who bought one, and recall the share of all these purchases together.
 - **Customers without an earlier purchase**: the same measures over these customers only.
 
 ### What was fixed before a result
@@ -512,9 +509,9 @@ through a few doors, and each writes the read down first.**
 | `depth_t_labels` | test weeks | the later question about a longer list |
 | `s6_close_labels` | the last test week | closing a week inside the weekly run |
 
-- **The last door opens for one week in one test state only.** Whoever closes another week has to
-  change its file first.
-- v1 was measured on the same weeks through the door of its own weekly pipeline, `pipeline_labels`.
+- **The last door opens for one week, in one test state.** To close another, its file has to change.
+- v1's lists of the test weeks were measured with v2's, through the same door. v1's own pipeline had
+  measured them through a door of its own, `pipeline_labels`, and the values are equal.
 - Two reads are written down and pass no door: who buys in a week, so that lists can be made for
   them, and the purchases that a weekly update learns from.
 
@@ -594,9 +591,9 @@ customers. The final report lists
 - No two tasks that can run at the same time write the same file.
 - Every try writes a record when it starts, except those of the tasks that decide. So the next run
   finds a killed try and writes it down.
-- **One stop needs a person.** `o8-publish` writes the release first and then moves the pointer. If
-  it ends in between, the week counts as made, no later run repairs it, and the service keeps the
-  old lists. A person then moves the pointer. This was read in the code; it never happened.
+- **One more stop needs a person.** `o8-publish` writes the release, then moves the pointer. If it
+  ends in between, the week counts as made, no later run repairs it, and the service keeps the old
+  lists. A person then moves the pointer. This was read in the code; it never happened.
 - If the platform starts a container twice, the second one leaves without doing anything.
 
 ### What makes two runs of one week equal
@@ -807,22 +804,23 @@ configs/v2/tick_monitoring.yaml, configs/v2/score_sources.yaml, configs/v2/score
 | Counts, tables, LightGBM | CPU | no GPU version was tried |
 | Scoring vectors against all articles | CPU | the lists were the same, and the GPU took longer |
 | Matrix factorisation | CPU | its GPU version does not run on this GPU |
-| Updating the two-tower model | GPU | almost the same recall, in less time and for less money |
+| Training and updating the two-tower model | GPU | for the update, almost the same recall, in less time and for less money |
 | Training the sequence model and DCNv2 | GPU | an epoch takes less time and costs less |
 | Scoring with DCNv2 | GPU | decided together with its training |
 
 - **The rule**: a step moves to the GPU if its recall stays within {{gpu_rule_recall}} and it costs no more. It may
   also cost up to {{gpu_rule_cost}} times as much if it takes at most {{gpu_rule_time}} of the time.
-- **How far it was applied**: in full to scoring and to one update of v1's two-tower model. Of the
-  sequence model and DCNv2 one epoch was timed on both machines, and the results were not compared.
+- **How far it was applied**: in full to scoring and to one update of v1's two-tower model. v2's was
+  trained on the GPU without a comparison. Of the sequence model and DCNv2 one epoch was timed on
+  both machines, and the results were not compared.
 
 | Machine | Virtual cores | A container may use | Memory | Limit for one process | List price an hour |
 |---|---|---|---|---|---|
 | CPU (`c4-highcpu-16`) | {{cpu_cores}} | {{cpu_threads}} | {{cpu_memory}} GB | {{cpu_memory_line}} GB | {{price_cpu}} USD |
 | GPU (`n1-standard-8` with one NVIDIA T4) | {{gpu_cores}} | {{gpu_threads}} | {{gpu_memory}} GB | {{gpu_memory_line}} GB | {{price_gpu_machine}} USD, and {{price_gpu}} for the T4 |
 
-- When a step ends, its highest use of memory is compared with the limit. Above it the job stops for
-  a person. In the weekly run only some steps are compared.
+- Many jobs compare their highest use of memory with the limit, and stop above it for a person.
+  Pre-ranking, the rankers' tables, the two-tower model's training and most weekly tasks do not.
 - All runs of one kind of model use the same machine type and number of threads, because the last
   digits of a result can depend on both. LightGBM and the neural networks ran on different machines.
 
@@ -830,7 +828,7 @@ configs/v2/tick_monitoring.yaml, configs/v2/score_sources.yaml, configs/v2/score
 
 - A job's run time, from start to end, times its machine's list price. A pipeline run adds {{price_run}} USD.
 - Google's price list for training does not name the CPU machine. Its price is the one for
-  predictions, and the bills agreed with it.
+  predictions, and the bills agreed with it. The GPU stands on no bill, so its price is unchecked.
 - From the search of the sequence model on, the plan of every milestone was committed before its
   first job, and the computed cost was set beside it after the last.
 - This count leaves out storage, reads and writes, disks and the image registry
@@ -885,6 +883,9 @@ tests/unit/test_final_test_code_rules.py, tests/unit/test_serving_v2_code_rules.
 
 - **Serve LightGBM alone first.** Two rankers cost {{cost_ratio}} times as much as one, to train and to score
   one week's buyers, and the second adds little. For every customer DCNv2 was {{tick_dcnv2_share}} of a run's cost.
+- **Read every setting of the LightGBM ranker from the lock.** Its learning rate, leaves and
+  negatives come from the record of its search (section 2). A new lock would not change them,
+  unnoticed.
 - **Let the choice of places take a step back.** Ours only adds, and another division may find more.
 - **Try small gains together.** Several options of the pre-ranker each stayed below the rule's {{min_improvement}}
   and were dropped. Together they gave {{prerank_locked_gain}} on the same weeks, in a run added after the results.

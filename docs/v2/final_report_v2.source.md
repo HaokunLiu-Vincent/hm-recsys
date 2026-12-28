@@ -142,17 +142,18 @@ A person still decided some things after seeing results of the selection weeks:
 
 - **in recall**, how the channels share the places was planned anew after a first result, and the
   settings of the trending channel were picked by hand;
-- **in pre-ranking**, the locked model is a combination that was added after the search;
+- **in pre-ranking**, the locked model is a combination that was added after the search, and the
+  small neural network was not tuned after its first result;
 - **in ranking**, the number of trees, and the DCNv2 of the blend, which was picked among
   {{blend_candidates}} whose blends had been reported.
 
-What these choices score on their own weeks is therefore too good, by an unknown amount. The later
-weeks are there to correct that.
+What was picked this way scores too well on its own weeks, by an unknown amount. The later weeks are
+there to correct that.
 
 ### The locks and the one evaluation
 
-Each of the three stages ended with a lock: one file with every setting and the hash of every model.
-It was written once. Whatever comes after a lock reads it and changes nothing in it.
+Each of the three stages ended with a lock: one file with what was chosen and the hash of every
+model. It was written once. Whatever comes after a lock reads it and changes nothing in it.
 
 The test weeks were opened once, after the third lock. By then their predictions were computed and
 frozen by their hashes. We had also written down what we expected, and how each result would be read.
@@ -264,9 +265,9 @@ In a long list popularity comes closer. So part of what any long list finds is s
 ### The channels together
 
 Repurchase and same product got {{places_r2}} places each at the start, more than most customers
-need. The other places were given out {{places_step}} at a time, each time to the channel that
-finds most new purchases per new candidate. An article that another channel already names costs
-nothing.
+need. The other places were given out {{places_step}} at a time, each time to the channel that, for
+each new candidate, raises the share of purchases found the most. An article that another channel
+already names costs nothing.
 
 {{figure:union_gain}}
 
@@ -728,8 +729,10 @@ service's errors and speed; online experiments.
 At the end the cloud was cleaned up, by lists that were agreed before: {{objects_deleted}} files and
 {{images_deleted}} images were deleted. {{objects_kept}} files and {{images_kept}} images stay,
 {{images_kept_v1}} of the images for v1's demo. Among the files are both releases with their models,
-what the next weekly run would start from, the predictions of the test weeks and of the Kaggle week,
-the locked models and the inputs. The service answers from the later release.
+the training rows and models that a next weekly run would start from, the predictions of the test
+weeks and of the Kaggle week, the locked models and the inputs. The service answers from the later
+release. One small table that such a run also reads was overlooked and deleted; this repository
+holds a copy of it.
 
 Detail: [MLOps in the record](milestone_results_v2.md#10-stage-6-mlops-for-v2),
 [the design of the weekly run](mlops_v2.md#4-the-tick),

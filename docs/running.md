@@ -294,7 +294,8 @@ v2's stages and its weekly run are jobs on Google Cloud, and they have run nowhe
 - **v2's weekly run cannot simply be started again.** A new state begins with files of two stages
   (`bootstrap` in [`configs/v2/tick.yaml`](../configs/v2/tick.yaml)), and those were deleted in the
   clean-up of 26 December 2026. The stages have to be computed again first, from the inputs, which
-  are still there.
+  are still there. The run also reads one small table of the ranking stage, which went too. A copy is
+  in this repository: `results/v2_s4_m1/search_parts_S2-f1.csv`.
 - **v1's state in the cloud is the record of its nine runs.** Start no run in it, and leave its
   scheduler paused.
 
