@@ -321,7 +321,7 @@ rollback:
 #
 #   make setup-tools       create / update .venv-tools (the project + these two groups and
 #                          "figures", which draws the figures of v2's final report)
-#   make dvc ARGS="pull"   run a DVC command (README, "Data")
+#   make dvc ARGS="pull"   run a DVC command (docs/running.md, section 6)
 #   make data-manifest     write configs/data_manifest.json from the DVC-tracked files
 #   make data-verify       compare the DVC-tracked files on disk with the manifest
 #                          (some of them: ARGS="--only data/processed")

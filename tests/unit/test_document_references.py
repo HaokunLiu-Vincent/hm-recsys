@@ -7,8 +7,8 @@ result tables and older prose were not rewritten: one rule reads them. It stands
 - every markdown link of docs/, AGENTS.md and README.md leads to a file of the repository, and
   to a heading of it where the link names one. A web address is not opened (no network here);
 - the rule is the same in its two places, its old paths are gone and its new paths exist;
-- AGENTS.md, README.md and docs/README.md name no document that is not there, and no make target
-  or script that is not there;
+- AGENTS.md, README.md, docs/README.md and docs/running.md name no document that is not there, and
+  no make target or script that is not there;
 - a document that is cited with a section, anywhere in the repository, has that section. For
   an old path it is the document that the rule names.
 """
@@ -33,7 +33,7 @@ REPO = Path(__file__).resolve().parents[2]
 IMAGE_ENTRIES = (*CODE_TREE_ENTRIES, "results")
 
 # The pages that say what holds today. Their text is kept up to date, so they name new paths.
-LIVING_PAGES = ("AGENTS.md", "README.md", "docs/README.md")
+LIVING_PAGES = ("AGENTS.md", "README.md", "docs/README.md", "docs/running.md")
 RULE_PAGES = ("AGENTS.md", "docs/README.md")
 RULE_TITLE = "How an old path is read"
 RULE_TABLE_HEADER = "| Old path | Means now |\n|---|---|\n"
@@ -45,7 +45,6 @@ V1_CLOSING_ENTRY = "\n## 2026-12-01 v1 closed"
 # Documents the living pages name although they are not there, and why.
 NOT_THERE = {
     "docs/decisions.zh-CN.md",  # v1's Chinese archive, deleted on 2026-12-01 (AGENTS.md §11)
-    "docs/running.md",  # how to run the code; written in phase 2 of v2-s7-m3
 }
 # Cited sections that the rule does not lead to, and why.
 KNOWN_EXCEPTIONS = {
@@ -349,7 +348,10 @@ def test_a_document_that_is_cited_with_a_section_has_that_section(
     section = r"[\s`#(,]*(?:and\s+|[-–]\s*)?(?:§\s*|section\s+)\d+(?:\.\d+)*"
     citation = re.compile(rf"(docs/(?:v[12]/)?\w+\.md)((?:{section})+)")
     rule = _rule("AGENTS.md")
-    sections = {document: _section_numbers(document) for document in rule.values()}
+    # Every document that is there, not only the nine of the rule: a new one is cited too.
+    documents = [file for file in files if file.startswith("docs/") and file.endswith(".md")]
+    sections = {document: _section_numbers(document) for document in documents}
+    assert set(rule.values()) <= sections.keys()
     missing: set[str] = set()
     cited = 0
     for file in files - {OWN_FILE}:

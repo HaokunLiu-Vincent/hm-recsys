@@ -545,7 +545,7 @@ signal_weeks,fourteen,14.0,word,past weeks that the limits of the updates' signa
 signal_weeks_psi,ten,10.0,word,past weeks that the limits of the scores' distributions were computed from,configs/v2/score_source_limits.yaml,count of signals.psi:seq_dot.weeks,design: section 11
 sequence_gain_low,8.3%,0.08306503523480499,share,"the sequence model's share of the pre-ranker's gain, the min over the weeks",results/v2_s6_m3/state_records/s6m3-history/results/history_gains.csv,min of value where name=gain:prerank:seq_dot,report: section 8
 sequence_gain_high,12.4%,0.12376850420344399,share,"the sequence model's share of the pre-ranker's gain, the max over the weeks",results/v2_s6_m3/state_records/s6m3-history/results/history_gains.csv,max of value where name=gain:prerank:seq_dot,report: section 8
-policies,ten,10.0,word,alert policies,results/v2_s6_m4/policies_2026-12-23.csv,count of the rows where any,report: section 8; design: section 11; readme: How it runs every week
+policies,ten,10.0,word,alert policies,results/v2_s6_m4/policies_2026-12-23.csv,count of the rows where any,report: section 8; design: section 11
 alert_lines,33,33.0,count,alert lines that the drills wrote,results/v2_s6_m4/alerts_*.csv,count of the rows where any,report: section 8
 incidents,25,25.0,count,how many of them opened an incident,results/v2_s6_m4/alerts_*.csv,count of the rows where incident=opened,report: section 8
 incident_fastest,10.0,10.0,seconds,"seconds from an alert line to its incident, the fastest",results/v2_s6_m4/alerts_*.csv,min of seconds_between where incident=opened,report: section 8
